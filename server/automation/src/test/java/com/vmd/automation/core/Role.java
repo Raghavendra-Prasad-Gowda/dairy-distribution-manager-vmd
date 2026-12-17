@@ -6,6 +6,7 @@ public enum Role {
     ADMIN,
     SUPERADMIN,
     DISPATCHER,
+    ACCOUNTANT,
     SALESMAN;
 
     public static Role parse(String text) {

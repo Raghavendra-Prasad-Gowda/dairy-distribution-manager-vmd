@@ -56,6 +56,15 @@ describe('AdminUsersSetup — list', () => {
     expect(screen.getByText('Inactive')).toBeInTheDocument();
   });
 
+  it('shows the Accountant badge for an accountant-role row', async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      data: { data: [adminUser({ role: 'accountant', username: 'acct1' })] },
+    });
+    await renderPage();
+    expect(await screen.findByText('acct1')).toBeInTheDocument();
+    expect(screen.getByText('Accountant')).toBeInTheDocument();
+  });
+
   it('shows the Dispatcher badge for a dispatcher-role row', async () => {
     vi.mocked(api.get).mockResolvedValue({
       data: { data: [adminUser({ role: 'dispatcher', username: 'dispatcher1' })] },
@@ -126,6 +135,19 @@ describe('AdminUsersSetup — add user', () => {
 
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith('/admin-users', { username: 'dispatcher1', password: 'secret1', role: 'dispatcher' })
+    );
+  });
+
+  it('the role select offers Accountant, and creating one posts role: accountant', async () => {
+    await renderPage();
+    fireEvent.click(screen.getByText('Add User'));
+    fireEvent.change(screen.getByPlaceholderText(/john_admin/), { target: { value: 'acct1' } });
+    fireEvent.change(screen.getByPlaceholderText(/Min 6 characters/), { target: { value: 'secret1' } });
+    fireEvent.change(screen.getByDisplayValue('Admin'), { target: { value: 'accountant' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create/i }));
+
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith('/admin-users', { username: 'acct1', password: 'secret1', role: 'accountant' })
     );
   });
 
