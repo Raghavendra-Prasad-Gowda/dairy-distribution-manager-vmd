@@ -1,7 +1,7 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const controller = require('../controllers/salespersonPrices.controller');
-const { requireAdmin } = require('../middleware/auth');
+const { requireFullAdmin } = require('../middleware/auth');
 const env = require('../config/env');
 
 const bulkWriteLimiter = rateLimit({
@@ -22,11 +22,12 @@ const router = express.Router();
 // would silently let a salesman rewrite what they're billed. The controller
 // checks stay too — two layers, matching every other bulk endpoint in the app.
 //
-// requireAdmin runs BEFORE bulkWriteLimiter so a rejected salesman request
+// Price edit is admin/superadmin only — requireFullAdmin refuses the accountant.
+// requireFullAdmin runs BEFORE bulkWriteLimiter so a rejected salesman request
 // never eats into the 30/min budget real admins share.
 router.get('/:id/prices',                        controller.getPrices);
-router.post('/:id/prices/bulk',                  requireAdmin, bulkWriteLimiter, controller.bulkSave);
-router.post('/:id/prices/copy-from/:sourceId',  requireAdmin, bulkWriteLimiter, controller.copyFromSalesman);
-router.post('/bulk-update',                      requireAdmin, bulkWriteLimiter, controller.bulkUpdateMultipleSalesmen);
+router.post('/:id/prices/bulk',                  requireFullAdmin, bulkWriteLimiter, controller.bulkSave);
+router.post('/:id/prices/copy-from/:sourceId',  requireFullAdmin, bulkWriteLimiter, controller.copyFromSalesman);
+router.post('/bulk-update',                      requireFullAdmin, bulkWriteLimiter, controller.bulkUpdateMultipleSalesmen);
 
 module.exports = router;

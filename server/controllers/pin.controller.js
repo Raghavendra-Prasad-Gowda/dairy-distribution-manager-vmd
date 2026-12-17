@@ -5,6 +5,7 @@ const { BCRYPT_ROUNDS } = require('../utils/constants');
 const prisma = require('../lib/prisma');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
 const { getActingUsername } = require('../utils/actor');
+const { assertFullAdmin } = require('../utils/authz');
 
 /**
  * POST /pin/verify
@@ -70,7 +71,7 @@ const update = asyncHandler(async (req, res) => {
 
 /**
  * GET /pin/settings
- * Returns the current P&L PIN gate setting. Any admin may call this.
+ * Returns the current P&L PIN gate setting. Admin/superadmin may call this (not the accountant).
  */
 const getSettings = asyncHandler(async (_req, res) => {
   const row = await prisma.appSettings.findUnique({ where: { key: 'pl_pin_enabled' } });
@@ -101,9 +102,10 @@ const updateSettings = asyncHandler(async (req, res) => {
 /**
  * POST /pin/verify-pl
  * Verifies the provided PIN against the P&L-specific PIN stored in AppSettings.
- * Any admin may call this (rate-limited at the route level, same limiter as verify).
+ * Admin/superadmin may call this (not the accountant) (rate-limited at the route level, same limiter as verify).
  */
 const verifyPl = asyncHandler(async (req, res) => {
+  assertFullAdmin(req);
   const data = validate(schemas.verifyPin, req, res);
   if (!data) return;
 

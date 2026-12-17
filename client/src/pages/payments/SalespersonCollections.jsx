@@ -100,7 +100,7 @@ export default function SalespersonCollections() {
   // already admin-accessible) — any admin can use it, matching requireAdmin
   // on POST /salesperson-payments/bulk-topup.
   const isSuperAdmin = user?.role === 'superadmin';
-  const isAdmin       = user?.role === 'admin' || isSuperAdmin;
+  const isAdmin       = user?.role === 'admin' || user?.role === 'accountant' || isSuperAdmin;
 
   const [salespeople, setSalespeople] = useState([]);
   const [allBalances, setAllBalances] = useState({});

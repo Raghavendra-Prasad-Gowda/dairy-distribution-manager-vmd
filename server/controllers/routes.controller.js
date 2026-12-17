@@ -4,6 +4,7 @@ const AppError = require('../utils/AppError');
 const prisma = require('../lib/prisma');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
 const { getIndiaDayEnd } = require('../utils/dateUtils');
+const { assertFullAdmin } = require('../utils/authz');
 
 // GET /routes?brandId=&date=YYYY-MM-DD
 // With ?date= (the stock receipt screen) the list follows that day, because isActive only describes a
@@ -39,6 +40,7 @@ const getAll = asyncHandler(async (req, res) => {
 });
 
 const create = asyncHandler(async (req, res) => {
+  assertFullAdmin(req);
   const data = validate(schemas.createRoute, req, res);
   if (!data) return;
   const route = await prisma.route.create({ data });
@@ -47,6 +49,7 @@ const create = asyncHandler(async (req, res) => {
 });
 
 const update = asyncHandler(async (req, res) => {
+  assertFullAdmin(req);
   const id = parseId(req.params.id, 'Route ID');
   const data = validate(schemas.updateRoute, req, res);
   if (!data) return;
@@ -58,6 +61,7 @@ const update = asyncHandler(async (req, res) => {
 });
 
 const remove = asyncHandler(async (req, res) => {
+  assertFullAdmin(req);
   const id = parseId(req.params.id, 'Route ID');
   const route = await prisma.route.findUnique({ where: { id } });
   if (!route) throw new AppError('Route not found', 404);

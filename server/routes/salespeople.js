@@ -1,6 +1,6 @@
 const express = require('express');
 const controller = require('../controllers/salespeople.controller');
-const { requireSuperAdmin } = require('../middleware/auth');
+const { requireFullAdmin, requireSuperAdmin } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -10,10 +10,11 @@ const router = express.Router();
 router.post('/reset-ledger', requireSuperAdmin, controller.resetLedger);
 
 router.get('/',          controller.getAll);
-router.put('/reorder',   controller.reorder);
 router.get('/:id',       controller.getById);
-router.post('/',         controller.create);
-router.put('/:id',       controller.update);
-router.delete('/:id',    controller.remove);
+// Writes manage salesman logins (create, password reset, delete) — admin/superadmin only, not the accountant.
+router.put('/reorder',   requireFullAdmin, controller.reorder);
+router.post('/',         requireFullAdmin, controller.create);
+router.put('/:id',       requireFullAdmin, controller.update);
+router.delete('/:id',    requireFullAdmin, controller.remove);
 
 module.exports = router;
