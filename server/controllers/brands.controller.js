@@ -20,6 +20,7 @@ const getAll = asyncHandler(async (req, res) => {
 });
 
 const reorder = asyncHandler(async (req, res) => {
+  assertFullAdmin(req);
   const items = validate(schemas.reorderBrands, req, res);
   if (!items) return;
   await prisma.$transaction(
@@ -45,6 +46,7 @@ const create = asyncHandler(async (req, res) => {
 });
 
 const update = asyncHandler(async (req, res) => {
+  assertFullAdmin(req);
   const id = parseId(req.params.id, 'Brand ID');
   const data = validate(schemas.updateBrand, req, res);
   if (!data) return;

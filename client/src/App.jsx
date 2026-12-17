@@ -131,12 +131,12 @@ function AppRoutes() {
             {/* DAIRY MODULE */}
             <Route path="dairy/stock/:brandName" element={S(StockReceipt)} />
             <Route path="dairy/payments"         element={S(DairyPayments)} />
-            <Route path="dairy/setup"            element={S(DairySettings)} />
-            <Route path="dairy/setup/categories" element={S(CategorySetup)} />
+            <Route path="dairy/setup"            element={<ProtectedRoute fullAdminOnly>{S(DairySettings)}</ProtectedRoute>} />
+            <Route path="dairy/setup/categories" element={<ProtectedRoute fullAdminOnly>{S(CategorySetup)}</ProtectedRoute>} />
             <Route path="dairy/setup/products"   element={<ProtectedRoute fullAdminOnly>{S(ProductsSetup)}</ProtectedRoute>} />
-            <Route path="dairy/setup/layout"     element={S(LayoutSettings)} />
-            <Route path="dairy/setup/routes"     element={S(RouteSetup)} />
-            <Route path="dairy/setup/brands"     element={S(BrandsSetup)} />
+            <Route path="dairy/setup/layout"     element={<ProtectedRoute fullAdminOnly>{S(LayoutSettings)}</ProtectedRoute>} />
+            <Route path="dairy/setup/routes"     element={<ProtectedRoute fullAdminOnly>{S(RouteSetup)}</ProtectedRoute>} />
+            <Route path="dairy/setup/brands"     element={<ProtectedRoute fullAdminOnly>{S(BrandsSetup)}</ProtectedRoute>} />
 
             {/* SALESMAN MANAGEMENT (admin) */}
             <Route path="salesman/payments"        element={S(SalespersonCollections)} />

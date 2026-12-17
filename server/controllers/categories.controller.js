@@ -3,6 +3,7 @@ const { validate, parseId, schemas } = require('../utils/validate');
 const AppError = require('../utils/AppError');
 const prisma = require('../lib/prisma');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
+const { assertFullAdmin } = require('../utils/authz');
 
 const getAll = asyncHandler(async (req, res) => {
   const where = {};
@@ -15,6 +16,7 @@ const getAll = asyncHandler(async (req, res) => {
 });
 
 const reorder = asyncHandler(async (req, res) => {
+  assertFullAdmin(req);
   const items = validate(schemas.reorderCategories, req, res);
   if (!items) return;
   await prisma.$transaction(
@@ -26,6 +28,7 @@ const reorder = asyncHandler(async (req, res) => {
 });
 
 const create = asyncHandler(async (req, res) => {
+  assertFullAdmin(req);
   const data = validate(schemas.createCategory, req, res);
   if (!data) return;
   const category = await prisma.category.create({ data });
@@ -34,6 +37,7 @@ const create = asyncHandler(async (req, res) => {
 });
 
 const update = asyncHandler(async (req, res) => {
+  assertFullAdmin(req);
   const id = parseId(req.params.id, 'Category ID');
   const { name, depositEnabled } = req.body;
 
@@ -64,6 +68,7 @@ const update = asyncHandler(async (req, res) => {
 });
 
 const remove = asyncHandler(async (req, res) => {
+  assertFullAdmin(req);
   const id = parseId(req.params.id, 'Category ID');
   const category = await prisma.category.findUnique({ where: { id } });
   if (!category) throw new AppError('Category not found', 404);

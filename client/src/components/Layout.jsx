@@ -39,7 +39,7 @@ const ADMIN_NAV_STATIC = [
         items: [
           { to: '/dairy/setup/brands',   icon: Store,       label: 'Brands',   superAdminOnly: true },
           { to: '/dairy/setup/products', icon: Package,     label: 'Products', fullAdminOnly: true },
-          { to: '/dairy/setup',          icon: LayoutGrid,  label: 'Settings', end: true },
+          { to: '/dairy/setup',          icon: LayoutGrid,  label: 'Settings', end: true, fullAdminOnly: true },
         ],
       },
       {

@@ -28,6 +28,15 @@ const REFUSED = [
   ['post',   '/api/v1/salespeople/1/products/bulk'],
   ['post',   '/api/v1/salespeople/products/bulk-update'],
   ['post',   '/api/v1/brands/1/copy-products'],
+  ['put',    '/api/v1/brands/1'],
+  ['patch',  '/api/v1/brands/reorder'],
+  ['post',   '/api/v1/categories'],
+  ['put',    '/api/v1/categories/1'],
+  ['delete', '/api/v1/categories/1'],
+  ['patch',  '/api/v1/categories/reorder'],
+  ['post',   '/api/v1/routes'],
+  ['put',    '/api/v1/routes/1'],
+  ['delete', '/api/v1/routes/1'],
 ];
 
 test.describe('accountant — refused', () => {

@@ -8,9 +8,9 @@ const router = express.Router();
 // salesman/dispatcher from probing the endpoint directly — they get brand
 // data indirectly where needed (e.g. via /salespeople/:id/prices).
 router.get('/',                        requireAdmin, controller.getAll);
-router.patch('/reorder',               requireAdmin, controller.reorder);
+router.patch('/reorder',               requireFullAdmin, controller.reorder);
 router.post('/',                       requireSuperAdmin, controller.create);
 router.post('/:id/copy-products',      requireFullAdmin, controller.copyProducts);
-router.put('/:id',                     requireAdmin, controller.update);
+router.put('/:id',                     requireFullAdmin, controller.update);
 
 module.exports = router;
