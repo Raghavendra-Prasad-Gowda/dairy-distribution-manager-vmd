@@ -248,7 +248,10 @@ footer{color:var(--muted);font-size:12px;text-align:center}
   }
   function flow(d, open) {
     var box = $('flow'); box.replaceChildren();
-    var pr = latestMeaningful(d.runs, 'pr-checks', 'pull_request');
+    // Ignore PRs that were closed without merging (e.g. a rejected Dependabot bump): they never reached develop.
+    var rejected = {};
+    d.prs.forEach(function (p) { if (p.state === 'closed' && p.head) rejected[p.head] = true; });
+    var pr = latestMeaningful(d.runs.filter(function (r) { return !rejected[r.branch]; }), 'pr-checks', 'pull_request');
     var stg = latestMeaningful(d.runs, 'staging-pipeline');
     var prod = latestMeaningful(d.runs, 'production-verify-and-release');
     var rel = d.releases.slice().sort(function (a, b) { return b.published_at.localeCompare(a.published_at); })[0];
