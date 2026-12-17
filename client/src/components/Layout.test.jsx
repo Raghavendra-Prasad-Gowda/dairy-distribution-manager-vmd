@@ -108,6 +108,14 @@ describe('Layout — accountant nav', () => {
     expect(within(desktopSidebar).getByText('Statements')).toBeInTheDocument();
   });
 
+  it('does not leave a bare SETUP heading in the DAIRY module', async () => {
+    const { desktopSidebar } = renderLayout();
+    await within(desktopSidebar).findByText('Dashboard');
+    // DAIRY's SETUP holds only Brands/Products/Settings, all hidden for an accountant.
+    // SALESMAN's SETUP still has Users, so exactly one SETUP heading remains.
+    expect(within(desktopSidebar).getAllByText('SETUP')).toHaveLength(1);
+  });
+
   it('hides Products, Pricing, Settings and Profit & Loss', async () => {
     const { desktopSidebar } = renderLayout();
     await within(desktopSidebar).findByText('Dashboard');

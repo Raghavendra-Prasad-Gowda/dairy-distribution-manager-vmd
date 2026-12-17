@@ -287,7 +287,16 @@ function Sidebar({ compact = false, setMobileOpen, onLogoutRequest, user }) {
             )}
             {compact && <div className="h-px bg-white/10 mx-1 mb-2" />}
             <div className="space-y-3">
-              {module.sections.map((section) => (
+              {module.sections
+                // Drop items this role may not see, then drop sections left empty so no bare heading shows.
+                .map((section) => ({
+                  ...section,
+                  items: section.items
+                    .filter(item => !item.superAdminOnly || user?.role === 'superadmin')
+                    .filter(item => !item.fullAdminOnly || user?.role !== 'accountant'),
+                }))
+                .filter((section) => section.items.length > 0)
+                .map((section) => (
                 <div key={section.label}>
                   {!compact && (
                     <div className="flex items-center gap-2 px-2 mb-1">
@@ -299,8 +308,6 @@ function Sidebar({ compact = false, setMobileOpen, onLogoutRequest, user }) {
                   )}
                   <div className="space-y-0.5">
                     {section.items
-                      .filter(item => !item.superAdminOnly || user?.role === 'superadmin')
-                      .filter(item => !item.fullAdminOnly || user?.role !== 'accountant')
                       .map((item) => (
                         <SidebarLink key={item.to} item={item} compact={compact} setMobileOpen={setMobileOpen} />
                       ))}
