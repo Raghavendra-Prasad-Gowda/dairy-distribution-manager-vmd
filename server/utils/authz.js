@@ -2,7 +2,12 @@
 
 const AppError = require('./AppError');
 
-const ADMIN_ROLES = ['admin', 'superadmin'];
+// Admin tier = everyone who may use the back-office screens. The accountant is in
+// it (finance work: stock, payments, reports, bills) but is NOT a "full" admin:
+// FULL_ADMIN_ROLES is the narrower set for Profit & Loss, product edit and price
+// edit, which an accountant must never reach.
+const FULL_ADMIN_ROLES = ['admin', 'superadmin'];
+const ADMIN_ROLES = [...FULL_ADMIN_ROLES, 'accountant'];
 
 /**
  * Defense-in-depth role assertion for use INSIDE controllers.
@@ -23,9 +28,14 @@ function assertRole(req, ...roles) {
   }
 }
 
-/** Shorthand for the common admin/superadmin gate. */
+/** Shorthand for the common admin-tier gate (admin, superadmin, accountant). */
 function assertAdmin(req) {
   assertRole(req, ...ADMIN_ROLES);
 }
 
-module.exports = { assertRole, assertAdmin, ADMIN_ROLES };
+/** Admin/superadmin only — refuses the accountant (P&L, product edit, price edit). */
+function assertFullAdmin(req) {
+  assertRole(req, ...FULL_ADMIN_ROLES);
+}
+
+module.exports = { assertRole, assertAdmin, assertFullAdmin, ADMIN_ROLES, FULL_ADMIN_ROLES };

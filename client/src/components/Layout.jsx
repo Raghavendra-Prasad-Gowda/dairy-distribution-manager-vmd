@@ -38,7 +38,7 @@ const ADMIN_NAV_STATIC = [
         label: 'SETUP',
         items: [
           { to: '/dairy/setup/brands',   icon: Store,       label: 'Brands',   superAdminOnly: true },
-          { to: '/dairy/setup/products', icon: Package,     label: 'Products' },
+          { to: '/dairy/setup/products', icon: Package,     label: 'Products', fullAdminOnly: true },
           { to: '/dairy/setup',          icon: LayoutGrid,  label: 'Settings', end: true },
         ],
       },
@@ -66,14 +66,14 @@ const ADMIN_NAV_STATIC = [
         label: 'SETUP',
         items: [
           { to: '/salesman/setup/users',    icon: Users,        label: 'Users' },
-          { to: '/salesman/setup/prices',   icon: IndianRupee,  label: 'Pricing' },
+          { to: '/salesman/setup/prices',   icon: IndianRupee,  label: 'Pricing', fullAdminOnly: true },
         ],
       },
       {
         label: 'REPORTS',
         items: [
           { to: '/reports/salespeople', icon: FileText, label: 'Statements' },
-          { to: '/salesman/profit-loss', icon: TrendingUp, label: 'Profit & Loss' },
+          { to: '/salesman/profit-loss', icon: TrendingUp, label: 'Profit & Loss', fullAdminOnly: true },
         ],
       },
     ],
@@ -240,7 +240,7 @@ function Sidebar({ compact = false, setMobileOpen, onLogoutRequest, user }) {
             <div>
               <p className="text-white font-bold text-sm leading-tight">{user?.businessName ?? 'Vikas Milk Dairy'}</p>
               <p className="text-emerald-300 text-xs leading-tight">
-                {user?.role === 'superadmin' ? 'Super Admin' : user?.role === 'dispatcher' ? 'Dispatcher' : 'Admin'}
+                {{ superadmin: 'Super Admin', dispatcher: 'Dispatcher', accountant: 'Accountant' }[user?.role] ?? 'Admin'}
               </p>
             </div>
           </div>
@@ -300,6 +300,7 @@ function Sidebar({ compact = false, setMobileOpen, onLogoutRequest, user }) {
                   <div className="space-y-0.5">
                     {section.items
                       .filter(item => !item.superAdminOnly || user?.role === 'superadmin')
+                      .filter(item => !item.fullAdminOnly || user?.role !== 'accountant')
                       .map((item) => (
                         <SidebarLink key={item.to} item={item} compact={compact} setMobileOpen={setMobileOpen} />
                       ))}

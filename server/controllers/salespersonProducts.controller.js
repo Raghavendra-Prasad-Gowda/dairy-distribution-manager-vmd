@@ -1,7 +1,7 @@
 const asyncHandler = require('../middleware/asyncHandler');
 const { validate, parseId, schemas } = require('../utils/validate');
 const prisma = require('../lib/prisma');
-const { assertAdmin } = require('../utils/authz');
+const { assertAdmin, assertFullAdmin } = require('../utils/authz');
 const { buildCategoryOrderMap, getCategoryOrder } = require('../utils/productLayout');
 
 // Admin only — returns all active products with isEnabled status for a salesperson
@@ -48,7 +48,7 @@ const getProducts = asyncHandler(async (req, res) => {
 
 // Admin only — bulk enable/disable products for a salesperson
 const bulkUpdate = asyncHandler(async (req, res) => {
-  assertAdmin(req);
+  assertFullAdmin(req);
 
   const salespersonId = parseId(req.params.id, 'Salesperson ID');
   const data = validate(schemas.bulkSalespersonProducts, req, res);
@@ -68,7 +68,7 @@ const bulkUpdate = asyncHandler(async (req, res) => {
 
 // Admin only — bulk enable/disable products for multiple salespeople
 const bulkUpdateMultipleSalesmen = asyncHandler(async (req, res) => {
-  assertAdmin(req);
+  assertFullAdmin(req);
 
   const data = validate(schemas.bulkUpdateMultipleSalespersonProducts, req, res);
   if (!data) return;

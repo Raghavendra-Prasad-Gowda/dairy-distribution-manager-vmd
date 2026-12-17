@@ -37,7 +37,7 @@ export default function BrandsSetup({ shellActiveBrandId } = {}) {
   // Deposit config (unlike rename/enable-disable/archive) is not superadmin-
   // gated server-side — see brands.controller.js's update() — so any admin
   // reaching this page (it's not superAdminOnly-routed) can use it.
-  const isAdmin      = user?.role === 'admin' || isSuperAdmin;
+  const isAdmin      = user?.role === 'admin' || user?.role === 'accountant' || isSuperAdmin;
 
   const { data: brands, loading, setData: setBrands } = useApiResource('/brands?includeInactive=true', { initialData: [] });
 

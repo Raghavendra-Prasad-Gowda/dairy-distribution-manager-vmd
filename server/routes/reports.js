@@ -1,6 +1,6 @@
 const express = require('express');
 const controller = require('../controllers/reports.controller');
-const { requireAdmin, requireAdminOrDispatcher } = require('../middleware/auth');
+const { requireAdmin, requireFullAdmin, requireAdminOrDispatcher } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -10,6 +10,6 @@ router.get('/stock-summary',         requireAdmin, controller.stockSummary);
 router.get('/outstanding',           requireAdmin, controller.outstanding);
 router.get('/deposit-summary',       requireAdmin, controller.depositSummary);
 router.get('/daily-dispatch',        requireAdminOrDispatcher, controller.dailyDispatch);
-router.get('/profit-loss',           requireAdmin, controller.profitLoss);
+router.get('/profit-loss',           requireFullAdmin, controller.profitLoss); // not the accountant
 
 module.exports = router;

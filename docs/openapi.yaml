@@ -22,7 +22,7 @@ info:
       and `POST /errors/client`. Send it as an httpOnly cookie (`token`, set
       automatically on login) or `Authorization: Bearer <token>`. Tokens expire
       after 2 hours.
-    - Roles: `superadmin` > `admin` > `dispatcher` / `salesman`. Endpoints below
+    - Roles: `superadmin` > `admin` > `accountant` (admin minus Profit & Loss, product edit, price edit) > `dispatcher` / `salesman`. Endpoints below
       document the minimum role required; superadmin can always do what admin can.
   contact:
     name: Vikas Milk Dairy Engineering
@@ -67,7 +67,7 @@ paths:
   /auth/login:
     post:
       tags: [Auth]
-      summary: Log in (admin, superadmin, dispatcher, or salesman)
+      summary: Log in (admin, superadmin, accountant, dispatcher, or salesman)
       security: []
       requestBody:
         required: true
@@ -94,7 +94,7 @@ paths:
                         properties:
                           accessToken: { type: string }
                           businessName: { type: string }
-                          role: { type: string, enum: [admin, superadmin, dispatcher, salesman] }
+                          role: { type: string, enum: [admin, superadmin, accountant, dispatcher, salesman] }
                           adminUserId: { type: integer, nullable: true }
                           salespersonId: { type: integer, nullable: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -1067,7 +1067,7 @@ paths:
               properties:
                 username: { type: string, minLength: 3 }
                 password: { type: string, minLength: 6 }
-                role: { type: string, enum: [admin, superadmin, dispatcher], default: admin }
+                role: { type: string, enum: [admin, superadmin, accountant, dispatcher], default: admin }
       responses:
         '201': { $ref: '#/components/responses/Success' }
   /admin-users/{id}:
@@ -1328,7 +1328,7 @@ components:
       properties:
         id: { type: integer }
         username: { type: string }
-        role: { type: string, enum: [admin, superadmin, dispatcher] }
+        role: { type: string, enum: [admin, superadmin, accountant, dispatcher] }
         isActive: { type: boolean }
 
   responses:

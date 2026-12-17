@@ -13,7 +13,7 @@ import { useMutation } from '../../hooks/useMutation';
 import { useDisclosure } from '../../hooks/useDisclosure';
 import api from '../../api/axios';
 
-const ROLE_LABEL = { admin: 'Admin', superadmin: 'Super Admin', dispatcher: 'Dispatcher' };
+const ROLE_LABEL = { admin: 'Admin', superadmin: 'Super Admin', accountant: 'Accountant', dispatcher: 'Dispatcher' };
 
 const PIN_LENGTH = 6;
 
@@ -506,6 +506,7 @@ function MfaSection() {
 const ROLE_BADGE = {
   admin:      'bg-slate-100 text-slate-700',
   superadmin: 'bg-amber-100 text-amber-700',
+  accountant: 'bg-emerald-100 text-emerald-700',
   dispatcher: 'bg-blue-100 text-blue-700',
 };
 
@@ -690,7 +691,7 @@ export default function AdminUsersSetup() {
           <ShieldCheck size={17} className="text-emerald-300 flex-shrink-0" />
           <div>
             <h1 className="text-sm font-bold text-white leading-tight">Admin Users</h1>
-            <p className="text-emerald-300 text-xs">Manage admin, super admin and dispatcher accounts</p>
+            <p className="text-emerald-300 text-xs">Manage admin, super admin, accountant and dispatcher accounts</p>
           </div>
         </div>
         {activeTab === 'users' && (
@@ -946,6 +947,7 @@ export default function AdminUsersSetup() {
             >
               <option value="admin">Admin</option>
               <option value="superadmin">Super Admin</option>
+              <option value="accountant">Accountant</option>
               <option value="dispatcher">Dispatcher</option>
             </select>
           </div>
@@ -1005,6 +1007,7 @@ export default function AdminUsersSetup() {
             >
               <option value="admin">Admin</option>
               <option value="superadmin">Super Admin</option>
+              <option value="accountant">Accountant</option>
               <option value="dispatcher">Dispatcher</option>
             </select>
           </div>

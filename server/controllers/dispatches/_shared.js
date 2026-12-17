@@ -1,14 +1,15 @@
 'use strict';
 
 const AppError = require('../../utils/AppError');
+const { labelForRole } = require('../../utils/labelForRole');
 const prisma = require('../../lib/prisma');
 const { getIndiaDateStr } = require('../../utils/dateUtils');
 const { isDayFinalizedForDispatcher } = require('../../services/dispatchDayFinalization');
 
-// Admin/superadmin/dispatcher all get lock/unlock in some form — dispatcher's
+// Admin/superadmin/accountant/dispatcher all get lock/unlock in some form — dispatcher's
 // is further restricted to today + not-yet-finalized by
 // assertDispatcherCanToggleLock below.
-const ADMIN_TIER = new Set(['admin', 'superadmin', 'dispatcher']);
+const ADMIN_TIER = new Set(['admin', 'superadmin', 'accountant', 'dispatcher']);
 
 // createOrUpdate/remove/lock/unlock/etc are shared by an admin dispatching stock
 // to a salesperson and the salesperson self-entering their own day's stock —
@@ -19,7 +20,7 @@ async function resolveActor(req) {
     where:  { id: req.user.adminUserId },
     select: { username: true, role: true },
   });
-  const roleLabel = admin?.role === 'superadmin' ? 'Super Admin' : admin?.role === 'dispatcher' ? 'Dispatcher' : 'Admin';
+  const roleLabel = labelForRole(admin?.role);
   return `${roleLabel} (${admin?.username ?? 'admin'})`;
 }
 

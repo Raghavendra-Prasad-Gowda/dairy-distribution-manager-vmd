@@ -97,6 +97,26 @@ describe('Layout — superadmin nav', () => {
   });
 });
 
+describe('Layout — accountant nav', () => {
+  beforeEach(() => { mockUser = { role: 'accountant', businessName: 'Vikas Milk Dairy' }; });
+
+  it('shows the admin tree and the "Accountant" label', async () => {
+    const { desktopSidebar } = renderLayout();
+    await within(desktopSidebar).findByText('Dashboard');
+    expect(within(desktopSidebar).getByText('Accountant')).toBeInTheDocument();
+    expect(within(desktopSidebar).getByText('Payments')).toBeInTheDocument();
+    expect(within(desktopSidebar).getByText('Statements')).toBeInTheDocument();
+  });
+
+  it('hides Products, Pricing and Profit & Loss', async () => {
+    const { desktopSidebar } = renderLayout();
+    await within(desktopSidebar).findByText('Dashboard');
+    expect(within(desktopSidebar).queryByText('Products')).toBeNull();
+    expect(within(desktopSidebar).queryByText('Pricing')).toBeNull();
+    expect(within(desktopSidebar).queryByText('Profit & Loss')).toBeNull();
+  });
+});
+
 describe('Layout — dispatcher nav', () => {
   beforeEach(() => { mockUser = { role: 'dispatcher', businessName: 'Vikas Milk Dairy' }; });
 

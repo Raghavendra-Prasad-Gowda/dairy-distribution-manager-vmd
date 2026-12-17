@@ -4,6 +4,7 @@ const asyncHandler = require('../middleware/asyncHandler');
 const { validate, schemas } = require('../utils/validate');
 const { BCRYPT_ROUNDS, JWT_EXPIRES_IN, MFA_PENDING_EXPIRES_IN, ACCOUNT_LOCK_COOLDOWN_MS } = require('../utils/constants');
 const AppError = require('../utils/AppError');
+const { labelForRole } = require('../utils/labelForRole');
 const prisma = require('../lib/prisma');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
 const mfaService = require('../services/mfaService');
@@ -69,11 +70,7 @@ function respondWithAdminSession(res, adminUser, ip, extraData = {}) {
   setCookie(res, token);
 
   const adminRoleLabel =
-    adminUser.role === 'superadmin'
-      ? 'Super Admin'
-      : adminUser.role === 'dispatcher'
-        ? 'Dispatcher'
-        : 'Admin';
+    labelForRole(adminUser.role);
   void notifySlack(SLACK_EVENTS.LOGIN, { username: adminUser.username, role: adminRoleLabel, ip });
   res.json({
     success: true,
@@ -363,11 +360,7 @@ const mfaConfirmRequired = asyncHandler(async (req, res) => {
   });
 
   const roleLabel =
-    adminUser.role === 'superadmin'
-      ? 'Super Admin'
-      : adminUser.role === 'dispatcher'
-        ? 'Dispatcher'
-        : 'Admin';
+    labelForRole(adminUser.role);
   void notifySlack(SLACK_EVENTS.MFA_ENABLED, {
     username: adminUser.username,
     role: roleLabel,
@@ -384,7 +377,7 @@ const changePassword = asyncHandler(async (req, res) => {
   const { role, adminUserId, salespersonId } = req.user;
   const ip = req.ip;
 
-  if (role === 'admin' || role === 'superadmin' || role === 'dispatcher') {
+  if (role === 'admin' || role === 'superadmin' || role === 'accountant' || role === 'dispatcher') {
     // Admin/dispatcher changing their own password
     const adminUser = await prisma.adminUser.findUnique({ where: { id: adminUserId } });
     if (!adminUser) throw new AppError('Admin user not found', 404);
@@ -398,11 +391,7 @@ const changePassword = asyncHandler(async (req, res) => {
     void notifySlack(SLACK_EVENTS.PASSWORD_CHANGED, {
       username: adminUser.username,
       role:
-        adminUser.role === 'superadmin'
-          ? 'Super Admin'
-          : adminUser.role === 'dispatcher'
-            ? 'Dispatcher'
-            : 'Admin',
+        labelForRole(adminUser.role),
       ip,
     });
     res.json({ success: true, data: { message: 'Password changed successfully' } });
@@ -440,11 +429,7 @@ const logout = asyncHandler(async (req, res) => {
     });
     username = au?.username ?? 'unknown';
     role =
-      au?.role === 'superadmin'
-        ? 'Super Admin'
-        : au?.role === 'dispatcher'
-          ? 'Dispatcher'
-          : 'Admin';
+      labelForRole(au?.role);
   } else if (req.user?.role === 'salesman') {
     const sp = await prisma.salesperson.findUnique({
       where: { id: req.user.salespersonId },

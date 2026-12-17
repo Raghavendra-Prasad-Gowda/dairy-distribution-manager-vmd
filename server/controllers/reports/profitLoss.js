@@ -4,7 +4,7 @@ const asyncHandler = require('../../middleware/asyncHandler');
 const AppError = require('../../utils/AppError');
 const prisma = require('../../lib/prisma');
 const { buildCategoryOrderMap, getCategoryOrder } = require('../../utils/productLayout');
-const { assertAdmin, round2, round3, marginPct } = require('./_shared');
+const { assertFullAdmin, round2, round3, marginPct } = require('./_shared');
 
 /**
  * Profit & loss per salesman over a date range.
@@ -41,7 +41,7 @@ const { assertAdmin, round2, round3, marginPct } = require('./_shared');
  * for the range, so it costs one extra aggregate query, not a full re-scan.
  */
 const profitLoss = asyncHandler(async (req, res) => {
-  assertAdmin(req);
+  assertFullAdmin(req);
   const { from, to } = req.query;
   if (!from || !to) throw new AppError('from and to are required', 400);
 

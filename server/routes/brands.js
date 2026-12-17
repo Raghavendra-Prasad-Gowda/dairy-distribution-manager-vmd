@@ -1,6 +1,6 @@
 const express = require('express');
 const controller = require('../controllers/brands.controller');
-const { requireAdmin, requireSuperAdmin } = require('../middleware/auth');
+const { requireAdmin, requireFullAdmin, requireSuperAdmin } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -10,7 +10,7 @@ const router = express.Router();
 router.get('/',                        requireAdmin, controller.getAll);
 router.patch('/reorder',               requireAdmin, controller.reorder);
 router.post('/',                       requireSuperAdmin, controller.create);
-router.post('/:id/copy-products',      requireAdmin, controller.copyProducts);
+router.post('/:id/copy-products',      requireFullAdmin, controller.copyProducts);
 router.put('/:id',                     requireAdmin, controller.update);
 
 module.exports = router;
