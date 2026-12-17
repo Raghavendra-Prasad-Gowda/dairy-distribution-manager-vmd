@@ -50,11 +50,14 @@ function PageLoader() {
   return <BrandedLoader label="Loading…" />;
 }
 
-function ProtectedRoute({ children, adminOnly = false, superAdminOnly = false }) {
+// adminOnly: admin, superadmin, accountant. fullAdminOnly: admin + superadmin (not the accountant) —
+// Profit & Loss, product edit and price edit.
+function ProtectedRoute({ children, adminOnly = false, fullAdminOnly = false, superAdminOnly = false }) {
   const { user } = useAuth();
   if (!user) return <Navigate to="/login" replace />;
   if (superAdminOnly && user.role !== 'superadmin') return <Navigate to="/" replace />;
-  if (adminOnly && user.role !== 'admin' && user.role !== 'superadmin') return <Navigate to="/" replace />;
+  if (fullAdminOnly && user.role !== 'admin' && user.role !== 'superadmin') return <Navigate to="/" replace />;
+  if (adminOnly && user.role !== 'admin' && user.role !== 'superadmin' && user.role !== 'accountant') return <Navigate to="/" replace />;
   return children;
 }
 
@@ -128,17 +131,17 @@ function AppRoutes() {
             {/* DAIRY MODULE */}
             <Route path="dairy/stock/:brandName" element={S(StockReceipt)} />
             <Route path="dairy/payments"         element={S(DairyPayments)} />
-            <Route path="dairy/setup"            element={S(DairySettings)} />
-            <Route path="dairy/setup/categories" element={S(CategorySetup)} />
-            <Route path="dairy/setup/products"   element={S(ProductsSetup)} />
-            <Route path="dairy/setup/layout"     element={S(LayoutSettings)} />
-            <Route path="dairy/setup/routes"     element={S(RouteSetup)} />
-            <Route path="dairy/setup/brands"     element={S(BrandsSetup)} />
+            <Route path="dairy/setup"            element={<ProtectedRoute fullAdminOnly>{S(DairySettings)}</ProtectedRoute>} />
+            <Route path="dairy/setup/categories" element={<ProtectedRoute fullAdminOnly>{S(CategorySetup)}</ProtectedRoute>} />
+            <Route path="dairy/setup/products"   element={<ProtectedRoute fullAdminOnly>{S(ProductsSetup)}</ProtectedRoute>} />
+            <Route path="dairy/setup/layout"     element={<ProtectedRoute fullAdminOnly>{S(LayoutSettings)}</ProtectedRoute>} />
+            <Route path="dairy/setup/routes"     element={<ProtectedRoute fullAdminOnly>{S(RouteSetup)}</ProtectedRoute>} />
+            <Route path="dairy/setup/brands"     element={<ProtectedRoute fullAdminOnly>{S(BrandsSetup)}</ProtectedRoute>} />
 
             {/* SALESMAN MANAGEMENT (admin) */}
             <Route path="salesman/payments"        element={S(SalespersonCollections)} />
-            <Route path="salesman/setup/users"     element={S(SalesmanUsersSetup)} />
-            <Route path="salesman/setup/prices"    element={S(SalesmanPricesSetup)} />
+            <Route path="salesman/setup/users"     element={<ProtectedRoute fullAdminOnly>{S(SalesmanUsersSetup)}</ProtectedRoute>} />
+            <Route path="salesman/setup/prices"    element={<ProtectedRoute fullAdminOnly>{S(SalesmanPricesSetup)}</ProtectedRoute>} />
             <Route path="salesman/setup"           element={<Navigate to="/salesman/setup/users" replace />} />
 
             {/* REPORTS */}
@@ -147,7 +150,7 @@ function AppRoutes() {
             <Route path="reports/salespeople"       element={S(SalespersonStatement)} />
             <Route path="salesman/dispatch-sheet"   element={S(DailyDispatchSummary)} />
             <Route path="salesman/day-balance"      element={S(SalesmanDayBalance)} />
-            <Route path="salesman/profit-loss"      element={S(SalesmanProfitLoss)} />
+            <Route path="salesman/profit-loss"      element={<ProtectedRoute fullAdminOnly>{S(SalesmanProfitLoss)}</ProtectedRoute>} />
             <Route path="reports/stock"           element={S(StockSummary)} />
             <Route path="reports/stock-balance"   element={S(StockBalanceSummary)} />
             <Route path="reports/deposit"         element={S(DepositReport)} />

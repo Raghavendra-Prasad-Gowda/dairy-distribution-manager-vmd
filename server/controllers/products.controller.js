@@ -5,7 +5,7 @@ const prisma = require('../lib/prisma');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
 const { getIndiaDateStr, getIndiaDayEnd } = require('../utils/dateUtils');
 const { getActingUsername } = require('../utils/actor');
-const { assertAdmin } = require('../utils/authz');
+const { assertAdmin, assertFullAdmin } = require('../utils/authz');
 const { buildCategoryOrderMap, getCategoryOrder } = require('../utils/productLayout');
 
 // GET /products?brandId=&date=YYYY-MM-DD
@@ -115,6 +115,7 @@ const getAll = asyncHandler(async (req, res) => {
 
 // PATCH /products/reorder
 const reorder = asyncHandler(async (req, res) => {
+  assertFullAdmin(req);
   const items = validate(schemas.reorderProducts, req, res);
   if (!items) return;
   await prisma.$transaction(
@@ -127,6 +128,7 @@ const reorder = asyncHandler(async (req, res) => {
 
 // POST /products
 const create = asyncHandler(async (req, res) => {
+  assertFullAdmin(req);
   const data = validate(schemas.createProduct, req, res);
   if (!data) return;
   const todayIST = new Date(getIndiaDateStr());
@@ -205,7 +207,7 @@ const getSalespersonGlobal = asyncHandler(async (req, res) => {
 // PATCH /products/salesperson-global — bulk update salespersonEnabled flag and/or default price
 // Also cascades enable/disable to all salesmen automatically
 const updateSalespersonGlobal = asyncHandler(async (req, res) => {
-  assertAdmin(req);
+  assertFullAdmin(req);
 
   const data = validate(schemas.updateSalespersonGlobal, req, res);
   if (!data) return;
@@ -302,7 +304,7 @@ const updateSalespersonGlobal = asyncHandler(async (req, res) => {
 
 // DELETE /products/:id/salesperson-prices — clear all custom prices for a product (admin-only)
 const clearSalespersonPrices = asyncHandler(async (req, res) => {
-  assertAdmin(req);
+  assertFullAdmin(req);
 
   const productId = parseId(req.params.id, 'Product ID');
 
@@ -343,6 +345,7 @@ const clearSalespersonPrices = asyncHandler(async (req, res) => {
 
 // PUT /products/:id
 const update = asyncHandler(async (req, res) => {
+  assertFullAdmin(req);
   const id = parseId(req.params.id, 'Product ID');
   const data = validate(schemas.updateProduct, req, res);
   if (!data) return;
@@ -406,6 +409,7 @@ const update = asyncHandler(async (req, res) => {
 
 // DELETE /products/:id (soft delete)
 const remove = asyncHandler(async (req, res) => {
+  assertFullAdmin(req);
   const id = parseId(req.params.id, 'Product ID');
   const product = await prisma.product.update({ where: { id }, data: { isActive: false }, include: { brand: { select: { name: true } } } });
   void notifySlack(SLACK_EVENTS.PRODUCT_DELETED, { brandId: product.brandId, brandName: product.brand.name, name: product.name, category: product.category });

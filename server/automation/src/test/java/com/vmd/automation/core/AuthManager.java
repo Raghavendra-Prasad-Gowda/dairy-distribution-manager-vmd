@@ -32,6 +32,7 @@ public final class AuthManager {
     private static String dispatcherUsername;
     private static String dispatcherPassword;
     private static Long dispatcherAdminUserId;
+    private static Long accountantAdminUserId;
 
     private AuthManager() {}
 
@@ -51,6 +52,7 @@ public final class AuthManager {
             case ADMIN -> Optional.of(login(TestConfig.adminUsername(), TestConfig.adminPassword(), true));
             case SUPERADMIN -> superAdminSession();
             case DISPATCHER -> dispatcherSession();
+            case ACCOUNTANT -> accountantSession();
             case SALESMAN -> salesmanSession();
             case ANONYMOUS -> Optional.empty();
         };
@@ -101,6 +103,20 @@ public final class AuthManager {
         return Optional.of(login(username, password, false, "dispatcher"));
     }
 
+    /** A run-scoped accountant (admin tier minus Profit & Loss, product edit and price edit). Needs a superadmin. */
+    private static Optional<Session> accountantSession() {
+        Optional<String> superToken = tryToken(Role.SUPERADMIN);
+        if (superToken.isEmpty()) return Optional.empty();
+        String username = "e2e-acc-" + suffix();
+        String password = "E2e!" + suffix() + "aA1";
+        Response created = ApiClient.withToken(superToken.get())
+                .body(Map.of("username", username, "password", password, "role", "accountant"))
+                .post("/api/v1/admin-users");
+        assertThat(created.statusCode()).as("create run-scoped accountant (%s)", created.asString()).isEqualTo(201);
+        accountantAdminUserId = created.jsonPath().getLong("data.id");
+        return Optional.of(login(username, password, false, "accountant"));
+    }
+
     private static Optional<Session> salesmanSession() {
         salesmanUsername = "e2e-sm-" + suffix();
         salesmanPassword = "E2e!" + suffix() + "aA1";
@@ -145,14 +161,18 @@ public final class AuthManager {
         if (dispatcherAdminUserId != null && SESSIONS.containsKey(Role.SUPERADMIN)) {
             ApiClient.withToken(SESSIONS.get(Role.SUPERADMIN).token()).delete("/api/v1/admin-users/" + dispatcherAdminUserId);
         }
+        if (accountantAdminUserId != null && SESSIONS.containsKey(Role.SUPERADMIN)) {
+            ApiClient.withToken(SESSIONS.get(Role.SUPERADMIN).token()).delete("/api/v1/admin-users/" + accountantAdminUserId);
+        }
         SESSIONS.clear();
+        accountantAdminUserId = null;
         salesmanId = null;
         dispatcherAdminUserId = null;
     }
 
     private static Error missing(Role role) {
         String hint = switch (role) {
-            case SUPERADMIN, DISPATCHER -> "set E2E_SUPERADMIN_USERNAME / E2E_SUPERADMIN_PASSWORD (an MFA-free superadmin)";
+            case SUPERADMIN, DISPATCHER, ACCOUNTANT -> "set E2E_SUPERADMIN_USERNAME / E2E_SUPERADMIN_PASSWORD (an MFA-free superadmin)";
             default -> "check the E2E_* credentials";
         };
         String message = "Prerequisite missing: no " + role + " session available - " + hint;

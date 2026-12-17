@@ -5,7 +5,7 @@ const prisma = require('../lib/prisma');
 const { getIndiaDateStr, getIndiaDayEnd } = require('../utils/dateUtils');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
 const { getActingUsername } = require('../utils/actor');
-const { assertAdmin } = require('../utils/authz');
+const { assertFullAdmin } = require('../utils/authz');
 const { buildCategoryOrderMap, getCategoryOrder } = require('../utils/productLayout');
 
 // GET /salespeople/:id/prices[?date=YYYY-MM-DD]
@@ -157,7 +157,7 @@ const getPrices = asyncHandler(async (req, res) => {
 
 // Admin only — sets prices for a salesperson
 const bulkSave = asyncHandler(async (req, res) => {
-  assertAdmin(req);
+  assertFullAdmin(req);
 
   const salespersonId = parseId(req.params.id, 'Salesperson ID');
   const data = validate(schemas.bulkSalespersonPrices, req, res);
@@ -205,7 +205,7 @@ const bulkSave = asyncHandler(async (req, res) => {
 
 // Admin only — copy prices from one salesman to another for a specific brand
 const copyFromSalesman = asyncHandler(async (req, res) => {
-  assertAdmin(req);
+  assertFullAdmin(req);
 
   const targetSpId = parseId(req.params.id, 'Target Salesperson ID');
   const sourceSpId = parseId(req.params.sourceId, 'Source Salesperson ID');
@@ -277,7 +277,7 @@ const copyFromSalesman = asyncHandler(async (req, res) => {
 
 // Admin only — bulk update same price for multiple salesmen
 const bulkUpdateMultipleSalesmen = asyncHandler(async (req, res) => {
-  assertAdmin(req);
+  assertFullAdmin(req);
 
   const data = validate(schemas.bulkUpdateSalespersonPrices, req, res);
   if (!data) return;

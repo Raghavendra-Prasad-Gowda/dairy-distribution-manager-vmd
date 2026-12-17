@@ -4,12 +4,13 @@ const prisma = require('../lib/prisma');
 const AppError = require('../utils/AppError');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
 const { getActingUsername } = require('../utils/actor');
+const { ADMIN_ROLES, assertFullAdmin } = require('../utils/authz');
 
 const getAll = asyncHandler(async (req, res) => {
   // Disabled brands are hidden everywhere; only the Brands setup page
   // requests includeInactive=true so admins can re-enable them.
   const includeInactive = req.query.includeInactive === 'true'
-    && (req.user.role === 'admin' || req.user.role === 'superadmin');
+    && ADMIN_ROLES.includes(req.user.role);
   // Archived brands are NEVER returned — archive is permanent from the UI.
   const brands = await prisma.brand.findMany({
     where: includeInactive ? { isArchived: false } : { isActive: true, isArchived: false },
@@ -19,6 +20,7 @@ const getAll = asyncHandler(async (req, res) => {
 });
 
 const reorder = asyncHandler(async (req, res) => {
+  assertFullAdmin(req);
   const items = validate(schemas.reorderBrands, req, res);
   if (!items) return;
   await prisma.$transaction(
@@ -44,6 +46,7 @@ const create = asyncHandler(async (req, res) => {
 });
 
 const update = asyncHandler(async (req, res) => {
+  assertFullAdmin(req);
   const id = parseId(req.params.id, 'Brand ID');
   const data = validate(schemas.updateBrand, req, res);
   if (!data) return;
@@ -77,6 +80,7 @@ const update = asyncHandler(async (req, res) => {
 });
 
 const copyProducts = asyncHandler(async (req, res) => {
+  assertFullAdmin(req);
   const targetBrandId = parseId(req.params.id, 'Brand ID');
   const data = validate(schemas.copyBrandProducts, req, res);
   if (!data) return;

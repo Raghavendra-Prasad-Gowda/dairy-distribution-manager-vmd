@@ -11,6 +11,7 @@
 // PUT /admin-users/:id/unlock (adminUsers.controller.js).
 
 const prisma = require('../lib/prisma');
+const { labelForRole } = require('../utils/labelForRole');
 const { ACCOUNT_LOCK_THRESHOLD, ACCOUNT_LOCK_COOLDOWN_MS } = require('../utils/constants');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
 
@@ -75,7 +76,7 @@ async function recordFailedAttempt(adminUser, field, reason) {
 
   if (lockedNow) {
     const roleLabel =
-      adminUser.role === 'superadmin' ? 'Super Admin' : adminUser.role === 'dispatcher' ? 'Dispatcher' : 'Admin';
+      labelForRole(adminUser.role);
     void notifySlack(SLACK_EVENTS.ACCOUNT_LOCKED, {
       username: adminUser.username,
       role: roleLabel,

@@ -46,6 +46,10 @@ const makeSalesmanToken = (salespersonId = 1) =>
 const makeDispatcherToken = () =>
   jwt.sign({ id: 2, role: 'dispatcher', adminUserId: 2 }, SECRET, { expiresIn: '1h' });
 
+/** Returns a signed JWT for an accountant user. */
+const makeAccountantToken = () =>
+  jwt.sign({ id: 3, role: 'accountant', adminUserId: 3 }, SECRET, { expiresIn: '1h' });
+
 /** Returns a JWT that expired 1 hour ago — used to test 401 path. */
 const makeExpiredToken = () =>
   jwt.sign({ id: 1 }, SECRET, { expiresIn: '-1h' });
@@ -97,7 +101,7 @@ function setupSuite(bcryptDefaults = {}) {
     ctx.mockBcrypt.compare = defaultCompare;
   });
 
-  return { test, ctx, makeAuthToken, makeSuperAdminToken, makeDispatcherToken };
+  return { test, ctx, makeAuthToken, makeSuperAdminToken, makeDispatcherToken, makeAccountantToken };
 }
 
-module.exports = { setupSuite, makeAuthToken, makeSuperAdminToken, makeSalesmanToken, makeExpiredToken, makeDispatcherToken };
+module.exports = { setupSuite, makeAuthToken, makeSuperAdminToken, makeSalesmanToken, makeExpiredToken, makeDispatcherToken, makeAccountantToken };

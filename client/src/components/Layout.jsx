@@ -38,8 +38,8 @@ const ADMIN_NAV_STATIC = [
         label: 'SETUP',
         items: [
           { to: '/dairy/setup/brands',   icon: Store,       label: 'Brands',   superAdminOnly: true },
-          { to: '/dairy/setup/products', icon: Package,     label: 'Products' },
-          { to: '/dairy/setup',          icon: LayoutGrid,  label: 'Settings', end: true },
+          { to: '/dairy/setup/products', icon: Package,     label: 'Products', fullAdminOnly: true },
+          { to: '/dairy/setup',          icon: LayoutGrid,  label: 'Settings', end: true, fullAdminOnly: true },
         ],
       },
       {
@@ -65,15 +65,15 @@ const ADMIN_NAV_STATIC = [
       {
         label: 'SETUP',
         items: [
-          { to: '/salesman/setup/users',    icon: Users,        label: 'Users' },
-          { to: '/salesman/setup/prices',   icon: IndianRupee,  label: 'Pricing' },
+          { to: '/salesman/setup/users',    icon: Users,        label: 'Users', fullAdminOnly: true },
+          { to: '/salesman/setup/prices',   icon: IndianRupee,  label: 'Pricing', fullAdminOnly: true },
         ],
       },
       {
         label: 'REPORTS',
         items: [
           { to: '/reports/salespeople', icon: FileText, label: 'Statements' },
-          { to: '/salesman/profit-loss', icon: TrendingUp, label: 'Profit & Loss' },
+          { to: '/salesman/profit-loss', icon: TrendingUp, label: 'Profit & Loss', fullAdminOnly: true },
         ],
       },
     ],
@@ -240,7 +240,7 @@ function Sidebar({ compact = false, setMobileOpen, onLogoutRequest, user }) {
             <div>
               <p className="text-white font-bold text-sm leading-tight">{user?.businessName ?? 'Vikas Milk Dairy'}</p>
               <p className="text-emerald-300 text-xs leading-tight">
-                {user?.role === 'superadmin' ? 'Super Admin' : user?.role === 'dispatcher' ? 'Dispatcher' : 'Admin'}
+                {{ superadmin: 'Super Admin', dispatcher: 'Dispatcher', accountant: 'Accountant' }[user?.role] ?? 'Admin'}
               </p>
             </div>
           </div>
@@ -287,7 +287,16 @@ function Sidebar({ compact = false, setMobileOpen, onLogoutRequest, user }) {
             )}
             {compact && <div className="h-px bg-white/10 mx-1 mb-2" />}
             <div className="space-y-3">
-              {module.sections.map((section) => (
+              {module.sections
+                // Drop items this role may not see, then drop sections left empty so no bare heading shows.
+                .map((section) => ({
+                  ...section,
+                  items: section.items
+                    .filter(item => !item.superAdminOnly || user?.role === 'superadmin')
+                    .filter(item => !item.fullAdminOnly || user?.role !== 'accountant'),
+                }))
+                .filter((section) => section.items.length > 0)
+                .map((section) => (
                 <div key={section.label}>
                   {!compact && (
                     <div className="flex items-center gap-2 px-2 mb-1">
@@ -299,7 +308,6 @@ function Sidebar({ compact = false, setMobileOpen, onLogoutRequest, user }) {
                   )}
                   <div className="space-y-0.5">
                     {section.items
-                      .filter(item => !item.superAdminOnly || user?.role === 'superadmin')
                       .map((item) => (
                         <SidebarLink key={item.to} item={item} compact={compact} setMobileOpen={setMobileOpen} />
                       ))}

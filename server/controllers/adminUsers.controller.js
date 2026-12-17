@@ -6,6 +6,7 @@ const AppError = require('../utils/AppError');
 const prisma = require('../lib/prisma');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
 const { getActingUsername } = require('../utils/actor');
+const { labelForRole } = require('../utils/labelForRole');
 const mfaService = require('../services/mfaService');
 const mfaCrypto = require('../utils/mfaCrypto');
 
@@ -268,7 +269,7 @@ const setMfaRequired = asyncHandler(async (req, res) => {
     select: SAFE_SELECT,
   });
   const by = await resolveActingUsername(req);
-  const roleLabel = target.role === 'superadmin' ? 'Super Admin' : 'Admin';
+  const roleLabel = labelForRole(target.role);
   void notifySlack(
     data.required ? SLACK_EVENTS.MFA_REQUIRED_SET : SLACK_EVENTS.MFA_REQUIRED_UNSET,
     { username: target.username, role: roleLabel, by }
@@ -297,7 +298,7 @@ const unlock = asyncHandler(async (req, res) => {
     select: SAFE_SELECT,
   });
   const by = await resolveActingUsername(req);
-  const roleLabel = target.role === 'superadmin' ? 'Super Admin' : target.role === 'dispatcher' ? 'Dispatcher' : 'Admin';
+  const roleLabel = labelForRole(target.role);
   void notifySlack(SLACK_EVENTS.ACCOUNT_UNLOCKED, { username: target.username, role: roleLabel, by });
   res.json({ success: true, data: user });
 });

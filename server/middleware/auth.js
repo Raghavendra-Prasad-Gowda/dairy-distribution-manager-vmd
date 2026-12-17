@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const AppError = require('../utils/AppError');
 const env = require('../config/env');
+const { ADMIN_ROLES, FULL_ADMIN_ROLES } = require('../utils/authz');
 
 const authenticate = (req, res, next) => {
   // Deliberately NOT reading req.cookies?.token here. The frontend never
@@ -52,11 +53,14 @@ const requireRole = (...roles) => (req, res, next) => {
   next();
 };
 
-const requireAdmin             = requireRole('admin', 'superadmin');
+// Admin tier: admin, superadmin and accountant.
+const requireAdmin             = requireRole(...ADMIN_ROLES);
+// Admin + superadmin only — Profit & Loss, product edit and price edit; refuses the accountant.
+const requireFullAdmin         = requireRole(...FULL_ADMIN_ROLES);
 const requireSuperAdmin        = requireRole('superadmin');
 // Read-only admin-tier access for the two reports a dispatcher may view —
 // deliberately narrower than requireAdmin so it's only ever applied to the
 // specific GET routes a dispatcher needs, never to a whole router.
-const requireAdminOrDispatcher = requireRole('admin', 'superadmin', 'dispatcher');
+const requireAdminOrDispatcher = requireRole(...ADMIN_ROLES, 'dispatcher');
 
-module.exports = { authenticate, requireAdmin, requireSuperAdmin, requireAdminOrDispatcher };
+module.exports = { authenticate, requireAdmin, requireFullAdmin, requireSuperAdmin, requireAdminOrDispatcher };

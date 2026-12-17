@@ -158,10 +158,11 @@ pipeline will wait for a deploy that never comes.
 |------|--------|
 | `superadmin` | Everything — including Admin Users setup, brand creation, PIN changes, P&L PIN toggle, bulk dairy/deposit top-ups, salesperson ledger reset, MFA policy and account unlock |
 | `admin` | Full access except the superadmin-only items above |
+| `accountant` | Admin-tier access (stock, payments, reports, bills, salespeople) **except** Profit & Loss (and its PIN), product edit, price edit and dairy setup edits (product writes, salesperson prices, per-salesman product exceptions, brand update/reorder/copy-products, category and route writes, salesman user create/edit/delete/reorder; the Settings, Products, Pricing and Users pages). Guards: `requireFullAdmin` / `assertFullAdmin` |
 | `dispatcher` | Dispatch sheet + Stock Balance report + change password |
 | `salesman` | Stock entry (own), own balance/statement, change password |
 
-Admins, superadmins and dispatchers are `AdminUser` rows; salesmen are `Salesperson` rows with a username.
+Admins, superadmins, accountants and dispatchers are `AdminUser` rows; salesmen are `Salesperson` rows with a username.
 Both sign in through `POST /auth/login`.
 
 **Route guards in `App.jsx`:**
@@ -172,7 +173,7 @@ Both sign in through `POST /auth/login`.
 
 **API guards in `app.js` / route files:**
 - All `/api/v1/*` requires `authenticate` (JWT in the `Authorization: Bearer` header — the cookie is not honoured), except `/auth/*` sign-in steps and the public `POST /errors/client` beacon
-- Most admin routes: `requireAdmin` at mount; superadmin-only endpoints: `requireSuperAdmin`; dispatcher reads: `requireAdminOrDispatcher`
+- Most admin routes: `requireAdmin` at mount (admin, superadmin, accountant; P&L and product/price edit use `requireFullAdmin`, which refuses the accountant); superadmin-only endpoints: `requireSuperAdmin`; dispatcher reads: `requireAdminOrDispatcher`
 - Controllers re-check with `assertRole` / `assertAdmin` (`utils/authz.js`) as defence in depth
 - Rate limits: global 5000 / 15 min on `/api`; login 20 / hour / IP (`LOGIN_RATE_LIMIT_MAX`); `bulkWriteLimiter` 30 / min (`BULK_WRITE_RATE_LIMIT_MAX`) on `/stock-receipts`, salesperson products and price bulk routes; PIN verify 20 / 15 min; MFA steps have their own limiters; client-error beacon 30 / hour (always answers 200)
 
@@ -207,7 +208,7 @@ Both sign in through `POST /auth/login`.
 | `StockDispatchItem` | Line items in a dispatch | |
 | `SalespersonBalance` | Cascading ledger per salesman per date | unique `(salespersonId, balanceDate)` |
 | `SalespersonPayment` | Collection from salesman (`isTopUp=true` = pre-existing debt) | |
-| `AdminUser` | Admin/superadmin/dispatcher login, MFA + lock-out fields | unique `username`; roles: admin/superadmin/dispatcher |
+| `AdminUser` | Admin/superadmin/dispatcher login, MFA + lock-out fields | unique `username`; roles: admin/superadmin/accountant/dispatcher |
 | `DispatchDayFinalization` | Explicit finalization of a dispatch day | unique `(date)` |
 | `AppSettings` | Key/value app config: `edit_pin`, `pl_pin` (bcrypt hashes), `pl_pin_enabled` | `key` is the id |
 | `Bill` | Cash/credit bill issued to a salesperson | unique `billNumber`; `lines` is a frozen JSON snapshot — an array of brands, each with the individual products actually dispatched (not a generalized bucket, and not further split by category) |

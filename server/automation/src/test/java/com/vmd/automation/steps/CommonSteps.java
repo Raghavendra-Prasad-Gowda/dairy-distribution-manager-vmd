@@ -30,7 +30,7 @@ public class CommonSteps {
         this.ctx = ctx;
     }
 
-    @ParameterType("anonymous|admin|superadmin|dispatcher|salesman")
+    @ParameterType("anonymous|admin|superadmin|dispatcher|accountant|salesman")
     public Role role(String text) {
         return Role.parse(text);
     }

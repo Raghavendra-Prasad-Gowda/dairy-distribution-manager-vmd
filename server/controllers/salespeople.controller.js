@@ -6,6 +6,7 @@ const prisma = require('../lib/prisma');
 const { BCRYPT_ROUNDS } = require('../utils/constants');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
 const logger = require('../config/logger');
+const { assertFullAdmin } = require('../utils/authz');
 
 const SP_SELECT = { id: true, name: true, phone: true, route: true, username: true, isActive: true, displayOrder: true, createdAt: true };
 const SP_ORDER  = [{ displayOrder: 'asc' }, { name: 'asc' }];
@@ -24,6 +25,7 @@ const getById = asyncHandler(async (req, res) => {
 });
 
 const reorder = asyncHandler(async (req, res) => {
+  assertFullAdmin(req);
   const items = validate(schemas.reorderSalespeople, req, res);
   if (!items) return;
   await prisma.$transaction(
@@ -35,6 +37,7 @@ const reorder = asyncHandler(async (req, res) => {
 });
 
 const create = asyncHandler(async (req, res) => {
+  assertFullAdmin(req);
   const data = validate(schemas.createSalesperson, req, res);
   if (!data) return;
 
@@ -63,6 +66,7 @@ const create = asyncHandler(async (req, res) => {
 });
 
 const update = asyncHandler(async (req, res) => {
+  assertFullAdmin(req);
   const id = parseId(req.params.id, 'Salesperson ID');
   const data = validate(schemas.updateSalesperson, req, res);
   if (!data) return;
@@ -91,6 +95,7 @@ const update = asyncHandler(async (req, res) => {
 });
 
 const remove = asyncHandler(async (req, res) => {
+  assertFullAdmin(req);
   const id = parseId(req.params.id, 'Salesperson ID');
 
   const [dispatchCount, balanceCount, paymentCount] = await Promise.all([
