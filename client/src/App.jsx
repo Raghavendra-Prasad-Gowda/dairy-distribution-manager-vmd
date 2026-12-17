@@ -140,7 +140,7 @@ function AppRoutes() {
 
             {/* SALESMAN MANAGEMENT (admin) */}
             <Route path="salesman/payments"        element={S(SalespersonCollections)} />
-            <Route path="salesman/setup/users"     element={S(SalesmanUsersSetup)} />
+            <Route path="salesman/setup/users"     element={<ProtectedRoute fullAdminOnly>{S(SalesmanUsersSetup)}</ProtectedRoute>} />
             <Route path="salesman/setup/prices"    element={<ProtectedRoute fullAdminOnly>{S(SalesmanPricesSetup)}</ProtectedRoute>} />
             <Route path="salesman/setup"           element={<Navigate to="/salesman/setup/users" replace />} />
 

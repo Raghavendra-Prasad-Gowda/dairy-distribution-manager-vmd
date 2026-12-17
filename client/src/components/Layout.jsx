@@ -65,7 +65,7 @@ const ADMIN_NAV_STATIC = [
       {
         label: 'SETUP',
         items: [
-          { to: '/salesman/setup/users',    icon: Users,        label: 'Users' },
+          { to: '/salesman/setup/users',    icon: Users,        label: 'Users', fullAdminOnly: true },
           { to: '/salesman/setup/prices',   icon: IndianRupee,  label: 'Pricing', fullAdminOnly: true },
         ],
       },

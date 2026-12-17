@@ -44,6 +44,7 @@ Feature: Accountant role
       | DELETE /api/v1/products/1/salesperson-prices |
       | DELETE /api/v1/categories/1 |
       | DELETE /api/v1/routes/1 |
+      | DELETE /api/v1/salespeople/1 |
       | POST /api/v1/salespeople/1/prices/copy-from/2?brandId=1 |
 
   Scenario Outline: An accountant cannot edit products, prices or dairy setup
@@ -69,6 +70,9 @@ Feature: Accountant role
       | PATCH /api/v1/categories/reorder | [{"id": 1, "displayOrder": 1}] |
       | POST /api/v1/routes | {"brandId": 1, "routeNumber": 1} |
       | PUT /api/v1/routes/1 | {"routeNumber": 2} |
+      | POST /api/v1/salespeople | {"name": "X", "username": "x", "password": "secret123"} |
+      | PUT /api/v1/salespeople/1 | {"isActive": false} |
+      | PUT /api/v1/salespeople/reorder | [{"id": 1, "displayOrder": 1}] |
       | PUT /api/v1/brands/1 | {"name": "X"} |
       | PATCH /api/v1/brands/reorder | [{"id": 1, "displayOrder": 1}] |
       | POST /api/v1/brands/1/copy-products | {"sourceBrandId": 2} |
