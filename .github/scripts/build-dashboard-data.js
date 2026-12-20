@@ -198,6 +198,7 @@ async function main() {
     author: p.user && p.user.login,
     state: p.merged_at ? 'merged' : p.state,
     base: p.base.ref,
+    head: p.head.ref,
     kind: p.title.startsWith('Release:') ? 'release' : p.user && p.user.login.startsWith('dependabot') ? 'dependency' : 'change',
     created_at: p.created_at,
     merged_at: p.merged_at,
