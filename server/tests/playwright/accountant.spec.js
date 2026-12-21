@@ -86,3 +86,96 @@ test.describe('accountant — admin user management', () => {
     expect(r.success).toBe(true);
   });
 });
+
+// ─── Accountant day-lock + no payment edit/delete ────────────────────────────
+
+const { getIndiaDateStr } = require('../../utils/dateUtils');
+
+test.describe('accountant — payment edit/delete refused', () => {
+  for (const [method, path] of [
+    ['put',    '/api/v1/dairy-payments/1'],
+    ['delete', '/api/v1/dairy-payments/1'],
+    ['put',    '/api/v1/salesperson-payments/1'],
+    ['delete', '/api/v1/salesperson-payments/1'],
+  ]) {
+    test(`${method.toUpperCase()} ${path} → 403 for accountant, not for admin`, async ({ request }) => {
+      const refused = await request[method](path, as(makeAccountantToken()));
+      expect(refused.status()).toBe(403);
+      // Admin passes the role gate (404 = payment not found, i.e. the handler ran).
+      ctx.mockPrisma.dairyPayment.findUnique.mockResolvedValue(null);
+      ctx.mockPrisma.salespersonPayment.findUnique.mockResolvedValue(null);
+      const allowed = await request[method](path, {
+        headers: { Authorization: `Bearer ${makeAuthToken()}` },
+        data: { amount: 10, paymentDate: getIndiaDateStr(), paymentMode: 'Cash' },
+      });
+      expect(allowed.status()).not.toBe(403);
+    });
+  }
+});
+
+test.describe('accountant — stock receipts locked after the day ends', () => {
+  const body = (date) => ({ brandId: 1, date, routeId: 0, items: [] });
+
+  test('refuses a past date with 403', async ({ request }) => {
+    const res = await request.post('/api/v1/stock-receipts/bulk', {
+      headers: { Authorization: `Bearer ${makeAccountantToken()}` },
+      data: body('2020-01-01'),
+    });
+    expect(res.status()).toBe(403);
+  });
+
+  test("allows today's date", async ({ request }) => {
+    ctx.mockPrisma.$transaction.mockResolvedValue([]);
+    ctx.mockPrisma.product.findMany.mockResolvedValue([]);
+    const res = await request.post('/api/v1/stock-receipts/bulk', {
+      headers: { Authorization: `Bearer ${makeAccountantToken()}` },
+      data: body(getIndiaDateStr()),
+    });
+    expect(res.status()).toBe(200);
+  });
+
+  test('admin can still save a past date', async ({ request }) => {
+    ctx.mockPrisma.$transaction.mockResolvedValue([]);
+    ctx.mockPrisma.product.findMany.mockResolvedValue([]);
+    const res = await request.post('/api/v1/stock-receipts/bulk', {
+      headers: { Authorization: `Bearer ${makeAuthToken()}` },
+      data: body('2020-01-01'),
+    });
+    expect(res.status()).toBe(200);
+  });
+});
+
+test.describe('accountant — dispatch lock/unlock only today', () => {
+  const dispatch = (date) => ({ id: 5, salespersonId: 2, dispatchDate: new Date(date), isSubmitted: true });
+  const hdr = (t) => ({ headers: { Authorization: `Bearer ${t}` } });
+
+  for (const action of ['lock', 'unlock']) {
+    test(`PATCH /dispatches/:id/${action} on a past date → 403 for accountant`, async ({ request }) => {
+      ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue(dispatch('2020-01-01'));
+      const res = await request.patch(`/api/v1/dispatches/5/${action}`, hdr(makeAccountantToken()));
+      expect(res.status()).toBe(403);
+    });
+
+    test(`PATCH /dispatches/:id/${action} on a past date still works for admin`, async ({ request }) => {
+      ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue(dispatch('2020-01-01'));
+      ctx.mockPrisma.stockDispatch.update.mockResolvedValue({});
+      const res = await request.patch(`/api/v1/dispatches/5/${action}`, hdr(makeAuthToken()));
+      expect(res.status()).toBe(200);
+    });
+
+    test(`PATCH /dispatches/:id/${action} today works for accountant`, async ({ request }) => {
+      ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue(dispatch(getIndiaDateStr()));
+      ctx.mockPrisma.stockDispatch.update.mockResolvedValue({});
+      const res = await request.patch(`/api/v1/dispatches/5/${action}`, hdr(makeAccountantToken()));
+      expect(res.status()).toBe(200);
+    });
+  }
+
+  test('POST /dispatches/open-for-entry on a past date → 403 for accountant', async ({ request }) => {
+    const res = await request.post('/api/v1/dispatches/open-for-entry', {
+      headers: { Authorization: `Bearer ${makeAccountantToken()}` },
+      data: { salespersonId: 2, dispatchDate: '2020-01-01' },
+    });
+    expect(res.status()).toBe(403);
+  });
+});

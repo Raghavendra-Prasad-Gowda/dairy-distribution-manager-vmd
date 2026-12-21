@@ -7,8 +7,8 @@ const prisma = require('../../lib/prisma');
 const { recalculateSalespersonBalance } = require('../../services/balanceService');
 const logger = require('../../config/logger');
 const { notifySlack, SLACK_EVENTS } = require('../../utils/slack');
-const { assertAdmin } = require('../../utils/authz');
-const { ADMIN_TIER, resolveActor, assertDispatcherCanToggleLock } = require('./_shared');
+const { assertAdmin, assertAccountantToday } = require('../../utils/authz');
+const { ADMIN_TIER, resolveActor, assertDispatcherCanToggleLock, assertAccountantCanToggleLock } = require('./_shared');
 
 // Salesman submits their entry — locks it. Admin may also call this as a
 // convenience, but dispatcher is excluded (they use lock/unlock, not submit).
@@ -53,6 +53,7 @@ const lock = asyncHandler(async (req, res) => {
   if (!dispatch) throw new AppError('Stock entry not found', 404);
 
   if (req.user.role === 'dispatcher') await assertDispatcherCanToggleLock(dispatch);
+  if (req.user.role === 'accountant') assertAccountantCanToggleLock(dispatch);
 
   await prisma.stockDispatch.update({
     where: { id },
@@ -81,6 +82,7 @@ const unlock = asyncHandler(async (req, res) => {
   if (!dispatch) throw new AppError('Stock entry not found', 404);
 
   if (req.user.role === 'dispatcher') await assertDispatcherCanToggleLock(dispatch);
+  if (req.user.role === 'accountant') assertAccountantCanToggleLock(dispatch);
 
   await prisma.stockDispatch.update({
     where: { id },
@@ -106,6 +108,8 @@ const openForEntry = asyncHandler(async (req, res) => {
 
   const data = validate(schemas.openDispatchForEntry, req, res);
   if (!data) return;
+
+  assertAccountantToday(req, data.dispatchDate, "Accountants can only open today's entries.");
 
   const dispatchDate = new Date(data.dispatchDate);
 

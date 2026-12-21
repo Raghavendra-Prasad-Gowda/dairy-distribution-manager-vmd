@@ -8,7 +8,7 @@ const { getActingUsername } = require('../utils/actor');
 const { getPaginationParams, buildPaginationMeta } = require('../utils/pagination');
 const logger = require('../config/logger');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
-const { assertAdmin } = require('../utils/authz');
+const { assertAdmin, assertFullAdmin } = require('../utils/authz');
 
 // Admin only — records payment received from salesperson
 const create = asyncHandler(async (req, res) => {
@@ -132,9 +132,9 @@ const getAll = asyncHandler(async (req, res) => {
   res.json({ success: true, data: payments });
 });
 
-// Admin only
+// Admin/superadmin only (not the accountant)
 const update = asyncHandler(async (req, res) => {
-  assertAdmin(req);
+  assertFullAdmin(req);
 
   const id = parseId(req.params.id, 'Payment ID');
   const data = validate(schemas.updateSalespersonPayment, req, res);
@@ -164,9 +164,9 @@ const update = asyncHandler(async (req, res) => {
   res.json({ success: true, data: updated });
 });
 
-// Admin only
+// Admin/superadmin only (not the accountant)
 const remove = asyncHandler(async (req, res) => {
-  assertAdmin(req);
+  assertFullAdmin(req);
 
   const id = parseId(req.params.id, 'Payment ID');
   const payment = await prisma.salespersonPayment.findUnique({ where: { id } });

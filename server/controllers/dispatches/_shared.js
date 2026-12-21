@@ -26,6 +26,15 @@ async function resolveActor(req) {
 
 // Dispatcher's lock/unlock is scoped to today, and only before today has been
 // finalized — admin/superadmin bypass this entirely (unchanged, unrestricted).
+// Accountant: lock/unlock is limited to today's entries (no finalization rule); any other
+// day is admin/superadmin only.
+function assertAccountantCanToggleLock(dispatch) {
+  const dateStr = dispatch.dispatchDate.toISOString().slice(0, 10);
+  if (dateStr !== getIndiaDateStr()) {
+    throw new AppError("Accountants can only lock/unlock today's entries.", 403);
+  }
+}
+
 async function assertDispatcherCanToggleLock(dispatch) {
   const todayStr = getIndiaDateStr();
   const dateStr = dispatch.dispatchDate.toISOString().slice(0, 10);
@@ -100,6 +109,7 @@ module.exports = {
   ADMIN_TIER,
   resolveActor,
   assertDispatcherCanToggleLock,
+  assertAccountantCanToggleLock,
   isEffectivelyLocked,
   resolveSalespersonItemPricing,
 };

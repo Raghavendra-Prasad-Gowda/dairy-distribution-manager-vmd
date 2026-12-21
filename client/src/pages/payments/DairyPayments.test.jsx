@@ -367,3 +367,21 @@ describe('DairyPayments — route breakdown & Pay Today\'s Bill', () => {
     expect(amountInputs.length).toBeGreaterThan(0);
   });
 });
+
+describe('DairyPayments — accountant is read-only on existing payments', () => {
+  it('hides Edit and Delete for the accountant', async () => {
+    mockRole = 'accountant';
+    mockApi({ payments: [payment({ id: 7 })] });
+    await renderPage();
+    await screen.findAllByText(/Cash/);
+    expect(screen.queryByTitle('Edit')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('Delete')).not.toBeInTheDocument();
+  });
+
+  it('shows Edit and Delete for admin', async () => {
+    mockApi({ payments: [payment({ id: 7 })] });
+    await renderPage();
+    expect(await screen.findByTitle('Edit')).toBeInTheDocument();
+    expect(screen.getByTitle('Delete')).toBeInTheDocument();
+  });
+});

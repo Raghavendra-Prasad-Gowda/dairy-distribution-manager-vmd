@@ -9,7 +9,7 @@
 
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import StockReceipt from './StockReceipt';
 import api from '../../api/axios';
 
@@ -26,6 +26,11 @@ vi.mock('../../api/axios', () => ({
 const notify = vi.fn();
 vi.mock('../../context/NotificationContext', () => ({
   useNotification: () => ({ notify }),
+}));
+
+let mockRole = 'admin';
+vi.mock('../../context/AuthContext', () => ({
+  useAuth: () => ({ user: { role: mockRole } }),
 }));
 
 vi.mock('../../utils/dateUtils', () => ({
@@ -700,5 +705,21 @@ describe('StockReceipt — balance card', () => {
     makeApiResponses({ brands: [BRAND], routes: [route], products: [product], receipts: [], balance: null });
     render(<StockReceipt />);
     expect(await screen.findByText('Settled')).toBeInTheDocument();
+  });
+});
+
+describe('StockReceipt — accountant day-lock', () => {
+  const route = { id: 1, routeNumber: 'R1', displayOrder: 0 };
+
+  beforeEach(() => { mockRole = 'accountant'; });
+  afterEach(() => { mockRole = 'admin'; });
+
+  it("keeps Save enabled on today's date for the accountant", async () => {
+    makeApiResponses({ routes: [route], products: [makeProduct({ id: 1, name: 'Milk 500ml' })] });
+    render(<StockReceipt />);
+    await screen.findByText('Milk 500ml');
+    const qty = screen.getAllByPlaceholderText('0')[0];
+    expect(qty).not.toHaveAttribute('readonly');
+    expect(screen.queryByRole('button', { name: /^Locked$/ })).not.toBeInTheDocument();
   });
 });

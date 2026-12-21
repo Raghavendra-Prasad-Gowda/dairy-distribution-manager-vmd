@@ -8,7 +8,7 @@ const { getActingUsername } = require('../utils/actor');
 const { getPaginationParams, buildPaginationMeta } = require('../utils/pagination');
 const logger = require('../config/logger');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
-const { assertRole } = require('../utils/authz');
+const { assertRole, assertFullAdmin } = require('../utils/authz');
 
 const create = asyncHandler(async (req, res) => {
   const data = validate(schemas.createDairyPayment, req, res);
@@ -116,6 +116,7 @@ const getAll = asyncHandler(async (req, res) => {
 });
 
 const update = asyncHandler(async (req, res) => {
+  assertFullAdmin(req);
   const id = parseId(req.params.id, 'Payment ID');
   const data = validate(schemas.updateDairyPayment, req, res);
   if (!data) return;
@@ -146,6 +147,7 @@ const update = asyncHandler(async (req, res) => {
 });
 
 const remove = asyncHandler(async (req, res) => {
+  assertFullAdmin(req);
   const id = parseId(req.params.id, 'Payment ID');
   const payment = await prisma.dairyPayment.findUnique({ where: { id } });
   if (!payment) throw new AppError('Payment not found', 404);

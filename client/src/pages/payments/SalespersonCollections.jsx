@@ -100,6 +100,8 @@ export default function SalespersonCollections() {
   // already admin-accessible) — any admin can use it, matching requireAdmin
   // on POST /salesperson-payments/bulk-topup.
   const isSuperAdmin = user?.role === 'superadmin';
+  // Editing/deleting a collection is admin/superadmin only — the accountant gets a read-only list.
+  const canModifyPayments = user?.role !== 'accountant';
   const isAdmin       = user?.role === 'admin' || user?.role === 'accountant' || isSuperAdmin;
 
   const [salespeople, setSalespeople] = useState([]);
@@ -529,14 +531,16 @@ export default function SalespersonCollections() {
                                     {p.reference || <span className="text-slate-300">—</span>}
                                   </td>
                                   <td className="px-4 py-3">
-                                    <div className="flex items-center justify-end gap-1">
-                                      <button onClick={() => openEdit(p)} className="p-1.5 text-slate-300 hover:text-emerald-500 hover:bg-emerald-50 rounded-lg transition" title="Edit">
-                                        <Pencil size={12} />
-                                      </button>
-                                      <button onClick={() => openDelete(p)} className="p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition" title="Delete">
-                                        <Trash2 size={12} />
-                                      </button>
-                                    </div>
+                                    {canModifyPayments && (
+                                      <div className="flex items-center justify-end gap-1">
+                                        <button onClick={() => openEdit(p)} className="p-1.5 text-slate-300 hover:text-emerald-500 hover:bg-emerald-50 rounded-lg transition" title="Edit">
+                                          <Pencil size={12} />
+                                        </button>
+                                        <button onClick={() => openDelete(p)} className="p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition" title="Delete">
+                                          <Trash2 size={12} />
+                                        </button>
+                                      </div>
+                                    )}
                                   </td>
                                 </tr>
                               ))}

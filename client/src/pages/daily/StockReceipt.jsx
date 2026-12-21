@@ -4,6 +4,7 @@ import { Save, Package, TrendingUp, Search, X, ChevronDown, ChevronRight, Chevro
 import { TumblerSpinner } from '../../components/ui/BrandedLoader';
 import DateSelector from '../../components/DateSelector';
 import { useNotification } from '../../context/NotificationContext';
+import { useAuth } from '../../context/AuthContext';
 import { useApiResources } from '../../hooks/useApiResources';
 import { getIndiaDate, formatCurrency } from '../../utils/dateUtils';
 import api from '../../api/axios';
@@ -30,8 +31,11 @@ function calcContainerDisplay(units, containerType, unitsPerContainer) {
 export default function StockReceipt() {
   const { notify } = useNotification();
   const { brandName } = useParams();
+  const { user } = useAuth();
 
   const [date, setDate]                         = useState(getIndiaDate());
+  // Past days lock automatically at the end of the day (IST); only admin/superadmin can edit them.
+  const isLockedForUser = user?.role === 'accountant' && date < getIndiaDate();
   const [activeBrand, setActiveBrand]           = useState(null);
   const [categories, setCategories]             = useState([]);
   const [routes, setRoutes]                     = useState([]);
@@ -199,6 +203,7 @@ export default function StockReceipt() {
 
   // ─── Save ─────────────────────────────────────────────────────────────────
   const handleSave = async () => {
+    if (isLockedForUser) { notify('Past dates are locked. Contact an admin to make changes.', 'warning'); return; }
     if (!activeRoute) { notify('Select a route first.', 'warning'); return; }
 
     const items = products
@@ -466,11 +471,11 @@ export default function StockReceipt() {
             {/* Save button */}
             <button
               onClick={handleSave}
-              disabled={saving || loading || !activeRoute || (displayTotalUnits === 0 && !savedRouteIds.has(activeRoute?.id))}
+              disabled={saving || loading || isLockedForUser || !activeRoute || (displayTotalUnits === 0 && !savedRouteIds.has(activeRoute?.id))}
               className="flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold px-4 py-1.5 rounded-xl transition text-sm shadow-sm whitespace-nowrap"
             >
               {saving ? <TumblerSpinner size={14} /> : <Save size={14} />}
-              {saving ? 'Saving…' : `Save Route ${activeRoute?.routeNumber ?? '—'}`}
+              {saving ? 'Saving…' : isLockedForUser ? 'Locked' : `Save Route ${activeRoute?.routeNumber ?? '—'}`}
             </button>
           </div>
 
@@ -603,8 +608,9 @@ export default function StockReceipt() {
                                     type="number"
                                     inputMode="decimal"
                                     value={inputVal}
+                                    readOnly={isLockedForUser}
                                     onChange={e => {
-                                      if (!activeRoute) return;
+                                      if (!activeRoute || isLockedForUser) return;
                                       setRouteQty(prev => ({
                                         ...prev,
                                         [p.id]: { ...(prev[p.id] ?? {}), [activeRoute.id]: e.target.value },

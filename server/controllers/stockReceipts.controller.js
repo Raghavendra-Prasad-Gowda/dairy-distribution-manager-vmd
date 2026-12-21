@@ -4,7 +4,7 @@ const AppError = require('../utils/AppError');
 const prisma = require('../lib/prisma');
 const { recalculateDairyBalance } = require('../services/balanceService');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
-const { getIndiaDayEnd } = require('../utils/dateUtils');
+const { getIndiaDayEnd, getIndiaDateStr } = require('../utils/dateUtils');
 
 const getAll = asyncHandler(async (req, res) => {
   const { date, brandId } = req.query;
@@ -80,6 +80,12 @@ const getAvailability = asyncHandler(async (req, res) => {
 const bulkCreate = asyncHandler(async (req, res) => {
   const data = validate(schemas.bulkStockReceipt, req, res);
   if (!data) return;
+
+  // Past days lock automatically at the end of the day (IST); the accountant may only
+  // save today's (or a future date's) receipts — admin/superadmin can still edit any date.
+  if (req.user?.role === 'accountant' && data.date < getIndiaDateStr()) {
+    throw new AppError('Stock receipts for past dates are locked. Contact an admin to make changes.', 403);
+  }
 
   const receiptDate = new Date(data.date);
   const routeId = data.routeId ?? 0;

@@ -100,6 +100,8 @@ export default function DairyPayments() {
   // Loading pre-existing dues rewrites brand balances irreversibly — superadmin
   // only, mirroring the requireSuperAdmin guard on the API route.
   const isSuperAdmin = user?.role === 'superadmin';
+  // Editing/deleting a payment is admin/superadmin only — the accountant gets a read-only list.
+  const canModifyPayments = user?.role !== 'accountant';
   const topUpModal = useDisclosure();
   const [searchParams] = useSearchParams();
   const [brands, setBrands]        = useState([]);
@@ -550,14 +552,16 @@ export default function DairyPayments() {
                                   <div className="max-w-[8rem] truncate">{p.reference || <span className="text-slate-300">—</span>}</div>
                                 </td>
                                 <td className="px-4 py-3 whitespace-nowrap" style={{ verticalAlign: 'top' }}>
-                                  <div className="flex items-center justify-end gap-1">
-                                    <button onClick={() => openEdit(p)} className="p-1.5 text-emerald-600 hover:text-white hover:bg-emerald-600 rounded-lg transition" title="Edit">
-                                      <Pencil size={12} />
-                                    </button>
-                                    <button onClick={() => openDelete(p)} className="p-1.5 text-red-400 hover:text-white hover:bg-red-500 rounded-lg transition" title="Delete">
-                                      <Trash2 size={12} />
-                                    </button>
-                                  </div>
+                                  {canModifyPayments && (
+                                    <div className="flex items-center justify-end gap-1">
+                                      <button onClick={() => openEdit(p)} className="p-1.5 text-emerald-600 hover:text-white hover:bg-emerald-600 rounded-lg transition" title="Edit">
+                                        <Pencil size={12} />
+                                      </button>
+                                      <button onClick={() => openDelete(p)} className="p-1.5 text-red-400 hover:text-white hover:bg-red-500 rounded-lg transition" title="Delete">
+                                        <Trash2 size={12} />
+                                      </button>
+                                    </div>
+                                  )}
                                 </td>
                               </tr>
                             ))}

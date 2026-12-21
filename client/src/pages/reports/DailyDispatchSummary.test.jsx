@@ -533,3 +533,24 @@ describe('DailyDispatchSummary — Undo Finalization (admin)', () => {
     expect(api.delete).not.toHaveBeenCalled();
   });
 });
+
+describe('DailyDispatchSummary — accountant is limited to today', () => {
+  beforeEach(() => { mockRole = 'accountant'; });
+
+  it('shows Lock/Unlock on today', async () => {
+    mockApi({ rows: [row({ isLocked: true })] });
+    render(<DailyDispatchSummary />);
+    await screen.findByText('Nandini');
+    expect(screen.getByRole('button', { name: /^Unlock$/i })).toBeInTheDocument();
+  });
+
+  it('hides Unlock and Open for Entry on a past date', async () => {
+    mockApi({ rows: [row({ isLocked: true }), blankRow({ salespersonId: 2, salespersonName: 'Suresh M' })] });
+    render(<DailyDispatchSummary />);
+    await screen.findByText('change-date');
+    fireEvent.click(screen.getByText('change-date')); // past date
+    await screen.findByText('Nandini');
+    expect(screen.queryByRole('button', { name: /^Unlock$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Open for Entry/i })).not.toBeInTheDocument();
+  });
+});
