@@ -86,3 +86,87 @@ test.describe('accountant — admin user management', () => {
     expect(r.success).toBe(true);
   });
 });
+
+// ─── Payments are record-only, lock/unlock and stock receipts are today-only ───
+
+const { getIndiaDateStr } = require('../../utils/dateUtils');
+const { mockDairyCascade } = require('../helpers/mock-cascade');
+const TODAY = getIndiaDateStr();
+const PAST  = '2020-01-01';
+
+test.describe('accountant — payments cannot be edited or deleted', () => {
+  for (const [method, path] of [
+    ['put',    '/api/v1/dairy-payments/1'],
+    ['delete', '/api/v1/dairy-payments/1'],
+    ['put',    '/api/v1/salesperson-payments/1'],
+    ['delete', '/api/v1/salesperson-payments/1'],
+  ]) {
+    test(`${method.toUpperCase()} ${path} → 403 for accountant`, async ({ request }) => {
+      const res = await request[method](path, as(makeAccountantToken()));
+      expect(res.status()).toBe(403);
+    });
+    test(`${method.toUpperCase()} ${path} passes the role gate for admin`, async ({ request }) => {
+      const res = await request[method](path, as(makeAuthToken()));
+      expect(res.status()).not.toBe(403);
+    });
+  }
+});
+
+test.describe('accountant — dispatch lock/unlock only for today', () => {
+  const dispatch = (date) => ({ id: 5, salespersonId: 1, dispatchDate: new Date(date) });
+
+  for (const action of ['lock', 'unlock']) {
+    test(`${action} a past-day entry → 403`, async ({ request }) => {
+      ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue(dispatch(PAST));
+      const res = await request.patch(`/api/v1/dispatches/5/${action}`, as(makeAccountantToken()));
+      expect(res.status()).toBe(403);
+    });
+    test(`${action} today's entry → 200`, async ({ request }) => {
+      ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue(dispatch(TODAY));
+      ctx.mockPrisma.stockDispatch.update.mockResolvedValue({});
+      const res = await request.patch(`/api/v1/dispatches/5/${action}`, as(makeAccountantToken()));
+      expect(res.status()).toBe(200);
+    });
+    test(`admin can ${action} a past-day entry`, async ({ request }) => {
+      ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue(dispatch(PAST));
+      ctx.mockPrisma.stockDispatch.update.mockResolvedValue({});
+      const res = await request.patch(`/api/v1/dispatches/5/${action}`, as(makeAuthToken()));
+      expect(res.status()).toBe(200);
+    });
+  }
+
+  test('open-for-entry on a past date → 403 for accountant', async ({ request }) => {
+    const res = await request.post('/api/v1/dispatches/open-for-entry', {
+      headers: { Authorization: `Bearer ${makeAccountantToken()}` },
+      data: { salespersonId: 1, dispatchDate: PAST },
+    });
+    expect(res.status()).toBe(403);
+  });
+});
+
+test.describe('accountant — stock receipts only for today', () => {
+  const body = (date) => ({ brandId: 1, date, items: [{ productId: 1, quantity: 5, unitPrice: 10 }] });
+  test.beforeEach(() => {
+    mockDairyCascade(ctx.mockPrisma);
+    ctx.mockPrisma.product.findMany.mockResolvedValue([{ id: 1, unitsPerContainer: null }]);
+  });
+
+  test('saving a past date → 403', async ({ request }) => {
+    const res = await request.post('/api/v1/stock-receipts/bulk', {
+      headers: { Authorization: `Bearer ${makeAccountantToken()}` }, data: body(PAST),
+    });
+    expect(res.status()).toBe(403);
+  });
+  test('saving today → 200', async ({ request }) => {
+    const res = await request.post('/api/v1/stock-receipts/bulk', {
+      headers: { Authorization: `Bearer ${makeAccountantToken()}` }, data: body(TODAY),
+    });
+    expect(res.status()).toBe(200);
+  });
+  test('admin may still save a past date', async ({ request }) => {
+    const res = await request.post('/api/v1/stock-receipts/bulk', {
+      headers: { Authorization: `Bearer ${makeAuthToken()}` }, data: body(PAST),
+    });
+    expect(res.status()).toBe(200);
+  });
+});

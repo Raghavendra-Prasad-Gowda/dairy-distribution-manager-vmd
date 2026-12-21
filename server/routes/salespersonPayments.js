@@ -1,6 +1,6 @@
 const express = require('express');
 const controller = require('../controllers/salespersonPayments.controller');
-const { requireAdmin } = require('../middleware/auth');
+const { requireAdmin, requireFullAdmin } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -10,7 +10,7 @@ router.post('/',            requireAdmin, controller.create);
 // which stay superadmin-only).
 router.post('/bulk-topup',  requireAdmin, controller.bulkTopUp);
 router.get('/',             controller.getAll);
-router.put('/:id',    requireAdmin, controller.update);
-router.delete('/:id', requireAdmin, controller.remove);
+router.put('/:id',    requireFullAdmin, controller.update);
+router.delete('/:id', requireFullAdmin, controller.remove);
 
 module.exports = router;
