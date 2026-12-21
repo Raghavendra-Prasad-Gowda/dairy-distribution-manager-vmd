@@ -34,8 +34,8 @@ deploy; they wait for the deploy, then test it.
 | `.github/workflows/production-verify.yml` | After a merge to `main`: wait → smoke → tag/release |
 | `.github/workflows/pipeline-dashboard.yml` | Publishes `dashboard/index.html` + fresh `data.json` (runs, PRs, releases) to GitHub Pages after each staging/production run, hourly and on demand, with a live health check of production + testing (frontend + backend) |
 | `.github/scripts/build-dashboard-data.js` | Pulls the data the dashboard shows from the GitHub API using the workflow's own token |
-| `.github/scripts/wait-for-backend.sh` | Polls `/health` until `commit` equals the pushed SHA, or the running commit has identical `server/` code (Render skips deploys for commits that don't touch `server/`) |
-| `.github/scripts/wait-for-vercel.sh` | Waits for the GitHub Deployment of the Vercel project |
+| `.github/scripts/wait-for-backend.sh` | Polls `/health` until `commit` equals the pushed SHA. Only after `GRACE_SECONDS` (default 10 min) does it accept a running commit with identical `server/` code (Render skips deploys for commits that don't touch `server/`) |
+| `.github/scripts/wait-for-vercel.sh` | Waits for the GitHub Deployment of the Vercel project for the pushed SHA. If Vercel registers none (it skips commits that don't touch `client/`), accepts the latest successful deployment only when its `client/` code is identical. Never accepts a site just because it answers over HTTP. Render and Vercel are awaited in parallel jobs |
 | `server/automation/` | Java API suite (Cucumber + REST Assured) — see `server/automation/README.md` and `CLAUDE.md` |
 | `client/automation-ui/` | TypeScript UI suite (Playwright Test) — see `client/automation-ui/README.md` and `CLAUDE.md` |
 | `.github/CODEOWNERS` | Owner is requested on every PR |
@@ -150,7 +150,7 @@ it ships, open a PR `main → develop` so `develop` gets the fix too.
 ## Troubleshooting
 - **Timed out waiting for backend commit** — Render deploy failed or is stuck; check the Render
   dashboard. The free plan also sleeps; the script allows for a ~1 min wake-up.
-- **Vercel wait falls back to an HTTP check** — no GitHub Deployment matched the project name;
+- **Timed out waiting for Vercel** — no GitHub Deployment matched the project name, or the build failed;
   check `gh api repos/<repo>/deployments?sha=<sha>` and adjust `STAGING_VERCEL_PROJECT`.
 - **UI test lands on a Vercel login page** — the bypass secret is missing or wrong.
 - **UI test fails at sign-in** — the testing admin has MFA enabled, or the password changed.
