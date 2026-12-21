@@ -14,6 +14,11 @@ import api from '../../api/axios';
 import { renderBillPdf, shareBillPdf } from '../../utils/billPdf';
 
 const notify = vi.fn();
+let mockRole = 'admin';
+vi.mock('../../context/AuthContext', () => ({
+  useAuth: () => ({ user: { role: mockRole } }),
+}));
+
 vi.mock('../../context/NotificationContext', () => ({
   useNotification: () => ({ notify }),
 }));
@@ -868,6 +873,15 @@ describe('SalespersonStatement — Bills tab', () => {
     await waitFor(() => expect(api.delete).toHaveBeenCalledWith('/bills/7'));
     await waitFor(() => expect(screen.queryByText('#799')).not.toBeInTheDocument());
     expect(notify).toHaveBeenCalledWith('Bill #799 deleted', 'success');
+  });
+
+  it('hides the delete-bill button for the accountant', async () => {
+    mockRole = 'accountant';
+    mockBillsApi({ bills: [ISSUED_BILL] });
+    await selectRameshAndOpenBills();
+    await screen.findByText('#799');
+    expect(screen.queryByRole('button', { name: /delete bill #799/i })).not.toBeInTheDocument();
+    mockRole = 'admin';
   });
 
   it('notifies when deleting fails', async () => {
