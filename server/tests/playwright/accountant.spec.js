@@ -179,3 +179,39 @@ test.describe('accountant — dispatch lock/unlock only today', () => {
     expect(res.status()).toBe(403);
   });
 });
+
+test.describe('accountant — dispatch edit/delete only today', () => {
+  const items = [{ productId: 1, quantity: 2, unitPrice: 10 }];
+  const save = (request, token, date) => request.post('/api/v1/dispatches', {
+    headers: { Authorization: `Bearer ${token}` },
+    data: { salespersonId: 2, dispatchDate: date, items },
+  });
+
+  test('POST /dispatches on a past date → 403 for accountant', async ({ request }) => {
+    expect((await save(request, makeAccountantToken(), '2020-01-01')).status()).toBe(403);
+  });
+
+  test('POST /dispatches clearing a past date → 403 for accountant', async ({ request }) => {
+    const res = await request.post('/api/v1/dispatches', {
+      headers: { Authorization: `Bearer ${makeAccountantToken()}` },
+      data: { salespersonId: 2, dispatchDate: '2020-01-01', items: [] },
+    });
+    expect(res.status()).toBe(403);
+  });
+
+  test('POST /dispatches on a past date passes the gate for admin', async ({ request }) => {
+    ctx.mockPrisma.adminUser.findUnique.mockResolvedValue({ username: 'a', role: 'admin' });
+    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue(null);
+    const res = await request.post('/api/v1/dispatches', {
+      headers: { Authorization: `Bearer ${makeAuthToken()}` },
+      data: { salespersonId: 2, dispatchDate: '2020-01-01', items: [] },
+    });
+    expect(res.status()).toBe(200);
+  });
+
+  test('DELETE /dispatches/:id on a past date → 403 for accountant', async ({ request }) => {
+    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({ id: 5, salespersonId: 2, dispatchDate: new Date('2020-01-01') });
+    const res = await request.delete('/api/v1/dispatches/5', { headers: { Authorization: `Bearer ${makeAccountantToken()}` } });
+    expect(res.status()).toBe(403);
+  });
+});

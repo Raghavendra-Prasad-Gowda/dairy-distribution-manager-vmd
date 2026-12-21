@@ -8,6 +8,7 @@ const { recalculateSalespersonBalance } = require('../../services/balanceService
 const { getIndiaDateStr } = require('../../utils/dateUtils');
 const logger = require('../../config/logger');
 const { notifySlack, SLACK_EVENTS } = require('../../utils/slack');
+const { assertAccountantToday } = require('../../utils/authz');
 const { resolveActor, isEffectivelyLocked, resolveSalespersonItemPricing } = require('./_shared');
 
 // ACCEPTED RISK (deliberate, not a TODO): stockGuard.validateDispatchStock exists
@@ -33,6 +34,9 @@ const createOrUpdate = asyncHandler(async (req, res) => {
     if (!data.salespersonId) throw new AppError('salespersonId is required', 400);
     salespersonId = data.salespersonId;
   }
+
+  // Accountant may only create/edit/clear today's entries; other days need admin/superadmin.
+  assertAccountantToday(req, data.dispatchDate, 'Dispatch entries for other days are locked. Contact an admin to make changes.');
 
   const by = await resolveActor(req);
   const dispatchDate = new Date(data.dispatchDate);
@@ -185,6 +189,8 @@ const remove = asyncHandler(async (req, res) => {
   if (req.user.role === 'salesman' && dispatch.salespersonId !== req.user.salespersonId) {
     throw new AppError('Access denied', 403);
   }
+
+  assertAccountantToday(req, dispatch.dispatchDate.toISOString().slice(0, 10), 'Dispatch entries for other days are locked. Contact an admin to make changes.');
 
   const today = getIndiaDateStr();
   if (req.user.role === 'salesman' && isEffectivelyLocked(dispatch, today)) {
