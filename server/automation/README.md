@@ -48,6 +48,8 @@ Open `target/cucumber-reports/report.html` — a failed scenario carries the exa
 |---|---|
 | `access-control-matrix.feature` | the full endpoint × caller refusal matrix (361 rows): no token, malformed token, salesman, dispatcher, admin |
 | `access-control.feature` | the other half: who *is* allowed through |
+| `accountant.feature` | the accountant role: reads allowed, Profit & Loss and product/price/setup edits refused |
+| `accountant-day-lock.feature` | the accountant is read-only on existing payments/collections and limited to today for stock receipts and dispatch save/clear/delete/lock/unlock/open-for-entry; admin and superadmin unaffected |
 | `security.feature` | forged / unsigned / not-yet-valid tokens, browser security headers, no internals in errors |
 | `authentication.feature` | sign-in, wrong password, deactivated account, change password, cookie flags, two-step endpoints |
 | `admin-users.feature` | create / edit / delete admin, dispatcher and superadmin accounts, self-protection rules |

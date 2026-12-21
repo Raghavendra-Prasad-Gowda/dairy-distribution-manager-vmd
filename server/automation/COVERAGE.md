@@ -66,7 +66,7 @@ To avoid testing the same behaviour twice, the mocked suite was cut from 1,450 t
 | `salespersonStatement` | 19 | `salesman-self-service`, `reports-detail` | none |
 | `salespersonBalanceHistory` | 19 | `salesperson-ledger` | Assertions about which database queries run. |
 | `salespersonProducts` + `Bulk` | 29 | `salesperson-pricing`, matrix | Assertions about "an upsert per product inside a transaction" (implementation detail). |
-| `accountant` | 24 | `accountant` (real accountant session; every refused endpoint, the reads still allowed, creating one via Admin Users) | Nothing structural: the mocked spec only repeats the 403 gating and checks the `assertFullAdmin` unit and the `accountant` Zod enum value. |
+| `accountant` | 50 | `accountant` + `accountant-day-lock` (real accountant session; every refused endpoint, the reads still allowed, creating one via Admin Users; payment/collection edit+delete refused, stock receipts and dispatch save/clear/delete/lock/unlock/open-for-entry limited to today, admin unaffected) | Nothing structural: the mocked spec repeats the 403 gating and the day-lock refusals, and checks the `assertFullAdmin` / `assertAccountantToday` units and the `accountant` Zod enum value. |
 | `security` | 15 | `security`, `dairy-ledger`, `salesperson-ledger`, `known-defects` | Rate-limit exhaustion (login, PIN) and CORS: they lock the shared address / depend on environment configuration. The 10 KB body limit is in `known-defects` because the API answers 500. |
 | `salespersonBalance` | 16 | `salesperson-ledger`, matrix | "Computed fallback adds top-ups" (same reason as `dairyBalance`). |
 | `dairyDepositTopUps` | 15 | `dairy-ledger`, `deposit-summary`, matrix | none |
