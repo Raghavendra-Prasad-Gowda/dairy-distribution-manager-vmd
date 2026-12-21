@@ -1,7 +1,7 @@
 @api @accountant @access @superadmin
 Feature: Accountant limits on past data
-  An accountant may work on today's books but not rewrite history. Stock receipts, stock entries, lock and
-  unlock, and new payments and collections are limited to today (India time); editing or deleting a payment,
+  An accountant may work on today's books but not rewrite history. Stock receipts are limited to today and
+  tomorrow; stock entries, lock and unlock, and new payments and collections to today (India time); editing or deleting a payment,
   deleting a bill, loading salesperson dues and reverting a finalised day are refused outright. An admin is
   not limited. Every refusal comes from the server, so the checks below call the API directly.
 
@@ -34,6 +34,31 @@ Feature: Accountant limits on past data
       """
     When admin calls "GET /api/v1/stock-receipts?date=${today}&brandId=${brand.id}"
     Then the JSON list "data" has 1 item
+
+  Scenario: An accountant can save and change stock received tomorrow
+    When accountant calls "POST /api/v1/stock-receipts/bulk" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today+1}", "items": [ { "productId": ${milk.id}, "quantity": 5, "unitPrice": 20 } ] }
+      """
+    Then the response status is 200
+    And afterwards admin cleans up with "POST /api/v1/stock-receipts/bulk" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today+1}", "items": [ { "productId": ${milk.id}, "quantity": 0, "unitPrice": 20 } ] }
+      """
+    When accountant calls "POST /api/v1/stock-receipts/bulk" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today+1}", "items": [ { "productId": ${milk.id}, "quantity": 7, "unitPrice": 20 } ] }
+      """
+    Then the response status is 200
+    When admin calls "GET /api/v1/stock-receipts?date=${today+1}&brandId=${brand.id}"
+    Then the JSON list "data" has 1 item
+
+  Scenario: An accountant cannot save stock beyond tomorrow
+    When accountant calls "POST /api/v1/stock-receipts/bulk" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today+2}", "items": [ { "productId": ${milk.id}, "quantity": 5, "unitPrice": 20 } ] }
+      """
+    Then the response status is 400
 
   Scenario: An admin can still save stock received on a past day
     When admin calls "POST /api/v1/stock-receipts/bulk" with:

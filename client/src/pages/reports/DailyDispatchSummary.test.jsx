@@ -14,6 +14,7 @@ import { render, screen, within, fireEvent, waitFor } from '@testing-library/rea
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import DailyDispatchSummary from './DailyDispatchSummary';
 import api from '../../api/axios';
+import { getIndiaDate } from '../../utils/dateUtils';
 
 const notify = vi.fn();
 vi.mock('../../context/NotificationContext', () => ({
@@ -39,6 +40,7 @@ vi.mock('../../components/DateSelector', () => ({
     <div>
       <span data-testid="date-selector">{date}</span>
       <button onClick={() => onChange('2026-08-05')}>change-date</button>
+      <button onClick={() => onChange(getIndiaDate())}>back-to-today</button>
     </div>
   ),
 }));
@@ -476,6 +478,31 @@ describe('DailyDispatchSummary — admin info bar after dispatcher finalization'
     fireEvent.click(screen.getByText('change-date')); // navigate to past date
     await screen.findByText('Nandini');
 
+    expect(screen.queryByRole('button', { name: /Undo Finalization/i })).not.toBeInTheDocument();
+  });
+
+  it('does not flash the past day\'s finalized banner while today is loading', async () => {
+    mockRole = 'admin';
+    mockApi({ rows: [row({ isLocked: true })], isDayFinalized: true });
+    render(<DailyDispatchSummary />);
+    await screen.findByText('Nandini');
+    fireEvent.click(screen.getByText('change-date'));
+    await screen.findByText('Nandini');
+
+    vi.mocked(api.get).mockImplementation(() => new Promise(() => {})); // today's sheet never arrives
+    fireEvent.click(screen.getByText('back-to-today'));
+
+    expect(screen.queryByText(/Day finalized by dispatcher/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Undo Finalization/i })).not.toBeInTheDocument();
+  });
+
+  it('shows the accountant the info bar without Undo Finalization', async () => {
+    mockRole = 'accountant';
+    mockApi({ rows: [row({ isLocked: true })], isDayFinalized: true });
+    render(<DailyDispatchSummary />);
+    await screen.findByText('Nandini');
+
+    expect(screen.getByText(/Day finalized by dispatcher/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Undo Finalization/i })).not.toBeInTheDocument();
   });
 

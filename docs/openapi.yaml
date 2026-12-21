@@ -368,7 +368,7 @@ paths:
     post:
       tags: [Stock Receipts]
       summary: Save a full day's stock receipt for a brand (upsert; zero-quantity lines are removed) (admin)
-      description: Rate-limited to 30 requests/minute. `date` cannot be beyond tomorrow (IST).
+      description: Rate-limited to 30 requests/minute. `date` cannot be beyond tomorrow (IST); an accountant may save only today and tomorrow (403 for past dates).
       requestBody:
         required: true
         content:

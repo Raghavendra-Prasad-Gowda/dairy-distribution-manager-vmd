@@ -82,8 +82,8 @@ const bulkCreate = asyncHandler(async (req, res) => {
   if (!data) return;
 
   // Past days are locked once the IST day ends; only admin/superadmin may still change them.
-  if (req.user.role === 'accountant' && data.date !== getIndiaDateStr()) {
-    throw new AppError("Accountants can only change today's stock receipts. Ask an admin to edit other dates.", 403);
+  if (req.user.role === 'accountant' && data.date < getIndiaDateStr()) {
+    throw new AppError("Accountants can only change stock receipts for today and tomorrow. Ask an admin to edit past dates.", 403);
   }
 
   const receiptDate = new Date(data.date);

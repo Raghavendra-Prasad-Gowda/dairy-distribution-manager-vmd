@@ -39,7 +39,13 @@ vi.mock('../../utils/dateUtils', () => ({
 }));
 
 vi.mock('../../components/DateSelector', () => ({
-  default: ({ date }) => <span data-testid="date-selector">{date}</span>,
+  default: ({ date, onChange }) => (
+    <>
+      <span data-testid="date-selector">{date}</span>
+      <button onClick={() => onChange('2026-05-02')}>pick yesterday</button>
+      <button onClick={() => onChange('2026-05-04')}>pick tomorrow</button>
+    </>
+  ),
 }));
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -720,5 +726,21 @@ describe('StockReceipt — accountant', () => {
     render(<StockReceipt />);
     await waitFor(() => expect(screen.getByTestId('date-selector')).toBeInTheDocument());
     expect(screen.queryByText(/only an admin can edit past dates/i)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['yesterday', true],
+    ['tomorrow', false],
+  ])('%s: locked = %s', async (day, locked) => {
+    makeApiResponses({
+      brands: [BRAND],
+      routes: [{ id: 1, routeNumber: 'R1', displayOrder: 0 }],
+      products: [makeProduct({ id: 1, name: 'Milk 500ml', category: 'Milk' })],
+    });
+    render(<StockReceipt />);
+    fireEvent.click(screen.getByText(`pick ${day}`));
+    const input = await screen.findByRole('spinbutton');
+    expect(input.disabled).toBe(locked);
+    expect(screen.queryByText(/only an admin can edit past dates/i) !== null).toBe(locked);
   });
 });

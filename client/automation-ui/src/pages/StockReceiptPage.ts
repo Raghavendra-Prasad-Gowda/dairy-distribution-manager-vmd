@@ -54,6 +54,11 @@ export class StockReceiptPage extends BasePage {
     await this.page.getByRole('button', { name: 'Previous day' }).click();
   }
 
+  /** The "next day" arrow beside the date. */
+  async goToNextDay(): Promise<void> {
+    await this.page.getByRole('button', { name: 'Next day' }).click();
+  }
+
   saveButton(routeNumber: string): Locator {
     return this.page.getByRole('button', { name: `Save Route ${routeNumber}` });
   }

@@ -89,7 +89,7 @@ test.describe('accountant — admin user management', () => {
 
 // ─── Payments are record-only, lock/unlock and stock receipts are today-only ───
 
-const { getIndiaDateStr } = require('../../utils/dateUtils');
+const { getIndiaDateStr, getIndiaTomorrowStr } = require('../../utils/dateUtils');
 const { mockDairyCascade } = require('../helpers/mock-cascade');
 const TODAY = getIndiaDateStr();
 const PAST  = '2020-01-01';
@@ -144,7 +144,7 @@ test.describe('accountant — dispatch lock/unlock only for today', () => {
   });
 });
 
-test.describe('accountant — stock receipts only for today', () => {
+test.describe('accountant — stock receipts for today and tomorrow', () => {
   const body = (date) => ({ brandId: 1, date, items: [{ productId: 1, quantity: 5, unitPrice: 10 }] });
   test.beforeEach(() => {
     mockDairyCascade(ctx.mockPrisma);
@@ -160,6 +160,12 @@ test.describe('accountant — stock receipts only for today', () => {
   test('saving today → 200', async ({ request }) => {
     const res = await request.post('/api/v1/stock-receipts/bulk', {
       headers: { Authorization: `Bearer ${makeAccountantToken()}` }, data: body(TODAY),
+    });
+    expect(res.status()).toBe(200);
+  });
+  test('saving tomorrow → 200', async ({ request }) => {
+    const res = await request.post('/api/v1/stock-receipts/bulk', {
+      headers: { Authorization: `Bearer ${makeAccountantToken()}` }, data: body(getIndiaTomorrowStr()),
     });
     expect(res.status()).toBe(200);
   });

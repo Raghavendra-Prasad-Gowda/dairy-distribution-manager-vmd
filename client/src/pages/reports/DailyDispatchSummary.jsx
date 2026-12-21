@@ -61,14 +61,17 @@ export default function DailyDispatchSummary() {
           prev != null && d.rows.some(row => row.salespersonId === prev) ? prev : autoId
         );
         setCollapsedBrands({});
-        return d;
+        return { ...d, forDate: date };
       },
     }
   );
 
   const isPastDate = date < getIndiaDate();
   const isToday     = date === getIndiaDate();
-  const dayFinalized = data?.isDayFinalized ?? false;
+  // The previous date's data stays in `data` while the new date loads — never read its finalized flag
+  // (every past day reports finalized), or today's banner flashes it.
+  const isCurrentData = data?.forDate === date;
+  const dayFinalized = isCurrentData && Boolean(data.isDayFinalized);
   // Dispatcher's lock/unlock is only actionable today, before finalization —
   // admin/superadmin are completely unrestricted, unchanged.
   // The accountant is limited to today as well (no finalization rule).
@@ -252,7 +255,7 @@ export default function DailyDispatchSummary() {
       </div>
 
       {/* ── Dispatcher action bar (today only) ── */}
-      {isDispatcher && isToday && data && (
+      {isDispatcher && isToday && isCurrentData && (
         dayFinalized ? (
           <div className="flex items-center justify-center gap-2 bg-emerald-50 border-b border-emerald-200 px-4 py-2.5 flex-shrink-0">
             <Lock size={13} className="text-emerald-600" />
@@ -277,7 +280,7 @@ export default function DailyDispatchSummary() {
       )}
 
       {/* ── Admin info bar: shown when dispatcher has finalized the day ── */}
-      {!isDispatcher && dayFinalized && data && isToday && (
+      {!isDispatcher && dayFinalized && isToday && (
         <div className="flex-shrink-0 bg-amber-50 border-b border-amber-200 px-4 py-2.5">
           <div className="flex items-center gap-3">
             {/* Lock icon in amber circle */}
@@ -289,20 +292,23 @@ export default function DailyDispatchSummary() {
             <div className="flex-1 min-w-0">
               <p className="text-xs font-extrabold text-amber-900 leading-tight">Day Finalized by Dispatcher</p>
               <p className="text-[10px] text-amber-700 leading-snug mt-0.5">
-                Use <span className="font-semibold">Unlock</span> per salesperson above · or undo to restore dispatcher access
+                Use <span className="font-semibold">Unlock</span> per salesperson above
+                {!isAccountant && ' · or undo to restore dispatcher access'}
               </p>
             </div>
 
             {/* Undo button — solid amber, clearly visible */}
-            <button
-              type="button"
-              onClick={() => setUnfinalizeConfirm(true)}
-              disabled={unfinalizeLoading}
-              className="flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-2 bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white text-[11px] font-bold rounded-xl shadow-sm transition-colors disabled:opacity-50 whitespace-nowrap"
-            >
-              <RotateCcw size={11} />
-              Undo Finalization
-            </button>
+            {!isAccountant && (
+              <button
+                type="button"
+                onClick={() => setUnfinalizeConfirm(true)}
+                disabled={unfinalizeLoading}
+                className="flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-2 bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white text-[11px] font-bold rounded-xl shadow-sm transition-colors disabled:opacity-50 whitespace-nowrap"
+              >
+                <RotateCcw size={11} />
+                Undo Finalization
+              </button>
+            )}
           </div>
         </div>
       )}

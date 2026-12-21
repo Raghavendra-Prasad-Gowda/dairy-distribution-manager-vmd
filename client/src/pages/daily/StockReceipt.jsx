@@ -35,7 +35,7 @@ export default function StockReceipt() {
 
   const [date, setDate]                         = useState(getIndiaDate());
   // Past days lock at IST midnight; only admin/superadmin may change them (API enforces the same).
-  const dateLocked = user?.role === 'accountant' && date !== getIndiaDate();
+  const dateLocked = user?.role === 'accountant' && date < getIndiaDate();
   const [activeBrand, setActiveBrand]           = useState(null);
   const [categories, setCategories]             = useState([]);
   const [routes, setRoutes]                     = useState([]);

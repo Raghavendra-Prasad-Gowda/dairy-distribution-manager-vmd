@@ -10,8 +10,8 @@ import { StockReceiptPage } from '../src/pages/StockReceiptPage';
 import { todayIST } from '../src/seed';
 
 /**
- * An accountant works on today's books but cannot rewrite history: stock receipts, stock entries and their
- * lock are limited to today, a payment can be recorded (dated today) but never edited or deleted, and dues
+ * An accountant works on today's books but cannot rewrite history: stock receipts are limited to today and
+ * tomorrow, stock entries and their lock to today, a payment can be recorded (dated today) but never edited or deleted, and dues
  * cannot be loaded in bulk. Each journey signs the accountant in on a separate iPad (a throwaway login made by
  * the superadmin) and checks the screen, not just the API.
  */
@@ -31,7 +31,7 @@ async function signInAsAccountant(browser: Browser, account: { username: string;
 }
 
 test.describe('Accountant', () => {
-  test('can enter stock received today, but past days are read-only', async ({ browser, superSeed }) => {
+  test('can enter stock received today and tomorrow, but past days are read-only', async ({ browser, superSeed }) => {
     const brand = await superSeed.brand();
     const route = await superSeed.route(brand.id);
     const category = await superSeed.category(brand.id);
@@ -48,6 +48,13 @@ test.describe('Accountant', () => {
       await stock.fill(product.name, 4);
       await stock.save(route.routeNumber);
       await ipad.reload();
+      await expect(stock.quantity(product.name)).toHaveValue('4');
+
+      await stock.goToNextDay();
+      await expect(stock.lockedNotice).toHaveCount(0);
+      await expect(stock.quantity(product.name)).toHaveValue('');
+      await expect(stock.quantity(product.name)).toBeEnabled();
+      await stock.goToPreviousDay();
       await expect(stock.quantity(product.name)).toHaveValue('4');
 
       await stock.goToPreviousDay();
