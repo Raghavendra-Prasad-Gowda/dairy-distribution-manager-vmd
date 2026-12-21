@@ -21,6 +21,16 @@ Status: ✅ covered by a UI journey · 🟡 partly · ⏭️ left to another sui
 | Dairy statement, stock summary (route filter) | ✅ | `reports` |
 | Deposit report: crate deposit from stock (litres x rate), deposit top-up adds to it, delete restores; ledger untouched | ✅ | `deposit-and-stock-balance` |
 
+## Accountant limits
+
+| Flow | Status | Journey |
+|---|---|---|
+| Accountant enters stock received today; past days are read-only (cell and Save disabled, notice shown) | ✅ | `accountant` |
+| Accountant locks/unlocks today's stock entry; no lock, unlock or Open for Entry on a past day | ✅ | `accountant` |
+| Accountant records a collection dated today (date fixed); no edit, delete or bulk top-up | ✅ | `accountant` |
+| Accountant sees no edit/delete on dairy payments | ✅ | `accountant` |
+| The refusals themselves (past dates, bill delete, bulk top-up, un-finalize) and admin being unaffected | ⏭️ | API suite `accountant-date-limits.feature` |
+
 ## Money path - salesperson side
 
 | Flow | Status | Journey |

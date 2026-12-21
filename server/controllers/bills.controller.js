@@ -7,6 +7,7 @@ const prisma = require('../lib/prisma');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
 const { buildBillLines } = require('../utils/billFormat');
 const { getActingUsername } = require('../utils/actor');
+const { assertFullAdmin } = require('../utils/authz');
 const { buildCategoryOrderMap, getCategoryOrder } = require('../utils/productLayout');
 
 // When the bill register is empty, the first bill continues from the paper
@@ -224,6 +225,7 @@ const create = asyncHandler(async (req, res) => {
 
 /** DELETE /bills/:id — cancels a bill issued in error. */
 const remove = asyncHandler(async (req, res) => {
+  assertFullAdmin(req); // the accountant can issue bills but not delete them
   const id = parseId(req.params.id, 'Bill ID');
   const bill = await prisma.bill.findUnique({ where: { id } });
   if (!bill) throw new AppError('Bill not found', 404);

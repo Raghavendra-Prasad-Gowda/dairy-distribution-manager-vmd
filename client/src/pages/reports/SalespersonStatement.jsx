@@ -6,6 +6,7 @@ import Modal from '../../components/ui/Modal';
 import Button from '../../components/ui/Button';
 import DispatchStockSummaryView from '../../components/DispatchStockSummary';
 import BillSheet from '../../components/BillSheet';
+import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import { getFirstDayOfMonth, getIndiaDate, formatCurrency, formatDateShort } from '../../utils/dateUtils';
 import { getBrandColors } from '../../utils/constants';
@@ -132,6 +133,7 @@ function formatBillQty(product) {
  */
 function BillsTab({ salespersonId, salespersonName, from, to }) {
   const { notify } = useNotification();
+  const { user } = useAuth();
   const [issuing, setIssuing]         = useState(false);
   const [confirmGenerate, setConfirmGenerate] = useState(false);
   const [confirmBill, setConfirmBill] = useState(null);
@@ -370,6 +372,7 @@ function BillsTab({ salespersonId, salespersonName, from, to }) {
                         >
                           {sharingBillId === bill.id ? <TumblerSpinner size={14} /> : <Share2 size={14} />}
                         </button>
+                        {user?.role !== 'accountant' && (
                         <button
                           onClick={() => setConfirmBill(bill)}
                           className="text-slate-400 hover:text-red-600 transition-colors"
@@ -378,6 +381,7 @@ function BillsTab({ salespersonId, salespersonName, from, to }) {
                         >
                           <Trash2 size={14} />
                         </button>
+                        )}
                       </div>
                     </td>
                   </tr>

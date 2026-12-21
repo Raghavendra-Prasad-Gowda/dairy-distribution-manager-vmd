@@ -8,6 +8,7 @@ const { recalculateSalespersonBalance } = require('../../services/balanceService
 const { getIndiaDateStr } = require('../../utils/dateUtils');
 const logger = require('../../config/logger');
 const { notifySlack, SLACK_EVENTS } = require('../../utils/slack');
+const { assertAccountantToday } = require('../../utils/authz');
 const { resolveActor, isEffectivelyLocked, resolveSalespersonItemPricing } = require('./_shared');
 
 // ACCEPTED RISK (deliberate, not a TODO): stockGuard.validateDispatchStock exists
@@ -34,6 +35,7 @@ const createOrUpdate = asyncHandler(async (req, res) => {
     salespersonId = data.salespersonId;
   }
 
+  assertAccountantToday(req, data.dispatchDate, 'stock entries');
   const by = await resolveActor(req);
   const dispatchDate = new Date(data.dispatchDate);
   const today = getIndiaDateStr();
@@ -192,6 +194,7 @@ const remove = asyncHandler(async (req, res) => {
   }
 
   const dateStr = dispatch.dispatchDate.toISOString().slice(0, 10);
+  assertAccountantToday(req, dateStr, 'stock entries');
   await prisma.$transaction(async (tx) => {
     await tx.stockDispatch.delete({ where: { id } });
     await recalculateSalespersonBalance(dispatch.salespersonId, dateStr, tx);

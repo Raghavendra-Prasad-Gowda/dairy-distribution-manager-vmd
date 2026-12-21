@@ -93,6 +93,8 @@ function SpBalanceCard({ sp, balance }) {
 export default function SalespersonCollections() {
   const { notify } = useNotification();
   const { user } = useAuth();
+  // The accountant can record payments but not edit or delete them (mirrors requireFullAdmin on the API).
+  const canModifyPayments = user?.role !== 'accountant';
   const today = getIndiaDate();
   // Ledger reset wipes history irreversibly — superadmin only, mirroring the
   // requireSuperAdmin guard on that API route. Bulk top-up is less
@@ -294,9 +296,11 @@ export default function SalespersonCollections() {
           admin-accessible; Reset Ledger stays superadmin-only. */}
       {isAdmin && (
         <div className="flex items-center justify-end gap-2 px-4 md:px-6 py-2.5 bg-white border-b border-slate-200 flex-shrink-0 flex-wrap">
-          <Button variant="soft-warning" size="sm" icon={Wallet} onClick={topUpModal.open}>
-            Bulk Top-up
-          </Button>
+          {canModifyPayments && (
+            <Button variant="soft-warning" size="sm" icon={Wallet} onClick={topUpModal.open}>
+              Bulk Top-up
+            </Button>
+          )}
           {isSuperAdmin && (
             <Button variant="soft-danger" size="sm" icon={Eraser} onClick={resetModal.open}>
               Reset Ledger
@@ -412,6 +416,7 @@ export default function SalespersonCollections() {
                       closingBalance={balance?.closingBalance ?? 0}
                       todaysBillAmount={todaysBillAmount}
                       loading={saving}
+                      dateLocked={!canModifyPayments}
                     />
                   </div>
                 </div>
@@ -529,7 +534,8 @@ export default function SalespersonCollections() {
                                     {p.reference || <span className="text-slate-300">—</span>}
                                   </td>
                                   <td className="px-4 py-3">
-                                    <div className="flex items-center justify-end gap-1">
+                                    {canModifyPayments && (
+<div className="flex items-center justify-end gap-1">
                                       <button onClick={() => openEdit(p)} className="p-1.5 text-slate-300 hover:text-emerald-500 hover:bg-emerald-50 rounded-lg transition" title="Edit">
                                         <Pencil size={12} />
                                       </button>
@@ -537,6 +543,7 @@ export default function SalespersonCollections() {
                                         <Trash2 size={12} />
                                       </button>
                                     </div>
+)}
                                   </td>
                                 </tr>
                               ))}

@@ -54,6 +54,14 @@ export class DispatchSheetPage extends BasePage {
     return this.detail.getByRole('button', { name: 'Lock', exact: true });
   }
 
+  async goToPreviousDay(): Promise<void> {
+    await this.page.getByRole('button', { name: 'Previous day' }).click();
+  }
+
+  get openForEntryButton(): Locator {
+    return this.detail.getByRole('button', { name: 'Open for Entry' });
+  }
+
   /** Confirms the lock/unlock question that follows pressing the button. */
   async confirmLockChange(buttonName: string | RegExp): Promise<void> {
     const changed = this.page.waitForResponse(

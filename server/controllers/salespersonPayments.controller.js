@@ -8,7 +8,7 @@ const { getActingUsername } = require('../utils/actor');
 const { getPaginationParams, buildPaginationMeta } = require('../utils/pagination');
 const logger = require('../config/logger');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
-const { assertAdmin } = require('../utils/authz');
+const { assertAdmin, assertFullAdmin, assertAccountantToday } = require('../utils/authz');
 
 // Admin only — records payment received from salesperson
 const create = asyncHandler(async (req, res) => {
@@ -16,6 +16,7 @@ const create = asyncHandler(async (req, res) => {
 
   const data = validate(schemas.createSalespersonPayment, req, res);
   if (!data) return;
+  assertAccountantToday(req, data.paymentDate, 'collections');
 
   const payment = await prisma.$transaction(async (tx) => {
     const created = await tx.salespersonPayment.create({
@@ -41,9 +42,9 @@ const create = asyncHandler(async (req, res) => {
 // balanceService. Unlike the dairy/deposit top-ups and ledger reset (which
 // stay superadmin-only), a plain admin can run this one.
 const bulkTopUp = asyncHandler(async (req, res) => {
-  // Route already gates this with requireAdmin; repeated here so the guard
-  // survives the handler being remounted somewhere less strict.
-  assertAdmin(req);
+  // Rewrites what salespeople owe — admin/superadmin only, never the accountant.
+  // Repeated from the route guard so it survives being remounted.
+  assertFullAdmin(req);
 
   const data = validate(schemas.bulkSalespersonTopUp, req, res);
   if (!data) return;
@@ -132,9 +133,9 @@ const getAll = asyncHandler(async (req, res) => {
   res.json({ success: true, data: payments });
 });
 
-// Admin only
+// Admin/superadmin only — the accountant can record payments but not change them.
 const update = asyncHandler(async (req, res) => {
-  assertAdmin(req);
+  assertFullAdmin(req);
 
   const id = parseId(req.params.id, 'Payment ID');
   const data = validate(schemas.updateSalespersonPayment, req, res);
@@ -164,9 +165,9 @@ const update = asyncHandler(async (req, res) => {
   res.json({ success: true, data: updated });
 });
 
-// Admin only
+// Admin/superadmin only — the accountant can record payments but not delete them.
 const remove = asyncHandler(async (req, res) => {
-  assertAdmin(req);
+  assertFullAdmin(req);
 
   const id = parseId(req.params.id, 'Payment ID');
   const payment = await prisma.salespersonPayment.findUnique({ where: { id } });

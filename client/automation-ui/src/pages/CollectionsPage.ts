@@ -47,6 +47,23 @@ export class CollectionsPage extends BasePage {
     return this.page.getByRole('row').filter({ hasText: text });
   }
 
+  editButton(row: Locator): Locator {
+    return row.getByRole('button', { name: 'Edit' });
+  }
+
+  deleteButton(row: Locator): Locator {
+    return row.getByRole('button', { name: 'Delete' });
+  }
+
+  get bulkTopUpButton(): Locator {
+    return this.page.getByRole('button', { name: 'Bulk Top-up' });
+  }
+
+  /** The date of the payment being recorded. */
+  get paymentDate(): Locator {
+    return this.page.locator('input[name="paymentDate"]');
+  }
+
   async delete(row: Locator, pin: string): Promise<void> {
     await row.getByRole('button', { name: 'Delete' }).click();
     const pinDialog = new PinDialog(this.page);

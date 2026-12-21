@@ -1,5 +1,6 @@
 const express = require('express');
 const controller = require('../controllers/bills.controller');
+const { requireFullAdmin } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -8,6 +9,6 @@ router.get('/preview', controller.preview);
 router.get('/',        controller.getAll);
 router.get('/:id',     controller.getOne);
 router.post('/',       controller.create);
-router.delete('/:id',  controller.remove);
+router.delete('/:id',  requireFullAdmin, controller.remove);
 
 module.exports = router;
