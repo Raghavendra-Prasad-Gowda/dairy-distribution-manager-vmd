@@ -49,6 +49,20 @@ export class StockReceiptPage extends BasePage {
     await this.acknowledgeNotice(`Route ${routeNumber} receipt saved!`);
   }
 
+  /** The "previous day" arrow beside the date. */
+  async goToPreviousDay(): Promise<void> {
+    await this.page.getByRole('button', { name: 'Previous day' }).click();
+  }
+
+  saveButton(routeNumber: string): Locator {
+    return this.page.getByRole('button', { name: `Save Route ${routeNumber}` });
+  }
+
+  /** Shown to an accountant on a past day, when the quantities are read-only. */
+  get lockedNotice(): Locator {
+    return this.page.getByText(/only an admin can edit past dates/i);
+  }
+
   get noRoutesMessage(): Locator {
     return this.page.getByText(/No routes configured for/);
   }

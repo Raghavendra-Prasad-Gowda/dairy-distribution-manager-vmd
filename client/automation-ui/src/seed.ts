@@ -196,8 +196,8 @@ export class Seed {
     return product;
   }
 
-  /** A throwaway office login (superadmin only), e.g. a dispatcher. Deleted afterwards. */
-  async adminUser(role: 'admin' | 'dispatcher'): Promise<{ id: number; username: string; password: string }> {
+  /** A throwaway office login (superadmin only), e.g. a dispatcher or accountant. Deleted afterwards. */
+  async adminUser(role: 'admin' | 'dispatcher' | 'accountant'): Promise<{ id: number; username: string; password: string }> {
     const username = `e2e-${stamp().toLowerCase()}`;
     const password = `E2e!${stamp()}aA1`;
     const user = await this.create('superadmin', '/admin-users', { username, password, role }, 'admin user');
