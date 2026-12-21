@@ -102,6 +102,19 @@ export class DairyPaymentsPage extends BasePage {
     return this.page.getByRole('row').filter({ has: this.page.getByRole('button', { name: 'Delete' }) });
   }
 
+  editButton(row: Locator): Locator {
+    return row.getByRole('button', { name: 'Edit' });
+  }
+
+  deleteButton(row: Locator): Locator {
+    return row.getByRole('button', { name: 'Delete' });
+  }
+
+  /** The date of the payment being recorded. */
+  get paymentDate(): Locator {
+    return this.page.locator('input[name="paymentDate"]');
+  }
+
   get pageIndicator(): Locator {
     return this.page.getByText(/^\d+ \/ \d+$/);
   }

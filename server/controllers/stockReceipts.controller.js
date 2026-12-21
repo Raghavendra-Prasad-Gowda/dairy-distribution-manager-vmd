@@ -4,7 +4,7 @@ const AppError = require('../utils/AppError');
 const prisma = require('../lib/prisma');
 const { recalculateDairyBalance } = require('../services/balanceService');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
-const { getIndiaDayEnd } = require('../utils/dateUtils');
+const { getIndiaDayEnd, getIndiaDateStr } = require('../utils/dateUtils');
 
 const getAll = asyncHandler(async (req, res) => {
   const { date, brandId } = req.query;
@@ -80,6 +80,11 @@ const getAvailability = asyncHandler(async (req, res) => {
 const bulkCreate = asyncHandler(async (req, res) => {
   const data = validate(schemas.bulkStockReceipt, req, res);
   if (!data) return;
+
+  // Past days are locked once the IST day ends; only admin/superadmin may still change them.
+  if (req.user.role === 'accountant' && data.date !== getIndiaDateStr()) {
+    throw new AppError("Accountants can only change today's stock receipts. Ask an admin to edit other dates.", 403);
+  }
 
   const receiptDate = new Date(data.date);
   const routeId = data.routeId ?? 0;

@@ -97,6 +97,8 @@ function BrandBalanceCard({ brandName, opening, stockValue, depositValue, paid, 
 export default function DairyPayments() {
   const { notify } = useNotification();
   const { user } = useAuth();
+  // The accountant can record payments but not edit or delete them (mirrors requireFullAdmin on the API).
+  const canModifyPayments = user?.role !== 'accountant';
   // Loading pre-existing dues rewrites brand balances irreversibly — superadmin
   // only, mirroring the requireSuperAdmin guard on the API route.
   const isSuperAdmin = user?.role === 'superadmin';
@@ -408,6 +410,7 @@ export default function DairyPayments() {
                     onSubmit={recordPayment}
                     closingBalance={balance?.closingBalance ?? 0}
                     loading={saving}
+                    dateLocked={!canModifyPayments}
                     prefill={paymentPrefill}
                     onClearPrefill={() => setPaymentPrefill(null)}
                     defaultMode="RTGS"
@@ -550,7 +553,8 @@ export default function DairyPayments() {
                                   <div className="max-w-[8rem] truncate">{p.reference || <span className="text-slate-300">—</span>}</div>
                                 </td>
                                 <td className="px-4 py-3 whitespace-nowrap" style={{ verticalAlign: 'top' }}>
-                                  <div className="flex items-center justify-end gap-1">
+                                  {canModifyPayments && (
+<div className="flex items-center justify-end gap-1">
                                     <button onClick={() => openEdit(p)} className="p-1.5 text-emerald-600 hover:text-white hover:bg-emerald-600 rounded-lg transition" title="Edit">
                                       <Pencil size={12} />
                                     </button>
@@ -558,6 +562,7 @@ export default function DairyPayments() {
                                       <Trash2 size={12} />
                                     </button>
                                   </div>
+)}
                                 </td>
                               </tr>
                             ))}

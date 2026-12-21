@@ -28,6 +28,11 @@ vi.mock('../../context/NotificationContext', () => ({
   useNotification: () => ({ notify }),
 }));
 
+let mockRole = 'admin';
+vi.mock('../../context/AuthContext', () => ({
+  useAuth: () => ({ user: { role: mockRole } }),
+}));
+
 vi.mock('../../utils/dateUtils', () => ({
   getIndiaDate:   () => '2026-05-03',
   formatCurrency: (v) => `₹${Number(v).toFixed(2)}`,
@@ -69,6 +74,7 @@ function makeApiResponses({ brands = [BRAND], products = [], receipts = [], rout
 describe('StockReceipt', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockRole = 'admin';
     makeApiResponses();
   });
 
@@ -700,5 +706,19 @@ describe('StockReceipt — balance card', () => {
     makeApiResponses({ brands: [BRAND], routes: [route], products: [product], receipts: [], balance: null });
     render(<StockReceipt />);
     expect(await screen.findByText('Settled')).toBeInTheDocument();
+  });
+});
+
+describe('StockReceipt — accountant', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockRole = 'accountant';
+    makeApiResponses();
+  });
+
+  it('does not show the locked notice on the current day', async () => {
+    render(<StockReceipt />);
+    await waitFor(() => expect(screen.getByTestId('date-selector')).toBeInTheDocument());
+    expect(screen.queryByText(/only an admin can edit past dates/i)).not.toBeInTheDocument();
   });
 });

@@ -4,6 +4,7 @@ import { Save, Package, TrendingUp, Search, X, ChevronDown, ChevronRight, Chevro
 import { TumblerSpinner } from '../../components/ui/BrandedLoader';
 import DateSelector from '../../components/DateSelector';
 import { useNotification } from '../../context/NotificationContext';
+import { useAuth } from '../../context/AuthContext';
 import { useApiResources } from '../../hooks/useApiResources';
 import { getIndiaDate, formatCurrency } from '../../utils/dateUtils';
 import api from '../../api/axios';
@@ -30,8 +31,11 @@ function calcContainerDisplay(units, containerType, unitsPerContainer) {
 export default function StockReceipt() {
   const { notify } = useNotification();
   const { brandName } = useParams();
+  const { user } = useAuth();
 
   const [date, setDate]                         = useState(getIndiaDate());
+  // Past days lock at IST midnight; only admin/superadmin may change them (API enforces the same).
+  const dateLocked = user?.role === 'accountant' && date !== getIndiaDate();
   const [activeBrand, setActiveBrand]           = useState(null);
   const [categories, setCategories]             = useState([]);
   const [routes, setRoutes]                     = useState([]);
@@ -466,12 +470,15 @@ export default function StockReceipt() {
             {/* Save button */}
             <button
               onClick={handleSave}
-              disabled={saving || loading || !activeRoute || (displayTotalUnits === 0 && !savedRouteIds.has(activeRoute?.id))}
+              disabled={dateLocked || saving || loading || !activeRoute || (displayTotalUnits === 0 && !savedRouteIds.has(activeRoute?.id))}
               className="flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold px-4 py-1.5 rounded-xl transition text-sm shadow-sm whitespace-nowrap"
             >
               {saving ? <TumblerSpinner size={14} /> : <Save size={14} />}
               {saving ? 'Saving…' : `Save Route ${activeRoute?.routeNumber ?? '—'}`}
             </button>
+            {dateLocked && (
+              <span className="text-xs font-semibold text-amber-700 whitespace-nowrap">Locked — only an admin can edit past dates</span>
+            )}
           </div>
 
         </div>
@@ -602,6 +609,7 @@ export default function StockReceipt() {
                                     ref={el => { inputRefs.current[p.id] = el; }}
                                     type="number"
                                     inputMode="decimal"
+                                    disabled={dateLocked}
                                     value={inputVal}
                                     onChange={e => {
                                       if (!activeRoute) return;

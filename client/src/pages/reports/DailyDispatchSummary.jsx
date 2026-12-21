@@ -71,7 +71,9 @@ export default function DailyDispatchSummary() {
   const dayFinalized = data?.isDayFinalized ?? false;
   // Dispatcher's lock/unlock is only actionable today, before finalization —
   // admin/superadmin are completely unrestricted, unchanged.
-  const canToggleLock = !isDispatcher || (isToday && !dayFinalized);
+  // The accountant is limited to today as well (no finalization rule).
+  const isAccountant = user?.role === 'accountant';
+  const canToggleLock = isAccountant ? isToday : (!isDispatcher || (isToday && !dayFinalized));
 
   async function confirmOpenForEntry() {
     if (!openConfirm) return;
@@ -428,7 +430,7 @@ export default function DailyDispatchSummary() {
                         {selectedRow.isLocked ? 'Unlock' : 'Lock'}
                       </Button>
                     )
-                  ) : (!isDispatcher && isPastDate) && (
+                  ) : (!isDispatcher && !isAccountant && isPastDate) && (
                     <Button
                       size="sm"
                       variant="soft-warning"

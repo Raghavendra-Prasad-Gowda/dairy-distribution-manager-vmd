@@ -7,7 +7,7 @@ const { getIndiaDateStr } = require('../../utils/dateUtils');
 const { isDayFinalizedForDispatcher } = require('../../services/dispatchDayFinalization');
 const logger = require('../../config/logger');
 const { notifySlack, SLACK_EVENTS } = require('../../utils/slack');
-const { assertAdmin } = require('../../utils/authz');
+const { assertFullAdmin } = require('../../utils/authz');
 const { resolveActor } = require('./_shared');
 
 // Dispatcher finalizes today: force-locks any salesperson still
@@ -44,7 +44,7 @@ const finalizeDay = asyncHandler(async (req, res) => {
 // dispatcher regains lock/unlock access. Does NOT touch the dispatch entries
 // themselves (no rows are unlocked — that's a separate admin action per row).
 const unfinalizeDay = asyncHandler(async (req, res) => {
-  assertAdmin(req);
+  assertFullAdmin(req);
 
   const todayStr = getIndiaDateStr();
   // Past dates are auto-finalized by date comparison — there is no DB row to

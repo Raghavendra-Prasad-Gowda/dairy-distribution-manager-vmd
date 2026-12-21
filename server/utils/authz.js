@@ -1,6 +1,7 @@
 'use strict';
 
 const AppError = require('./AppError');
+const { getIndiaDateStr } = require('./dateUtils');
 
 // Admin tier = everyone who may use the back-office screens. The accountant is in
 // it (finance work: stock, payments, reports, bills) but is NOT a "full" admin:
@@ -38,4 +39,14 @@ function assertFullAdmin(req) {
   assertRole(req, ...FULL_ADMIN_ROLES);
 }
 
-module.exports = { assertRole, assertAdmin, assertFullAdmin, ADMIN_ROLES, FULL_ADMIN_ROLES };
+/**
+ * The accountant may only create/change data dated TODAY (IST); past days need admin/superadmin.
+ * No-op for every other role.
+ */
+function assertAccountantToday(req, dateStr, what = 'entries') {
+  if (req.user?.role === 'accountant' && dateStr !== getIndiaDateStr()) {
+    throw new AppError(`Accountants can only change today's ${what}. Ask an admin for other dates.`, 403);
+  }
+}
+
+module.exports = { assertRole, assertAdmin, assertFullAdmin, assertAccountantToday, ADMIN_ROLES, FULL_ADMIN_ROLES };

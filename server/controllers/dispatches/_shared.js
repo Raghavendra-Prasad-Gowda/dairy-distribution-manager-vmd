@@ -96,8 +96,16 @@ async function resolveSalespersonItemPricing(salespersonId, items, dispatchDate)
   });
 }
 
+// The accountant may lock/unlock only today's entries; admin/superadmin may touch any day.
+function assertAccountantTodayOnly(dateStr) {
+  if (dateStr !== getIndiaDateStr()) {
+    throw new AppError("Accountants can only lock/unlock today's entries.", 403);
+  }
+}
+
 module.exports = {
   ADMIN_TIER,
+  assertAccountantTodayOnly,
   resolveActor,
   assertDispatcherCanToggleLock,
   isEffectivelyLocked,
