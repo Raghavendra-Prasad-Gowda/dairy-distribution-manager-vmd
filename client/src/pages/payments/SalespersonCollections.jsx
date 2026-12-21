@@ -296,9 +296,11 @@ export default function SalespersonCollections() {
           admin-accessible; Reset Ledger stays superadmin-only. */}
       {isAdmin && (
         <div className="flex items-center justify-end gap-2 px-4 md:px-6 py-2.5 bg-white border-b border-slate-200 flex-shrink-0 flex-wrap">
-          <Button variant="soft-warning" size="sm" icon={Wallet} onClick={topUpModal.open}>
-            Bulk Top-up
-          </Button>
+          {canModifyPayments && (
+            <Button variant="soft-warning" size="sm" icon={Wallet} onClick={topUpModal.open}>
+              Bulk Top-up
+            </Button>
+          )}
           {isSuperAdmin && (
             <Button variant="soft-danger" size="sm" icon={Eraser} onClick={resetModal.open}>
               Reset Ledger
@@ -414,6 +416,7 @@ export default function SalespersonCollections() {
                       closingBalance={balance?.closingBalance ?? 0}
                       todaysBillAmount={todaysBillAmount}
                       loading={saving}
+                      dateLocked={!canModifyPayments}
                     />
                   </div>
                 </div>

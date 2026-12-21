@@ -170,3 +170,53 @@ test.describe('accountant — stock receipts only for today', () => {
     expect(res.status()).toBe(200);
   });
 });
+
+test.describe('accountant — remaining past-data controls', () => {
+  const tok = () => ({ Authorization: `Bearer ${makeAccountantToken()}` });
+
+  for (const [method, path] of [
+    ['post',   '/api/v1/salesperson-payments/bulk-topup'],
+    ['delete', '/api/v1/bills/1'],
+    ['delete', '/api/v1/dispatches/finalize-day'],
+  ]) {
+    test(`${method.toUpperCase()} ${path} → 403 for accountant`, async ({ request }) => {
+      const res = await request[method](path, { headers: tok(), data: {} });
+      expect(res.status()).toBe(403);
+    });
+    test(`${method.toUpperCase()} ${path} passes the role gate for admin`, async ({ request }) => {
+      const res = await request[method](path, { headers: { Authorization: `Bearer ${makeAuthToken()}` }, data: {} });
+      expect(res.status()).not.toBe(403);
+    });
+  }
+
+  test('backdated dairy payment → 403 for accountant', async ({ request }) => {
+    const res = await request.post('/api/v1/dairy-payments', {
+      headers: tok(), data: { brandId: 1, paymentDate: PAST, amount: 10, paymentMode: 'Cash' },
+    });
+    expect(res.status()).toBe(403);
+  });
+  test('backdated salesperson collection → 403 for accountant', async ({ request }) => {
+    const res = await request.post('/api/v1/salesperson-payments', {
+      headers: tok(), data: { salespersonId: 1, paymentDate: PAST, amount: 10, paymentMode: 'Cash' },
+    });
+    expect(res.status()).toBe(403);
+  });
+  test('backdated payment passes the date gate for admin', async ({ request }) => {
+    const res = await request.post('/api/v1/dairy-payments', {
+      headers: { Authorization: `Bearer ${makeAuthToken()}` }, data: { brandId: 1, paymentDate: PAST, amount: 10, paymentMode: 'Cash' },
+    });
+    expect(res.status()).not.toBe(403);
+  });
+
+  test('creating a past-dated dispatch → 403 for accountant', async ({ request }) => {
+    const res = await request.post('/api/v1/dispatches', {
+      headers: tok(), data: { salespersonId: 1, dispatchDate: PAST, items: [] },
+    });
+    expect(res.status()).toBe(403);
+  });
+  test('deleting a past-dated dispatch → 403 for accountant', async ({ request }) => {
+    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({ id: 5, salespersonId: 1, dispatchDate: new Date(PAST) });
+    const res = await request.delete('/api/v1/dispatches/5', { headers: tok() });
+    expect(res.status()).toBe(403);
+  });
+});

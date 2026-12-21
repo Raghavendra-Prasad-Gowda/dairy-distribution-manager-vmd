@@ -410,6 +410,7 @@ export default function DairyPayments() {
                     onSubmit={recordPayment}
                     closingBalance={balance?.closingBalance ?? 0}
                     loading={saving}
+                    dateLocked={!canModifyPayments}
                     prefill={paymentPrefill}
                     onClearPrefill={() => setPaymentPrefill(null)}
                     defaultMode="RTGS"

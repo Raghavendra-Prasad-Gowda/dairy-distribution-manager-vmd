@@ -8,7 +8,7 @@ const { getActingUsername } = require('../utils/actor');
 const { getPaginationParams, buildPaginationMeta } = require('../utils/pagination');
 const logger = require('../config/logger');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
-const { assertAdmin, assertFullAdmin } = require('../utils/authz');
+const { assertAdmin, assertFullAdmin, assertAccountantToday } = require('../utils/authz');
 
 // Admin only — records payment received from salesperson
 const create = asyncHandler(async (req, res) => {
@@ -16,6 +16,7 @@ const create = asyncHandler(async (req, res) => {
 
   const data = validate(schemas.createSalespersonPayment, req, res);
   if (!data) return;
+  assertAccountantToday(req, data.paymentDate, 'collections');
 
   const payment = await prisma.$transaction(async (tx) => {
     const created = await tx.salespersonPayment.create({
@@ -41,9 +42,9 @@ const create = asyncHandler(async (req, res) => {
 // balanceService. Unlike the dairy/deposit top-ups and ledger reset (which
 // stay superadmin-only), a plain admin can run this one.
 const bulkTopUp = asyncHandler(async (req, res) => {
-  // Route already gates this with requireAdmin; repeated here so the guard
-  // survives the handler being remounted somewhere less strict.
-  assertAdmin(req);
+  // Rewrites what salespeople owe — admin/superadmin only, never the accountant.
+  // Repeated from the route guard so it survives being remounted.
+  assertFullAdmin(req);
 
   const data = validate(schemas.bulkSalespersonTopUp, req, res);
   if (!data) return;

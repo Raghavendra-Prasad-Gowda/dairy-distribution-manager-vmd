@@ -8,11 +8,12 @@ const { getActingUsername } = require('../utils/actor');
 const { getPaginationParams, buildPaginationMeta } = require('../utils/pagination');
 const logger = require('../config/logger');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
-const { assertRole, assertFullAdmin } = require('../utils/authz');
+const { assertRole, assertFullAdmin, assertAccountantToday } = require('../utils/authz');
 
 const create = asyncHandler(async (req, res) => {
   const data = validate(schemas.createDairyPayment, req, res);
   if (!data) return;
+  assertAccountantToday(req, data.paymentDate, 'payments');
 
   const payment = await prisma.$transaction(async (tx) => {
     const created = await tx.dairyPayment.create({
