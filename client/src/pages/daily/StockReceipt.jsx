@@ -174,6 +174,9 @@ export default function StockReceipt() {
     }
   };
 
+  // Submitting locks every route, so the confirmation names the ones with nothing saved.
+  const emptyRoutes = routes.filter(r => !savedRouteIds.has(r.id)).map(r => `Route ${r.routeNumber}`);
+
   // Submitting locks the page, so typed-but-unsaved quantities would be lost.
   const requestSubmit = () => {
     const unsaved = routes.find(r => dirtyRouteIds.has(r.id));
@@ -415,7 +418,7 @@ export default function StockReceipt() {
         onClose={() => setConfirmSubmit(false)}
         onConfirm={handleSubmit}
         title="Finalise and submit?"
-        message="This locks all routes of this brand for this date. Only an admin can unlock it."
+        message={`${emptyRoutes.length ? `No stock entered for ${emptyRoutes.join(', ')}. Submit anyway? ` : ''}This locks all routes of this brand for this date. Only an admin can unlock it.`}
         confirmText="Yes, Submit"
         tone="warning"
         icon={Lock}

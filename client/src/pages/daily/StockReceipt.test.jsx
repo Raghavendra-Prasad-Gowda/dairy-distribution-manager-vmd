@@ -750,12 +750,12 @@ describe('StockReceipt — accountant', () => {
 });
 
 describe('StockReceipt — accountant lock and submit', () => {
-  const setup = (role, lock, day) => {
+  const setup = (role, lock, day, routes = [{ id: 1, routeNumber: 'R1', displayOrder: 0 }]) => {
     vi.clearAllMocks();
     mockRole = role;
     makeApiResponses({
       brands: [BRAND],
-      routes: [{ id: 1, routeNumber: 'R1', displayOrder: 0 }],
+      routes,
       products: [makeProduct({ id: 1, name: 'Milk 500ml', category: 'Milk' })],
       receipts: [{ productId: 1, routeId: 1, quantity: 4 }],
     });
@@ -789,6 +789,15 @@ describe('StockReceipt — accountant lock and submit', () => {
     await waitFor(() => expect(screen.getByRole('spinbutton')).toBeDisabled());
     expect(api.post).toHaveBeenCalledWith('/stock-receipts/submit', { brandId: 1, date: '2026-05-03' });
     expect(submitButton()).not.toBeInTheDocument();
+  });
+
+  it('names the routes with no stock in the confirmation', async () => {
+    setup('accountant', { locked: false, submitted: false }, undefined, [
+      { id: 1, routeNumber: '1', displayOrder: 0 },
+      { id: 2, routeNumber: '3', displayOrder: 1 },
+    ]);
+    fireEvent.click(await screen.findByRole('button', { name: /finalise & submit/i }));
+    expect(screen.getByText(/No stock entered for Route 3\. Submit anyway\?/)).toBeInTheDocument();
   });
 
   it('asks to save typed quantities before submitting', async () => {
