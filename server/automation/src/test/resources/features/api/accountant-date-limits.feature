@@ -134,6 +134,9 @@ Feature: Accountant limits on past data
       { "brandId": ${brand.id}, "date": "${today}", "locked": false }
       """
     Then the response status is 200
+    # Still shown as reopened, so the admin can lock it again.
+    When admin calls "GET /api/v1/stock-receipts/lock?brandId=${brand.id}&date=${today}"
+    Then the JSON field "data.reopened" equals "true"
     When accountant calls "POST /api/v1/stock-receipts/bulk" with:
       """
       { "brandId": ${brand.id}, "date": "${today}", "items": [ { "productId": ${milk.id}, "quantity": 5, "unitPrice": 20 } ] }

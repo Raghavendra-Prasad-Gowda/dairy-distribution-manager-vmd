@@ -39,7 +39,7 @@ export default function StockReceipt() {
   const [activeBrand, setActiveBrand]           = useState(null);
   // Past days lock to the accountant at IST midnight, "Finalise & Submit" locks a day at once, and an admin can
   // unlock either (the API enforces the same). `lock.key` stops one date's answer showing against another.
-  const [lock, setLock]                         = useState({ key: null, locked: false, submitted: false });
+  const [lock, setLock]                         = useState({ key: null, locked: false, submitted: false, reopened: false });
   const [lockSaving, setLockSaving]             = useState(false);
   const [confirmSubmit, setConfirmSubmit]       = useState(false);
   const isPast       = date < getIndiaDate();
@@ -48,11 +48,12 @@ export default function StockReceipt() {
   const lockLoaded   = lock.key === lockKey;
   const locked       = lockLoaded ? lock.locked : isPast;
   const submitted    = lockLoaded && lock.submitted;
+  const reopened     = lockLoaded && lock.reopened;
   const isAccountant = user?.role === 'accountant';
   const dateLocked   = isAccountant && locked;
-  // Admins see the banner for past dates, and for today once it is locked.
+  // Admins see the banner for past dates, and for today while it is locked or reopened.
   const showAccessBanner = (user?.role === 'admin' || user?.role === 'superadmin')
-    && lockLoaded && !isFuture && (isPast || locked);
+    && lockLoaded && !isFuture && (isPast || locked || reopened);
   const [categories, setCategories]             = useState([]);
   const [routes, setRoutes]                     = useState([]);
   const [routesLoading, setRoutesLoading]       = useState(false);
@@ -142,7 +143,7 @@ export default function StockReceipt() {
       .then(r => {
         if (cancelled) return;
         const d = r.data.data;
-        setLock({ key: `${activeBrand.id}|${date}`, locked: d?.locked === true, submitted: d?.submitted === true });
+        setLock({ key: `${activeBrand.id}|${date}`, locked: d?.locked === true, submitted: d?.submitted === true, reopened: d?.reopened === true });
       })
       .catch(() => {});
     return () => { cancelled = true; };
@@ -152,7 +153,7 @@ export default function StockReceipt() {
     setLockSaving(true);
     try {
       await api.put('/stock-receipts/lock', { brandId: activeBrand.id, date, locked: !locked });
-      setLock({ key: lockKey, locked: !locked, submitted: !locked });
+      setLock({ key: lockKey, locked: !locked, submitted: !locked, reopened: locked });
       notify(locked ? 'Unlocked for the accountant.' : 'Locked for the accountant.', 'success');
     } catch (e) {
       notify(e.response?.data?.error ?? 'Could not change the lock.', 'error');
@@ -165,7 +166,7 @@ export default function StockReceipt() {
     setLockSaving(true);
     try {
       await api.post('/stock-receipts/submit', { brandId: activeBrand.id, date });
-      setLock({ key: lockKey, locked: true, submitted: true });
+      setLock({ key: lockKey, locked: true, submitted: true, reopened: false });
       notify('Submitted. Ask an admin if you need to change it.', 'success');
     } catch (e) {
       notify(e.response?.data?.error ?? 'Submit failed.', 'error');

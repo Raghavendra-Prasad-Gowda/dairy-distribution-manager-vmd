@@ -776,6 +776,12 @@ describe('StockReceipt — accountant lock and submit', () => {
     expect(api.put).toHaveBeenLastCalledWith('/stock-receipts/lock', { brandId: 1, date: '2026-05-02', locked: true });
   });
 
+  it('keeps Lock again on today after an admin unlocks it', async () => {
+    setup('admin', { locked: true, submitted: true });
+    fireEvent.click(await screen.findByRole('button', { name: /unlock for accountant/i }));
+    expect(await screen.findByRole('button', { name: /lock again/i })).toBeInTheDocument();
+  });
+
   it('opens an unlocked past date to the accountant, without the admin button', async () => {
     setup('accountant', { locked: false, submitted: false }, 'yesterday');
     await waitFor(() => expect(screen.getByRole('spinbutton')).toBeEnabled());

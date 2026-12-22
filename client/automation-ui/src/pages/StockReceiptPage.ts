@@ -80,6 +80,15 @@ export class StockReceiptPage extends BasePage {
     await this.acknowledgeNotice('Submitted. Ask an admin if you need to change it.');
   }
 
+  /** The line in the submit confirmation naming a route with nothing saved. */
+  emptyRouteWarning(routeNumber: string): Locator {
+    return this.page.getByText(`No stock entered for Route ${routeNumber}. Submit anyway?`);
+  }
+
+  get cancelSubmitButton(): Locator {
+    return this.page.getByRole('button', { name: 'Cancel', exact: true });
+  }
+
   saveButton(routeNumber: string): Locator {
     return this.page.getByRole('button', { name: `Save Route ${routeNumber}` });
   }

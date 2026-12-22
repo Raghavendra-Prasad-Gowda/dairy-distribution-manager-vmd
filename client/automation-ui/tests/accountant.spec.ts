@@ -86,6 +86,70 @@ test.describe('Accountant', () => {
     }
   });
 
+  test('is warned about a route with no stock before submitting', async ({ browser, superSeed }) => {
+    const brand = await superSeed.brand();
+    const filled = await superSeed.route(brand.id);
+    const empty = await superSeed.route(brand.id);
+    const category = await superSeed.category(brand.id);
+    const product = await superSeed.product(brand.id, { category: category.name, costPrice: 10, sellingPrice: 12 });
+    const accountant = await superSeed.adminUser('accountant');
+
+    const ipad = await signInAsAccountant(browser, accountant);
+    try {
+      const stock = new StockReceiptPage(ipad, brand.name);
+      await stock.open();
+      await stock.fill(product.name, 4);
+      await stock.save(filled.routeNumber);
+
+      await stock.submitButton.click();
+      await expect(stock.emptyRouteWarning(empty.routeNumber)).toBeVisible();
+      // Backing out leaves the day open so the missing route can still be entered.
+      await stock.cancelSubmitButton.click();
+      await expect(stock.lockedNotice).toHaveCount(0);
+      await expect(stock.quantity(product.name)).toBeEnabled();
+
+      await stock.finaliseAndSubmit();
+      await expect(stock.lockedNotice).toBeVisible();
+    } finally {
+      await ipad.context().close();
+    }
+  });
+
+  test('can correct a submitted day after an admin unlocks it, and submit it again', async ({ page, browser, superSeed }) => {
+    const brand = await superSeed.brand();
+    const route = await superSeed.route(brand.id);
+    const category = await superSeed.category(brand.id);
+    const product = await superSeed.product(brand.id, { category: category.name, costPrice: 10, sellingPrice: 12 });
+    const accountant = await superSeed.adminUser('accountant');
+
+    const ipad = await signInAsAccountant(browser, accountant);
+    try {
+      const stock = new StockReceiptPage(ipad, brand.name);
+      await stock.open();
+      await stock.fill(product.name, 4);
+      await stock.save(route.routeNumber);
+      await stock.finaliseAndSubmit();
+      await expect(stock.quantity(product.name)).toBeDisabled();
+
+      const admin = new StockReceiptPage(page, brand.name);
+      await admin.open();
+      await admin.unlockForAccountantButton.click();
+      await expect(admin.lockAgainButton).toBeVisible();
+
+      await ipad.reload();
+      await stock.fill(product.name, 7);
+      await stock.save(route.routeNumber);
+      await stock.finaliseAndSubmit();
+      await expect(stock.lockedNotice).toBeVisible();
+
+      await ipad.reload();
+      await expect(stock.quantity(product.name)).toHaveValue('7');
+      await expect(stock.quantity(product.name)).toBeDisabled();
+    } finally {
+      await ipad.context().close();
+    }
+  });
+
   test('can lock and unlock today\'s stock entry but not a past one', async ({ browser, superSeed }) => {
     const brand = await superSeed.brand();
     const product = await superSeed.product(brand.id, { costPrice: 10, sellingPrice: 12 });

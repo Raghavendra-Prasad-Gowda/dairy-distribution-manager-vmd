@@ -88,7 +88,8 @@ const lockKey = (brandId, date) => ({ brandId, receiptDate: new Date(date) });
 async function readLock(db, brandId, date) {
   const row = await db.stockReceiptLock.findUnique({ where: { brandId_receiptDate: lockKey(brandId, date) } });
   const locked = row ? row.isLocked || !isUnlockActive(row.changedAt) : date < getIndiaDateStr();
-  return { locked, submitted: Boolean(row?.isLocked) };
+  // reopened: an admin's unlock is still running, so it can be locked again.
+  return { locked, submitted: Boolean(row?.isLocked), reopened: Boolean(row) && !locked };
 }
 
 async function writeLock(brandId, date, isLocked, changedBy) {
