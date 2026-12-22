@@ -3,7 +3,7 @@
 const AppError = require('../../utils/AppError');
 const { labelForRole } = require('../../utils/labelForRole');
 const prisma = require('../../lib/prisma');
-const { getIndiaDateStr } = require('../../utils/dateUtils');
+const { getIndiaDateStr, isUnlockActive } = require('../../utils/dateUtils');
 const { isDayFinalizedForDispatcher } = require('../../services/dispatchDayFinalization');
 
 // Admin/superadmin/accountant/dispatcher all get lock/unlock in some form — dispatcher's
@@ -41,7 +41,9 @@ async function assertDispatcherCanToggleLock(dispatch) {
 function isEffectivelyLocked(dispatch, todayStr) {
   const dateStr = dispatch.dispatchDate.toISOString().slice(0, 10);
   const isPastDate = dateStr < todayStr;
-  return (dispatch.isSubmitted || isPastDate) && !dispatch.isAdminUnlocked;
+  // An admin unlock opens the entry until 3 AM IST; once it expires the entry is locked, submitted or not.
+  if (dispatch.isAdminUnlocked) return !isUnlockActive(dispatch.adminUnlockedAt);
+  return dispatch.isSubmitted || isPastDate;
 }
 
 // SECURITY: a salesman's own client never gets to decide what they're billed.

@@ -488,7 +488,7 @@ test.describe('Idempotent unlock/lock', () => {
       id: 1, salespersonId: 1, dispatchDate: new Date('2026-04-30'),
       isSubmitted: false, isAdminUnlocked: true, totalAmount: 100,
     });
-    ctx.mockPrisma.stockDispatch.update.mockResolvedValue({ id: 1, isSubmitted: false, isAdminUnlocked: true });
+    ctx.mockPrisma.stockDispatch.update.mockResolvedValue({ id: 1, isSubmitted: false, isAdminUnlocked: true, adminUnlockedAt: new Date() });
 
     const res = await request.patch('/api/v1/dispatches/1/unlock', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },

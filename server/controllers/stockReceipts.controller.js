@@ -6,7 +6,7 @@ const { getActingUsername } = require('../utils/actor');
 const prisma = require('../lib/prisma');
 const { recalculateDairyBalance } = require('../services/balanceService');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
-const { getIndiaDayEnd, getIndiaDateStr } = require('../utils/dateUtils');
+const { getIndiaDayEnd, getIndiaDateStr, isUnlockActive } = require('../utils/dateUtils');
 
 const getAll = asyncHandler(async (req, res) => {
   const { date, brandId } = req.query;
@@ -81,10 +81,14 @@ const getAvailability = asyncHandler(async (req, res) => {
 
 const lockKey = (brandId, date) => ({ brandId, receiptDate: new Date(date) });
 
-/** The accountant's lock for one brand + date: an explicit row wins, otherwise past days are locked. */
+/**
+ * The accountant's lock for one brand + date. A submitted row is locked; an unlocked row is open until the next
+ * 3 AM IST and locked after that; with no row, past days are locked.
+ */
 async function readLock(db, brandId, date) {
   const row = await db.stockReceiptLock.findUnique({ where: { brandId_receiptDate: lockKey(brandId, date) } });
-  return { locked: row ? row.isLocked : date < getIndiaDateStr(), submitted: Boolean(row?.isLocked) };
+  const locked = row ? row.isLocked || !isUnlockActive(row.changedAt) : date < getIndiaDateStr();
+  return { locked, submitted: Boolean(row?.isLocked) };
 }
 
 async function writeLock(brandId, date, isLocked, changedBy) {
@@ -92,7 +96,7 @@ async function writeLock(brandId, date, isLocked, changedBy) {
   await prisma.stockReceiptLock.upsert({
     where: { brandId_receiptDate: key },
     create: { ...key, isLocked, changedBy },
-    update: { isLocked, changedBy },
+    update: { isLocked, changedBy, changedAt: new Date() },
   });
 }
 
@@ -111,12 +115,7 @@ const setLock = asyncHandler(async (req, res) => {
   if (data.date > today) throw new AppError('Future dates cannot be locked or unlocked', 400);
 
   const by = await getActingUsername(req);
-  // Reopening today just drops the submission, so the normal midnight lock still applies.
-  if (!data.locked && data.date === today) {
-    await prisma.stockReceiptLock.deleteMany({ where: lockKey(data.brandId, data.date) });
-  } else {
-    await writeLock(data.brandId, data.date, data.locked, by);
-  }
+  await writeLock(data.brandId, data.date, data.locked, by);
 
   void notifySlack(SLACK_EVENTS.STOCK_RECEIPT_LOCK_CHANGED, {
     brandId: data.brandId, date: data.date, locked: data.locked, by,

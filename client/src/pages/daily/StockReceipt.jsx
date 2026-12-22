@@ -50,9 +50,9 @@ export default function StockReceipt() {
   const submitted    = lockLoaded && lock.submitted;
   const isAccountant = user?.role === 'accountant';
   const dateLocked   = isAccountant && locked;
-  // Admins see the banner for past dates, and for today once the accountant has submitted it.
+  // Admins see the banner for past dates, and for today once it is locked.
   const showAccessBanner = (user?.role === 'admin' || user?.role === 'superadmin')
-    && lockLoaded && !isFuture && (isPast || submitted);
+    && lockLoaded && !isFuture && (isPast || locked);
   const [categories, setCategories]             = useState([]);
   const [routes, setRoutes]                     = useState([]);
   const [routesLoading, setRoutesLoading]       = useState(false);
@@ -396,7 +396,7 @@ export default function StockReceipt() {
       {showAccessBanner && (
         <div className={`flex items-center justify-between gap-3 border-b px-4 py-2.5 ${locked ? 'bg-amber-200 border-amber-400' : 'bg-emerald-50 border-emerald-200'}`}>
           <p className={`text-xs font-bold ${locked ? 'text-amber-950' : 'text-emerald-900'}`}>
-            Accountant access: {locked ? 'Locked' : 'Unlocked'}{submitted && ' · submitted'}
+            Accountant access: {locked ? 'Locked' : 'Unlocked'}{submitted && ' · submitted'}{!locked && ' · locks again at 3 AM'}
           </p>
           <Button
             size="sm"

@@ -378,6 +378,7 @@ paths:
     put:
       tags: [Stock Receipts]
       summary: Lock or unlock a stock receipt for the accountant (admin, superadmin)
+      description: An unlock that is not locked again expires at the next 3 AM IST.
       requestBody:
         required: true
         content:

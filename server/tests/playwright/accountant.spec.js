@@ -89,7 +89,7 @@ test.describe('accountant — admin user management', () => {
 
 // ─── Payments are record-only, lock/unlock and stock receipts are today-only ───
 
-const { getIndiaDateStr, getIndiaTomorrowStr } = require('../../utils/dateUtils');
+const { getIndiaDateStr, getIndiaTomorrowStr, isUnlockActive } = require('../../utils/dateUtils');
 const { mockDairyCascade } = require('../helpers/mock-cascade');
 const TODAY = getIndiaDateStr();
 const PAST  = '2020-01-01';
@@ -170,11 +170,18 @@ test.describe('accountant — stock receipts for today and tomorrow', () => {
     expect(res.status()).toBe(200);
   });
   test('saving a past date an admin unlocked → 200', async ({ request }) => {
-    ctx.mockPrisma.stockReceiptLock.findUnique.mockResolvedValue({ isLocked: false });
+    ctx.mockPrisma.stockReceiptLock.findUnique.mockResolvedValue({ isLocked: false, changedAt: new Date() });
     const res = await request.post('/api/v1/stock-receipts/bulk', {
       headers: { Authorization: `Bearer ${makeAccountantToken()}` }, data: body(PAST),
     });
     expect(res.status()).toBe(200);
+  });
+  test('saving after the unlock expired → 403', async ({ request }) => {
+    ctx.mockPrisma.stockReceiptLock.findUnique.mockResolvedValue({ isLocked: false, changedAt: new Date(Date.now() - 86400000) });
+    const res = await request.post('/api/v1/stock-receipts/bulk', {
+      headers: { Authorization: `Bearer ${makeAccountantToken()}` }, data: body(TODAY),
+    });
+    expect(res.status()).toBe(403);
   });
   test('saving a submitted day → 403', async ({ request }) => {
     ctx.mockPrisma.stockReceiptLock.findUnique.mockResolvedValue({ isLocked: true });
@@ -199,7 +206,7 @@ test.describe('accountant — stock receipts for today and tomorrow', () => {
     });
     expect(res.status()).toBe(403);
   });
-  test('admin reopening today removes the row, a past date writes one', async ({ request }) => {
+  test('admin unlock writes a row for today and for a past date', async ({ request }) => {
     const writes = [];
     ctx.mockPrisma.stockReceiptLock.upsert.mockImplementation(async () => { writes.push('upsert'); });
     ctx.mockPrisma.stockReceiptLock.deleteMany.mockImplementation(async () => { writes.push('delete'); });
@@ -209,7 +216,7 @@ test.describe('accountant — stock receipts for today and tomorrow', () => {
       });
       expect(res.status()).toBe(200);
     }
-    expect(writes).toEqual(['delete', 'upsert']);
+    expect(writes).toEqual(['upsert', 'upsert']);
   });
   test('admin may still save a past date', async ({ request }) => {
     const res = await request.post('/api/v1/stock-receipts/bulk', {
@@ -268,3 +275,20 @@ test.describe('accountant — remaining past-data controls', () => {
     expect(res.status()).toBe(403);
   });
 });
+
+test.describe('admin unlocks expire at 3 AM IST', () => {
+  const ist = (time) => new Date(`${time}+05:30`);
+  for (const [unlockedAt, now, open] of [
+    ['2026-03-10T10:00:00', '2026-03-10T23:59:00', true],
+    ['2026-03-10T10:00:00', '2026-03-11T02:59:59', true],
+    ['2026-03-10T10:00:00', '2026-03-11T03:00:00', false],
+    ['2026-03-11T01:00:00', '2026-03-11T03:00:00', false],
+    ['2026-03-11T03:00:00', '2026-03-12T02:59:59', true],
+  ]) {
+    test(`unlocked ${unlockedAt}, read ${now} → ${open ? 'open' : 'locked'}`, () => {
+      expect(isUnlockActive(ist(unlockedAt), ist(now))).toBe(open);
+    });
+  }
+  test('no unlock time → locked', () => expect(isUnlockActive(null)).toBe(false));
+});
+

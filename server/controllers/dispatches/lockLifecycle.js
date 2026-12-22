@@ -86,7 +86,7 @@ const unlock = asyncHandler(async (req, res) => {
 
   await prisma.stockDispatch.update({
     where: { id },
-    data: { isSubmitted: false, isAdminUnlocked: true },
+    data: { isSubmitted: false, isAdminUnlocked: true, adminUnlockedAt: new Date() },
   });
 
   logger.info('Stock entry unlocked by admin', { id, salespersonId: dispatch.salespersonId });
@@ -120,7 +120,7 @@ const openForEntry = asyncHandler(async (req, res) => {
     const saved = existing
       ? await tx.stockDispatch.update({
           where: { id: existing.id },
-          data: { isSubmitted: false, isAdminUnlocked: true },
+          data: { isSubmitted: false, isAdminUnlocked: true, adminUnlockedAt: new Date() },
         })
       : await tx.stockDispatch.create({
           data: {
@@ -129,6 +129,7 @@ const openForEntry = asyncHandler(async (req, res) => {
             totalAmount:   0,
             isSubmitted:   false,
             isAdminUnlocked: true,
+            adminUnlockedAt: new Date(),
           },
         });
 
