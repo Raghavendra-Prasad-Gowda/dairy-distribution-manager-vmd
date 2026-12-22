@@ -49,13 +49,15 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
   const depositEnabledBrands = brands.filter(b => b.depositEnabled);
   const activeBrand           = brands.find(b => b.id === activeBrandId);
 
+  const [brandsLoading, setBrandsLoading] = useState(true);
   useEffect(() => {
     if (inShell) return;
     api.get('/brands').then(r => {
       const list = r.data.data ?? [];
       setBrands(list);
       if (list.length) setActiveBrandId(list[0].id);
-    }).catch(() => {});
+    }).catch(() => {})
+      .finally(() => setBrandsLoading(false));
   }, [inShell]);
 
   // Sync local state from shell props when embedded. Adjusted during render
@@ -232,7 +234,7 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
       )}
 
       {/* Loading */}
-      {loading && <BrandedLoader />}
+      {(loading || (!inShell && brandsLoading)) && <BrandedLoader />}
 
       {/* Summary cards */}
       {!loading && data && data.depositEnabled && (

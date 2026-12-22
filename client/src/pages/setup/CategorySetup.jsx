@@ -31,11 +31,13 @@ export default function CategorySetup({ shellActiveBrandId, shellBrands } = {}) 
   const brands        = inShell ? (shellBrands ?? []) : ownBrands;
   const activeBrandId = inShell ? shellActiveBrandId : ownActiveBrandId;
 
+  const [brandsLoading, setBrandsLoading] = useState(true);
   useEffect(() => {
     if (inShell) return;
     api.get('/brands')
       .then(r => { const b = r.data.data; setBrands(b); if (b.length) setActive(b[0].id); })
-      .catch(() => notify('Failed to load brands', 'error'));
+      .catch(() => notify('Failed to load brands', 'error'))
+      .finally(() => setBrandsLoading(false));
   }, [inShell, notify]);
 
   const { data: categories, loading, refetch: fetchCategories } = useApiResource(
@@ -187,7 +189,7 @@ export default function CategorySetup({ shellActiveBrandId, shellBrands } = {}) 
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-slate-100">
-              {loading ? (
+              {(loading || (!inShell && brandsLoading)) ? (
                 <tr><td colSpan={2}><BrandedLoader size="sm" hideBrand inlinePadY="py-12" /></td></tr>
               ) : paginated.length === 0 ? (
                 <tr>

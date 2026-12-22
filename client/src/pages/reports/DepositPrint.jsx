@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import BrandedLoader from '../../components/ui/BrandedLoader';
 import { useSearchParams } from 'react-router-dom';
 import api from '../../api/axios';
 import { formatCurrency, getIndiaDateTimeStr, parseLocalDate } from '../../utils/dateUtils';
@@ -86,7 +87,7 @@ export default function DepositPrint() {
         <hr />
 
         {error && <p style={{ color: 'red', padding: 12 }}>{error}</p>}
-        {!data && !error && <p style={{ padding: 12, color: '#6b7280' }}>Loading…</p>}
+        {!data && !error && <BrandedLoader size="sm" hideBrand />}
 
         {data && !data.depositEnabled && (
           <p style={{ padding: 12, color: '#b45309' }}>Deposit is not enabled for this brand.</p>

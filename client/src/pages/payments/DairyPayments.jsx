@@ -105,6 +105,7 @@ export default function DairyPayments() {
   const topUpModal = useDisclosure();
   const [searchParams] = useSearchParams();
   const [brands, setBrands]        = useState([]);
+  const [brandsLoading, setBrandsLoading] = useState(true);
   const [activeBrandId, setActive] = useState(null);
 
   // PIN modal state — single gate for both edit and delete
@@ -140,7 +141,8 @@ export default function DairyPayments() {
           setActive(match ? match.id : b[0].id);
         }
       })
-      .catch(() => notify('Failed to load brands', 'error'));
+      .catch(() => notify('Failed to load brands', 'error'))
+      .finally(() => setBrandsLoading(false));
     // Deliberately mount-only: reads the URL's initial ?brandId= once to seed
     // the selection. searchParams is intentionally excluded — react-router
     // hands back a new object each navigation, and this must NOT refetch
@@ -305,7 +307,7 @@ export default function DairyPayments() {
         </div>
       )}
 
-      {loading ? (
+      {(loading || brandsLoading) ? (
         <div className="flex-1"><BrandedLoader /></div>
       ) : (
         <div className="flex-1 overflow-y-auto">

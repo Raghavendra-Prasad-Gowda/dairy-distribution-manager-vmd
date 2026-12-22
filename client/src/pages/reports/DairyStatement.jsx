@@ -209,11 +209,13 @@ export default function DairyStatement({ shellActiveBrandId, shellBrands } = {})
   function expandAll()   { setExpandedRows(new Set(expandableDates)); }
   function collapseAll() { setExpandedRows(new Set()); }
 
+  const [brandsLoading, setBrandsLoading] = useState(true);
   useEffect(() => {
     if (inShell) return;
     api.get('/brands')
       .then((r) => { const b = r.data.data; setBrands(b); if (b.length) setActive(b[0].id); })
-      .catch(() => setBrandsError('Failed to load brands'));
+      .catch(() => setBrandsError('Failed to load brands'))
+      .finally(() => setBrandsLoading(false));
   }, [inShell]);
 
   useEffect(() => {
@@ -335,7 +337,7 @@ export default function DairyStatement({ shellActiveBrandId, shellBrands } = {})
               {visibleRows.length} day{visibleRows.length !== 1 ? 's' : ''} · tap a row to see receipt &amp; payment details
             </p>
           </div>
-          {expandableDates.length > 0 && !loading && (
+          {expandableDates.length > 0 && (
             <button
               onClick={allExpanded ? collapseAll : expandAll}
               className="flex items-center gap-1 text-xs font-semibold text-slate-300 hover:text-white transition whitespace-nowrap flex-shrink-0"
@@ -360,7 +362,7 @@ export default function DairyStatement({ shellActiveBrandId, shellBrands } = {})
               </tr>
             </thead>
             <tbody className="bg-white">
-              {loading ? (
+              {(loading || (!inShell && brandsLoading)) ? (
                 <tr><td colSpan={selectedRouteId ? 4 : (showTopUp ? 7 : 6)}><BrandedLoader size="sm" hideBrand inlinePadY="py-12" /></td></tr>
               ) : visibleRows.length === 0 ? (
                 <tr>

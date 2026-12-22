@@ -252,6 +252,8 @@ export default function ProductsSetup() {
 
       {/* Table */}
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        {/* Outside the wide table, so the loader is centred on screen rather than off to the right. */}
+        {(brandsLoading || loading) ? <BrandedLoader size="sm" hideBrand inlinePadY="py-12" /> : (
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-slate-200">
             <thead className="bg-emerald-700 sticky top-0 z-10">
@@ -272,9 +274,7 @@ export default function ProductsSetup() {
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-slate-100">
-              {(brandsLoading || loading) ? (
-                <tr><td colSpan={13}><BrandedLoader size="sm" hideBrand inlinePadY="py-12" /></td></tr>
-              ) : pageGroups.length === 0 ? (
+              {pageGroups.length === 0 ? (
                 <tr>
                   <td colSpan={13} className="px-6 py-14 text-center text-slate-400 text-sm">
                     {search ? 'No products match your search.' : `No products yet for ${activeBrand?.name}. Click Add Product.`}
@@ -374,6 +374,7 @@ export default function ProductsSetup() {
             </tbody>
           </table>
         </div>
+        )}
       </div>
 
       {/* Add / Edit Modal */}

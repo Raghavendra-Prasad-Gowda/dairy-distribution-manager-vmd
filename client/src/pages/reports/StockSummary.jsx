@@ -266,7 +266,7 @@ export default function StockSummary({ shellActiveBrandId, inShell } = {}) {
                     <span className={`text-sm font-extrabold tabular-nums ${net >= 0 ? 'text-slate-700' : 'text-red-600'}`}>{formatCurrency(net)}</span>
                   </div>
                   <div className="ml-auto flex items-center gap-2">
-                    {expandableKeys.length > 0 && !loading && (
+                    {expandableKeys.length > 0 && (
                       <button
                         onClick={() => allExpanded ? setExpanded(new Set()) : setExpanded(new Set(expandableKeys))}
                         className="flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-800 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg px-3 py-1.5 transition"

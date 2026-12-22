@@ -58,10 +58,10 @@ describe('DepositPrint — fetch', () => {
 });
 
 describe('DepositPrint — states', () => {
-  it('shows "Loading…" before data resolves', () => {
+  it('shows the tumbler loader before data resolves', () => {
     vi.mocked(api.get).mockReturnValue(new Promise(() => {}));
     renderWithParams('brandId=1&from=2026-08-05&to=2026-08-05');
-    expect(screen.getByText('Loading…')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toBeInTheDocument();
   });
 
   it('shows an error message on a failed fetch', async () => {

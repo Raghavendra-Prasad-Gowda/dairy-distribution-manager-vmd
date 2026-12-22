@@ -53,10 +53,12 @@ export default function StockReceipt() {
   const dateLocked   = isAccountant && locked;
   // Admins see the banner for past dates, and for today while it is locked or reopened.
   const showAccessBanner = (user?.role === 'admin' || user?.role === 'superadmin')
-    && lockLoaded && !isFuture && (isPast || locked || reopened);
+    && !isFuture && (isPast || locked || reopened);
   const [categories, setCategories]             = useState([]);
   const [routes, setRoutes]                     = useState([]);
-  const [routesLoading, setRoutesLoading]       = useState(false);
+  // The brand whose route list has arrived (or failed) — until then the page shows the loader, not "no routes".
+  const [routesFor, setRoutesFor]               = useState(null);
+  const [brandsLoading, setBrandsLoading]       = useState(true);
   const [activeRouteIdx, setActiveRouteIdx]     = useState(0);
   const [balance, setBalance]                   = useState({ opening: 0, stockValue: 0, depositValue: 0, paid: 0, closing: 0 });
   const [collapsedCategories, setCollapsedCategories] = useState({});
@@ -91,13 +93,14 @@ export default function StockReceipt() {
           : brands[0];
         setActiveBrand(matched ?? null);
       })
-      .catch(() => notify('Failed to load brands', 'error'));
+      .catch(() => notify('Failed to load brands', 'error'))
+      .finally(() => setBrandsLoading(false));
   }, [brandName, notify]);
 
   // ─── Routes ───────────────────────────────────────────────────────────────
   // The list follows the viewed date: a route that had stock on a past day stays even if deactivated
   // since, and a route created later is not shown before it existed. Refetched when the date changes,
-  // but the "Loading routes…" state and the reset to the first route only happen on a brand change.
+  // but the reset to the first route only happens on a brand change.
   const routesRef = useRef([]);
   const activeRouteIdxRef = useRef(0);
   const routesBrandRef = useRef(null);
@@ -109,7 +112,6 @@ export default function StockReceipt() {
     routesBrandRef.current = activeBrand.id;
     const keepRouteId = brandChanged ? null : routesRef.current[activeRouteIdxRef.current]?.id;
     let cancelled = false;
-    if (brandChanged) setRoutesLoading(true);
     api.get(`/routes?brandId=${activeBrand.id}&date=${date}`)
       .then(r => {
         if (cancelled) return;
@@ -118,7 +120,7 @@ export default function StockReceipt() {
         setActiveRouteIdx(Math.max(0, list.findIndex(x => x.id === keepRouteId)));
       })
       .catch(() => { if (!cancelled) setRoutes([]); })
-      .finally(() => { if (!cancelled) setRoutesLoading(false); });
+      .finally(() => { if (!cancelled) setRoutesFor(activeBrand.id); });
     return () => { cancelled = true; };
   }, [activeBrand, date]);
 
@@ -216,6 +218,10 @@ export default function StockReceipt() {
     },
   });
   const { products, routeQty, savedRouteIds, dirtyRouteIds } = data;
+  const routesPending = Boolean(activeBrand) && routesFor !== activeBrand.id;
+  // Nothing but the header and balance to show yet (e.g. the server is still waking up).
+  const waiting = brandsLoading || routesPending || (hasRoutes && loading && products.length === 0);
+  const canSubmit = !isFuture && lockLoaded && !locked && savedRouteIds.size > 0;
   // Submitting locks every route, so the confirmation names the ones with nothing saved.
   const emptyRoutes = routes.filter(r => !savedRouteIds.has(r.id)).map(r => `Route ${r.routeNumber}`);
   // Drop-in replacement for the old `setRouteQty` useState setter — updates
@@ -403,6 +409,7 @@ export default function StockReceipt() {
           </p>
           <Button
             size="sm"
+            disabled={!lockLoaded}
             variant={locked ? 'solid-amber' : 'soft-success'}
             icon={locked ? LockOpen : Lock}
             loading={lockSaving}
@@ -585,11 +592,12 @@ export default function StockReceipt() {
             )}
           </div>
 
-          {/* Accountant only, today or an unlocked past date — never a future one */}
-          {isAccountant && !isFuture && lockLoaded && !locked && savedRouteIds.size > 0 && (
+          {/* Accountant only. Always in place (disabled when it can't be used) so it doesn't come and go
+              while a new date loads. */}
+          {isAccountant && (
             <div className="border-t border-slate-100 px-3 py-2 flex justify-end">
-              <Button size="sm" variant="solid-amber" icon={Lock} loading={lockSaving} disabled={saving || loading} onClick={requestSubmit}>
-                Finalise &amp; Submit
+              <Button size="sm" variant="solid-amber" icon={Lock} loading={lockSaving} disabled={!canSubmit || saving || loading} onClick={requestSubmit}>
+                {submitted ? 'Submitted' : 'Finalise & Submit'}
               </Button>
             </div>
           )}
@@ -597,16 +605,10 @@ export default function StockReceipt() {
         </div>
       )}
 
-      {/* ── Routes loading indicator ── */}
-      {routesLoading && activeBrand && (
-        <div className="mx-4 mt-4 flex items-center gap-2 text-slate-500 text-sm px-1">
-          <TumblerSpinner size={16} />
-          <span>Loading routes…</span>
-        </div>
-      )}
+      {waiting && <BrandedLoader />}
 
       {/* ── No routes configured ── */}
-      {!routesLoading && activeBrand && !hasRoutes && (
+      {!routesPending && activeBrand && !hasRoutes && (
         <div className="mx-4 mt-4 bg-white rounded-2xl border border-amber-200 px-5 py-6 flex items-start gap-3">
           <AlertCircle size={20} className="text-amber-500 flex-shrink-0 mt-0.5" />
           <div>
@@ -619,7 +621,7 @@ export default function StockReceipt() {
       )}
 
       {/* ── No active products ── */}
-      {!loading && activeBrand && hasRoutes && products.length === 0 && (
+      {!loading && !routesPending && activeBrand && hasRoutes && products.length === 0 && (
         <div className="mx-4 mt-4 bg-white rounded-2xl border border-amber-200 px-5 py-6 flex items-start gap-3">
           <AlertCircle size={20} className="text-amber-500 flex-shrink-0 mt-0.5" />
           <div>

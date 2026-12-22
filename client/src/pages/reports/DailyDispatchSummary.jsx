@@ -255,7 +255,7 @@ export default function DailyDispatchSummary() {
       </div>
 
       {/* ── Dispatcher action bar (today only) ── */}
-      {isDispatcher && isToday && isCurrentData && (
+      {isDispatcher && isToday && (
         dayFinalized ? (
           <div className="flex items-center justify-center gap-2 bg-emerald-50 border-b border-emerald-200 px-4 py-2.5 flex-shrink-0">
             <Lock size={13} className="text-emerald-600" />
@@ -270,7 +270,7 @@ export default function DailyDispatchSummary() {
               size="sm"
               variant="soft-danger"
               icon={FlagTriangleRight}
-              disabled={finalizeLoading}
+              disabled={finalizeLoading || !isCurrentData}
               onClick={() => setFinalizeConfirm(true)}
             >
               Finalize Day

@@ -443,6 +443,7 @@ export default function SalespersonStatement() {
   const [from, setFrom]              = useState(getFirstDayOfMonth());
   const [to, setTo]                  = useState(getIndiaDate());
   const [spError, setSpError]        = useState('');
+  const [spLoading, setSpLoading]    = useState(true);
   const [expandedRows, setExpandedRows] = useState(new Set());
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   // 'balance'  — the existing day-by-day opening/given/collected/due statement
@@ -489,7 +490,8 @@ export default function SalespersonStatement() {
         setSalespeople(sp);
         if (sp.length) setSelectedSp(String(sp[0].id));
       })
-      .catch(() => setSpError('Failed to load salespeople'));
+      .catch(() => setSpError('Failed to load salespeople'))
+      .finally(() => setSpLoading(false));
   }, []);
 
   const closingBalance  = rows.length ? rows[rows.length - 1].closingBalance : 0;
@@ -564,7 +566,9 @@ export default function SalespersonStatement() {
               </div>
             </div>
             <div className="w-64 flex-1 overflow-y-auto">
-              {filteredSps.length === 0 ? (
+              {spLoading ? (
+                <BrandedLoader size="sm" hideBrand inlinePadY="py-8" />
+              ) : filteredSps.length === 0 ? (
                 <p className="px-3 py-6 text-center text-slate-400 text-xs">No results</p>
               ) : (
                 filteredSps.map(sp => {
@@ -611,7 +615,9 @@ export default function SalespersonStatement() {
 
       {/* ── Right panel ─────────────────────────────────────────────── */}
       <div className="flex-1 overflow-y-auto bg-slate-50">
-        {!selectedSp ? (
+        {spLoading ? (
+          <BrandedLoader />
+        ) : !selectedSp ? (
           <div className="flex items-center justify-center h-full text-slate-400 text-sm">
             Select a salesperson
           </div>
@@ -710,7 +716,7 @@ export default function SalespersonStatement() {
                     {rows.length} day{rows.length !== 1 ? 's' : ''} · tap a row to see dispatch &amp; collection details
                   </p>
                 </div>
-                {expandableIndices.length > 0 && !loading && (
+                {expandableIndices.length > 0 && (
                   <button
                     onClick={allExpanded ? collapseAll : expandAll}
                     className="flex items-center gap-1 text-xs font-semibold text-slate-300 hover:text-white transition whitespace-nowrap flex-shrink-0"
