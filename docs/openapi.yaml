@@ -364,11 +364,40 @@ paths:
         - { name: date, in: query, required: true, schema: { type: string, format: date } }
       responses:
         '200': { $ref: '#/components/responses/SuccessList' }
+  /stock-receipts/unlock:
+    get:
+      tags: [Stock Receipts]
+      summary: Whether a past stock receipt is unlocked for the accountant (admin)
+      parameters:
+        - { name: brandId, in: query, required: true, schema: { type: integer } }
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200': { description: '`data.unlocked` boolean' }
+        '400': { description: Missing or invalid brandId/date }
+        '403': { description: Not signed in or not an admin-tier role }
+    put:
+      tags: [Stock Receipts]
+      summary: Unlock or lock a past stock receipt for the accountant (admin, superadmin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [brandId, date, unlocked]
+              properties:
+                brandId: { type: integer }
+                date: { type: string, format: date, description: Past dates only }
+                unlocked: { type: boolean }
+      responses:
+        '200': { description: Saved }
+        '400': { description: Invalid input, unknown brand, or date not in the past }
+        '403': { description: Not signed in or not admin/superadmin }
   /stock-receipts/bulk:
     post:
       tags: [Stock Receipts]
       summary: Save a full day's stock receipt for a brand (upsert; zero-quantity lines are removed) (admin)
-      description: Rate-limited to 30 requests/minute. `date` cannot be beyond tomorrow (IST); an accountant may save only today and tomorrow (403 for past dates).
+      description: Rate-limited to 30 requests/minute. `date` cannot be beyond tomorrow (IST); an accountant may save only today, tomorrow and past dates an admin unlocked (otherwise 403).
       requestBody:
         required: true
         content:

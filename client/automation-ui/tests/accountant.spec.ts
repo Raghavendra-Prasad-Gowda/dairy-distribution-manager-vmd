@@ -31,7 +31,7 @@ async function signInAsAccountant(browser: Browser, account: { username: string;
 }
 
 test.describe('Accountant', () => {
-  test('can enter stock received today and tomorrow, but past days are read-only', async ({ browser, superSeed }) => {
+  test('can enter stock received today and tomorrow, but past days are read-only until unlocked', async ({ page, browser, superSeed }) => {
     const brand = await superSeed.brand();
     const route = await superSeed.route(brand.id);
     const category = await superSeed.category(brand.id);
@@ -62,6 +62,18 @@ test.describe('Accountant', () => {
       await expect(stock.quantity(product.name)).toHaveValue('3');
       await expect(stock.quantity(product.name)).toBeDisabled();
       await expect(stock.saveButton(route.routeNumber)).toBeDisabled();
+
+      // An admin unlocks yesterday (the default signed-in page), and the accountant can then change it.
+      const admin = new StockReceiptPage(page, brand.name);
+      await admin.open();
+      await admin.goToPreviousDay();
+      await admin.unlockForAccountantButton.click();
+      await expect(admin.lockAgainButton).toBeVisible();
+
+      await ipad.reload();
+      await stock.goToPreviousDay();
+      await stock.fill(product.name, 6);
+      await stock.save(route.routeNumber);
     } finally {
       await ipad.context().close();
     }

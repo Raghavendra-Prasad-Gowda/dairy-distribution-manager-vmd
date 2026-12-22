@@ -1,6 +1,8 @@
 const asyncHandler = require('../middleware/asyncHandler');
 const { validate, parseId, schemas } = require('../utils/validate');
 const AppError = require('../utils/AppError');
+const { assertFullAdmin } = require('../utils/authz');
+const { getActingUsername } = require('../utils/actor');
 const prisma = require('../lib/prisma');
 const { recalculateDairyBalance } = require('../services/balanceService');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
@@ -77,14 +79,44 @@ const getAvailability = asyncHandler(async (req, res) => {
   res.json({ success: true, data: result });
 });
 
+const getUnlock = asyncHandler(async (req, res) => {
+  const { date, brandId } = req.query;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? '')) throw new AppError('date query param (YYYY-MM-DD) is required', 400);
+
+  const row = await prisma.stockReceiptUnlock.findUnique({
+    where: { brandId_receiptDate: { brandId: parseId(brandId, 'Brand ID'), receiptDate: new Date(date) } },
+  });
+  res.json({ success: true, data: { unlocked: Boolean(row) } });
+});
+
+const setUnlock = asyncHandler(async (req, res) => {
+  assertFullAdmin(req);
+  const data = validate(schemas.setStockReceiptUnlock, req, res);
+  if (!data) return;
+  // Today and tomorrow are already open to the accountant.
+  if (data.date >= getIndiaDateStr()) throw new AppError('Only past dates can be locked or unlocked', 400);
+
+  const key = { brandId: data.brandId, receiptDate: new Date(data.date) };
+  const by = await getActingUsername(req);
+  if (data.unlocked) {
+    await prisma.stockReceiptUnlock.upsert({
+      where: { brandId_receiptDate: key },
+      create: { ...key, unlockedBy: by },
+      update: { unlockedBy: by },
+    });
+  } else {
+    await prisma.stockReceiptUnlock.deleteMany({ where: key });
+  }
+
+  void notifySlack(SLACK_EVENTS.STOCK_RECEIPT_LOCK_CHANGED, {
+    brandId: data.brandId, date: data.date, unlocked: data.unlocked, by,
+  });
+  res.json({ success: true, data: { unlocked: data.unlocked } });
+});
+
 const bulkCreate = asyncHandler(async (req, res) => {
   const data = validate(schemas.bulkStockReceipt, req, res);
   if (!data) return;
-
-  // Past days are locked once the IST day ends; only admin/superadmin may still change them.
-  if (req.user.role === 'accountant' && data.date < getIndiaDateStr()) {
-    throw new AppError("Accountants can only change stock receipts for today and tomorrow. Ask an admin to edit past dates.", 403);
-  }
 
   const receiptDate = new Date(data.date);
   const routeId = data.routeId ?? 0;
@@ -93,6 +125,15 @@ const bulkCreate = asyncHandler(async (req, res) => {
   // Full replace + balance cascade in one serializable transaction so two
   // concurrent saves can't lose each other's items or race on balance writes.
   await prisma.$transaction(async (tx) => {
+    // Past days are locked to the accountant unless an admin has unlocked this brand and date.
+    if (req.user.role === 'accountant' && data.date < getIndiaDateStr()) {
+      const unlock = await tx.stockReceiptUnlock.findUnique({
+        where: { brandId_receiptDate: { brandId: data.brandId, receiptDate } },
+      });
+      if (!unlock) {
+        throw new AppError('Accountants can only change stock receipts for today and tomorrow. Ask an admin to unlock this date.', 403);
+      }
+    }
     await tx.stockReceipt.deleteMany({
       where: { brandId: data.brandId, receiptDate, routeId },
     });
@@ -157,4 +198,4 @@ const bulkCreate = asyncHandler(async (req, res) => {
   res.json({ success: true, data: { saved: nonZeroItems.length } });
 });
 
-module.exports = { getAll, getAvailability, bulkCreate };
+module.exports = { getAll, getAvailability, getUnlock, setUnlock, bulkCreate };

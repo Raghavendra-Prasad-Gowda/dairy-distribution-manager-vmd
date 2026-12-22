@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
-import { Save, Package, TrendingUp, Search, X, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, AlertCircle } from 'lucide-react';
+import { Save, Package, TrendingUp, Search, X, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, AlertCircle, Lock, LockOpen } from 'lucide-react';
 import { TumblerSpinner } from '../../components/ui/BrandedLoader';
+import Button from '../../components/ui/Button';
 import DateSelector from '../../components/DateSelector';
 import { useNotification } from '../../context/NotificationContext';
 import { useAuth } from '../../context/AuthContext';
@@ -34,9 +35,16 @@ export default function StockReceipt() {
   const { user } = useAuth();
 
   const [date, setDate]                         = useState(getIndiaDate());
-  // Past days lock at IST midnight; only admin/superadmin may change them (API enforces the same).
-  const dateLocked = user?.role === 'accountant' && date < getIndiaDate();
   const [activeBrand, setActiveBrand]           = useState(null);
+  // Past days lock to the accountant at IST midnight unless an admin unlocks the brand + date (API enforces
+  // the same). `unlock.key` stops one date's answer being shown against another while it loads.
+  const [unlock, setUnlock]                     = useState({ key: null, unlocked: false });
+  const [unlockSaving, setUnlockSaving]         = useState(false);
+  const isPast     = date < getIndiaDate();
+  const unlockKey  = `${activeBrand?.id}|${date}`;
+  const unlocked   = unlock.key === unlockKey && unlock.unlocked;
+  const dateLocked = user?.role === 'accountant' && isPast && !unlocked;
+  const canUnlock  = user?.role === 'admin' || user?.role === 'superadmin';
   const [categories, setCategories]             = useState([]);
   const [routes, setRoutes]                     = useState([]);
   const [routesLoading, setRoutesLoading]       = useState(false);
@@ -117,6 +125,29 @@ export default function StockReceipt() {
       })
       .catch(() => {});
   }, [activeBrand, date]);
+
+  // ─── Accountant unlock ────────────────────────────────────────────────────
+  useEffect(() => {
+    if (!activeBrand || !isPast) return;
+    let cancelled = false;
+    api.get(`/stock-receipts/unlock?brandId=${activeBrand.id}&date=${date}`)
+      .then(r => { if (!cancelled) setUnlock({ key: `${activeBrand.id}|${date}`, unlocked: r.data.data?.unlocked === true }); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [activeBrand, date, isPast]);
+
+  const toggleUnlock = async () => {
+    setUnlockSaving(true);
+    try {
+      await api.put('/stock-receipts/unlock', { brandId: activeBrand.id, date, unlocked: !unlocked });
+      setUnlock({ key: unlockKey, unlocked: !unlocked });
+      notify(unlocked ? 'Locked for the accountant.' : 'Unlocked for the accountant.', 'success');
+    } catch (e) {
+      notify(e.response?.data?.error ?? 'Could not change the lock.', 'error');
+    } finally {
+      setUnlockSaving(false);
+    }
+  };
 
   // ─── Categories ───────────────────────────────────────────────────────────
   useEffect(() => {
@@ -322,6 +353,22 @@ export default function StockReceipt() {
         <DateSelector date={date} onChange={setDate} dark />
       </div>
 
+      {/* ── Accountant access (admin/superadmin, past dates) ── */}
+      {canUnlock && isPast && activeBrand && unlock.key === unlockKey && (
+        <div className="flex items-center justify-between gap-3 bg-amber-50 border-b border-amber-200 px-4 py-2.5">
+          <p className="text-xs font-bold text-amber-900">Accountant access: {unlocked ? 'Unlocked' : 'Locked'}</p>
+          <Button
+            size="sm"
+            variant={unlocked ? 'soft-info' : 'soft-warning'}
+            icon={unlocked ? Lock : LockOpen}
+            loading={unlockSaving}
+            onClick={toggleUnlock}
+          >
+            {unlocked ? 'Lock again' : 'Unlock for accountant'}
+          </Button>
+        </div>
+      )}
+
       {/* ── Balance card (full width) ── */}
       {activeBrand && (
         <div className="mx-4 mt-4 rounded-2xl overflow-hidden" style={{ background: 'linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%)' }}>
@@ -477,7 +524,7 @@ export default function StockReceipt() {
               {saving ? 'Saving…' : `Save Route ${activeRoute?.routeNumber ?? '—'}`}
             </button>
             {dateLocked && (
-              <span className="text-xs font-semibold text-amber-700 whitespace-nowrap">Locked — only an admin can edit past dates</span>
+              <span className="text-xs font-semibold text-amber-700 whitespace-nowrap">Locked — ask an admin to unlock this date</span>
             )}
           </div>
 

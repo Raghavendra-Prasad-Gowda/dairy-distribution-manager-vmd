@@ -46,6 +46,7 @@ const SLACK_EVENTS = {
   SALESPERSON_STATEMENT_VIEWED: 'SALESPERSON_STATEMENT_VIEWED',
   // Stock receipts
   STOCK_RECEIPT_SAVED: 'STOCK_RECEIPT_SAVED',
+  STOCK_RECEIPT_LOCK_CHANGED: 'STOCK_RECEIPT_LOCK_CHANGED',
   // Dairy payments
   DAIRY_PAYMENT_RECORDED: 'DAIRY_PAYMENT_RECORDED',
   DAIRY_PAYMENT_UPDATED: 'DAIRY_PAYMENT_UPDATED',
@@ -130,6 +131,7 @@ const EVENT_COLOR = {
   [SLACK_EVENTS.LOGOUT]: COLORS.BLUE,
   [SLACK_EVENTS.FAILED_LOGIN]: COLORS.RED,
   [SLACK_EVENTS.STOCK_RECEIPT_SAVED]: COLORS.BLUE,
+  [SLACK_EVENTS.STOCK_RECEIPT_LOCK_CHANGED]: COLORS.AMBER,
   [SLACK_EVENTS.DAIRY_PAYMENT_RECORDED]: COLORS.GREEN,
   [SLACK_EVENTS.DAIRY_PAYMENT_UPDATED]: COLORS.AMBER,
   [SLACK_EVENTS.DAIRY_PAYMENT_DELETED]: COLORS.RED,
@@ -647,6 +649,16 @@ function buildCard(event, data) {
       );
 
     // ── Stock Receipts ─────────────────────────────────────────────────────
+    case SLACK_EVENTS.STOCK_RECEIPT_LOCK_CHANGED:
+      return card(event, [
+        headerBlock(data.unlocked ? '🔓 Stock Receipt Unlocked for Accountant' : '🔒 Stock Receipt Locked for Accountant'),
+        fieldsBlock([
+          ['🏷️ Brand', data.brandName],
+          ['📅 Date', formatDate(data.date)],
+          ['👤 By', escapeSlack(data.by)],
+        ]),
+      ]);
+
     case SLACK_EVENTS.STOCK_RECEIPT_SAVED: {
       const stockVal = Number(data.stockValue ?? 0);
       const depositVal = Number(data.depositValue ?? 0);

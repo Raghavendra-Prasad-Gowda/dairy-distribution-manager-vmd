@@ -59,13 +59,21 @@ export class StockReceiptPage extends BasePage {
     await this.page.getByRole('button', { name: 'Next day' }).click();
   }
 
+  get unlockForAccountantButton(): Locator {
+    return this.page.getByRole('button', { name: 'Unlock for accountant' });
+  }
+
+  get lockAgainButton(): Locator {
+    return this.page.getByRole('button', { name: 'Lock again' });
+  }
+
   saveButton(routeNumber: string): Locator {
     return this.page.getByRole('button', { name: `Save Route ${routeNumber}` });
   }
 
   /** Shown to an accountant on a past day, when the quantities are read-only. */
   get lockedNotice(): Locator {
-    return this.page.getByText(/only an admin can edit past dates/i);
+    return this.page.getByText(/ask an admin to unlock this date/i);
   }
 
   get noRoutesMessage(): Locator {

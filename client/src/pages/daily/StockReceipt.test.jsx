@@ -20,7 +20,7 @@ vi.mock('react-router-dom', () => ({
 }));
 
 vi.mock('../../api/axios', () => ({
-  default: { get: vi.fn(), post: vi.fn(() => Promise.resolve({ data: {} })) },
+  default: { get: vi.fn(), post: vi.fn(() => Promise.resolve({ data: {} })), put: vi.fn(() => Promise.resolve({ data: {} })) },
 }));
 
 const notify = vi.fn();
@@ -725,7 +725,7 @@ describe('StockReceipt — accountant', () => {
   it('does not show the locked notice on the current day', async () => {
     render(<StockReceipt />);
     await waitFor(() => expect(screen.getByTestId('date-selector')).toBeInTheDocument());
-    expect(screen.queryByText(/only an admin can edit past dates/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/ask an admin to unlock this date/i)).not.toBeInTheDocument();
   });
 
   it.each([
@@ -741,6 +741,40 @@ describe('StockReceipt — accountant', () => {
     fireEvent.click(screen.getByText(`pick ${day}`));
     const input = await screen.findByRole('spinbutton');
     expect(input.disabled).toBe(locked);
-    expect(screen.queryByText(/only an admin can edit past dates/i) !== null).toBe(locked);
+    expect(screen.queryByText(/ask an admin to unlock this date/i) !== null).toBe(locked);
+  });
+});
+
+describe('StockReceipt — accountant unlock', () => {
+  const setup = (role) => {
+    vi.clearAllMocks();
+    mockRole = role;
+    makeApiResponses({
+      brands: [BRAND],
+      routes: [{ id: 1, routeNumber: 'R1', displayOrder: 0 }],
+      products: [makeProduct({ id: 1, name: 'Milk 500ml', category: 'Milk' })],
+    });
+    render(<StockReceipt />);
+    fireEvent.click(screen.getByText('pick yesterday'));
+  };
+
+  it('lets an admin unlock a past date and lock it again', async () => {
+    setup('admin');
+    fireEvent.click(await screen.findByRole('button', { name: /unlock for accountant/i }));
+    expect(api.put).toHaveBeenCalledWith('/stock-receipts/unlock', { brandId: 1, date: '2026-05-02', unlocked: true });
+    fireEvent.click(await screen.findByRole('button', { name: /lock again/i }));
+    expect(api.put).toHaveBeenLastCalledWith('/stock-receipts/unlock', { brandId: 1, date: '2026-05-02', unlocked: false });
+  });
+
+  it('opens the quantities to the accountant once unlocked, without the admin button', async () => {
+    setup('accountant');
+    const base = api.get.getMockImplementation();
+    api.get.mockImplementation((url) => url.startsWith('/stock-receipts/unlock')
+      ? Promise.resolve({ data: { data: { unlocked: true } } })
+      : base(url));
+    fireEvent.click(screen.getByText('pick tomorrow'));
+    fireEvent.click(screen.getByText('pick yesterday'));
+    await waitFor(() => expect(screen.getByRole('spinbutton')).toBeEnabled());
+    expect(screen.queryByRole('button', { name: /unlock for accountant/i })).not.toBeInTheDocument();
   });
 });

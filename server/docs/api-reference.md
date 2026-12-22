@@ -104,6 +104,8 @@ flowchart LR
 |---|---|---|---|
 | GET | `/stock-receipts` | 🧑‍💼 | `?date&brandId` |
 | GET | `/stock-receipts/availability` | 🧑‍💼 📋 | `?date` — received vs dispatched; lists products that existed by then plus any received/dispatched that day |
+| GET | `/stock-receipts/unlock` | 🧑‍💼 | `?date&brandId` — past date open to the accountant? |
+| PUT | `/stock-receipts/unlock` | 🧑‍💼 not accountant | Unlock/lock a past date for the accountant |
 | POST | `/stock-receipts/bulk` | 🧑‍💼 (30/min) | Upsert + dairy cascade |
 | GET | `/dairy-balance` | 🧑‍💼 | `?date` |
 | GET | `/dairy-balance/route-breakdown` | 🧑‍💼 | `?date` |
