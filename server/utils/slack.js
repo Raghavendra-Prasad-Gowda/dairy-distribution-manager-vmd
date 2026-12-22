@@ -651,7 +651,13 @@ function buildCard(event, data) {
     // ── Stock Receipts ─────────────────────────────────────────────────────
     case SLACK_EVENTS.STOCK_RECEIPT_LOCK_CHANGED:
       return card(event, [
-        headerBlock(data.unlocked ? '🔓 Stock Receipt Unlocked for Accountant' : '🔒 Stock Receipt Locked for Accountant'),
+        headerBlock(
+          data.submitted
+            ? '✅ Stock Receipt Finalised & Submitted'
+            : data.locked
+              ? '🔒 Stock Receipt Locked for Accountant'
+              : '🔓 Stock Receipt Unlocked for Accountant'
+        ),
         fieldsBlock([
           ['🏷️ Brand', data.brandName],
           ['📅 Date', formatDate(data.date)],

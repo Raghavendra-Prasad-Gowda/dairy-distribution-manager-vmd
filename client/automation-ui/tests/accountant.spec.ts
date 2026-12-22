@@ -51,6 +51,7 @@ test.describe('Accountant', () => {
       await expect(stock.quantity(product.name)).toHaveValue('4');
 
       await stock.goToNextDay();
+      await expect(stock.submitButton).toHaveCount(0);
       await expect(stock.lockedNotice).toHaveCount(0);
       await expect(stock.quantity(product.name)).toHaveValue('');
       await expect(stock.quantity(product.name)).toBeEnabled();
@@ -74,6 +75,12 @@ test.describe('Accountant', () => {
       await stock.goToPreviousDay();
       await stock.fill(product.name, 6);
       await stock.save(route.routeNumber);
+
+      // Finalise & Submit locks today at once.
+      await ipad.reload();
+      await stock.finaliseAndSubmit();
+      await expect(stock.lockedNotice).toBeVisible();
+      await expect(stock.quantity(product.name)).toBeDisabled();
     } finally {
       await ipad.context().close();
     }

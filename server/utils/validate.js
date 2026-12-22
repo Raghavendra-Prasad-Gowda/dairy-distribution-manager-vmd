@@ -220,10 +220,15 @@ const schemas = {
       .default([]),
   }),
 
-  setStockReceiptUnlock: z.object({
+  setStockReceiptLock: z.object({
     brandId: z.number().int().positive(),
     date: dateString(),
-    unlocked: z.boolean(),
+    locked: z.boolean(),
+  }),
+
+  submitStockReceipt: z.object({
+    brandId: z.number().int().positive(),
+    date: dateString(),
   }),
 
   // Dairy Payment

@@ -1,7 +1,7 @@
 const asyncHandler = require('../middleware/asyncHandler');
 const { validate, parseId, schemas } = require('../utils/validate');
 const AppError = require('../utils/AppError');
-const { assertFullAdmin } = require('../utils/authz');
+const { assertRole, assertFullAdmin } = require('../utils/authz');
 const { getActingUsername } = require('../utils/actor');
 const prisma = require('../lib/prisma');
 const { recalculateDairyBalance } = require('../services/balanceService');
@@ -79,39 +79,72 @@ const getAvailability = asyncHandler(async (req, res) => {
   res.json({ success: true, data: result });
 });
 
-const getUnlock = asyncHandler(async (req, res) => {
+const lockKey = (brandId, date) => ({ brandId, receiptDate: new Date(date) });
+
+/** The accountant's lock for one brand + date: an explicit row wins, otherwise past days are locked. */
+async function readLock(db, brandId, date) {
+  const row = await db.stockReceiptLock.findUnique({ where: { brandId_receiptDate: lockKey(brandId, date) } });
+  return { locked: row ? row.isLocked : date < getIndiaDateStr(), submitted: Boolean(row?.isLocked) };
+}
+
+async function writeLock(brandId, date, isLocked, changedBy) {
+  const key = lockKey(brandId, date);
+  await prisma.stockReceiptLock.upsert({
+    where: { brandId_receiptDate: key },
+    create: { ...key, isLocked, changedBy },
+    update: { isLocked, changedBy },
+  });
+}
+
+const getLock = asyncHandler(async (req, res) => {
   const { date, brandId } = req.query;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? '')) throw new AppError('date query param (YYYY-MM-DD) is required', 400);
 
-  const row = await prisma.stockReceiptUnlock.findUnique({
-    where: { brandId_receiptDate: { brandId: parseId(brandId, 'Brand ID'), receiptDate: new Date(date) } },
-  });
-  res.json({ success: true, data: { unlocked: Boolean(row) } });
+  res.json({ success: true, data: await readLock(prisma, parseId(brandId, 'Brand ID'), date) });
 });
 
-const setUnlock = asyncHandler(async (req, res) => {
+const setLock = asyncHandler(async (req, res) => {
   assertFullAdmin(req);
-  const data = validate(schemas.setStockReceiptUnlock, req, res);
+  const data = validate(schemas.setStockReceiptLock, req, res);
   if (!data) return;
-  // Today and tomorrow are already open to the accountant.
-  if (data.date >= getIndiaDateStr()) throw new AppError('Only past dates can be locked or unlocked', 400);
+  const today = getIndiaDateStr();
+  if (data.date > today) throw new AppError('Future dates cannot be locked or unlocked', 400);
 
-  const key = { brandId: data.brandId, receiptDate: new Date(data.date) };
   const by = await getActingUsername(req);
-  if (data.unlocked) {
-    await prisma.stockReceiptUnlock.upsert({
-      where: { brandId_receiptDate: key },
-      create: { ...key, unlockedBy: by },
-      update: { unlockedBy: by },
-    });
+  // Reopening today just drops the submission, so the normal midnight lock still applies.
+  if (!data.locked && data.date === today) {
+    await prisma.stockReceiptLock.deleteMany({ where: lockKey(data.brandId, data.date) });
   } else {
-    await prisma.stockReceiptUnlock.deleteMany({ where: key });
+    await writeLock(data.brandId, data.date, data.locked, by);
   }
 
   void notifySlack(SLACK_EVENTS.STOCK_RECEIPT_LOCK_CHANGED, {
-    brandId: data.brandId, date: data.date, unlocked: data.unlocked, by,
+    brandId: data.brandId, date: data.date, locked: data.locked, by,
   });
-  res.json({ success: true, data: { unlocked: data.unlocked } });
+  res.json({ success: true, data: { locked: data.locked } });
+});
+
+/** The accountant's "Finalise & Submit": locks this brand + date for them until an admin unlocks it. */
+const submit = asyncHandler(async (req, res) => {
+  assertRole(req, 'accountant');
+  const data = validate(schemas.submitStockReceipt, req, res);
+  if (!data) return;
+  if (data.date > getIndiaDateStr()) throw new AppError('A future date cannot be submitted', 400);
+  if ((await readLock(prisma, data.brandId, data.date)).locked) {
+    throw new AppError('This date is already locked. Ask an admin to unlock it.', 403);
+  }
+  const saved = await prisma.stockReceipt.findMany({
+    where: lockKey(data.brandId, data.date), select: { id: true }, take: 1,
+  });
+  if (!saved.length) throw new AppError('Save stock for this date before submitting', 400);
+
+  const by = await getActingUsername(req);
+  await writeLock(data.brandId, data.date, true, by);
+
+  void notifySlack(SLACK_EVENTS.STOCK_RECEIPT_LOCK_CHANGED, {
+    brandId: data.brandId, date: data.date, locked: true, submitted: true, by,
+  });
+  res.json({ success: true, data: { locked: true } });
 });
 
 const bulkCreate = asyncHandler(async (req, res) => {
@@ -125,14 +158,9 @@ const bulkCreate = asyncHandler(async (req, res) => {
   // Full replace + balance cascade in one serializable transaction so two
   // concurrent saves can't lose each other's items or race on balance writes.
   await prisma.$transaction(async (tx) => {
-    // Past days are locked to the accountant unless an admin has unlocked this brand and date.
-    if (req.user.role === 'accountant' && data.date < getIndiaDateStr()) {
-      const unlock = await tx.stockReceiptUnlock.findUnique({
-        where: { brandId_receiptDate: { brandId: data.brandId, receiptDate } },
-      });
-      if (!unlock) {
-        throw new AppError('Accountants can only change stock receipts for today and tomorrow. Ask an admin to unlock this date.', 403);
-      }
+    // Past days, and any day the accountant has submitted, stay locked to them until an admin unlocks it.
+    if (req.user.role === 'accountant' && (await readLock(tx, data.brandId, data.date)).locked) {
+      throw new AppError('Accountants can change only today and tomorrow, until submitted. Ask an admin to unlock this date.', 403);
     }
     await tx.stockReceipt.deleteMany({
       where: { brandId: data.brandId, receiptDate, routeId },
@@ -198,4 +226,4 @@ const bulkCreate = asyncHandler(async (req, res) => {
   res.json({ success: true, data: { saved: nonZeroItems.length } });
 });
 
-module.exports = { getAll, getAvailability, getUnlock, setUnlock, bulkCreate };
+module.exports = { getAll, getAvailability, getLock, setLock, submit, bulkCreate };

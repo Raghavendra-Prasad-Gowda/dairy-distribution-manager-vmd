@@ -170,29 +170,46 @@ test.describe('accountant — stock receipts for today and tomorrow', () => {
     expect(res.status()).toBe(200);
   });
   test('saving a past date an admin unlocked → 200', async ({ request }) => {
-    ctx.mockPrisma.stockReceiptUnlock.findUnique.mockResolvedValue({ id: 1 });
+    ctx.mockPrisma.stockReceiptLock.findUnique.mockResolvedValue({ isLocked: false });
     const res = await request.post('/api/v1/stock-receipts/bulk', {
       headers: { Authorization: `Bearer ${makeAccountantToken()}` }, data: body(PAST),
     });
     expect(res.status()).toBe(200);
   });
-  test('unlocking → 403 for accountant', async ({ request }) => {
-    const res = await request.put('/api/v1/stock-receipts/unlock', {
-      headers: { Authorization: `Bearer ${makeAccountantToken()}` }, data: { brandId: 1, date: PAST, unlocked: true },
+  test('saving a submitted day → 403', async ({ request }) => {
+    ctx.mockPrisma.stockReceiptLock.findUnique.mockResolvedValue({ isLocked: true });
+    const res = await request.post('/api/v1/stock-receipts/bulk', {
+      headers: { Authorization: `Bearer ${makeAccountantToken()}` }, data: body(TODAY),
     });
     expect(res.status()).toBe(403);
   });
-  test('admin unlock and lock write and remove the row', async ({ request }) => {
+  test('submitting today locks it', async ({ request }) => {
     const writes = [];
-    ctx.mockPrisma.stockReceiptUnlock.upsert.mockImplementation(async () => { writes.push('upsert'); });
-    ctx.mockPrisma.stockReceiptUnlock.deleteMany.mockImplementation(async () => { writes.push('delete'); });
-    for (const unlocked of [true, false]) {
-      const res = await request.put('/api/v1/stock-receipts/unlock', {
-        headers: { Authorization: `Bearer ${makeAuthToken()}` }, data: { brandId: 1, date: PAST, unlocked },
+    ctx.mockPrisma.stockReceipt.findMany.mockResolvedValue([{ id: 1 }]);
+    ctx.mockPrisma.stockReceiptLock.upsert.mockImplementation(async (args) => { writes.push(args.create.isLocked); });
+    const res = await request.post('/api/v1/stock-receipts/submit', {
+      headers: { Authorization: `Bearer ${makeAccountantToken()}` }, data: { brandId: 1, date: TODAY },
+    });
+    expect(res.status()).toBe(200);
+    expect(writes).toEqual([true]);
+  });
+  test('locking or unlocking → 403 for accountant', async ({ request }) => {
+    const res = await request.put('/api/v1/stock-receipts/lock', {
+      headers: { Authorization: `Bearer ${makeAccountantToken()}` }, data: { brandId: 1, date: PAST, locked: false },
+    });
+    expect(res.status()).toBe(403);
+  });
+  test('admin reopening today removes the row, a past date writes one', async ({ request }) => {
+    const writes = [];
+    ctx.mockPrisma.stockReceiptLock.upsert.mockImplementation(async () => { writes.push('upsert'); });
+    ctx.mockPrisma.stockReceiptLock.deleteMany.mockImplementation(async () => { writes.push('delete'); });
+    for (const date of [TODAY, PAST]) {
+      const res = await request.put('/api/v1/stock-receipts/lock', {
+        headers: { Authorization: `Bearer ${makeAuthToken()}` }, data: { brandId: 1, date, locked: false },
       });
       expect(res.status()).toBe(200);
     }
-    expect(writes).toEqual(['upsert', 'delete']);
+    expect(writes).toEqual(['delete', 'upsert']);
   });
   test('admin may still save a past date', async ({ request }) => {
     const res = await request.post('/api/v1/stock-receipts/bulk', {

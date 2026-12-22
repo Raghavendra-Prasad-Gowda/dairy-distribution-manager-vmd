@@ -26,7 +26,7 @@ model Brand {
   dairyBalances      DairyBalance[]
   dairyPayments      DairyPayment[]
   dairyDepositTopUps DairyDepositTopUp[]
-  stockReceiptUnlocks StockReceiptUnlock[]
+  stockReceiptLocks   StockReceiptLock[]
 
   @@map("brands")
 }
@@ -152,12 +152,14 @@ model StockReceipt {
   @@map("stock_receipts")
 }
 
-// A row means an admin has opened this brand's past-date stock receipt to the accountant; no row = locked.
-model StockReceiptUnlock {
+// Overrides the accountant's default lock (past dates locked, today and tomorrow open) for one brand + date:
+// isLocked=true after "Finalise & Submit", false after an admin reopens a past date.
+model StockReceiptLock {
   id          Int      @id @default(autoincrement())
   brandId     Int      @map("brand_id")
   receiptDate DateTime @db.Date @map("receipt_date")
-  unlockedBy  String   @map("unlocked_by")
+  isLocked    Boolean  @default(false) @map("is_locked")
+  changedBy   String   @map("unlocked_by")
   createdAt   DateTime @default(now()) @map("created_at")
 
   brand Brand @relation(fields: [brandId], references: [id], onDelete: Cascade)

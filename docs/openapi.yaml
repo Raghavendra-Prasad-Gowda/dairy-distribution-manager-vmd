@@ -364,40 +364,58 @@ paths:
         - { name: date, in: query, required: true, schema: { type: string, format: date } }
       responses:
         '200': { $ref: '#/components/responses/SuccessList' }
-  /stock-receipts/unlock:
+  /stock-receipts/lock:
     get:
       tags: [Stock Receipts]
-      summary: Whether a past stock receipt is unlocked for the accountant (admin)
+      summary: The accountant's lock state for a brand and date (admin)
       parameters:
         - { name: brandId, in: query, required: true, schema: { type: integer } }
         - { name: date, in: query, required: true, schema: { type: string, format: date } }
       responses:
-        '200': { description: '`data.unlocked` boolean' }
+        '200': { description: '`data.locked` and `data.submitted` booleans' }
         '400': { description: Missing or invalid brandId/date }
         '403': { description: Not signed in or not an admin-tier role }
     put:
       tags: [Stock Receipts]
-      summary: Unlock or lock a past stock receipt for the accountant (admin, superadmin)
+      summary: Lock or unlock a stock receipt for the accountant (admin, superadmin)
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [brandId, date, unlocked]
+              required: [brandId, date, locked]
               properties:
                 brandId: { type: integer }
-                date: { type: string, format: date, description: Past dates only }
-                unlocked: { type: boolean }
+                date: { type: string, format: date, description: Today or earlier }
+                locked: { type: boolean }
       responses:
         '200': { description: Saved }
-        '400': { description: Invalid input, unknown brand, or date not in the past }
+        '400': { description: Invalid input, unknown brand, or future date }
         '403': { description: Not signed in or not admin/superadmin }
+  /stock-receipts/submit:
+    post:
+      tags: [Stock Receipts]
+      summary: Finalise and submit a day, locking it for the accountant (accountant)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [brandId, date]
+              properties:
+                brandId: { type: integer }
+                date: { type: string, format: date, description: Today, or an unlocked past date }
+      responses:
+        '200': { description: Locked }
+        '400': { description: Invalid input, future date, or nothing saved for the date }
+        '403': { description: Not an accountant, or the date is already locked }
   /stock-receipts/bulk:
     post:
       tags: [Stock Receipts]
       summary: Save a full day's stock receipt for a brand (upsert; zero-quantity lines are removed) (admin)
-      description: Rate-limited to 30 requests/minute. `date` cannot be beyond tomorrow (IST); an accountant may save only today, tomorrow and past dates an admin unlocked (otherwise 403).
+      description: Rate-limited to 30 requests/minute. `date` cannot be beyond tomorrow (IST); an accountant may save today, tomorrow and unlocked past dates, unless already submitted (otherwise 403).
       requestBody:
         required: true
         content:

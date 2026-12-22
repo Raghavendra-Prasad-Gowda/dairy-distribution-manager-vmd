@@ -158,7 +158,7 @@ pipeline will wait for a deploy that never comes.
 |------|--------|
 | `superadmin` | Everything — including Admin Users setup, brand creation, PIN changes, P&L PIN toggle, bulk dairy/deposit top-ups, salesperson ledger reset, MFA policy and account unlock |
 | `admin` | Full access except the superadmin-only items above |
-| `accountant` | Admin-tier access (stock, payments, reports, bills, salespeople) **except** Profit & Loss (and its PIN), product edit, price edit and dairy setup edits (product writes, salesperson prices, per-salesman product exceptions, brand update/reorder/copy-products, category and route writes, salesman user create/edit/delete/reorder; the Settings, Products, Pricing and Users pages). Also cannot edit/delete dairy or salesperson payments (`requireFullAdmin`), and cannot delete bills, bulk top-up salesperson dues or un-finalize a day. It may create/edit/delete dispatches, lock/unlock them and record payments/collections for **today (IST) only**, and save stock receipts for **today and tomorrow only** — past days need admin/superadmin (an admin/superadmin can unlock a past stock receipt, per brand and date, for the accountant until locked again). Guards: `requireFullAdmin` / `assertFullAdmin` |
+| `accountant` | Admin-tier access (stock, payments, reports, bills, salespeople) **except** Profit & Loss (and its PIN), product edit, price edit and dairy setup edits (product writes, salesperson prices, per-salesman product exceptions, brand update/reorder/copy-products, category and route writes, salesman user create/edit/delete/reorder; the Settings, Products, Pricing and Users pages). Also cannot edit/delete dairy or salesperson payments (`requireFullAdmin`), and cannot delete bills, bulk top-up salesperson dues or un-finalize a day. It may create/edit/delete dispatches, lock/unlock them and record payments/collections for **today (IST) only**, and save stock receipts for **today and tomorrow only** — past days need admin/superadmin ("Finalise & Submit" locks a stock receipt, per brand and date, for the accountant at once; an admin/superadmin can unlock it, or a past one). Guards: `requireFullAdmin` / `assertFullAdmin` |
 | `dispatcher` | Dispatch sheet + Stock Balance report + change password |
 | `salesman` | Stock entry (own), own balance/statement, change password |
 
@@ -196,7 +196,7 @@ Both sign in through `POST /auth/login`.
 | `Product` | Sellable item | unique `(brandId, name)`, `category` is String (not a relation), `displayOrder` |
 | `ProductCostPrice` | Effective-dated cost price history | unique `(productId, effectiveFrom)` |
 | `ProductSellingPrice` | Effective-dated default selling price history | unique `(productId, effectiveFrom)` |
-| `StockReceiptUnlock` | Past stock receipt an admin opened to the accountant (row = unlocked) | unique `(brandId, receiptDate)` |
+| `StockReceiptLock` | Accountant lock override per stock receipt day (submitted = locked, reopened past date = unlocked) | unique `(brandId, receiptDate)` |
 | `Route` | Nandini delivery route | unique `(brandId, routeNumber)`, routeId=0 = no route |
 | `StockReceipt` | Daily stock received from dairy | unique `(productId, receiptDate, routeId)` |
 | `DairyBalance` | Cascading ledger per brand per date | unique `(brandId, balanceDate)` |
@@ -295,8 +295,9 @@ await prisma.$transaction(async (tx) => {
 | `GET /routes`, `POST /routes`, `PUT /routes/:id`, `DELETE /routes/:id` | admin | routes |
 | `GET /stock-receipts` | admin | stockReceipts |
 | `GET /stock-receipts/availability` | admin or dispatcher | stockReceipts |
-| `GET /stock-receipts/unlock` | admin | stockReceipts |
-| `PUT /stock-receipts/unlock` | admin/superadmin | stockReceipts |
+| `GET /stock-receipts/lock` | admin | stockReceipts |
+| `PUT /stock-receipts/lock` | admin/superadmin | stockReceipts |
+| `POST /stock-receipts/submit` | accountant | stockReceipts |
 | `POST /stock-receipts/bulk` | admin + bulkLimiter | stockReceipts |
 | `GET /dairy-balance`, `GET /dairy-balance/route-breakdown`, `GET /dairy-balance/:brandId` | admin | dairyBalance |
 | `GET /dairy-payments`, `POST /dairy-payments`, `PUT /dairy-payments/:id`, `DELETE /dairy-payments/:id` | admin | dairyPayments |

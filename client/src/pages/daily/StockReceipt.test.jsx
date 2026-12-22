@@ -737,6 +737,10 @@ describe('StockReceipt — accountant', () => {
       routes: [{ id: 1, routeNumber: 'R1', displayOrder: 0 }],
       products: [makeProduct({ id: 1, name: 'Milk 500ml', category: 'Milk' })],
     });
+    const base = api.get.getMockImplementation();
+    api.get.mockImplementation((url) => url.startsWith('/stock-receipts/lock')
+      ? Promise.resolve({ data: { data: { locked, submitted: false } } })
+      : base(url));
     render(<StockReceipt />);
     fireEvent.click(screen.getByText(`pick ${day}`));
     const input = await screen.findByRole('spinbutton');
@@ -745,36 +749,66 @@ describe('StockReceipt — accountant', () => {
   });
 });
 
-describe('StockReceipt — accountant unlock', () => {
-  const setup = (role) => {
+describe('StockReceipt — accountant lock and submit', () => {
+  const setup = (role, lock, day) => {
     vi.clearAllMocks();
     mockRole = role;
     makeApiResponses({
       brands: [BRAND],
       routes: [{ id: 1, routeNumber: 'R1', displayOrder: 0 }],
       products: [makeProduct({ id: 1, name: 'Milk 500ml', category: 'Milk' })],
+      receipts: [{ productId: 1, routeId: 1, quantity: 4 }],
     });
+    const base = api.get.getMockImplementation();
+    api.get.mockImplementation((url) => url.startsWith('/stock-receipts/lock')
+      ? Promise.resolve({ data: { data: lock } })
+      : base(url));
     render(<StockReceipt />);
-    fireEvent.click(screen.getByText('pick yesterday'));
+    if (day) fireEvent.click(screen.getByText(`pick ${day}`));
   };
+  const submitButton = () => screen.queryByRole('button', { name: /finalise & submit/i });
 
   it('lets an admin unlock a past date and lock it again', async () => {
-    setup('admin');
+    setup('admin', { locked: true, submitted: false }, 'yesterday');
     fireEvent.click(await screen.findByRole('button', { name: /unlock for accountant/i }));
-    expect(api.put).toHaveBeenCalledWith('/stock-receipts/unlock', { brandId: 1, date: '2026-05-02', unlocked: true });
+    expect(api.put).toHaveBeenCalledWith('/stock-receipts/lock', { brandId: 1, date: '2026-05-02', locked: false });
     fireEvent.click(await screen.findByRole('button', { name: /lock again/i }));
-    expect(api.put).toHaveBeenLastCalledWith('/stock-receipts/unlock', { brandId: 1, date: '2026-05-02', unlocked: false });
+    expect(api.put).toHaveBeenLastCalledWith('/stock-receipts/lock', { brandId: 1, date: '2026-05-02', locked: true });
   });
 
-  it('opens the quantities to the accountant once unlocked, without the admin button', async () => {
-    setup('accountant');
-    const base = api.get.getMockImplementation();
-    api.get.mockImplementation((url) => url.startsWith('/stock-receipts/unlock')
-      ? Promise.resolve({ data: { data: { unlocked: true } } })
-      : base(url));
-    fireEvent.click(screen.getByText('pick tomorrow'));
-    fireEvent.click(screen.getByText('pick yesterday'));
+  it('opens an unlocked past date to the accountant, without the admin button', async () => {
+    setup('accountant', { locked: false, submitted: false }, 'yesterday');
     await waitFor(() => expect(screen.getByRole('spinbutton')).toBeEnabled());
     expect(screen.queryByRole('button', { name: /unlock for accountant/i })).not.toBeInTheDocument();
+  });
+
+  it('submits today after confirmation and locks the page', async () => {
+    setup('accountant', { locked: false, submitted: false });
+    fireEvent.click(await screen.findByRole('button', { name: /finalise & submit/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, Submit' }));
+    await waitFor(() => expect(screen.getByRole('spinbutton')).toBeDisabled());
+    expect(api.post).toHaveBeenCalledWith('/stock-receipts/submit', { brandId: 1, date: '2026-05-03' });
+    expect(submitButton()).not.toBeInTheDocument();
+  });
+
+  it('asks to save typed quantities before submitting', async () => {
+    setup('accountant', { locked: false, submitted: false });
+    await screen.findByRole('button', { name: /finalise & submit/i });
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '9' } });
+    fireEvent.click(submitButton());
+    expect(notify).toHaveBeenCalledWith('Save Route R1 before submitting.', 'warning');
+    expect(screen.queryByRole('button', { name: 'Yes, Submit' })).not.toBeInTheDocument();
+  });
+
+  it('has no submit button on a future date', async () => {
+    setup('accountant', { locked: false, submitted: false }, 'tomorrow');
+    await waitFor(() => expect(screen.getByRole('spinbutton')).toBeEnabled());
+    expect(submitButton()).not.toBeInTheDocument();
+  });
+
+  it('has no submit button for an admin', async () => {
+    setup('admin', { locked: false, submitted: false });
+    await screen.findByRole('spinbutton');
+    expect(submitButton()).not.toBeInTheDocument();
   });
 });

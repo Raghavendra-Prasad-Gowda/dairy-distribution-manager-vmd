@@ -67,6 +67,19 @@ export class StockReceiptPage extends BasePage {
     return this.page.getByRole('button', { name: 'Lock again' });
   }
 
+  get submitButton(): Locator {
+    return this.page.getByRole('button', { name: 'Finalise & Submit' });
+  }
+
+  /** "Finalise & Submit" and its confirmation; dismisses the success notice. */
+  async finaliseAndSubmit(): Promise<void> {
+    const submitted = this.nextResponse('POST', /\/stock-receipts\/submit$/);
+    await this.submitButton.click();
+    await this.page.getByRole('button', { name: 'Yes, Submit' }).click();
+    await submitted;
+    await this.acknowledgeNotice('Submitted. Ask an admin if you need to change it.');
+  }
+
   saveButton(routeNumber: string): Locator {
     return this.page.getByRole('button', { name: `Save Route ${routeNumber}` });
   }

@@ -68,11 +68,11 @@ Feature: Accountant limits on past data
     Then the response status is 200
 
   Scenario: An admin can unlock a past stock receipt for the accountant and lock it again
-    When accountant calls "GET /api/v1/stock-receipts/unlock?brandId=${brand.id}&date=${today-1}"
+    When accountant calls "GET /api/v1/stock-receipts/lock?brandId=${brand.id}&date=${today-1}"
     Then the response status is 200
-    When admin calls "PUT /api/v1/stock-receipts/unlock" with:
+    When admin calls "PUT /api/v1/stock-receipts/lock" with:
       """
-      { "brandId": ${brand.id}, "date": "${today-1}", "unlocked": true }
+      { "brandId": ${brand.id}, "date": "${today-1}", "locked": false }
       """
     Then the response status is 200
     When accountant calls "POST /api/v1/stock-receipts/bulk" with:
@@ -86,14 +86,9 @@ Feature: Accountant limits on past data
       { "brandId": ${brand.id}, "date": "${today-2}", "items": [ { "productId": ${milk.id}, "quantity": 5, "unitPrice": 20 } ] }
       """
     Then the response status is 403
-    When superadmin calls "PUT /api/v1/stock-receipts/unlock" with:
+    When superadmin calls "PUT /api/v1/stock-receipts/lock" with:
       """
-      { "brandId": ${brand.id}, "date": "${today-1}", "unlocked": true }
-      """
-    Then the response status is 200
-    When superadmin calls "PUT /api/v1/stock-receipts/unlock" with:
-      """
-      { "brandId": ${brand.id}, "date": "${today-1}", "unlocked": false }
+      { "brandId": ${brand.id}, "date": "${today-1}", "locked": true }
       """
     Then the response status is 200
     When accountant calls "POST /api/v1/stock-receipts/bulk" with:
@@ -102,68 +97,178 @@ Feature: Accountant limits on past data
       """
     Then the response status is 403
 
-  Scenario: Only an admin or superadmin can unlock a stock receipt
-    When accountant calls "PUT /api/v1/stock-receipts/unlock" with:
+  Scenario: Finalise and Submit locks the day for the accountant until an admin unlocks it
+    When accountant calls "POST /api/v1/stock-receipts/submit" with:
       """
-      { "brandId": ${brand.id}, "date": "${today-1}", "unlocked": true }
+      { "brandId": ${brand.id}, "date": "${today}" }
+      """
+    Then the response status is 400
+    # Nothing saved yet.
+    When accountant calls "POST /api/v1/stock-receipts/bulk" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today}", "items": [ { "productId": ${milk.id}, "quantity": 5, "unitPrice": 20 } ] }
+      """
+    Then the response status is 200
+    When accountant calls "POST /api/v1/stock-receipts/submit" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today}" }
+      """
+    Then the response status is 200
+    When accountant calls "POST /api/v1/stock-receipts/bulk" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today}", "items": [ { "productId": ${milk.id}, "quantity": 5, "unitPrice": 20 } ] }
       """
     Then the response status is 403
-    When dispatcher calls "PUT /api/v1/stock-receipts/unlock" with:
+    When accountant calls "POST /api/v1/stock-receipts/submit" with:
       """
-      { "brandId": ${brand.id}, "date": "${today-1}", "unlocked": true }
-      """
-    Then the response status is 403
-    When salesman calls "PUT /api/v1/stock-receipts/unlock" with:
-      """
-      { "brandId": ${brand.id}, "date": "${today-1}", "unlocked": true }
+      { "brandId": ${brand.id}, "date": "${today}" }
       """
     Then the response status is 403
-    When anonymous calls "PUT /api/v1/stock-receipts/unlock" with:
+    When admin calls "POST /api/v1/stock-receipts/bulk" with:
       """
-      { "brandId": ${brand.id}, "date": "${today-1}", "unlocked": true }
+      { "brandId": ${brand.id}, "date": "${today}", "items": [ { "productId": ${milk.id}, "quantity": 5, "unitPrice": 20 } ] }
+      """
+    Then the response status is 200
+    When admin calls "PUT /api/v1/stock-receipts/lock" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today}", "locked": false }
+      """
+    Then the response status is 200
+    When accountant calls "POST /api/v1/stock-receipts/bulk" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today}", "items": [ { "productId": ${milk.id}, "quantity": 5, "unitPrice": 20 } ] }
+      """
+    Then the response status is 200
+    When accountant calls "POST /api/v1/stock-receipts/submit" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today}" }
+      """
+    Then the response status is 200
+
+  Scenario: An accountant can submit a past date again after it is unlocked
+    When accountant calls "POST /api/v1/stock-receipts/submit" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today-1}" }
       """
     Then the response status is 403
-    When dispatcher calls "GET /api/v1/stock-receipts/unlock?brandId=${brand.id}&date=${today-1}"
-    Then the response status is 403
-    When salesman calls "GET /api/v1/stock-receipts/unlock?brandId=${brand.id}&date=${today-1}"
-    Then the response status is 403
-    When anonymous calls "GET /api/v1/stock-receipts/unlock?brandId=${brand.id}&date=${today-1}"
+    When admin calls "PUT /api/v1/stock-receipts/lock" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today-1}", "locked": false }
+      """
+    Then the response status is 200
+    When accountant calls "POST /api/v1/stock-receipts/bulk" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today-1}", "items": [ { "productId": ${milk.id}, "quantity": 5, "unitPrice": 20 } ] }
+      """
+    Then the response status is 200
+    When accountant calls "POST /api/v1/stock-receipts/submit" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today-1}" }
+      """
+    Then the response status is 200
+    When accountant calls "POST /api/v1/stock-receipts/bulk" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today-1}", "items": [ { "productId": ${milk.id}, "quantity": 5, "unitPrice": 20 } ] }
+      """
     Then the response status is 403
 
-  Scenario: Unlock requests are validated
-    When admin calls "PUT /api/v1/stock-receipts/unlock" with:
+  Scenario: Only the right roles can lock, unlock or submit a stock receipt
+    When accountant calls "PUT /api/v1/stock-receipts/lock" with:
       """
-      { "brandId": ${brand.id}, "date": "${today}", "unlocked": true }
+      { "brandId": ${brand.id}, "date": "${today-1}", "locked": false }
+      """
+    Then the response status is 403
+    When dispatcher calls "PUT /api/v1/stock-receipts/lock" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today-1}", "locked": false }
+      """
+    Then the response status is 403
+    When salesman calls "PUT /api/v1/stock-receipts/lock" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today-1}", "locked": false }
+      """
+    Then the response status is 403
+    When anonymous calls "PUT /api/v1/stock-receipts/lock" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today-1}", "locked": false }
+      """
+    Then the response status is 403
+    When admin calls "POST /api/v1/stock-receipts/submit" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today}" }
+      """
+    Then the response status is 403
+    When superadmin calls "POST /api/v1/stock-receipts/submit" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today}" }
+      """
+    Then the response status is 403
+    When dispatcher calls "POST /api/v1/stock-receipts/submit" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today}" }
+      """
+    Then the response status is 403
+    When salesman calls "POST /api/v1/stock-receipts/submit" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today}" }
+      """
+    Then the response status is 403
+    When anonymous calls "POST /api/v1/stock-receipts/submit" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today}" }
+      """
+    Then the response status is 403
+    When dispatcher calls "GET /api/v1/stock-receipts/lock?brandId=${brand.id}&date=${today-1}"
+    Then the response status is 403
+    When salesman calls "GET /api/v1/stock-receipts/lock?brandId=${brand.id}&date=${today-1}"
+    Then the response status is 403
+    When anonymous calls "GET /api/v1/stock-receipts/lock?brandId=${brand.id}&date=${today-1}"
+    Then the response status is 403
+
+  Scenario: Lock and submit requests are validated, and future dates are refused
+    When admin calls "PUT /api/v1/stock-receipts/lock" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today+1}", "locked": false }
       """
     Then the response status is 400
-    When admin calls "PUT /api/v1/stock-receipts/unlock" with:
+    When admin calls "PUT /api/v1/stock-receipts/lock" with:
       """
-      { "brandId": ${brand.id}, "date": "${today+1}", "unlocked": true }
-      """
-    Then the response status is 400
-    When admin calls "PUT /api/v1/stock-receipts/unlock" with:
-      """
-      { "brandId": ${brand.id}, "date": "20-01-2026", "unlocked": true }
+      { "brandId": ${brand.id}, "date": "20-01-2026", "locked": false }
       """
     Then the response status is 400
-    When admin calls "PUT /api/v1/stock-receipts/unlock" with:
+    When admin calls "PUT /api/v1/stock-receipts/lock" with:
       """
-      { "brandId": ${brand.id}, "date": "${today-1}", "unlocked": "yes" }
-      """
-    Then the response status is 400
-    When admin calls "PUT /api/v1/stock-receipts/unlock" with:
-      """
-      { "brandId": 0, "date": "${today-1}", "unlocked": true }
+      { "brandId": ${brand.id}, "date": "${today-1}", "locked": "no" }
       """
     Then the response status is 400
-    When admin calls "PUT /api/v1/stock-receipts/unlock" with:
+    When admin calls "PUT /api/v1/stock-receipts/lock" with:
       """
-      { "brandId": 999999999, "date": "${today-1}", "unlocked": true }
+      { "brandId": 0, "date": "${today-1}", "locked": false }
       """
     Then the response status is 400
-    When admin calls "GET /api/v1/stock-receipts/unlock?brandId=abc&date=${today-1}"
+    When admin calls "PUT /api/v1/stock-receipts/lock" with:
+      """
+      { "brandId": 999999999, "date": "${today-1}", "locked": false }
+      """
     Then the response status is 400
-    When admin calls "GET /api/v1/stock-receipts/unlock?brandId=${brand.id}"
+    When accountant calls "POST /api/v1/stock-receipts/submit" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today+1}" }
+      """
+    Then the response status is 400
+    When accountant calls "POST /api/v1/stock-receipts/submit" with:
+      """
+      { "brandId": ${brand.id}, "date": "20-01-2026" }
+      """
+    Then the response status is 400
+    When accountant calls "POST /api/v1/stock-receipts/submit" with:
+      """
+      { "brandId": 0, "date": "${today}" }
+      """
+    Then the response status is 400
+    When admin calls "GET /api/v1/stock-receipts/lock?brandId=abc&date=${today-1}"
+    Then the response status is 400
+    When admin calls "GET /api/v1/stock-receipts/lock?brandId=${brand.id}"
     Then the response status is 400
 
   # ---- Stock entries (dispatches) ------------------------------------------------------------------
