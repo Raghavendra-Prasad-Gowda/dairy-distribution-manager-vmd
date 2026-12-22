@@ -54,3 +54,28 @@ Feature: Dispatch day finalisation
     Given dispatcher calls "POST /api/v1/dispatches/finalize-day"
     When superadmin calls "DELETE /api/v1/dispatches/finalize-day"
     Then the response status is 200
+
+  Scenario: After finalisation an accountant can no longer change or reopen today's entries
+    Given admin dispatches 2 of "milk" at 22 to "other" on "${today}"
+    And admin calls "GET /api/v1/dispatches?salespersonId=${other.id}&date=${today}"
+    And I remember the item of "data" whose "salespersonId" is "${other.id}" as "entry"
+    And dispatcher calls "POST /api/v1/dispatches/finalize-day"
+    When accountant calls "PATCH /api/v1/dispatches/${entry.id}/unlock"
+    Then the response status is 403
+    And the error message contains "finalized"
+    When accountant calls "PATCH /api/v1/dispatches/${entry.id}/lock"
+    Then the response status is 403
+    When accountant calls "POST /api/v1/dispatches/open-for-entry" with:
+      """
+      { "salespersonId": ${other.id}, "dispatchDate": "${today}" }
+      """
+    Then the response status is 403
+    When accountant calls "POST /api/v1/dispatches" with:
+      """
+      { "salespersonId": ${other.id}, "dispatchDate": "${today}", "items": [] }
+      """
+    Then the response status is 403
+    When accountant calls "DELETE /api/v1/dispatches/${entry.id}"
+    Then the response status is 403
+    When admin calls "PATCH /api/v1/dispatches/${entry.id}/unlock"
+    Then the response status is 200

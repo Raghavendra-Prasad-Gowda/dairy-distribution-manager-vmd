@@ -292,3 +292,17 @@ test.describe('admin unlocks expire at 3 AM IST', () => {
   test('no unlock time → locked', () => expect(isUnlockActive(null)).toBe(false));
 });
 
+test.describe('accountant after the day is finalized', () => {
+  test('cannot save or unlock today → 403', async ({ request }) => {
+    const headers = { Authorization: `Bearer ${makeAccountantToken()}` };
+    ctx.mockPrisma.dispatchDayFinalization.findUnique.mockResolvedValue({ id: 1 });
+    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({ id: 1, salespersonId: 1, dispatchDate: new Date(getIndiaDateStr()) });
+    const save = await request.post('/api/v1/dispatches', {
+      headers, data: { salespersonId: 1, dispatchDate: getIndiaDateStr(), items: [] },
+    });
+    const unlock = await request.patch('/api/v1/dispatches/1/unlock', { headers });
+    expect(save.status()).toBe(403);
+    expect(unlock.status()).toBe(403);
+  });
+});
+

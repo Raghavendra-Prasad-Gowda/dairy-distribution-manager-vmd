@@ -143,7 +143,7 @@ flowchart LR
 | DELETE | `/:id` | 🧑‍💼 🛵 (own, unlocked) | |
 | POST | `/open-for-entry` | 🧑‍💼 | `{ salespersonId, dispatchDate }` |
 | PATCH | `/:id/submit` | 🧑‍💼 🛵 (own) | |
-| PATCH | `/:id/lock` · `/:id/unlock` | 🧑‍💼 · 📋 today until finalized | |
+| PATCH | `/:id/lock` · `/:id/unlock` | 🧑‍💼 (accountant: today until finalized) · 📋 today until finalized | |
 | POST | `/finalize-day` | 📋 | Today only |
 | DELETE | `/finalize-day` | 🧑‍💼 | Revert |
 

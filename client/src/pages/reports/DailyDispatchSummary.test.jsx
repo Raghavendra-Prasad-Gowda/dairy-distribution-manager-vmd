@@ -496,6 +496,14 @@ describe('DailyDispatchSummary — admin info bar after dispatcher finalization'
     expect(screen.queryByRole('button', { name: /Undo Finalization/i })).not.toBeInTheDocument();
   });
 
+  it('takes Lock/Unlock away from the accountant once today is finalized', async () => {
+    mockRole = 'accountant';
+    mockApi({ rows: [row({ isLocked: true })], isDayFinalized: true });
+    render(<DailyDispatchSummary />);
+    await screen.findByText(/Only an admin can change/i);
+    expect(screen.queryByRole('button', { name: /^Unlock$/i })).not.toBeInTheDocument();
+  });
+
   it('shows the accountant the info bar without Undo Finalization', async () => {
     mockRole = 'accountant';
     mockApi({ rows: [row({ isLocked: true })], isDayFinalized: true });

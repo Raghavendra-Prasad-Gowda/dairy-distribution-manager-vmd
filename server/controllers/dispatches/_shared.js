@@ -37,6 +37,13 @@ async function assertDispatcherCanToggleLock(dispatch) {
   }
 }
 
+// Once the dispatcher has finalised today, only admin/superadmin can still change or reopen its entries.
+async function assertAccountantDayOpen(req, dateStr) {
+  if (req.user.role === 'accountant' && await isDayFinalizedForDispatcher(dateStr)) {
+    throw new AppError('The day has been finalized. Ask an admin to make changes.', 403);
+  }
+}
+
 // Returns true when the dispatch cannot be edited by the salesman
 function isEffectivelyLocked(dispatch, todayStr) {
   const dateStr = dispatch.dispatchDate.toISOString().slice(0, 10);
@@ -108,6 +115,7 @@ function assertAccountantTodayOnly(dateStr) {
 module.exports = {
   ADMIN_TIER,
   assertAccountantTodayOnly,
+  assertAccountantDayOpen,
   resolveActor,
   assertDispatcherCanToggleLock,
   isEffectivelyLocked,
