@@ -54,13 +54,48 @@ export class StockReceiptPage extends BasePage {
     await this.page.getByRole('button', { name: 'Previous day' }).click();
   }
 
+  /** The "next day" arrow beside the date. */
+  async goToNextDay(): Promise<void> {
+    await this.page.getByRole('button', { name: 'Next day' }).click();
+  }
+
+  get unlockForAccountantButton(): Locator {
+    return this.page.getByRole('button', { name: 'Unlock for accountant' });
+  }
+
+  get lockAgainButton(): Locator {
+    return this.page.getByRole('button', { name: 'Lock again' });
+  }
+
+  get submitButton(): Locator {
+    return this.page.getByRole('button', { name: 'Finalise & Submit' });
+  }
+
+  /** "Finalise & Submit" and its confirmation; dismisses the success notice. */
+  async finaliseAndSubmit(): Promise<void> {
+    const submitted = this.nextResponse('POST', /\/stock-receipts\/submit$/);
+    await this.submitButton.click();
+    await this.page.getByRole('button', { name: 'Yes, Submit' }).click();
+    await submitted;
+    await this.acknowledgeNotice('Submitted. Ask an admin if you need to change it.');
+  }
+
+  /** The line in the submit confirmation naming a route with nothing saved. */
+  emptyRouteWarning(routeNumber: string): Locator {
+    return this.page.getByText(`No stock entered for Route ${routeNumber}. Submit anyway?`);
+  }
+
+  get cancelSubmitButton(): Locator {
+    return this.page.getByRole('button', { name: 'Cancel', exact: true });
+  }
+
   saveButton(routeNumber: string): Locator {
     return this.page.getByRole('button', { name: `Save Route ${routeNumber}` });
   }
 
   /** Shown to an accountant on a past day, when the quantities are read-only. */
   get lockedNotice(): Locator {
-    return this.page.getByText(/only an admin can edit past dates/i);
+    return this.page.getByText(/ask an admin to unlock this date/i);
   }
 
   get noRoutesMessage(): Locator {

@@ -4,7 +4,7 @@ const asyncHandler = require('../../middleware/asyncHandler');
 const { parseId } = require('../../utils/validate');
 const AppError = require('../../utils/AppError');
 const prisma = require('../../lib/prisma');
-const { getIndiaDateStr } = require('../../utils/dateUtils');
+const { getIndiaDateStr, isUnlockActive } = require('../../utils/dateUtils');
 const { assertAdmin } = require('../../utils/authz');
 const { getPaginationParams, buildPaginationMeta } = require('../../utils/pagination');
 const { isEffectivelyLocked } = require('./_shared');
@@ -40,7 +40,7 @@ const getAll = asyncHandler(async (req, res) => {
     totalAmount:    Number(d.totalAmount),
     isLocked:       isEffectivelyLocked(d, today),
     isSubmitted:    d.isSubmitted,
-    isAdminUnlocked: d.isAdminUnlocked,
+    isAdminUnlocked: d.isAdminUnlocked && isUnlockActive(d.adminUnlockedAt),
   });
 
   // Opt-in pagination: engages only when ?page/?limit is supplied, so existing

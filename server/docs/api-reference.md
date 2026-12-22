@@ -104,6 +104,9 @@ flowchart LR
 |---|---|---|---|
 | GET | `/stock-receipts` | 🧑‍💼 | `?date&brandId` |
 | GET | `/stock-receipts/availability` | 🧑‍💼 📋 | `?date` — received vs dispatched; lists products that existed by then plus any received/dispatched that day |
+| GET | `/stock-receipts/lock` | 🧑‍💼 | `?date&brandId` — accountant's lock state |
+| PUT | `/stock-receipts/lock` | 🧑‍💼 not accountant | Lock/unlock today or a past date |
+| POST | `/stock-receipts/submit` | accountant only | Finalise & Submit: lock the day |
 | POST | `/stock-receipts/bulk` | 🧑‍💼 (30/min) | Upsert + dairy cascade |
 | GET | `/dairy-balance` | 🧑‍💼 | `?date` |
 | GET | `/dairy-balance/route-breakdown` | 🧑‍💼 | `?date` |
@@ -140,7 +143,7 @@ flowchart LR
 | DELETE | `/:id` | 🧑‍💼 🛵 (own, unlocked) | |
 | POST | `/open-for-entry` | 🧑‍💼 | `{ salespersonId, dispatchDate }` |
 | PATCH | `/:id/submit` | 🧑‍💼 🛵 (own) | |
-| PATCH | `/:id/lock` · `/:id/unlock` | 🧑‍💼 · 📋 today until finalized | |
+| PATCH | `/:id/lock` · `/:id/unlock` | 🧑‍💼 (accountant: today until finalized) · 📋 today until finalized | |
 | POST | `/finalize-day` | 📋 | Today only |
 | DELETE | `/finalize-day` | 🧑‍💼 | Revert |
 

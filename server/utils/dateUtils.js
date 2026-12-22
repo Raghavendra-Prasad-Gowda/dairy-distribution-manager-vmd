@@ -28,4 +28,15 @@ function getIndiaDayEnd(dateStr) {
   return new Date(`${dateStr}T23:59:59.999+05:30`);
 }
 
-module.exports = { getIndiaDateStr, getIndiaTomorrowStr, getIndiaDayEnd };
+/**
+ * Is an admin's unlock still open? Every unlock that nobody locks again ends at the next 3:00 AM IST after it was
+ * made. Checked when the lock is read, so it needs no scheduled job (the server may be asleep at 3 AM).
+ */
+function isUnlockActive(unlockedAt, now = new Date()) {
+  if (!unlockedAt) return false;
+  // Shifting by (IST offset − 3h) makes each 3 AM IST boundary fall on a UTC midnight.
+  const lockDay = (time) => Math.floor((new Date(time).getTime() + (5.5 - 3) * 3600000) / 86400000);
+  return lockDay(unlockedAt) === lockDay(now);
+}
+
+module.exports = { getIndiaDateStr, getIndiaTomorrowStr, getIndiaDayEnd, isUnlockActive };

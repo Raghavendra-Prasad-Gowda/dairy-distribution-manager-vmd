@@ -3,7 +3,7 @@
 const asyncHandler = require('../../middleware/asyncHandler');
 const AppError = require('../../utils/AppError');
 const prisma = require('../../lib/prisma');
-const { getIndiaDateStr, getIndiaDayEnd } = require('../../utils/dateUtils');
+const { getIndiaDateStr, getIndiaDayEnd, isUnlockActive } = require('../../utils/dateUtils');
 const { isDayFinalizedForDispatcher } = require('../../services/dispatchDayFinalization');
 const { buildCategoryOrderMap, getCategoryOrder } = require('../../utils/productLayout');
 const { assertAdminOrDispatcher } = require('./_shared');
@@ -121,7 +121,8 @@ const dailyDispatch = asyncHandler(async (req, res) => {
       };
       productTotals[item.productId] = (productTotals[item.productId] ?? 0) + Number(item.quantity);
     }
-    const isLocked = (d.isSubmitted || isPastDate) && !d.isAdminUnlocked;
+    const isUnlocked = d.isAdminUnlocked && isUnlockActive(d.adminUnlockedAt);
+    const isLocked = d.isAdminUnlocked ? !isUnlocked : d.isSubmitted || isPastDate;
     return {
       salespersonId:    d.salesperson.id,
       salespersonName:  d.salesperson.name,
@@ -129,7 +130,7 @@ const dailyDispatch = asyncHandler(async (req, res) => {
       totalAmount:      Number(d.totalAmount),
       dispatchId:       d.id,
       isSubmitted:      d.isSubmitted,
-      isAdminUnlocked:  d.isAdminUnlocked,
+      isAdminUnlocked:  isUnlocked,
       isLocked,
     };
   });

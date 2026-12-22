@@ -220,6 +220,17 @@ const schemas = {
       .default([]),
   }),
 
+  setStockReceiptLock: z.object({
+    brandId: z.number().int().positive(),
+    date: dateString(),
+    locked: z.boolean(),
+  }),
+
+  submitStockReceipt: z.object({
+    brandId: z.number().int().positive(),
+    date: dateString(),
+  }),
+
   // Dairy Payment
   updateDairyPayment: z.object({
     amount: z.number().positive('Amount must be positive'),
