@@ -11,7 +11,7 @@ import { todayIST } from '../src/seed';
 
 /**
  * An accountant works on today's books but cannot rewrite history: stock receipts are limited to today and
- * tomorrow, stock entries and their lock to today, a payment can be recorded (dated today) but never edited or deleted, and dues
+ * tomorrow, the stock entry lock to today, a payment can be recorded (dated today) but never edited or deleted, and dues
  * cannot be loaded in bulk. Each journey signs the accountant in on a separate iPad (a throwaway login made by
  * the superadmin) and checks the screen, not just the API.
  */

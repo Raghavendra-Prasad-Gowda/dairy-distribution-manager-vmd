@@ -8,8 +8,7 @@ const { recalculateSalespersonBalance } = require('../../services/balanceService
 const { getIndiaDateStr } = require('../../utils/dateUtils');
 const logger = require('../../config/logger');
 const { notifySlack, SLACK_EVENTS } = require('../../utils/slack');
-const { assertAccountantToday } = require('../../utils/authz');
-const { resolveActor, isEffectivelyLocked, resolveSalespersonItemPricing, assertAccountantDayOpen } = require('./_shared');
+const { resolveActor, isEffectivelyLocked, resolveSalespersonItemPricing } = require('./_shared');
 
 // ACCEPTED RISK (deliberate, not a TODO): stockGuard.validateDispatchStock exists
 // and is fully implemented, but is NOT called here. The dairy owner reviewed
@@ -19,6 +18,11 @@ const { resolveActor, isEffectivelyLocked, resolveSalespersonItemPricing, assert
 // an intentional product decision, not an oversight. If it's ever revisited,
 // services/stockGuard.js is ready to wire in at the point marked below.
 
+// The accountant only locks and unlocks entries; the quantities are the salesman's.
+function refuseAccountant(req) {
+  if (req.user.role === 'accountant') throw new AppError('Accountants cannot add, change or delete stock entries.', 403);
+}
+
 const createOrUpdate = asyncHandler(async (req, res) => {
   const data = validate(schemas.createDispatch, req, res);
   if (!data) return;
@@ -26,6 +30,7 @@ const createOrUpdate = asyncHandler(async (req, res) => {
   // Dispatcher is a viewer/finalizer — they never create or edit stock entries.
   // Salesman enter their own; admin enters on behalf of a salesman.
   if (req.user.role === 'dispatcher') throw new AppError('Dispatchers cannot modify stock entries.', 403);
+  refuseAccountant(req);
 
   let salespersonId;
   if (req.user.role === 'salesman') {
@@ -35,8 +40,6 @@ const createOrUpdate = asyncHandler(async (req, res) => {
     salespersonId = data.salespersonId;
   }
 
-  assertAccountantToday(req, data.dispatchDate, 'stock entries');
-  await assertAccountantDayOpen(req, data.dispatchDate);
   const by = await resolveActor(req);
   const dispatchDate = new Date(data.dispatchDate);
   const today = getIndiaDateStr();
@@ -177,6 +180,7 @@ const createOrUpdate = asyncHandler(async (req, res) => {
 });
 
 const remove = asyncHandler(async (req, res) => {
+  refuseAccountant(req);
   // Dispatcher has no delete capability — they may only lock/unlock entries
   // or finalize the day. Deletion is an admin-tier action.
   if (req.user.role === 'dispatcher') throw new AppError('Dispatchers cannot delete stock entries.', 403);
@@ -195,8 +199,6 @@ const remove = asyncHandler(async (req, res) => {
   }
 
   const dateStr = dispatch.dispatchDate.toISOString().slice(0, 10);
-  assertAccountantToday(req, dateStr, 'stock entries');
-  await assertAccountantDayOpen(req, dateStr);
   await prisma.$transaction(async (tx) => {
     await tx.stockDispatch.delete({ where: { id } });
     await recalculateSalespersonBalance(dispatch.salespersonId, dateStr, tx);

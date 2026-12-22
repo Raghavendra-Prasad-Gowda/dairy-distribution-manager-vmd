@@ -1,7 +1,7 @@
 @api @accountant @access @superadmin
 Feature: Accountant limits on past data
   An accountant may work on today's books but not rewrite history. Stock receipts are limited to today and
-  tomorrow; stock entries, lock and unlock, and new payments and collections to today (India time); editing or deleting a payment,
+  tomorrow; lock and unlock of stock entries (which they cannot add, change or delete), and new payments and collections to today (India time); editing or deleting a payment,
   deleting a bill, loading salesperson dues and reverting a finalised day are refused outright. An admin is
   not limited. Every refusal comes from the server, so the checks below call the API directly.
 
@@ -273,48 +273,35 @@ Feature: Accountant limits on past data
 
   # ---- Stock entries (dispatches) ------------------------------------------------------------------
 
-  Scenario: An accountant cannot enter stock for a salesperson on a past day
-    When accountant calls "POST /api/v1/dispatches" with:
-      """
-      { "salespersonId": ${sp.id}, "dispatchDate": "${today-1}", "items": [ { "productId": ${milk.id}, "quantity": 2, "unitPrice": 22 } ] }
-      """
-    Then the response status is 403
-    And the error message contains "today"
-    When admin calls "GET /api/v1/dispatches?date=${today-1}&salespersonId=${sp.id}"
-    Then the JSON list "data" has 0 items
-
-  Scenario: An accountant can enter stock for a salesperson today
+  Scenario: An accountant cannot add, change or delete a stock entry, past or today
+    Given admin dispatches 2 of "milk" at 22 to "sp" on "${today-2}" remembered as "old"
     When accountant calls "POST /api/v1/dispatches" with:
       """
       { "salespersonId": ${sp.id}, "dispatchDate": "${today}", "items": [ { "productId": ${milk.id}, "quantity": 2, "unitPrice": 22 } ] }
       """
-    Then the response status is 201
-    And I remember the response data as "dispatch"
-    And afterwards admin cleans up with "DELETE /api/v1/dispatches/${dispatch.id}"
-    And the JSON amount "data.totalAmount" equals "44"
-
-  Scenario: An accountant cannot delete a past stock entry, but can delete today's
-    Given admin dispatches 2 of "milk" at 22 to "sp" on "${today-2}" remembered as "old"
-    And admin dispatches 3 of "milk" at 22 to "sp" on "${today}" remembered as "current"
-    When accountant calls "DELETE /api/v1/dispatches/${old.id}"
     Then the response status is 403
-    And the error message contains "today"
-    When accountant calls "DELETE /api/v1/dispatches/${current.id}"
-    Then the response status is 200
-    And the ledger of salesperson "sp" shows:
-      | date       | given | closing |
-      | ${today-2} | 44    | 44      |
-
-  Scenario: An accountant cannot change a past stock entry
-    Given admin dispatches 2 of "milk" at 22 to "sp" on "${today-2}"
+    And the error message contains "cannot add, change or delete"
+    Given admin dispatches 3 of "milk" at 22 to "sp" on "${today}" remembered as "current"
+    When accountant calls "POST /api/v1/dispatches" with:
+      """
+      { "salespersonId": ${sp.id}, "dispatchDate": "${today}", "items": [ { "productId": ${milk.id}, "quantity": 9, "unitPrice": 22 } ] }
+      """
+    Then the response status is 403
+    And the error message contains "cannot add, change or delete"
     When accountant calls "POST /api/v1/dispatches" with:
       """
       { "salespersonId": ${sp.id}, "dispatchDate": "${today-2}", "items": [ { "productId": ${milk.id}, "quantity": 9, "unitPrice": 22 } ] }
       """
     Then the response status is 403
+    And the error message contains "cannot add, change or delete"
+    When accountant calls "DELETE /api/v1/dispatches/${old.id}"
+    Then the response status is 403
+    When accountant calls "DELETE /api/v1/dispatches/${current.id}"
+    Then the response status is 403
     And the ledger of salesperson "sp" shows:
       | date       | given | closing |
       | ${today-2} | 44    | 44      |
+      | ${today}   | 66    | 110     |
 
   # ---- Lock, unlock and open for entry -------------------------------------------------------------
 
