@@ -373,8 +373,8 @@ paths:
         - { name: date, in: query, required: true, schema: { type: string, format: date } }
       responses:
         '200': { description: '`data.locked`, `data.submitted` and `data.reopened` booleans' }
-        '400': { description: Missing or invalid brandId/date }
-        '403': { description: Not signed in or not an admin-tier role }
+        '400': { description: 'Missing or invalid brandId/date' }
+        '403': { description: 'Not signed in or not an admin-tier role' }
     put:
       tags: [Stock Receipts]
       summary: Lock or unlock a stock receipt for the accountant (admin, superadmin)
@@ -388,12 +388,12 @@ paths:
               required: [brandId, date, locked]
               properties:
                 brandId: { type: integer }
-                date: { type: string, format: date, description: Today or earlier }
+                date: { type: string, format: date, description: 'Today or earlier' }
                 locked: { type: boolean }
       responses:
-        '200': { description: Saved }
-        '400': { description: Invalid input, unknown brand, or future date }
-        '403': { description: Not signed in or not admin/superadmin }
+        '200': { description: 'Saved' }
+        '400': { description: 'Invalid input, unknown brand, or future date' }
+        '403': { description: 'Not signed in or not admin/superadmin' }
   /stock-receipts/submit:
     post:
       tags: [Stock Receipts]
@@ -407,11 +407,11 @@ paths:
               required: [brandId, date]
               properties:
                 brandId: { type: integer }
-                date: { type: string, format: date, description: Today, or an unlocked past date }
+                date: { type: string, format: date, description: 'Today, or an unlocked past date' }
       responses:
-        '200': { description: Locked }
-        '400': { description: Invalid input, future date, or nothing saved for the date }
-        '403': { description: Not an accountant, or the date is already locked }
+        '200': { description: 'Locked' }
+        '400': { description: 'Invalid input, future date, or nothing saved for the date' }
+        '403': { description: 'Not an accountant, or the date is already locked' }
   /stock-receipts/bulk:
     post:
       tags: [Stock Receipts]
