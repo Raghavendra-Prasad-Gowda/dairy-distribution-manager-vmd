@@ -48,7 +48,7 @@ Open `target/cucumber-reports/report.html` — a failed scenario carries the exa
 |---|---|
 | `access-control-matrix.feature` | the full endpoint × caller refusal matrix (361 rows): no token, malformed token, salesman, dispatcher, admin |
 | `access-control.feature` | the other half: who *is* allowed through |
-| `accountant.feature` / `accountant-date-limits.feature` | the accountant role: what it can never do, and what it may only do for today (India time) |
+| `accountant.feature` / `accountant-date-limits.feature` | the accountant role: what it can never do, and what it may only do for today (and, for stock receipts, tomorrow; India time) |
 | `security.feature` | forged / unsigned / not-yet-valid tokens, browser security headers, no internals in errors |
 | `authentication.feature` | sign-in, wrong password, deactivated account, change password, cookie flags, two-step endpoints |
 | `admin-users.feature` | create / edit / delete admin, dispatcher and superadmin accounts, self-protection rules |

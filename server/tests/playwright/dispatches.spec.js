@@ -181,7 +181,7 @@ test.describe('POST /api/v1/dispatches', () => {
   });
 
   test('empty items + admin-unlocked dispatch → clears in place, does not delete or re-lock', async ({ request }) => {
-    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({ ...DISPATCH, isAdminUnlocked: true });
+    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({ ...DISPATCH, isAdminUnlocked: true, adminUnlockedAt: new Date() });
     let deleteCalled = false;
     let updateArgs = null;
     ctx.mockPrisma.stockDispatch.delete.mockImplementation(async () => {
@@ -526,7 +526,7 @@ test.describe('PATCH /api/v1/dispatches/:id/lock', () => {
 
   test('admin locks the dispatch (sets isSubmitted=true, isAdminUnlocked=false)', async ({ request }) => {
     let updateArgs = null;
-    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({ ...DISPATCH, isSubmitted: false, isAdminUnlocked: true });
+    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({ ...DISPATCH, isSubmitted: false, isAdminUnlocked: true, adminUnlockedAt: new Date() });
     ctx.mockPrisma.stockDispatch.update.mockImplementation(async (args) => {
       updateArgs = args;
       return { ...DISPATCH, isSubmitted: true, isAdminUnlocked: false };
@@ -542,7 +542,7 @@ test.describe('PATCH /api/v1/dispatches/:id/lock', () => {
 
   test('dispatcher locks a dispatch dated today', async ({ request }) => {
     let updateArgs = null;
-    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({ ...DISPATCH, dispatchDate: new Date(getIndiaDateStr()), isSubmitted: false, isAdminUnlocked: true });
+    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({ ...DISPATCH, dispatchDate: new Date(getIndiaDateStr()), isSubmitted: false, isAdminUnlocked: true, adminUnlockedAt: new Date() });
     ctx.mockPrisma.dispatchDayFinalization.findUnique.mockResolvedValue(null);
     ctx.mockPrisma.stockDispatch.update.mockImplementation(async (args) => {
       updateArgs = args;
@@ -561,7 +561,7 @@ test.describe('PATCH /api/v1/dispatches/:id/lock', () => {
   });
 
   test('superadmin locks the dispatch (Slack card label reads "Super Admin")', async ({ request }) => {
-    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({ ...DISPATCH, isSubmitted: false, isAdminUnlocked: true });
+    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({ ...DISPATCH, isSubmitted: false, isAdminUnlocked: true, adminUnlockedAt: new Date() });
     ctx.mockPrisma.stockDispatch.update.mockResolvedValue({ ...DISPATCH, isSubmitted: true, isAdminUnlocked: false });
     // Exercises the admin?.role === 'superadmin' branch of resolveActor.
     ctx.mockPrisma.adminUser.findUnique.mockResolvedValue({ username: 'root', role: 'superadmin' });
@@ -645,8 +645,8 @@ test.describe('PATCH /api/v1/dispatches/:id/unlock', () => {
   });
 
   test('returns 200 and is idempotent when called on already-unlocked dispatch', async ({ request }) => {
-    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({ ...DISPATCH, isSubmitted: false, isAdminUnlocked: true });
-    ctx.mockPrisma.stockDispatch.update.mockResolvedValue({ ...DISPATCH, isSubmitted: false, isAdminUnlocked: true });
+    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({ ...DISPATCH, isSubmitted: false, isAdminUnlocked: true, adminUnlockedAt: new Date() });
+    ctx.mockPrisma.stockDispatch.update.mockResolvedValue({ ...DISPATCH, isSubmitted: false, isAdminUnlocked: true, adminUnlockedAt: new Date() });
 
     const res = await request.patch('/api/v1/dispatches/1/unlock', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
@@ -1237,7 +1237,7 @@ test.describe('POST /api/v1/dispatches — salesman lock enforcement', () => {
   });
 
   test('allowed when submitted but admin has unlocked it', async ({ request }) => {
-    mockUnlockedSave({ id: 1, salespersonId: 7, dispatchDate: new Date(TODAY), isSubmitted: true, isAdminUnlocked: true, totalAmount: 100 });
+    mockUnlockedSave({ id: 1, salespersonId: 7, dispatchDate: new Date(TODAY), isSubmitted: true, isAdminUnlocked: true, adminUnlockedAt: new Date(), totalAmount: 100 });
 
     const res = await request.post('/api/v1/dispatches', {
       headers: salesmanAuth(),
@@ -1261,7 +1261,7 @@ test.describe('POST /api/v1/dispatches — salesman lock enforcement', () => {
   });
 
   test('allowed when a past-date draft has been admin-unlocked', async ({ request }) => {
-    mockUnlockedSave({ id: 1, salespersonId: 7, dispatchDate: new Date(PAST_DATE), isSubmitted: false, isAdminUnlocked: true, totalAmount: 0 });
+    mockUnlockedSave({ id: 1, salespersonId: 7, dispatchDate: new Date(PAST_DATE), isSubmitted: false, isAdminUnlocked: true, adminUnlockedAt: new Date(), totalAmount: 0 });
 
     const res = await request.post('/api/v1/dispatches', {
       headers: salesmanAuth(),

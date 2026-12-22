@@ -8,7 +8,7 @@ const { recalculateSalespersonBalance } = require('../../services/balanceService
 const logger = require('../../config/logger');
 const { notifySlack, SLACK_EVENTS } = require('../../utils/slack');
 const { assertAdmin } = require('../../utils/authz');
-const { ADMIN_TIER, resolveActor, assertDispatcherCanToggleLock, assertAccountantTodayOnly } = require('./_shared');
+const { ADMIN_TIER, resolveActor, assertDispatcherCanToggleLock, assertAccountantTodayOnly, assertAccountantDayOpen } = require('./_shared');
 
 // Salesman submits their entry — locks it. Admin may also call this as a
 // convenience, but dispatcher is excluded (they use lock/unlock, not submit).
@@ -54,6 +54,7 @@ const lock = asyncHandler(async (req, res) => {
 
   if (req.user.role === 'dispatcher') await assertDispatcherCanToggleLock(dispatch);
   if (req.user.role === 'accountant') assertAccountantTodayOnly(dispatch.dispatchDate.toISOString().slice(0, 10));
+  await assertAccountantDayOpen(req, dispatch.dispatchDate.toISOString().slice(0, 10));
 
   await prisma.stockDispatch.update({
     where: { id },
@@ -83,10 +84,11 @@ const unlock = asyncHandler(async (req, res) => {
 
   if (req.user.role === 'dispatcher') await assertDispatcherCanToggleLock(dispatch);
   if (req.user.role === 'accountant') assertAccountantTodayOnly(dispatch.dispatchDate.toISOString().slice(0, 10));
+  await assertAccountantDayOpen(req, dispatch.dispatchDate.toISOString().slice(0, 10));
 
   await prisma.stockDispatch.update({
     where: { id },
-    data: { isSubmitted: false, isAdminUnlocked: true },
+    data: { isSubmitted: false, isAdminUnlocked: true, adminUnlockedAt: new Date() },
   });
 
   logger.info('Stock entry unlocked by admin', { id, salespersonId: dispatch.salespersonId });
@@ -110,6 +112,7 @@ const openForEntry = asyncHandler(async (req, res) => {
   if (!data) return;
 
   if (req.user.role === 'accountant') assertAccountantTodayOnly(data.dispatchDate);
+  await assertAccountantDayOpen(req, data.dispatchDate);
   const dispatchDate = new Date(data.dispatchDate);
 
   const dispatch = await prisma.$transaction(async (tx) => {
@@ -120,7 +123,7 @@ const openForEntry = asyncHandler(async (req, res) => {
     const saved = existing
       ? await tx.stockDispatch.update({
           where: { id: existing.id },
-          data: { isSubmitted: false, isAdminUnlocked: true },
+          data: { isSubmitted: false, isAdminUnlocked: true, adminUnlockedAt: new Date() },
         })
       : await tx.stockDispatch.create({
           data: {
@@ -129,6 +132,7 @@ const openForEntry = asyncHandler(async (req, res) => {
             totalAmount:   0,
             isSubmitted:   false,
             isAdminUnlocked: true,
+            adminUnlockedAt: new Date(),
           },
         });
 

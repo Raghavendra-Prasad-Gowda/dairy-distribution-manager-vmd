@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
-import { Save, Package, TrendingUp, Search, X, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, AlertCircle } from 'lucide-react';
+import { Save, Package, TrendingUp, Search, X, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, AlertCircle, Lock, LockOpen } from 'lucide-react';
 import { TumblerSpinner } from '../../components/ui/BrandedLoader';
+import Button from '../../components/ui/Button';
+import ConfirmationModal from '../../components/ConfirmationModal';
 import DateSelector from '../../components/DateSelector';
 import { useNotification } from '../../context/NotificationContext';
 import { useAuth } from '../../context/AuthContext';
@@ -34,9 +36,24 @@ export default function StockReceipt() {
   const { user } = useAuth();
 
   const [date, setDate]                         = useState(getIndiaDate());
-  // Past days lock at IST midnight; only admin/superadmin may change them (API enforces the same).
-  const dateLocked = user?.role === 'accountant' && date !== getIndiaDate();
   const [activeBrand, setActiveBrand]           = useState(null);
+  // Past days lock to the accountant at IST midnight, "Finalise & Submit" locks a day at once, and an admin can
+  // unlock either (the API enforces the same). `lock.key` stops one date's answer showing against another.
+  const [lock, setLock]                         = useState({ key: null, locked: false, submitted: false, reopened: false });
+  const [lockSaving, setLockSaving]             = useState(false);
+  const [confirmSubmit, setConfirmSubmit]       = useState(false);
+  const isPast       = date < getIndiaDate();
+  const isFuture     = date > getIndiaDate();
+  const lockKey      = `${activeBrand?.id}|${date}`;
+  const lockLoaded   = lock.key === lockKey;
+  const locked       = lockLoaded ? lock.locked : isPast;
+  const submitted    = lockLoaded && lock.submitted;
+  const reopened     = lockLoaded && lock.reopened;
+  const isAccountant = user?.role === 'accountant';
+  const dateLocked   = isAccountant && locked;
+  // Admins see the banner for past dates, and for today while it is locked or reopened.
+  const showAccessBanner = (user?.role === 'admin' || user?.role === 'superadmin')
+    && lockLoaded && !isFuture && (isPast || locked || reopened);
   const [categories, setCategories]             = useState([]);
   const [routes, setRoutes]                     = useState([]);
   const [routesLoading, setRoutesLoading]       = useState(false);
@@ -118,6 +135,53 @@ export default function StockReceipt() {
       .catch(() => {});
   }, [activeBrand, date]);
 
+  // ─── Accountant lock ──────────────────────────────────────────────────────
+  useEffect(() => {
+    if (!activeBrand || isFuture) return;
+    let cancelled = false;
+    api.get(`/stock-receipts/lock?brandId=${activeBrand.id}&date=${date}`)
+      .then(r => {
+        if (cancelled) return;
+        const d = r.data.data;
+        setLock({ key: `${activeBrand.id}|${date}`, locked: d?.locked === true, submitted: d?.submitted === true, reopened: d?.reopened === true });
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [activeBrand, date, isFuture]);
+
+  const toggleLock = async () => {
+    setLockSaving(true);
+    try {
+      await api.put('/stock-receipts/lock', { brandId: activeBrand.id, date, locked: !locked });
+      setLock({ key: lockKey, locked: !locked, submitted: !locked, reopened: locked });
+      notify(locked ? 'Unlocked for the accountant.' : 'Locked for the accountant.', 'success');
+    } catch (e) {
+      notify(e.response?.data?.error ?? 'Could not change the lock.', 'error');
+    } finally {
+      setLockSaving(false);
+    }
+  };
+
+  const handleSubmit = async () => {
+    setLockSaving(true);
+    try {
+      await api.post('/stock-receipts/submit', { brandId: activeBrand.id, date });
+      setLock({ key: lockKey, locked: true, submitted: true, reopened: false });
+      notify('Submitted. Ask an admin if you need to change it.', 'success');
+    } catch (e) {
+      notify(e.response?.data?.error ?? 'Submit failed.', 'error');
+    } finally {
+      setLockSaving(false);
+    }
+  };
+
+  // Submitting locks the page, so typed-but-unsaved quantities would be lost.
+  const requestSubmit = () => {
+    const unsaved = routes.find(r => dirtyRouteIds.has(r.id));
+    if (unsaved) { notify(`Save Route ${unsaved.routeNumber} before submitting.`, 'warning'); return; }
+    setConfirmSubmit(true);
+  };
+
   // ─── Categories ───────────────────────────────────────────────────────────
   useEffect(() => {
     if (!activeBrand) return;
@@ -131,7 +195,7 @@ export default function StockReceipt() {
     ? [`/products?brandId=${activeBrand.id}&date=${date}`, `/stock-receipts?date=${date}&brandId=${activeBrand.id}`]
     : [];
   const { data, loading, setData } = useApiResources(dataUrls, {
-    initialData: { products: [], routeQty: {}, savedRouteIds: new Set() },
+    initialData: { products: [], routeQty: {}, savedRouteIds: new Set(), dirtyRouteIds: new Set() },
     select: ([prodPayload, receiptPayload]) => {
       // A product hidden from entry today must still show on a date it was bought on (hasReceiptOnDate).
       const prods    = (prodPayload ?? []).filter(p => p.showInStockReceipt !== false || p.hasReceiptOnDate);
@@ -148,10 +212,12 @@ export default function StockReceipt() {
         }
       }
       setCollapsedCategories({});
-      return { products: prods, routeQty: rqty, savedRouteIds: routeIdsWithData };
+      return { products: prods, routeQty: rqty, savedRouteIds: routeIdsWithData, dirtyRouteIds: new Set() };
     },
   });
-  const { products, routeQty, savedRouteIds } = data;
+  const { products, routeQty, savedRouteIds, dirtyRouteIds } = data;
+  // Submitting locks every route, so the confirmation names the ones with nothing saved.
+  const emptyRoutes = routes.filter(r => !savedRouteIds.has(r.id)).map(r => `Route ${r.routeNumber}`);
   // Drop-in replacement for the old `setRouteQty` useState setter — updates
   // just the routeQty slot, leaving products/savedRouteIds untouched. Used by
   // the quantity input's onChange (a local edit, not a refetch).
@@ -227,6 +293,13 @@ export default function StockReceipt() {
         routeId: activeRoute.id,
       });
       notify(`Route ${activeRoute.routeNumber} receipt saved!`, 'success');
+      setData(prev => {
+        const saved = new Set(prev.savedRouteIds);
+        const dirty = new Set(prev.dirtyRouteIds);
+        if (items.length) saved.add(activeRoute.id); else saved.delete(activeRoute.id);
+        dirty.delete(activeRoute.id);
+        return { ...prev, savedRouteIds: saved, dirtyRouteIds: dirty };
+      });
       api.get(`/dairy-balance?date=${date}`).then(r => {
         const entry = (r.data.data?.brands ?? []).find(b => b.brandId === activeBrand.id);
         if (entry) setBalance({ opening: entry.openingBalance, stockValue: entry.stockValue, depositValue: Number(entry.depositValue ?? 0), paid: entry.amountPaid, closing: entry.closingBalance });
@@ -321,6 +394,35 @@ export default function StockReceipt() {
         </div>
         <DateSelector date={date} onChange={setDate} dark />
       </div>
+
+      {/* ── Accountant access (admin/superadmin) ── */}
+      {showAccessBanner && (
+        <div className={`flex items-center justify-between gap-3 border-b px-4 py-2.5 ${locked ? 'bg-amber-200 border-amber-400' : 'bg-emerald-50 border-emerald-200'}`}>
+          <p className={`text-xs font-bold ${locked ? 'text-amber-950' : 'text-emerald-900'}`}>
+            Accountant access: {locked ? 'Locked' : 'Unlocked'}{submitted && ' · submitted'}{!locked && ' · locks again at 3 AM'}
+          </p>
+          <Button
+            size="sm"
+            variant={locked ? 'solid-amber' : 'soft-success'}
+            icon={locked ? LockOpen : Lock}
+            loading={lockSaving}
+            onClick={toggleLock}
+          >
+            {locked ? 'Unlock for accountant' : 'Lock again'}
+          </Button>
+        </div>
+      )}
+
+      <ConfirmationModal
+        isOpen={confirmSubmit}
+        onClose={() => setConfirmSubmit(false)}
+        onConfirm={handleSubmit}
+        title="Finalise and submit?"
+        message={`${emptyRoutes.length ? `No stock entered for ${emptyRoutes.join(', ')}. Submit anyway? ` : ''}This locks all routes of this brand for this date. Only an admin can unlock it.`}
+        confirmText="Yes, Submit"
+        tone="warning"
+        icon={Lock}
+      />
 
       {/* ── Balance card (full width) ── */}
       {activeBrand && (
@@ -477,9 +579,20 @@ export default function StockReceipt() {
               {saving ? 'Saving…' : `Save Route ${activeRoute?.routeNumber ?? '—'}`}
             </button>
             {dateLocked && (
-              <span className="text-xs font-semibold text-amber-700 whitespace-nowrap">Locked — only an admin can edit past dates</span>
+              <span className="text-xs font-semibold text-amber-700 whitespace-nowrap">
+                {submitted ? 'Submitted' : 'Locked'} — ask an admin to unlock this date
+              </span>
             )}
           </div>
+
+          {/* Accountant only, today or an unlocked past date — never a future one */}
+          {isAccountant && !isFuture && lockLoaded && !locked && savedRouteIds.size > 0 && (
+            <div className="border-t border-slate-100 px-3 py-2 flex justify-end">
+              <Button size="sm" variant="solid-amber" icon={Lock} loading={lockSaving} disabled={saving || loading} onClick={requestSubmit}>
+                Finalise &amp; Submit
+              </Button>
+            </div>
+          )}
 
         </div>
       )}
@@ -613,6 +726,7 @@ export default function StockReceipt() {
                                     value={inputVal}
                                     onChange={e => {
                                       if (!activeRoute) return;
+                                      setData(prev => ({ ...prev, dirtyRouteIds: new Set(prev.dirtyRouteIds).add(activeRoute.id) }));
                                       setRouteQty(prev => ({
                                         ...prev,
                                         [p.id]: { ...(prev[p.id] ?? {}), [activeRoute.id]: e.target.value },

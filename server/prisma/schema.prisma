@@ -26,6 +26,7 @@ model Brand {
   dairyBalances      DairyBalance[]
   dairyPayments      DairyPayment[]
   dairyDepositTopUps DairyDepositTopUp[]
+  stockReceiptLocks   StockReceiptLock[]
 
   @@map("brands")
 }
@@ -149,6 +150,23 @@ model StockReceipt {
   // brand filter) where the composite above (leading col brandId) can't help.
   @@index([receiptDate])
   @@map("stock_receipts")
+}
+
+// Overrides the accountant's default lock (past dates locked, today and tomorrow open) for one brand + date:
+// isLocked=true after "Finalise & Submit", false after an admin reopens a past date.
+model StockReceiptLock {
+  id          Int      @id @default(autoincrement())
+  brandId     Int      @map("brand_id")
+  receiptDate DateTime @db.Date @map("receipt_date")
+  isLocked    Boolean  @default(false) @map("is_locked")
+  changedBy   String   @map("unlocked_by")
+  changedAt   DateTime @default(now()) @map("changed_at") // an unlock expires at the next 3 AM IST after this
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  brand Brand @relation(fields: [brandId], references: [id], onDelete: Cascade)
+
+  @@unique([brandId, receiptDate])
+  @@map("stock_receipt_unlocks")
 }
 
 // ─── Dairy Balance ────────────────────────────────────────────────────────────
@@ -282,6 +300,7 @@ model StockDispatch {
   notes           String?
   isSubmitted     Boolean  @default(false) @map("is_submitted")
   isAdminUnlocked Boolean  @default(false) @map("is_admin_unlocked")
+  adminUnlockedAt DateTime? @map("admin_unlocked_at") // the unlock expires at the next 3 AM IST after this
   createdAt       DateTime @default(now()) @map("created_at")
 
   salesperson Salesperson         @relation(fields: [salespersonId], references: [id])
