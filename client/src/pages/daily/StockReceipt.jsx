@@ -174,9 +174,6 @@ export default function StockReceipt() {
     }
   };
 
-  // Submitting locks every route, so the confirmation names the ones with nothing saved.
-  const emptyRoutes = routes.filter(r => !savedRouteIds.has(r.id)).map(r => `Route ${r.routeNumber}`);
-
   // Submitting locks the page, so typed-but-unsaved quantities would be lost.
   const requestSubmit = () => {
     const unsaved = routes.find(r => dirtyRouteIds.has(r.id));
@@ -218,6 +215,8 @@ export default function StockReceipt() {
     },
   });
   const { products, routeQty, savedRouteIds, dirtyRouteIds } = data;
+  // Submitting locks every route, so the confirmation names the ones with nothing saved.
+  const emptyRoutes = routes.filter(r => !savedRouteIds.has(r.id)).map(r => `Route ${r.routeNumber}`);
   // Drop-in replacement for the old `setRouteQty` useState setter — updates
   // just the routeQty slot, leaving products/savedRouteIds untouched. Used by
   // the quantity input's onChange (a local edit, not a refetch).
