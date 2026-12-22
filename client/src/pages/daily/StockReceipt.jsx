@@ -355,11 +355,11 @@ export default function StockReceipt() {
 
       {/* ── Accountant access (admin/superadmin, past dates) ── */}
       {canUnlock && isPast && activeBrand && unlock.key === unlockKey && (
-        <div className="flex items-center justify-between gap-3 bg-amber-50 border-b border-amber-200 px-4 py-2.5">
-          <p className="text-xs font-bold text-amber-900">Accountant access: {unlocked ? 'Unlocked' : 'Locked'}</p>
+        <div className={`flex items-center justify-between gap-3 border-b px-4 py-2.5 ${unlocked ? 'bg-emerald-50 border-emerald-200' : 'bg-indigo-50 border-indigo-200'}`}>
+          <p className={`text-xs font-bold ${unlocked ? 'text-emerald-900' : 'text-indigo-900'}`}>Accountant access: {unlocked ? 'Unlocked' : 'Locked'}</p>
           <Button
             size="sm"
-            variant={unlocked ? 'soft-info' : 'soft-warning'}
+            variant={unlocked ? 'soft-success' : 'soft-indigo'}
             icon={unlocked ? Lock : LockOpen}
             loading={unlockSaving}
             onClick={toggleUnlock}
