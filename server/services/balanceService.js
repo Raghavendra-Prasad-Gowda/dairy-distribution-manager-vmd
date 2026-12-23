@@ -1,5 +1,5 @@
 const prisma = require('../lib/prisma');
-const { qualifiesForDeposit, calculateLineDeposit } = require('./depositRules');
+const { qualifiesForDeposit, calculateLineDeposit, depositRateOn } = require('./depositRules');
 
 // ─── Internal helpers ─────────────────────────────────────────────────────────
 
@@ -21,7 +21,7 @@ async function _computeDairyBalance(brandId, balanceDate, tx = prisma) {
   const [brand, receipts, categories, paymentAgg, topUpAgg] = await Promise.all([
     tx.brand.findUnique({
       where: { id: brandId },
-      select: { depositEnabled: true, depositPerLitre: true, depositPeriods: true },
+      select: { depositEnabled: true, depositPerLitre: true, depositPeriods: true, depositRates: true },
     }),
     tx.stockReceipt.findMany({
       where: { brandId, receiptDate: balanceDate },
@@ -52,7 +52,7 @@ async function _computeDairyBalance(brandId, balanceDate, tx = prisma) {
 
   const depositValue = receipts.reduce((sum, r) => {
     if (!qualifiesForDeposit(r.product, brand, categoriesByName, balanceDate)) return sum;
-    return sum + calculateLineDeposit(r.quantity, r.product.unitSize, brand.depositPerLitre);
+    return sum + calculateLineDeposit(r.quantity, r.product.unitSize, depositRateOn(brand, balanceDate));
   }, 0);
 
   const amountPaid  = Number(paymentAgg._sum.amount ?? 0);

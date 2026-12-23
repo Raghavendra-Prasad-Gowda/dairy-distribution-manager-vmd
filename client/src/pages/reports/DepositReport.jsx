@@ -150,7 +150,7 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
         <DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} />
         {data?.depositEnabled && (
           <span className="text-xs text-slate-400">
-            Rate: <span className="font-semibold text-slate-600">₹{data.depositPerLitre}/L</span>
+            Current rate: <span className="font-semibold text-slate-600">₹{data.depositPerLitre}/L</span>
           </span>
         )}
         <div className="ml-auto self-stretch flex items-stretch gap-2">

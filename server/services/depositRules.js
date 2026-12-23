@@ -23,14 +23,36 @@ function depositActiveOn(row, date) {
 }
 
 /**
+ * The brand's rate per litre/kg on `date`. `depositRates` is the history ([{ from, rate }], oldest
+ * first); a brand with none has never changed its rate since history was recorded.
+ */
+function depositRateOn(brand, date) {
+  if (!brand?.depositRates) return Number(brand?.depositPerLitre ?? 0);
+  const day = toDay(date);
+  return brand.depositRates.filter(r => !r.from || day >= r.from).pop()?.rate ?? 0;
+}
+
+/**
+ * Data to merge into a brand update when its rate changes: the new rate starts today (IST) and earlier
+ * days keep theirs. A second change on the same day replaces the first.
+ */
+function rateHistory(brand, rate, today = getIndiaDateStr()) {
+  if (rate === undefined || Number(brand.depositPerLitre ?? 0) === rate) return {};
+  const rates = brand.depositRates ?? [{ from: null, rate: Number(brand.depositPerLitre ?? 0) }];
+  const earlier = rates.filter(r => r.from !== today);
+  const unchanged = earlier[earlier.length - 1]?.rate === rate;
+  return { depositRates: unchanged ? earlier : [...earlier, { from: today, rate }] };
+}
+
+/**
  * @param {Object} product   { unitType, unitSize, containerType, depositEnabled, depositPeriods, category }
- * @param {Object} brand     { depositEnabled, depositPeriods, depositPerLitre }
+ * @param {Object} brand     { depositEnabled, depositPeriods, depositPerLitre, depositRates }
  * @param {Map<string, Object>} categories  category name → category row
  * @param {Date} receiptDate  the switches are read as they stood on this date
  */
 function qualifiesForDeposit(product, brand, categories, receiptDate) {
   if (!depositActiveOn(brand, receiptDate)) return false;
-  if (Number(brand.depositPerLitre ?? 0) <= 0) return false;
+  if (depositRateOn(brand, receiptDate) <= 0) return false;
   if (!depositActiveOn(product, receiptDate)) return false;
   if (product.unitType !== 'ml' && product.unitType !== 'gram') return false;
   if (product.containerType !== 'crate' || !product.unitSize) return false;
@@ -68,4 +90,4 @@ function calculateLineDeposit(quantity, unitSizeMlOrG, depositPerLitre) {
   return Math.round(Number(quantity) * litres * Number(depositPerLitre) * 100) / 100;
 }
 
-module.exports = { qualifiesForDeposit, calculateLineDeposit, depositActiveOn, depositHistory };
+module.exports = { qualifiesForDeposit, calculateLineDeposit, depositActiveOn, depositHistory, depositRateOn, rateHistory };

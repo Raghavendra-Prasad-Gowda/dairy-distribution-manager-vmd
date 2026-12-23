@@ -1204,6 +1204,7 @@ components:
         depositEnabled: { type: boolean }
         depositPeriods: { type: array, nullable: true, description: 'IST date ranges the switch was on (to is exclusive); null = current switch covers every date', items: { type: object, properties: { from: { type: string, format: date, nullable: true }, to: { type: string, format: date, nullable: true } } } }
         depositPerLitre: { type: number }
+        depositRates: { type: array, nullable: true, description: 'Rate history by IST start date; null = current rate covers every date', items: { type: object, properties: { from: { type: string, format: date, nullable: true }, rate: { type: number } } } }
         depositCalcMethod: { type: string }
         isActive: { type: boolean }
         isArchived: { type: boolean }

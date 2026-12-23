@@ -290,6 +290,18 @@ Feature: Dairy ledger
       | date     | stock | deposit | closing |
       | ${today} | 480   | 24      | 504     |
 
+  Scenario: A new deposit rate applies to the day it is saved
+    Given a brand charging deposit of 2 per litre on crates of "crateMilk" in category "crates" of "brand"
+    When admin calls "PUT /api/v1/brands/${brand.id}" with:
+      """
+      { "depositPerLitre": 3 }
+      """
+    Then the JSON field "data.depositRates" is present
+    When admin receives 24 of "crateMilk" at 20 into "brand" on "${today}"
+    Then the dairy ledger of "brand" shows:
+      | date     | stock | deposit | closing |
+      | ${today} | 480   | 36      | 516     |
+
   Scenario: Products that do not qualify carry no deposit
     Given admin sets deposit of 2 per litre on "brand"
     And admin receives 24 of "milk" at 20 into "brand" on "${today-2}"

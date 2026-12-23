@@ -9,7 +9,7 @@ import { useNotification } from '../../context/NotificationContext';
 import { useAuth } from '../../context/AuthContext';
 import { useApiResources } from '../../hooks/useApiResources';
 import { getIndiaDate, formatCurrency } from '../../utils/dateUtils';
-import { depositActiveOn } from '../../utils/deposit';
+import { depositActiveOn, depositRateOn } from '../../utils/deposit';
 import api from '../../api/axios';
 import LoadingOverlay from '../../components/ui/LoadingOverlay';
 import BrandedLoader from '../../components/ui/BrandedLoader';
@@ -327,8 +327,8 @@ export default function StockReceipt() {
 
   // Live deposit — recomputes as quantities are entered, mirrors balance service logic
   const liveDepositValue = React.useMemo(() => {
-    if (!depositActiveOn(activeBrand, date) || !Number(activeBrand.depositPerLitre)) return 0;
-    const depositPerLitre = Number(activeBrand.depositPerLitre);
+    const depositPerLitre = depositRateOn(activeBrand, date);
+    if (!depositActiveOn(activeBrand, date) || !depositPerLitre) return 0;
     const enabledCatNames = new Set(categories.filter(c => depositActiveOn(c, date)).map(c => c.name));
     const isCrate = activeBrand.depositCalcMethod === 'crate';
     return products.reduce((sum, p) => {

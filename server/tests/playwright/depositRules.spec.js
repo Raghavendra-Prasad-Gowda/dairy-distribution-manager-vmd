@@ -6,7 +6,7 @@
  */
 
 const { test, expect } = require('@playwright/test');
-const { qualifiesForDeposit, calculateLineDeposit, depositActiveOn, depositHistory } = require('../../services/depositRules');
+const { qualifiesForDeposit, calculateLineDeposit, depositActiveOn, depositHistory, depositRateOn, rateHistory } = require('../../services/depositRules');
 
 const BRAND = { depositEnabled: true, depositPerLitre: 0.2 };
 const PRODUCT = { unitType: 'ml', unitSize: 500, containerType: 'crate', depositEnabled: true, category: 'Milk' };
@@ -111,6 +111,27 @@ test.describe('deposit history', () => {
       expect(qualifiesForDeposit(product, brand, categories, new Date('2026-12-10'))).toBe(false);
     });
   }
+});
+
+test.describe('deposit rate history', () => {
+  const apply = (brand, rate, today) => ({ ...brand, depositPerLitre: rate, ...rateHistory(brand, rate, today) });
+
+  test('a new rate starts today and earlier days keep theirs', () => {
+    const changed = apply(BRAND, 0.3, '2026-12-10');
+    expect(depositRateOn(changed, new Date('2026-12-09'))).toBe(0.2);
+    expect(depositRateOn(changed, new Date('2026-12-10'))).toBe(0.3);
+  });
+
+  test('a second change the same day replaces the first, and reverting leaves only the old rate', () => {
+    const twice = apply(apply(BRAND, 0.3, '2026-12-10'), 0.4, '2026-12-10');
+    expect(twice.depositRates).toEqual([{ from: null, rate: 0.2 }, { from: '2026-12-10', rate: 0.4 }]);
+    expect(apply(twice, 0.2, '2026-12-10').depositRates).toEqual([{ from: null, rate: 0.2 }]);
+  });
+
+  test('saving the same or no rate records nothing', () => {
+    expect(rateHistory(BRAND, 0.2)).toEqual({});
+    expect(rateHistory(BRAND, undefined)).toEqual({});
+  });
 });
 
 test.describe('calculateLineDeposit', () => {

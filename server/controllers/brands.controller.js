@@ -1,7 +1,7 @@
 const asyncHandler = require('../middleware/asyncHandler');
 const { validate, parseId, schemas } = require('../utils/validate');
 const prisma = require('../lib/prisma');
-const { depositHistory } = require('../services/depositRules');
+const { depositHistory, rateHistory } = require('../services/depositRules');
 const AppError = require('../utils/AppError');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
 const { getActingUsername } = require('../utils/actor');
@@ -67,9 +67,12 @@ const update = asyncHandler(async (req, res) => {
     // Archiving also deactivates so every isActive filter excludes it.
     data.isActive = false;
   }
-  if (data.depositEnabled !== undefined) {
-    const current = await prisma.brand.findUnique({ where: { id }, select: { depositEnabled: true, depositPeriods: true } });
-    if (current) Object.assign(data, depositHistory(current, data.depositEnabled));
+  if (data.depositEnabled !== undefined || data.depositPerLitre !== undefined) {
+    const current = await prisma.brand.findUnique({
+      where: { id },
+      select: { depositEnabled: true, depositPeriods: true, depositPerLitre: true, depositRates: true },
+    });
+    if (current) Object.assign(data, depositHistory(current, data.depositEnabled), rateHistory(current, data.depositPerLitre));
   }
   const brand = await prisma.brand.update({ where: { id }, data });
   const by = await getActingUsername(req);

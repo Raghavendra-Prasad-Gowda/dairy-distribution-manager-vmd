@@ -209,4 +209,4 @@ Deposit lines are rounded to paise per line and summed without re-rounding (see 
 Brand, category and product each keep `depositPeriods`, the IST date ranges their deposit switch was on. A receipt is
 judged by the switches as they stood on its date, so turning one off or on applies from today and never rewrites past
 days. An empty value (never toggled since history was recorded) means the current switch covers every date.
-The per-litre rate has no history: changing it affects past days when they are recalculated.
+Brands also keep `depositRates`: a new per-litre rate applies from the day it is saved (same empty-value rule).

@@ -79,7 +79,7 @@ export default function DepositPrint() {
             <div className="sub">{dateLabel}</div>
           </div>
           <div className="meta">
-            <div>Rate: <strong>₹{data?.depositPerLitre ?? '—'}/L</strong></div>
+            <div>Current rate: <strong>₹{data?.depositPerLitre ?? '—'}/L</strong></div>
             <div>Days with Deposit: <strong>{daysWithDeposit}</strong></div>
             <div>Total Deposit: <strong>{formatCurrency(data?.totalDeposit ?? 0)}</strong></div>
           </div>

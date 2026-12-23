@@ -4,7 +4,7 @@ const asyncHandler = require('../../middleware/asyncHandler');
 const { parseId } = require('../../utils/validate');
 const AppError = require('../../utils/AppError');
 const prisma = require('../../lib/prisma');
-const { qualifiesForDeposit, calculateLineDeposit } = require('../../services/depositRules');
+const { qualifiesForDeposit, calculateLineDeposit, depositRateOn } = require('../../services/depositRules');
 const { assertAdmin, round2, round3 } = require('./_shared');
 
 const depositSummary = asyncHandler(async (req, res) => {
@@ -19,7 +19,7 @@ const depositSummary = asyncHandler(async (req, res) => {
   const [brand, categories, receipts, topUps, priorTopUpAgg] = await Promise.all([
     prisma.brand.findUnique({
       where:  { id },
-      select: { name: true, depositEnabled: true, depositPerLitre: true, depositPeriods: true },
+      select: { name: true, depositEnabled: true, depositPerLitre: true, depositPeriods: true, depositRates: true },
     }),
     prisma.category.findMany({
       where:  { brandId: id },
@@ -76,6 +76,7 @@ const depositSummary = asyncHandler(async (req, res) => {
   for (const { date, items, topUps: dayTopUps } of sortedDates) {
     const depositItems = [];
     let dailyDeposit;
+    const rateThatDay = depositRateOn(brand, date);
 
     for (const r of items) {
       const { name, category, unitType, unitSize, displayOrder } = r.product;
@@ -83,7 +84,7 @@ const depositSummary = asyncHandler(async (req, res) => {
 
       const qty            = Number(r.quantity);
       const volumeOrWeight = qty * (Number(unitSize) / 1000);
-      const depositAmount  = calculateLineDeposit(qty, unitSize, depositPerLitre);
+      const depositAmount  = calculateLineDeposit(qty, unitSize, rateThatDay);
 
       // Accumulate per product (multiple routes → single line). Keep full
       // precision during accumulation — round only at the response boundary.
@@ -102,7 +103,7 @@ const depositSummary = asyncHandler(async (req, res) => {
           quantity:             qty,
           unitSize:             Number(unitSize),
           volumeOrWeight,
-          depositPerLitre,
+          depositPerLitre:      rateThatDay,
           depositAmount,
         });
       }
