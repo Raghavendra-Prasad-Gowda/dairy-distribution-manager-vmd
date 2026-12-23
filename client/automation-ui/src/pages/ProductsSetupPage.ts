@@ -55,6 +55,16 @@ export class ProductsSetupPage extends BasePage {
     await saved;
   }
 
+  /** Flips the "Crate deposit" switch of a crate-packed product and saves. */
+  async toggleDeposit(name: string): Promise<void> {
+    await this.openEdit(name);
+    await this.form.getByRole('switch', { name: 'Crate deposit' }).click();
+    const saved = this.nextResponse('PUT', /\/products\/\d+$/);
+    await this.form.getByRole('button', { name: 'Save Changes' }).click();
+    await saved;
+    await this.acknowledgeNotice('Product updated');
+  }
+
   async cancelForm(): Promise<void> {
     await this.form.getByRole('button', { name: 'Cancel' }).click();
     await expect(this.nameInput).toHaveCount(0);

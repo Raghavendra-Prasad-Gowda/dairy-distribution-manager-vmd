@@ -566,6 +566,30 @@ describe('StockReceipt — deposit display', () => {
     expect(await screen.findByText('Deposit')).toBeInTheDocument();
   });
 
+  it.each([
+    ['a switch that was off on the selected date adds no deposit', { depositPeriods: [{ from: null, to: '2000-01-01' }] }, null],
+    ['the rate in force on the selected date is used', { depositRates: [{ from: null, rate: 1 }, { from: '2999-01-01', rate: 9 }] }, '₹10.00'],
+  ])('%s', async (_, history, expected) => {
+    const product = makeProduct({
+      id: 1, name: 'Milk 500ml', category: 'Milk', costPrice: '30',
+      depositEnabled: true, unitType: 'ml', unitSize: 500, containerType: 'crate', unitsPerContainer: 20,
+    });
+    vi.mocked(api.get).mockImplementation((url) => {
+      if (url.includes('/brands'))     return Promise.resolve({ data: { data: [{ ...depositBrand, ...history }] } });
+      if (url.includes('/routes'))     return Promise.resolve({ data: { data: [route] } });
+      if (url.includes('/categories')) return Promise.resolve({ data: { data: categories } });
+      if (url.includes('/products'))   return Promise.resolve({ data: { data: [product] } });
+      if (url.includes('/dairy-balance')) return Promise.resolve({ data: { data: { brands: [] } } });
+      return Promise.resolve({ data: { data: [] } });
+    });
+    render(<StockReceipt />);
+    await screen.findByText('Milk 500ml');
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '20' } });
+
+    if (expected) expect(await screen.findByText(expected)).toBeInTheDocument();
+    else expect(screen.queryByText('Deposit')).not.toBeInTheDocument();
+  });
+
   it('computes deposit per whole crate when depositCalcMethod is "crate"', async () => {
     const crateBrand = { ...depositBrand, depositCalcMethod: 'crate' };
     const product = makeProduct({

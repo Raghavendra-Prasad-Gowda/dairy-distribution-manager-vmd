@@ -79,7 +79,7 @@ jobs:
     runs-on: ubuntu-latest
     # With the superadmin secrets set, every scenario runs instead of ~125 skipping. Against the
     # free-tier testing backend (each dispatch/receipt write takes ~3 s) that is well over 20 min.
-    timeout-minutes: 75
+    timeout-minutes: 120
     # E2E_ADMIN_* live in the "staging" environment's secrets; without this the job sees them empty.
     environment: staging
     steps:
@@ -152,7 +152,7 @@ jobs:
     # Needs the new frontend as well as a green API suite.
     needs: [wait-for-frontend, api-e2e]
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 120
     environment: staging
     defaults:
       run:
