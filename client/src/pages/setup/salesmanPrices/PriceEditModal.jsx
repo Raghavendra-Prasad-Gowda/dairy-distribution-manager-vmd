@@ -32,7 +32,7 @@ export default function PriceEditModal({
     <div className="modal-overlay fixed inset-0 z-[150] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto" onClick={e => e.stopPropagation()}>
         {/* Emerald header bar — matches the app's page-header chrome */}
-        <div className="bg-emerald-700 px-5 py-4 flex items-center justify-between rounded-t-2xl">
+        <div className="dialog-header bg-emerald-800 px-5 py-4 flex items-center justify-between rounded-t-2xl">
           <div className="flex items-center gap-3 min-w-0">
             <Edit2 size={18} className="text-emerald-200 flex-shrink-0" />
             <div>
@@ -144,7 +144,7 @@ export default function PriceEditModal({
             </p>
           </div>
 
-          <div className="flex gap-3 pt-1">
+          <div className="dialog-actions flex gap-3 pt-1">
             <button type="button" onClick={onShowHistory} className="px-4 py-2.5 text-sm font-semibold bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 rounded-xl transition">
               History
             </button>

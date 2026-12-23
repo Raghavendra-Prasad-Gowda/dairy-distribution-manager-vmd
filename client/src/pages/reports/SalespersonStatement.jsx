@@ -422,6 +422,7 @@ function BillsTab({ salespersonId, salespersonName, from, to }) {
           ? `${previewBill.partyName} — ${formatDateShort(previewBill.fromDate)} to ${formatDateShort(previewBill.toDate)}`
           : ''}
         size="xl"
+        accent="emerald"
         footer={
           <>
             <Button variant="secondary" onClick={() => setPreviewBill(null)}>Close</Button>

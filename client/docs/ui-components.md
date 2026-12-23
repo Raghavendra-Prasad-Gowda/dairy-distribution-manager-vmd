@@ -83,6 +83,7 @@ Menus are defined per role in `Layout.jsx`; items can carry `superAdminOnly`. Br
 ### Tables and dialogs on iPhone / iPad
 - `.table-scroll` gives a table its own scroll area under a sticky header; add `.table-pin` to keep the first column in place.
 - Cells are centred; a full-width group row needs the `cat-row` class to stay left-aligned.
+- Form dialogs share one look: a green (`emerald-800`) title bar with an icon, title and subtitle (`<Modal accent="emerald">`, or a hand-rolled bar with `dialog-header`), and buttons in a `dialog-actions` row. Both classes keep the bar and buttons in place while the content scrolls. Red/violet bars and plain confirm pop-ups are the exceptions.
 - A hand-rolled dialog's overlay needs the `modal-overlay` class so it fits above the on-screen keyboard (`utils/visibleViewport.js`).
 
 ## 5. 🔢 Product lists

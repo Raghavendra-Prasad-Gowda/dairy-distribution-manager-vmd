@@ -621,7 +621,7 @@ export default function DairyPayments() {
             onClick={e => e.stopPropagation()}>
 
             {/* Modal header */}
-            <div className="flex items-center justify-between px-5 py-4 bg-emerald-800">
+            <div className="dialog-header flex items-center justify-between px-5 py-4 bg-emerald-800">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-emerald-700 flex items-center justify-center">
                   <Pencil size={14} className="text-emerald-300" />
@@ -701,7 +701,7 @@ export default function DairyPayments() {
               </div>
             </div>
 
-            <div className="flex gap-3 px-5 pb-5">
+            <div className="dialog-actions flex gap-3 px-5 pb-5">
               <button onClick={() => setEditPayment(null)}
                 className="flex-1 border border-slate-200 text-slate-600 font-semibold py-2.5 rounded-xl hover:bg-slate-50 transition text-sm">
                 Cancel

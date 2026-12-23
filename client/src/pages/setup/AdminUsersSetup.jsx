@@ -118,14 +118,16 @@ function PinChangeForm({ apiPath, onSuccess, onError }) {
         <p className="text-xs font-semibold text-red-600">{error}</p>
       )}
 
-      <button
-        type="submit"
-        disabled={!canSubmit}
-        className="w-full flex items-center justify-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition"
-      >
-        {saving ? <TumblerSpinner size={14} /> : <Save size={14} />}
-        Change PIN
-      </button>
+      <div className="dialog-actions flush-5">
+        <button
+          type="submit"
+          disabled={!canSubmit}
+          className="w-full flex items-center justify-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition"
+        >
+          {saving ? <TumblerSpinner size={14} /> : <Save size={14} />}
+          Change PIN
+        </button>
+      </div>
     </form>
   );
 }
@@ -489,14 +491,16 @@ function MfaSection() {
               autoFocus
             />
           </div>
-          <button
-            type="submit"
-            disabled={!disablePassword || disabling}
-            className="w-full flex items-center justify-center gap-1.5 bg-red-600 hover:bg-red-700 disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition"
-          >
-            {disabling ? <TumblerSpinner size={14} /> : <Lock size={14} />}
-            Disable MFA
-          </button>
+          <div className="dialog-actions flush-5 w-full">
+            <button
+              type="submit"
+              disabled={!disablePassword || disabling}
+              className="w-full flex items-center justify-center gap-1.5 bg-red-600 hover:bg-red-700 disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition"
+            >
+              {disabling ? <TumblerSpinner size={14} /> : <Lock size={14} />}
+              Disable MFA
+            </button>
+          </div>
         </form>
       </Modal>
     </div>
@@ -902,11 +906,14 @@ export default function AdminUsersSetup() {
         open={addModal.isOpen}
         onClose={addModal.close}
         title="Add User"
+        subtitle="Fill in the details below"
+        icon={ShieldCheck}
+        accent="emerald"
         size="sm"
         footer={
           <>
-            <Button variant="secondary" onClick={addModal.close}>Cancel</Button>
-            <Button variant="primary" onClick={handleCreate} disabled={submitting || !newUser.username || !newUser.password}>
+            <Button variant="secondary" className="flex-1 justify-center" onClick={addModal.close}>Cancel</Button>
+            <Button variant="primary" className="flex-1 justify-center" onClick={handleCreate} disabled={submitting || !newUser.username || !newUser.password}>
               {submitting ? <TumblerSpinner size={14} /> : <Plus size={14} />}
               Create
             </Button>
@@ -961,11 +968,14 @@ export default function AdminUsersSetup() {
         open={!!editUser}
         onClose={() => setEditUser(null)}
         title={`Edit — ${editUser?.username}`}
+        subtitle="Update account details"
+        icon={ShieldCheck}
+        accent="emerald"
         size="sm"
         footer={
           <>
-            <Button variant="secondary" onClick={() => setEditUser(null)}>Cancel</Button>
-            <Button variant="primary" onClick={handleUpdate} disabled={saving || !editForm.username}>
+            <Button variant="secondary" className="flex-1 justify-center" onClick={() => setEditUser(null)}>Cancel</Button>
+            <Button variant="primary" className="flex-1 justify-center" onClick={handleUpdate} disabled={saving || !editForm.username}>
               {saving ? <TumblerSpinner size={14} /> : <Save size={14} />}
               Save
             </Button>

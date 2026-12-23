@@ -82,7 +82,7 @@ describe('Modal — accent header (bulk action dialogs)', () => {
     const { container } = render(
       <Modal open onClose={vi.fn()} accent="not-a-real-color" title="Whatever"><p>x</p></Modal>
     );
-    expect(container.querySelector('.bg-emerald-700')).toBeTruthy();
+    expect(container.querySelector('.bg-emerald-800')).toBeTruthy();
   });
 
   it('still closes correctly from the accent header', () => {

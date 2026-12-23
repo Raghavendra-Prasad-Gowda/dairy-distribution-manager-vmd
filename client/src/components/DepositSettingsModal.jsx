@@ -53,17 +53,17 @@ export default function DepositSettingsModal({ brand, onClose, onSaved }) {
       <div role="dialog" aria-label="Deposit Settings" className="modal-overlay fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
         <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto" style={{ animation: 'popIn 0.2s ease' }}>
 
-          <div className="flex items-center justify-between px-5 py-4 bg-teal-800 rounded-t-2xl">
+          <div className="dialog-header flex items-center justify-between px-5 py-4 bg-emerald-800 rounded-t-2xl">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-teal-700 flex items-center justify-center">
-                <Droplet size={15} className="text-teal-300" />
+              <div className="w-8 h-8 rounded-xl bg-emerald-700 flex items-center justify-center">
+                <Droplet size={15} className="text-emerald-300" />
               </div>
               <div>
                 <p className="text-sm font-bold text-white leading-tight">Deposit Settings</p>
-                <p className="text-teal-300 text-[11px]">{brand.name}</p>
+                <p className="text-emerald-300 text-[11px]">{brand.name}</p>
               </div>
             </div>
-            <button onClick={onClose} className="p-1.5 text-teal-300 hover:text-white hover:bg-teal-700 rounded-lg transition">
+            <button onClick={onClose} className="p-1.5 text-emerald-300 hover:text-white hover:bg-emerald-700 rounded-lg transition">
               <X size={15} />
             </button>
           </div>
@@ -100,7 +100,7 @@ export default function DepositSettingsModal({ brand, onClose, onSaved }) {
               See the Deposit report for what's currently accruing.
             </p>
 
-            <div className="flex gap-3 pt-1">
+            <div className="dialog-actions flex gap-3 pt-1">
               <button
                 type="button"
                 onClick={onClose}
@@ -112,7 +112,7 @@ export default function DepositSettingsModal({ brand, onClose, onSaved }) {
                 type="button"
                 onClick={handleSave}
                 disabled={saving}
-                className="flex-1 justify-center px-4 py-2.5 text-sm font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-xl transition disabled:opacity-50"
+                className="flex-1 justify-center px-4 py-2.5 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl transition disabled:opacity-50"
               >
                 Save
               </button>

@@ -179,7 +179,7 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
         searchPlaceholder="Search brand…"
         titlePrefix="Deposit Top-up"
         actionNoun="deposit top-up"
-        accent="teal"
+        accent="emerald"
         icon={Landmark}
         warning={
           <>

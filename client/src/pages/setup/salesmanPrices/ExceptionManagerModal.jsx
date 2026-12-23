@@ -344,7 +344,7 @@ export default function ExceptionManagerModal({
           </div>
 
           {/* Footer buttons */}
-          <div className="flex gap-3 pt-1 border-t border-slate-100">
+          <div className="dialog-actions flex gap-3 pt-1 border-t border-slate-100">
             <button
               type="button"
               onClick={onClose}

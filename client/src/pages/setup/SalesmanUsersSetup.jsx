@@ -217,7 +217,7 @@ export default function SalesmanUsersSetup() {
       {addModal.isOpen && (
         <div className="modal-overlay fixed inset-0 z-[100] bg-black/50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md flex flex-col max-h-[calc(100dvh-2rem)]" style={{ animation: 'popIn 0.2s ease' }}>
-            <div className="flex items-center justify-between px-5 py-4 bg-emerald-800 rounded-t-2xl flex-shrink-0">
+            <div className="dialog-header flex items-center justify-between px-5 py-4 bg-emerald-800 rounded-t-2xl flex-shrink-0">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-emerald-700 flex items-center justify-center">
                   <Users size={15} className="text-emerald-300" />
@@ -287,7 +287,7 @@ export default function SalesmanUsersSetup() {
                   </div>
                 </div>
               </div>
-              <div className="flex gap-3 px-5 pb-5 pt-2 border-t border-slate-100">
+              <div className="dialog-actions flex gap-3 px-5 pb-5 pt-2 border-t border-slate-100">
                 <button type="button" onClick={addModal.close} className="flex-1 px-4 py-2.5 text-sm font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 rounded-xl transition">
                   Cancel
                 </button>
@@ -304,7 +304,7 @@ export default function SalesmanUsersSetup() {
       {pwModal.isOpen && editingSp && (
         <div className="modal-overlay fixed inset-0 z-[100] bg-black/50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto" style={{ animation: 'popIn 0.2s ease' }}>
-            <div className="flex items-center justify-between px-5 py-4 bg-emerald-800 rounded-t-2xl">
+            <div className="dialog-header flex items-center justify-between px-5 py-4 bg-emerald-800 rounded-t-2xl">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-emerald-700 flex items-center justify-center">
                   <Edit2 size={15} className="text-emerald-300" />
@@ -357,7 +357,7 @@ export default function SalesmanUsersSetup() {
                   className="ddm-input w-full"
                 />
               </div>
-              <div className="flex gap-3 pt-2 border-t border-slate-100">
+              <div className="dialog-actions flex gap-3 pt-2 border-t border-slate-100">
                 <button type="button" onClick={pwModal.close} className="flex-1 border border-slate-200 text-slate-700 font-medium py-2.5 rounded-xl hover:bg-slate-50 transition text-sm">
                   Cancel
                 </button>
@@ -384,7 +384,7 @@ export default function SalesmanUsersSetup() {
                 <p className="text-slate-500 text-sm mt-1">This will permanently remove the salesperson. This action cannot be undone.</p>
               </div>
             </div>
-            <div className="flex gap-3 px-6 pb-6">
+            <div className="dialog-actions flex gap-3 px-6 pb-6">
               <button
                 onClick={() => { deleteModal.close(); setDeletingSpId(null); }}
                 className="flex-1 border border-slate-200 text-slate-700 font-medium py-2.5 rounded-xl hover:bg-slate-50 transition text-sm"

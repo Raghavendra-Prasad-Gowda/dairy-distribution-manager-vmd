@@ -307,7 +307,7 @@ export default function DairyPriceSetup() {
                   />
                 </div>
               </div>
-              <div className="flex gap-3 pt-1">
+              <div className="dialog-actions flex gap-3 pt-1">
                 <button type="button" onClick={closeModal} className="flex-1 px-4 py-2.5 text-sm font-semibold bg-red-500 hover:bg-red-600 text-white rounded-xl transition">Cancel</button>
                 <button type="submit" disabled={submitting} className="ddm-btn-primary flex-1">
                   Save Price

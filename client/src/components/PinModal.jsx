@@ -223,14 +223,16 @@ export default function PinModal({ isOpen, onClose, onSuccess, title = 'Enter PI
             )}
 
             {/* Submit */}
-            <button
-              onClick={() => submitPin()}
-              disabled={loading || digits.some(d => !d)}
-              className="w-full flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold py-2.5 rounded-xl transition text-sm"
-            >
-              {loading ? <TumblerSpinner size={15} /> : <Lock size={14} />}
-              {loading ? 'Verifying…' : 'Confirm'}
-            </button>
+            <div className="dialog-actions flush-6 w-full">
+              <button
+                onClick={() => submitPin()}
+                disabled={loading || digits.some(d => !d)}
+                className="w-full flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold py-2.5 rounded-xl transition text-sm"
+              >
+                {loading ? <TumblerSpinner size={15} /> : <Lock size={14} />}
+                {loading ? 'Verifying…' : 'Confirm'}
+              </button>
+            </div>
           </>
         )}
       </div>

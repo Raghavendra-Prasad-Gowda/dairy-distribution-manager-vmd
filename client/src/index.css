@@ -145,6 +145,13 @@ main thead { position: sticky; top: 0; z-index: 10; }
 .fixed.modal-overlay { margin: 0 !important; top: var(--vv-top, 0px); bottom: auto; height: var(--vvh, 100%); }
 .fixed.modal-overlay > * { max-height: calc(var(--vvh, 100dvh) - 2rem); }
 
+/* A dialog's title bar and buttons stay put; only what is between them scrolls. */
+.dialog-header { position: sticky; top: 0; z-index: 20; flex-shrink: 0; }
+.dialog-actions { border-radius: 0 0 1rem 1rem; position: sticky; bottom: 0; z-index: 20; flex-shrink: 0; background-color: #fff; border-top: 1px solid #f1f5f9; padding-top: .75rem !important; padding-bottom: .75rem !important; }
+/* For a row whose scroll box has its own padding (p-6, or the shared Modal's pb-5): sit flush with the edge. */
+.dialog-actions.flush-6 { bottom: -1.5rem; margin-bottom: -1.5rem !important; }
+.dialog-actions.flush-5 { bottom: -1.25rem; margin-bottom: -1.25rem !important; }
+
 /* ── Animations ───────────────────────────────────────────────────────────── */
 @keyframes fadeIn {
   from { opacity: 0; }
