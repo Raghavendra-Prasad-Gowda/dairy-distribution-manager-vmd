@@ -402,9 +402,9 @@ export default function ProductsSetup() {
               </button>
             </div>
 
-            {/* Scrollable form body */}
-            <form onSubmit={handleSubmit} className="overflow-y-auto flex-1">
-              <div className="px-5 py-4 space-y-4">
+            {/* Only the fields scroll; the header and the footer buttons stay put. */}
+            <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+              <div className="overflow-y-auto overscroll-contain flex-1 min-h-0 px-5 py-4 space-y-4">
 
                 {/* Product name */}
                 <div>
@@ -564,7 +564,7 @@ export default function ProductsSetup() {
               </div>
 
               {/* Footer */}
-              <div className="flex gap-3 px-5 pb-5 pt-4">
+              <div className="flex gap-3 px-5 py-4 border-t border-slate-100 flex-shrink-0">
                 <button
                   type="button" onClick={closeModal}
                   className="flex-1 px-4 py-2.5 text-sm font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 rounded-xl transition"
