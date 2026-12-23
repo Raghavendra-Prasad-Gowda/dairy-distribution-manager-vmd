@@ -14,7 +14,7 @@ import { useApiResource } from '../../hooks/useApiResource';
 import { buildDispatchStockSummary } from '../../utils/salespersonProductStatement';
 import { renderBillPdf, shareBillPdf } from '../../utils/billPdf';
 import api from '../../api/axios';
-import { DateRange, BalanceBanner } from '../../components/ReportFilters';
+import { DateRange, BalanceBanner, PrintButton } from '../../components/ReportFilters';
 
 function ExpandableRow({ row, open, onToggle, showTopUp }) {
   const isOwing  = row.closingBalance > 0;
@@ -527,16 +527,6 @@ export default function SalespersonStatement() {
             <p className="text-emerald-300 text-xs">Account statement per salesperson</p>
           </div>
         </div>
-        {/* The Bills tab prints per-bill from its own History table instead
-            of one aggregate report, so this header action doesn't apply there. */}
-        {view !== 'bills' && hasContent && (
-          <button
-            onClick={() => window.open(`/print/salesperson-statement?salespersonId=${selectedSp}&from=${from}&to=${to}&type=${view}`, '_blank')}
-            className="flex items-center gap-1.5 text-xs font-semibold text-emerald-200 hover:text-white border border-emerald-600 hover:border-emerald-400 px-3 py-1.5 rounded-lg transition"
-          >
-            <Printer size={13} /> Print
-          </button>
-        )}
       </div>
 
     {/* ── Split panel ──────────────────────────────────────────────── */}
@@ -640,8 +630,12 @@ export default function SalespersonStatement() {
 
             {/* ── Filters ──────────────────────────────────────────── */}
             <div className="ddm-card overflow-hidden">
-              <div className="p-3 flex">
+              <div className="p-3 flex flex-wrap gap-3 items-stretch">
                 <DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} fromMax={getIndiaDate()} toMax={getIndiaDate()} />
+                {/* The Bills tab prints each bill from its own History table instead. */}
+                {view !== 'bills' && hasContent && (
+                  <PrintButton onClick={() => window.open(`/print/salesperson-statement?salespersonId=${selectedSp}&from=${from}&to=${to}&type=${view}`, '_blank')} />
+                )}
               </div>
               {rows.length > 0 && <BalanceBanner label="Outstanding" amount={closingBalance} owingText="To collect" />}
             </div>

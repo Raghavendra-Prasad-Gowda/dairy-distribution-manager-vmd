@@ -986,7 +986,7 @@ describe('SalespersonStatement — Bills tab', () => {
     await waitFor(() => expect(screen.queryByText('VIKAS MILK DAIRY')).not.toBeInTheDocument());
   });
 
-  it('hides the header Print button on the Bills tab (printing happens per-bill in the history table)', async () => {
+  it('hides the Print button on the Bills tab (printing happens per-bill in the history table)', async () => {
     mockBillsApi({ bills: [ISSUED_BILL] });
     await selectRameshAndOpenBills();
     await screen.findByText('Nandini');
