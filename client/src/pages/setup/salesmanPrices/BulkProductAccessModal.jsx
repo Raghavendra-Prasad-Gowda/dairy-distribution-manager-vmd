@@ -31,8 +31,8 @@ export default function BulkProductAccessModal({
     );
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+    <div className="modal-overlay fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full p-6 space-y-4 max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
           <Package size={20} className="text-emerald-600" />
           Bulk Enable/Disable Products

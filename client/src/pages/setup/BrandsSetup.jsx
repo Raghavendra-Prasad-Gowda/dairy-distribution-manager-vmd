@@ -9,24 +9,10 @@ import { getBrandColors } from '../../utils/constants';
 import { useApiResource } from '../../hooks/useApiResource';
 import { useMutation } from '../../hooks/useMutation';
 import { useDisclosure } from '../../hooks/useDisclosure';
+import DepositSettingsModal from '../../components/DepositSettingsModal';
 import api from '../../api/axios';
 
 // ── Small deposit toggle pill ─────────────────────────────────────────────────
-function DepositToggle({ enabled, onToggle }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={enabled}
-      onClick={onToggle}
-      className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none flex-shrink-0 cursor-pointer ${
-        enabled ? 'bg-emerald-500' : 'bg-slate-300'
-      }`}
-    >
-      <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${enabled ? 'translate-x-[1.125rem]' : 'translate-x-0.5'}`} />
-    </button>
-  );
-}
 
 // ── Main page ──────────────────────────────────────────────────────────────────
 export default function BrandsSetup({ shellActiveBrandId } = {}) {
@@ -49,10 +35,7 @@ export default function BrandsSetup({ shellActiveBrandId } = {}) {
   const [confirmToggle, setConfirmToggle] = useState(null); // brand pending enable/disable
   const [confirmArchive, setConfirmArchive] = useState(null); // brand pending archive
 
-  // Deposit modal state
-  const [depositBrand, setDepositBrand]     = useState(null); // brand pending deposit edit
-  const [depositEnabled, setDepositEnabled] = useState(false);
-  const [depositRate, setDepositRate]       = useState('');
+  const [depositBrand, setDepositBrand] = useState(null); // brand pending deposit edit
 
   const openAdd = () => {
     setEditingBrand(null);
@@ -135,48 +118,11 @@ export default function BrandsSetup({ shellActiveBrandId } = {}) {
     }
   );
 
-  // ── Deposit config (per litre/kg — see depositRules.js) ───────────────────
-  const openDepositEdit = (b) => {
-    setDepositBrand(b);
-    setDepositEnabled(!!b.depositEnabled);
-    setDepositRate(b.depositPerLitre != null ? String(b.depositPerLitre) : '');
-  };
-
-  const closeDepositModal = () => {
-    setDepositBrand(null);
-    setDepositEnabled(false);
-    setDepositRate('');
-  };
-
-  const { mutate: saveDeposit, loading: savingDeposit } = useMutation(
-    ({ id, depositEnabled: de, depositPerLitre }) =>
-      api.put(`/brands/${id}`, { depositEnabled: de, depositPerLitre }),
-    {
-      onSuccess: (res) => {
-        const updated = res.data.data;
-        setBrands(prev => prev.map(b => b.id === depositBrand.id ? { ...b, ...updated } : b));
-        notify(`Deposit settings saved for "${depositBrand.name}"`, 'success');
-        closeDepositModal();
-      },
-    }
-  );
-
-  const submitting = savingBrand || togglingBrand || archivingBrand || savingDeposit;
+  const submitting = savingBrand || togglingBrand || archivingBrand;
   const busyMsg = savingBrand
     ? (editingBrand ? 'Renaming brand…' : 'Adding brand…')
     : togglingBrand ? 'Updating brand…'
-    : archivingBrand ? 'Archiving brand…'
-    : savingDeposit ? 'Saving deposit settings…' : '';
-
-  const handleSaveDeposit = () => {
-    if (!depositBrand) return;
-    const rate = parseFloat(depositRate) || 0;
-    if (depositEnabled && rate <= 0) {
-      notify('Enter a deposit rate greater than 0 to enable deposit', 'warning');
-      return;
-    }
-    saveDeposit({ id: depositBrand.id, depositEnabled, depositPerLitre: rate });
-  };
+    : archivingBrand ? 'Archiving brand…' : '';
 
   return (
     <div className="flex flex-col h-full">
@@ -202,13 +148,13 @@ export default function BrandsSetup({ shellActiveBrandId } = {}) {
         ) : (
           <div className="max-w-xl">
             <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-              <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Dairy Brands</p>
+              <div className="flex items-center justify-between px-5 py-3 bg-emerald-700">
+                <p className="text-xs font-bold text-white uppercase tracking-wider">Dairy Brands</p>
                 {isSuperAdmin && (
                   <button
                     type="button"
                     onClick={openAdd}
-                    className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:text-emerald-800 transition"
+                    className="flex items-center gap-1.5 text-xs font-bold text-white hover:text-emerald-100 transition"
                   >
                     <Plus size={13} />
                     Add Brand
@@ -231,15 +177,6 @@ export default function BrandsSetup({ shellActiveBrandId } = {}) {
                           Disabled
                         </span>
                       )}
-                      {b.depositEnabled && (
-                        <span
-                          className="flex items-center gap-1 text-[10px] font-bold text-teal-700 bg-teal-50 border border-teal-200 rounded-full px-2 py-0.5 whitespace-nowrap"
-                          title="Deposit is enabled for this brand"
-                        >
-                          <Droplet size={10} />
-                          ₹{Number(b.depositPerLitre).toFixed(2)}/L
-                        </span>
-                      )}
                       {isSuperAdmin && !disabled && (
                         <button
                           type="button"
@@ -253,16 +190,23 @@ export default function BrandsSetup({ shellActiveBrandId } = {}) {
                       {isAdmin && !disabled && (
                         <button
                           type="button"
-                          onClick={() => openDepositEdit(b)}
-                          className={`p-1.5 rounded-lg transition ${
+                          onClick={() => setDepositBrand(b)}
+                          className={`flex items-center gap-1 text-xs font-bold rounded-full border px-2.5 py-1 whitespace-nowrap transition ${
                             b.depositEnabled
-                              ? 'text-teal-500 hover:text-teal-700 hover:bg-teal-50'
-                              : 'text-slate-400 hover:text-teal-600 hover:bg-teal-50'
+                              ? 'text-teal-700 bg-teal-50 border-teal-200 hover:bg-teal-100'
+                              : 'text-slate-500 border-slate-200 hover:text-teal-700 hover:bg-teal-50'
                           }`}
                           title="Deposit settings"
                         >
-                          <Droplet size={13} />
+                          <Droplet size={12} />
+                          {b.depositEnabled ? `₹${Number(b.depositPerLitre).toFixed(2)}/L` : 'Set deposit'}
                         </button>
+                      )}
+                      {!(isAdmin && !disabled) && b.depositEnabled && (
+                        <span className="flex items-center gap-1 text-[10px] font-bold text-teal-700 bg-teal-50 border border-teal-200 rounded-full px-2 py-0.5 whitespace-nowrap">
+                          <Droplet size={10} />
+                          ₹{Number(b.depositPerLitre).toFixed(2)}/L
+                        </span>
                       )}
                       {isSuperAdmin && (
                         <button
@@ -311,8 +255,8 @@ export default function BrandsSetup({ shellActiveBrandId } = {}) {
 
       {/* ── Add / Rename Modal ────────────────────────────────────────────────── */}
       {modal.isOpen && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm" style={{ animation: 'popIn 0.2s ease' }}>
+        <div className="modal-overlay fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto" style={{ animation: 'popIn 0.2s ease' }}>
 
             {/* Modal header */}
             <div className="flex items-center justify-between px-5 py-4 bg-emerald-800 rounded-t-2xl">
@@ -394,84 +338,12 @@ export default function BrandsSetup({ shellActiveBrandId } = {}) {
         </div>
       )}
 
-      {/* ── Deposit settings modal ──────────────────────────────────────────────
-          Brand-level deposit config: whether this brand charges a per-litre/kg
-          crate deposit at all, and the rate. See depositRules.js — this is one
-          of three flags (brand, category, product) that must ALL be enabled
-          for a product's stock receipt to actually accrue deposit; category
-          and product overrides aren't managed here.
-      */}
       {depositBrand && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm" style={{ animation: 'popIn 0.2s ease' }}>
-
-            <div className="flex items-center justify-between px-5 py-4 bg-teal-800 rounded-t-2xl">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-teal-700 flex items-center justify-center">
-                  <Droplet size={15} className="text-teal-300" />
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-white leading-tight">Deposit Settings</p>
-                  <p className="text-teal-300 text-[11px]">{depositBrand.name}</p>
-                </div>
-              </div>
-              <button onClick={closeDepositModal} className="p-1.5 text-teal-300 hover:text-white hover:bg-teal-700 rounded-lg transition">
-                <X size={15} />
-              </button>
-            </div>
-
-            <div className="px-5 py-4 space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-semibold text-slate-700">Deposit Enabled</p>
-                  <p className="text-[11px] text-slate-400">Charges a crate/container deposit on qualifying stock receipts</p>
-                </div>
-                <DepositToggle enabled={depositEnabled} onToggle={() => setDepositEnabled(v => !v)} />
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">
-                  Deposit per Litre / Kg (₹)
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  inputMode="decimal"
-                  disabled={!depositEnabled}
-                  value={depositRate}
-                  onChange={e => setDepositRate(e.target.value)}
-                  placeholder="0.00"
-                  className="ddm-input disabled:bg-slate-50 disabled:text-slate-400"
-                />
-              </div>
-
-              <p className="text-[11px] text-slate-400 leading-relaxed">
-                A qualifying product also needs its own category and product-level
-                deposit flags enabled — set those from Setup → Categories / Products.
-                See the Deposit report for what's currently accruing.
-              </p>
-
-              <div className="flex gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={closeDepositModal}
-                  className="flex-1 px-4 py-2.5 text-sm font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 rounded-xl transition"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSaveDeposit}
-                  disabled={submitting}
-                  className="flex-1 justify-center px-4 py-2.5 text-sm font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-xl transition disabled:opacity-50"
-                >
-                  Save
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <DepositSettingsModal
+          brand={depositBrand}
+          onClose={() => setDepositBrand(null)}
+          onSaved={updated => setBrands(prev => prev.map(b => b.id === depositBrand.id ? { ...b, ...updated } : b))}
+        />
       )}
 
       {/* ── Enable / Disable confirmation ─────────────────────────────────────── */}

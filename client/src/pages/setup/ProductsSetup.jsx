@@ -254,7 +254,7 @@ export default function ProductsSetup() {
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
         {/* Outside the wide table, so the loader is centred on screen rather than off to the right. */}
         {(brandsLoading || loading) ? <BrandedLoader size="sm" hideBrand inlinePadY="py-12" /> : (
-        <div className="overflow-x-auto">
+        <div className="table-scroll table-pin">
           <table className="min-w-full divide-y divide-slate-200">
             <thead className="bg-emerald-700 sticky top-0 z-10">
               <tr>
@@ -285,7 +285,7 @@ export default function ProductsSetup() {
                   <React.Fragment key={category}>
                     <tr className="cat-row bg-slate-100 border-l-4 border-emerald-500">
                       <td colSpan={13} className="px-6 py-2 text-xs font-bold text-slate-600 uppercase tracking-widest">
-                        {category}
+                        <span className="sticky left-6 inline-block">{category}</span>
                       </td>
                     </tr>
                     {items.map(p => (
@@ -301,7 +301,7 @@ export default function ProductsSetup() {
                             : <span className="text-slate-300">—</span>}
                         </td>
                         <td className="px-6 py-4 text-right tabular-nums">
-                          <div className="flex flex-col items-end gap-1">
+                          <div className="flex flex-col items-center gap-1">
                             <span className="text-sm font-semibold text-slate-800">₹{Number(p.costPrice).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</span>
                             {(() => { const f = fmtPriceDate(p.costPrices?.[0]?.createdAt); return f
                               ? <div className="inline-flex flex-col items-center px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200">
@@ -327,7 +327,7 @@ export default function ProductsSetup() {
                             : <span className="text-slate-300">—</span>}
                         </td>
                         <td className="px-6 py-4 text-right tabular-nums">
-                          <div className="flex flex-col items-end gap-1">
+                          <div className="flex flex-col items-center gap-1">
                             <span className="text-sm font-semibold text-slate-800">₹{Number(p.sellingPrice).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</span>
                             {(() => { const f = fmtPriceDate(p.sellingPrices?.[0]?.createdAt); return f
                               ? <div className="inline-flex flex-col items-center px-2.5 py-1.5 rounded-lg bg-violet-50 border border-violet-200">
@@ -379,8 +379,8 @@ export default function ProductsSetup() {
 
       {/* Add / Edit Modal */}
       {modal.isOpen && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md flex flex-col max-h-[92vh]" style={{ animation: 'popIn 0.2s ease' }}>
+        <div className="modal-overlay fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md flex flex-col max-h-[calc(100dvh-2rem)]" style={{ animation: 'popIn 0.2s ease' }}>
 
             {/* Modal header */}
             <div className="flex items-center justify-between px-5 py-4 bg-emerald-800 rounded-t-2xl flex-shrink-0">

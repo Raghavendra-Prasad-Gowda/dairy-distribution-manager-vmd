@@ -361,14 +361,14 @@ describe('SalespersonStatement — outstanding balance styling', () => {
   it('shows a violet "credit" badge when the salesperson has overpaid (negative closing balance)', async () => {
     mockApi({ rows: [{ date: '2026-07-08', openingBalance: 0, stockGiven: 0, amountPaid: 500, closingBalance: -500, items: [], payments: [] }] });
     await selectRamesh();
-    const badge = await screen.findByText(/Outstanding:/);
+    const badge = (await screen.findByText(/Outstanding:/)).parentElement;
     expect(badge.className).toContain('text-violet-700');
   });
 
   it('shows a red "owing" badge when the salesperson owes money', async () => {
     mockApi({ rows: [{ date: '2026-07-08', openingBalance: 0, stockGiven: 500, amountPaid: 0, closingBalance: 500, items: [], payments: [] }] });
     await selectRamesh();
-    const badge = await screen.findByText(/Outstanding:/);
+    const badge = (await screen.findByText(/Outstanding:/)).parentElement;
     expect(badge.className).toContain('text-red-700');
   });
 
@@ -376,7 +376,7 @@ describe('SalespersonStatement — outstanding balance styling', () => {
     mockApi({ rows: [{ date: '2026-07-08', openingBalance: 0, stockGiven: 500, amountPaid: 500, closingBalance: 0, items: [], payments: [] }] });
     await selectRamesh();
 
-    const badge = await screen.findByText(/Outstanding:/);
+    const badge = (await screen.findByText(/Outstanding:/)).parentElement;
     expect(badge.className).toContain('text-emerald-700');
 
     const dueCell = screen.getByText('08 Jul').closest('tr').querySelector('td:nth-child(5)');

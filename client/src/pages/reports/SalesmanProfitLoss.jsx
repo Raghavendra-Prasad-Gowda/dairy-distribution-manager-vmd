@@ -6,6 +6,7 @@ import PinModal from '../../components/PinModal';
 import { useNotification } from '../../context/NotificationContext';
 import { getIndiaDate, formatCurrency } from '../../utils/dateUtils';
 import api from '../../api/axios';
+import { DateRange } from '../../components/ReportFilters';
 
 // Matches the avatar treatment on the Collections page so the two salesman
 // sidebars read as the same component family.
@@ -147,22 +148,7 @@ export default function SalesmanProfitLoss() {
 
       {/* Date range */}
       <div className="flex flex-wrap items-center gap-4 px-4 md:px-6 py-2.5 bg-white border-b border-slate-200 flex-shrink-0">
-        <div className="flex items-center gap-2">
-          <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">From</label>
-          <input
-            type="date" value={from} max={to}
-            onChange={e => setFrom(e.target.value)}
-            className="text-sm border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-          />
-        </div>
-        <div className="flex items-center gap-2">
-          <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">To</label>
-          <input
-            type="date" value={to} min={from}
-            onChange={e => setTo(e.target.value)}
-            className="text-sm border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-          />
-        </div>
+        <DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} fromMax={to} toMin={from} />
         <span className="text-xs text-slate-400">
           {from === to ? 'Showing a single day' : 'Showing a date range'}
         </span>
@@ -367,7 +353,7 @@ function OverallPanel({ daily, totals }) {
         <h2 className="text-sm font-bold text-white">Daily Profit &amp; Loss</h2>
         <p className="text-xs text-slate-400">{daily.length} day{daily.length !== 1 ? 's' : ''} with dispatches</p>
       </div>
-      <div className="overflow-x-auto">
+      <div className="table-scroll">
         <table className="w-full text-sm" style={{ minWidth: 560 }}>
           <thead>
             <tr>
@@ -436,7 +422,7 @@ function SalespersonPanel({ sp }) {
           {formatCurrency(sp.profit)}
         </span>
       </div>
-      <div className="overflow-x-auto">
+      <div className="table-scroll">
         <table className="w-full text-sm" style={{ minWidth: 620 }}>
           <thead>
             <tr>

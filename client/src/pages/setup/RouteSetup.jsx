@@ -139,7 +139,7 @@ export default function RouteSetup({ shellActiveBrandId, shellBrands } = {}) {
 
           {/* Route list */}
           <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-            <div className="overflow-x-auto">
+            <div className="table-scroll">
               <table className="min-w-full divide-y divide-slate-200">
                 <thead className="bg-emerald-700">
                   <tr>
@@ -191,8 +191,8 @@ export default function RouteSetup({ shellActiveBrandId, shellBrands } = {}) {
 
       {/* Add / Edit Modal */}
       {modal.isOpen && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm" style={{ animation: 'popIn 0.2s ease' }}>
+        <div className="modal-overlay fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto" style={{ animation: 'popIn 0.2s ease' }}>
             <div className="flex items-center justify-between px-5 py-4 bg-emerald-800 rounded-t-2xl">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-emerald-700 flex items-center justify-center">

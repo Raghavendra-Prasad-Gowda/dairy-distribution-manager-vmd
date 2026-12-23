@@ -36,6 +36,8 @@ Menus are defined per role in `Layout.jsx`; items can carry `superAdminOnly`. Br
 | `ConfirmationModal` | Destructive-action confirm |
 | `PaymentForm`, `BulkTopUpModal`, `ResetLedgerModal` | Payment and ledger operations |
 | `BalanceLedger`, `BalanceSummaryCard` | Ledger tables and totals |
+| `ReportFilters` (`DateRange`, `SelectFilter`, `BalanceBanner`) | Report filter boxes and the outstanding-balance band |
+| `DepositSettingsModal` | A brand's deposit switch and rate (Dairy Settings → Brands, Deposit report) |
 | `BillSheet` | On-screen bill layout (matches the PDF) |
 | `DispatchStockSummary` | Per-product dispatch totals with pinned product column |
 | `SaveOverlay` | Top-right save toast (auto-dismiss on success, manual close on error) |
@@ -77,6 +79,11 @@ Menus are defined per role in `Layout.jsx`; items can carry `superAdminOnly`. Br
 | Icons | `lucide-react` |
 | Print | `.no-print` hides controls; print pages use their own stylesheet-friendly layout |
 | Touch | Targets sized for iPad/phone; tables scroll horizontally (`PRODUCT_COL_MIN_WIDTH`) |
+
+### Tables and dialogs on iPhone / iPad
+- `.table-scroll` gives a table its own scroll area under a sticky header; add `.table-pin` to keep the first column in place.
+- Cells are centred; a full-width group row needs the `cat-row` class to stay left-aligned.
+- A hand-rolled dialog's overlay needs the `modal-overlay` class so it fits above the on-screen keyboard (`utils/visibleViewport.js`).
 
 ## 5. 🔢 Product lists
 

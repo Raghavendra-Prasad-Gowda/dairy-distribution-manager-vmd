@@ -55,8 +55,8 @@ export default function BulkUpdatePricesModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[150] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" onClick={closeModal}>
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+    <div className="modal-overlay fixed inset-0 z-[150] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" onClick={closeModal}>
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="bg-emerald-700 px-5 py-4 flex items-center justify-between rounded-t-2xl sticky top-0 z-10">
           <div className="flex items-center gap-3 min-w-0">
             <IndianRupee size={18} className="text-emerald-200 flex-shrink-0" />
@@ -126,7 +126,7 @@ export default function BulkUpdatePricesModal({
               <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
                 Selected Products ({bulkUpdateForm.productPrices.length})
               </label>
-              <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
+              <div className="bg-white border border-slate-200 rounded-lg table-scroll">
                 <table className="w-full text-sm">
                   <thead className="bg-slate-100 border-b border-slate-200 sticky top-0">
                     <tr>

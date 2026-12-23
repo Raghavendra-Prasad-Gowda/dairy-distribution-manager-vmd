@@ -276,7 +276,7 @@ export default function SalespersonBalance() {
                     </div>
 
                     {/* ── DESKTOP: table ── */}
-                    <div className="hidden md:block overflow-x-auto">
+                    <div className="hidden md:block table-scroll">
                       <table className="w-full text-sm">
                         <thead className="bg-slate-100 border-b-2 border-slate-300">
                           <tr>

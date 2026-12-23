@@ -194,7 +194,7 @@ describe('Modal — viewport cap and single scroll region', () => {
     expect(body.className).toContain('min-h-0');
 
     const card = screen.getByRole('dialog').firstElementChild;
-    expect(card.style.maxHeight).toBe('calc(100dvh - 2rem)');
+    expect(card.style.maxHeight).toBe('calc(var(--vvh, 100dvh) - 2rem)');
     expect(card.className).toContain('flex-col');
   });
 

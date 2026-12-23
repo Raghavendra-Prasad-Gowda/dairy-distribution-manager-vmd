@@ -153,11 +153,11 @@ export default function PinModal({ isOpen, onClose, onSuccess, title = 'Enter PI
 
   return (
     <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 backdrop-blur-sm px-4"
+      className="modal-overlay fixed inset-0 z-[200] flex items-center justify-center bg-black/50 backdrop-blur-sm px-4"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl shadow-2xl w-full max-w-xs p-6 flex flex-col items-center gap-5"
+        className="bg-white rounded-2xl shadow-2xl w-full max-w-xs p-6 flex flex-col items-center gap-5 max-h-[calc(100dvh-2rem)] overflow-y-auto"
         style={{ animation: 'popIn 0.2s ease' }}
         onClick={e => e.stopPropagation()}
       >

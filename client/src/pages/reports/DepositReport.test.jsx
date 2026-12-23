@@ -425,3 +425,25 @@ describe('DepositReport — print, opening balance, and empty state', () => {
     expect(screen.getByText('Avg / Active Day')).toBeInTheDocument();
   });
 });
+
+describe('DepositReport — brand without deposit', () => {
+  it('sets deposit up from the report and reloads it', async () => {
+    vi.mocked(api.get).mockImplementation((url) => {
+      if (url.includes('/brands')) return Promise.resolve({ data: { data: [JERSEY] } });
+      return Promise.resolve({ data: { data: emptyReport({ brandName: 'Jersey', depositEnabled: false }) } });
+    });
+    api.put = vi.fn().mockResolvedValue({ data: { data: { ...JERSEY, depositEnabled: true, depositPerLitre: 0.1 } } });
+    await renderPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Set up deposit' }));
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('switch'));
+    fireEvent.change(within(dialog).getByPlaceholderText('0.00'), { target: { value: '0.1' } });
+    const calls = vi.mocked(api.get).mock.calls.length;
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith('/brands/2', { depositEnabled: true, depositPerLitre: 0.1 }));
+    await waitFor(() => expect(vi.mocked(api.get).mock.calls.length).toBeGreaterThan(calls));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});

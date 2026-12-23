@@ -14,6 +14,7 @@ import { useApiResource } from '../../hooks/useApiResource';
 import { buildDispatchStockSummary } from '../../utils/salespersonProductStatement';
 import { renderBillPdf, shareBillPdf } from '../../utils/billPdf';
 import api from '../../api/axios';
+import { DateRange, BalanceBanner } from '../../components/ReportFilters';
 
 function ExpandableRow({ row, open, onToggle, showTopUp }) {
   const isOwing  = row.closingBalance > 0;
@@ -346,7 +347,7 @@ function BillsTab({ salespersonId, salespersonName, from, to }) {
                       {formatCurrency(bill.totalAmount)}
                     </td>
                     <td className="px-4 py-2.5">
-                      <div className="flex items-center justify-end gap-3">
+                      <div className="flex items-center justify-center gap-3">
                         <button
                           onClick={() => previewBillDialog(bill)}
                           className="text-slate-400 hover:text-emerald-600 transition-colors"
@@ -637,29 +638,11 @@ export default function SalespersonStatement() {
           <div className="p-5 md:p-8 space-y-6">
 
             {/* ── Filters ──────────────────────────────────────────── */}
-            <div className="ddm-card p-4 flex flex-wrap gap-3 items-end">
-              {[['from', 'From', from, setFrom], ['to', 'To', to, setTo]].map(([id, label, val, setter]) => (
-                <div key={id}>
-                  <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
-                    {label}
-                  </label>
-                  <input
-                    type="date"
-                    value={val}
-                    onChange={(e) => setter(e.target.value)}
-                    max={getIndiaDate()}
-                    className="px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-white"
-                  />
-                </div>
-              ))}
-
-              {rows.length > 0 && (
-                <div className={`px-3 py-2 rounded-xl font-bold text-sm ${
-                  closingBalance > 0 ? 'bg-red-50 text-red-700' : closingBalance < 0 ? 'bg-violet-50 text-violet-700' : 'bg-emerald-50 text-emerald-700'
-                }`}>
-                  Outstanding: {formatCurrency(closingBalance)}
-                </div>
-              )}
+            <div className="ddm-card overflow-hidden">
+              <div className="p-3 flex">
+                <DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} fromMax={getIndiaDate()} toMax={getIndiaDate()} />
+              </div>
+              {rows.length > 0 && <BalanceBanner label="Outstanding" amount={closingBalance} owingText="To collect" />}
             </div>
 
             {/* ── View switcher ───────────────────────────────────────── */}

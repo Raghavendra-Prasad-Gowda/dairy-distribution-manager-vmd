@@ -10,6 +10,8 @@ import { useNotification } from '../../context/NotificationContext';
 import { getYesterday, formatCurrency } from '../../utils/dateUtils';
 import { useApiResource } from '../../hooks/useApiResource';
 import api from '../../api/axios';
+import { DateRange } from '../../components/ReportFilters';
+import DepositSettingsModal from '../../components/DepositSettingsModal';
 
 
 export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) {
@@ -19,6 +21,9 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
   // Loading a pre-existing deposit balance is superadmin-only, mirroring the
   // requireSuperAdmin guard on the API route.
   const isSuperAdmin = user?.role === 'superadmin';
+  // Changing a brand's deposit rate is full-admin only on the API.
+  const canConfigure = isSuperAdmin || user?.role === 'admin';
+  const [configuring, setConfiguring] = useState(false);
   const [brands, setBrands]               = useState(shellBrands ?? []);
   const [activeBrandId, setActiveBrandId] = useState(shellActiveBrandId ?? null);
   const [from, setFrom]                   = useState(getYesterday());
@@ -136,18 +141,9 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
       )}
 
       {/* Date range */}
-      <div className="mx-4 mt-4 bg-white rounded-2xl border border-slate-200 px-4 py-3 flex flex-wrap items-center gap-4">
-        <div className="flex items-center gap-2">
-          <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">From</label>
-          <input type="date" value={from} onChange={e => setFrom(e.target.value)}
-            className="text-sm border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-        </div>
-        <div className="flex items-center gap-2">
-          <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">To</label>
-          <input type="date" value={to} onChange={e => setTo(e.target.value)}
-            className="text-sm border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-        </div>
-        {data && (
+      <div className="mx-4 mt-4 bg-white rounded-2xl border border-slate-200 p-3 flex flex-wrap items-center gap-3">
+        <DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} />
+        {data?.depositEnabled && (
           <span className="text-xs text-slate-400">
             Rate: <span className="font-semibold text-slate-600">₹{data.depositPerLitre}/L</span>
           </span>
@@ -220,6 +216,17 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
         isDanger
       />
 
+      {configuring && activeBrand && (
+        <DepositSettingsModal
+          brand={activeBrand}
+          onClose={() => setConfiguring(false)}
+          onSaved={updated => {
+            setBrands(prev => prev.map(b => b.id === activeBrand.id ? { ...b, ...updated } : b));
+            fetchDeposit();
+          }}
+        />
+      )}
+
       {/* Deposit not enabled */}
       {!loading && data && !data.depositEnabled && (
         <div className="mx-4 mt-4 bg-white border border-amber-200 rounded-2xl px-5 py-6 flex items-start gap-3">
@@ -227,8 +234,15 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
           <div>
             <p className="text-sm font-bold text-slate-800">Deposit not enabled for {data.brandName}</p>
             <p className="text-xs text-slate-500 mt-0.5">
-              Go to <span className="font-semibold text-emerald-700">Setup → Brands</span> to enable deposit and set the rate.
+              {canConfigure
+                ? 'Switch it on and set the rate here, or later under Dairy Settings → Brands.'
+                : 'An admin can switch it on under Dairy Settings → Brands.'}
             </p>
+            {canConfigure && activeBrand && (
+              <Button variant="soft-teal" size="sm" icon={Landmark} className="mt-3" onClick={() => setConfiguring(true)}>
+                Set up deposit
+              </Button>
+            )}
           </div>
         </div>
       )}
@@ -239,7 +253,7 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
       {/* Summary cards */}
       {!loading && data && data.depositEnabled && (
         <>
-          <div className="mx-4 mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div className="mx-4 mt-4 grid grid-cols-3 gap-3 text-center">
             {[
               { label: 'Total Deposit',     value: formatCurrency(data.totalDeposit), color: 'text-emerald-700', bg: 'bg-emerald-50 border-emerald-200' },
               { label: 'Days with Deposit', value: daysWithDeposit,                   color: 'text-blue-700',    bg: 'bg-blue-50 border-blue-200' },
@@ -278,7 +292,7 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
                   </button>
                 )}
               </div>
-              <div className="overflow-x-auto">
+              <div className="table-scroll">
                 <table className="w-full text-sm border-separate border-spacing-0" style={{ minWidth: 520 }}>
                       <thead className="sticky top-0 z-10">
                         <tr>

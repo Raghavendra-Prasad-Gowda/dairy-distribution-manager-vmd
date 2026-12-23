@@ -505,7 +505,7 @@ export default function SalespersonCollections() {
                       <div className="text-center py-10 text-slate-400 text-sm">No records match the current filters</div>
                     ) : (
                       <>
-                        <div className="overflow-x-auto">
+                        <div className="table-scroll">
                           <table className="min-w-full divide-y divide-slate-200">
                             <thead className="bg-emerald-700 sticky top-0 z-10">
                               <tr>
@@ -535,7 +535,7 @@ export default function SalespersonCollections() {
                                   </td>
                                   <td className="px-4 py-3">
                                     {canModifyPayments && (
-<div className="flex items-center justify-end gap-1">
+<div className="flex items-center justify-center gap-1">
                                       <button onClick={() => openEdit(p)} className="p-1.5 text-slate-300 hover:text-emerald-500 hover:bg-emerald-50 rounded-lg transition" title="Edit">
                                         <Pencil size={12} />
                                       </button>
@@ -626,8 +626,8 @@ export default function SalespersonCollections() {
 
       {/* ── Edit payment modal ─────────────────────────────── */}
       {editPayment && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 space-y-4">
+        <div className="modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 space-y-4 max-h-[calc(100dvh-2rem)] overflow-y-auto">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-slate-800 text-sm">Edit Collection</h3>
               <button onClick={() => setEditPayment(null)} className="text-slate-400 hover:text-slate-600 transition">

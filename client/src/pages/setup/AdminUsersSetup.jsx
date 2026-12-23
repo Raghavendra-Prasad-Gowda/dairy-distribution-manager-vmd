@@ -725,9 +725,9 @@ export default function AdminUsersSetup() {
         </div>
       </div>
 
-      {/* Outer wrapper: scrollable column */}
-      <div className="flex-1 overflow-y-auto">
-      <div className="flex flex-col gap-4 p-4 md:p-6 max-w-3xl mx-auto w-full">
+      {/* Outer wrapper: scrollable column. On the Users tab only the table scrolls, under a sticky header. */}
+      <div className={`flex-1 min-h-0 ${activeTab === 'users' ? 'flex flex-col' : 'overflow-y-auto'}`}>
+      <div className={`flex flex-col gap-4 p-4 md:p-6 max-w-3xl mx-auto w-full ${activeTab === 'users' ? 'min-h-0' : ''}`}>
 
         {activeTab === 'users' && (
           <>
@@ -752,32 +752,32 @@ export default function AdminUsersSetup() {
             {loading ? (
               <BrandedLoader />
             ) : (
-              <div className="bg-white rounded-xl border border-slate-200 shadow-sm">
+              <div className="min-h-0 overflow-auto overscroll-contain bg-white rounded-xl border border-slate-200 shadow-sm">
                 {filtered.length === 0 ? (
                   <p className="text-center text-slate-400 text-sm py-10">No admin users found</p>
                 ) : (
                   <table className="min-w-full text-sm">
                     <thead className="bg-emerald-700 sticky top-0 z-10">
                       <tr>
-                        <th className="px-4 py-2.5 text-left text-[11px] font-bold text-white uppercase tracking-wider">Username</th>
-                        <th className="px-4 py-2.5 text-left text-[11px] font-bold text-white uppercase tracking-wider">Role</th>
-                        <th className="px-4 py-2.5 text-left text-[11px] font-bold text-white uppercase tracking-wider">Status</th>
-                        <th className="px-4 py-2.5 text-left text-[11px] font-bold text-white uppercase tracking-wider">MFA</th>
-                        <th className="px-4 py-2.5 text-right text-[11px] font-bold text-white uppercase tracking-wider">Actions</th>
+                        <th className="px-4 py-2.5 text-center text-[11px] font-bold text-white uppercase tracking-wider">Username</th>
+                        <th className="px-4 py-2.5 text-center text-[11px] font-bold text-white uppercase tracking-wider">Role</th>
+                        <th className="px-4 py-2.5 text-center text-[11px] font-bold text-white uppercase tracking-wider">Status</th>
+                        <th className="px-4 py-2.5 text-center text-[11px] font-bold text-white uppercase tracking-wider">MFA</th>
+                        <th className="px-4 py-2.5 text-center text-[11px] font-bold text-white uppercase tracking-wider">Actions</th>
                       </tr>
                     </thead>
                     <tbody>
                       {filtered.map((u, idx) => (
                         <tr key={u.id} className={`border-b border-slate-100 ${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/60'}`}>
-                          <td className="px-4 py-3 font-medium text-slate-800">{u.username}</td>
-                          <td className="px-4 py-3">
-                            <span className={`inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full ${ROLE_BADGE[u.role] ?? 'bg-slate-100 text-slate-600'}`}>
+                          <td className="px-4 py-3 text-center font-medium text-slate-800">{u.username}</td>
+                          <td className="px-4 py-3 text-center">
+                            <span className={`inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full ${ROLE_BADGE[u.role] ?? 'bg-slate-100 text-slate-600'}`}>
                               {ROLE_LABEL[u.role] ?? u.role}
                             </span>
                           </td>
-                          <td className="px-4 py-3">
-                            <div className="flex flex-col items-start gap-1">
-                              <span className={`inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full ${u.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-600'}`}>
+                          <td className="px-4 py-3 text-center">
+                            <div className="flex flex-col items-center gap-1">
+                              <span className={`inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full ${u.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-600'}`}>
                                 {u.isActive ? 'Active' : 'Inactive'}
                               </span>
                               {u.lockedAt && (
@@ -790,11 +790,11 @@ export default function AdminUsersSetup() {
                               )}
                             </div>
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-3 text-center">
                             {u.role === 'dispatcher' ? (
                               <span className="text-slate-300 text-xs">—</span>
                             ) : (
-                              <span className={`inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                              <span className={`inline-block whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
                                 u.mfaEnabled ? 'bg-emerald-100 text-emerald-700'
                                 : u.mfaRequired ? 'bg-amber-100 text-amber-700'
                                 : 'bg-slate-100 text-slate-500'
@@ -803,8 +803,8 @@ export default function AdminUsersSetup() {
                               </span>
                             )}
                           </td>
-                          <td className="px-4 py-3 text-right">
-                            <div className="flex items-center justify-end gap-2">
+                          <td className="px-4 py-3 text-center">
+                            <div className="flex items-center justify-center gap-2">
                               {/* Unlock — only shown once locked (5 wrong passwords or 5 wrong MFA codes) */}
                               {u.lockedAt && (
                                 <button
@@ -836,6 +836,8 @@ export default function AdminUsersSetup() {
                                   }
                                 </button>
                               )}
+                              {/* Keeps the other icons in line with the rows that have the MFA button */}
+                              {u.role === 'dispatcher' && <span aria-hidden="true" className="w-[26px]" />}
                               {/* Enable / disable — confirmed, since disabling revokes login immediately */}
                               <button
                                 onClick={() => confirmToggleActive(u)}

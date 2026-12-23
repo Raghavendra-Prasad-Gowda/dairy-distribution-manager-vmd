@@ -92,7 +92,7 @@ export default function Modal({
       role="dialog"
       aria-modal="true"
       aria-labelledby={title ? 'modal-title' : undefined}
-      className="fixed inset-0 z-[200] flex items-center justify-center px-4 bg-black/50 backdrop-blur-sm"
+      className="modal-overlay fixed inset-0 z-[200] flex items-center justify-center px-4 bg-black/50 backdrop-blur-sm"
       onClick={closeOnBackdrop ? onClose : undefined}
       style={{ animation: 'fadeIn 0.15s ease' }}
     >
@@ -106,7 +106,7 @@ export default function Modal({
         ref={containerRef}
         onClick={(e) => e.stopPropagation()}
         className={`w-full ${sizeCls} flex flex-col bg-white rounded-2xl shadow-2xl overflow-hidden`}
-        style={{ animation: 'popIn 0.2s ease', maxHeight: 'calc(100dvh - 2rem)' }}
+        style={{ animation: 'popIn 0.2s ease', maxHeight: 'calc(var(--vvh, 100dvh) - 2rem)' }}
       >
         {accentCls ? (
           (title || showClose) && (
