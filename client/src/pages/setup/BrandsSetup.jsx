@@ -191,7 +191,7 @@ export default function BrandsSetup({ shellActiveBrandId } = {}) {
                         <button
                           type="button"
                           onClick={() => setDepositBrand(b)}
-                          className={`flex items-center gap-1 text-xs font-bold rounded-full border px-2.5 py-1 whitespace-nowrap transition ${
+                          className={`flex items-center justify-center gap-1 min-w-[6.5rem] text-xs font-bold rounded-full border px-2.5 py-1 whitespace-nowrap transition ${
                             b.depositEnabled
                               ? 'text-teal-700 bg-teal-50 border-teal-200 hover:bg-teal-100'
                               : 'text-slate-500 border-slate-200 hover:text-teal-700 hover:bg-teal-50'
