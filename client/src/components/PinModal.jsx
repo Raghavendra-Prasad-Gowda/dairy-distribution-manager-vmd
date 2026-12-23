@@ -196,7 +196,7 @@ export default function PinModal({ isOpen, onClose, onSuccess, title = 'Enter PI
             )}
 
             {/* PIN boxes */}
-            <div className="flex gap-2">
+            <div className="flex gap-1.5">
               {digits.map((d, i) => (
                 <input
                   key={i}

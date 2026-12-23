@@ -170,6 +170,8 @@ function ChangePinSection() {
         open={showModal}
         onClose={() => setShowModal(false)}
         title="Change Edit PIN"
+        subtitle="Used to edit and delete records"
+        icon={Lock}
         accent="emerald"
         size="sm"
       >
@@ -275,6 +277,8 @@ function PlPinToggleSection() {
         open={showPlPinModal}
         onClose={() => setShowPlPinModal(false)}
         title="Set P&L PIN"
+        subtitle="Protects Profit & Loss"
+        icon={Lock}
         accent="amber"
         size="sm"
       >
@@ -477,7 +481,7 @@ function MfaSection() {
         </div>
       )}
 
-      <Modal open={showDisableModal} onClose={() => setShowDisableModal(false)} title="Disable MFA" accent="red" size="sm">
+      <Modal open={showDisableModal} onClose={() => setShowDisableModal(false)} title="Disable MFA" subtitle="Turns off two-factor login" icon={Lock} accent="red" size="sm">
         <form onSubmit={handleDisable} className="space-y-4">
           <p className="text-xs text-slate-500">Enter your password to confirm disabling two-factor authentication.</p>
           <div>
