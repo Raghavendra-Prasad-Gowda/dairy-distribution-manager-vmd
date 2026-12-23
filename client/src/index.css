@@ -141,7 +141,8 @@ main thead { position: sticky; top: 0; z-index: 10; }
 
 /* ── Dialogs ──────────────────────────────────────────────────────────────── */
 /* Fit the area the keyboard leaves visible; the variables come from utils/visibleViewport.js. */
-.fixed.modal-overlay { top: var(--vv-top, 0px); bottom: auto; height: var(--vvh, 100%); }
+/* margin: the dialog must not inherit the page's space-y-* gap, which pushed it off the bottom. */
+.fixed.modal-overlay { margin: 0 !important; top: var(--vv-top, 0px); bottom: auto; height: var(--vvh, 100%); }
 .fixed.modal-overlay > * { max-height: calc(var(--vvh, 100dvh) - 2rem); }
 
 /* ── Animations ───────────────────────────────────────────────────────────── */
