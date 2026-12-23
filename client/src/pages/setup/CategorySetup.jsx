@@ -272,7 +272,7 @@ export default function CategorySetup({ shellActiveBrandId, shellBrands } = {}) 
                 />
               </div>
               {editingCat && activeBrand?.depositEnabled && (
-                <DepositSwitchRow checked={deposit} onChange={setDeposit} hint="Products in this category can charge a deposit" />
+                <DepositSwitchRow checked={deposit} onChange={setDeposit} hint="Counts for stock dated from the day you turn it on" />
               )}
               <div className="dialog-actions flex gap-3 pt-1">
                 <button type="button" onClick={closeModal} className="flex-1 px-4 py-2.5 text-sm font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 rounded-xl transition">Cancel</button>

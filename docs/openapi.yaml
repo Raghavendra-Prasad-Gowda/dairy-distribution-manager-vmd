@@ -1202,6 +1202,7 @@ components:
         name: { type: string }
         displayOrder: { type: integer }
         depositEnabled: { type: boolean }
+        depositFrom: { type: string, format: date-time, nullable: true, description: 'IST day the deposit switch was turned on; null counts every date' }
         depositPerLitre: { type: number }
         depositCalcMethod: { type: string }
         isActive: { type: boolean }
@@ -1216,6 +1217,7 @@ components:
         name: { type: string }
         displayOrder: { type: integer }
         depositEnabled: { type: boolean }
+        depositFrom: { type: string, format: date-time, nullable: true, description: 'IST day the deposit switch was turned on; null counts every date' }
 
     Product:
       type: object
@@ -1236,6 +1238,7 @@ components:
         salespersonEnabled: { type: boolean }
         salespersonDefaultPrice: { type: number }
         depositEnabled: { type: boolean }
+        depositFrom: { type: string, format: date-time, nullable: true, description: 'IST day the deposit switch was turned on; null counts every date' }
         displayOrder: { type: integer }
         upcomingCostPrice: { type: number, nullable: true }
         upcomingCostPriceFrom: { type: string, format: date, nullable: true }
@@ -1266,6 +1269,7 @@ components:
             isActive: { type: boolean }
             showInStockReceipt: { type: boolean }
             depositEnabled: { type: boolean }
+            depositFrom: { type: string, format: date-time, nullable: true, description: 'IST day the deposit switch was turned on; null counts every date' }
           required: []
 
     Route:

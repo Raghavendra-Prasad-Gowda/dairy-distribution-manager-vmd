@@ -205,3 +205,7 @@ erDiagram
 | Bill totals | `Decimal(12,2)` | `Bill.totalAmount` |
 
 Deposit lines are rounded to paise per line and summed without re-rounding (see `depositRules.calculateLineDeposit`).
+
+Brand, category and product each record `depositFrom`, the IST day their deposit switch was turned on. Stock dated
+before it carries no deposit. An empty value (switched on before the date was recorded) counts for every date.
+Turning a switch off is not dated: recalculating an old day then drops its deposit.

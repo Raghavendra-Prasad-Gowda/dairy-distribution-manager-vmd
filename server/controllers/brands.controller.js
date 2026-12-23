@@ -1,6 +1,7 @@
 const asyncHandler = require('../middleware/asyncHandler');
 const { validate, parseId, schemas } = require('../utils/validate');
 const prisma = require('../lib/prisma');
+const { depositStart } = require('../services/depositRules');
 const AppError = require('../utils/AppError');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
 const { getActingUsername } = require('../utils/actor');
@@ -66,6 +67,10 @@ const update = asyncHandler(async (req, res) => {
     // Archiving also deactivates so every isActive filter excludes it.
     data.isActive = false;
   }
+  if (data.depositEnabled) {
+    const current = await prisma.brand.findUnique({ where: { id }, select: { depositEnabled: true } });
+    Object.assign(data, depositStart(current?.depositEnabled, true));
+  }
   const brand = await prisma.brand.update({ where: { id }, data });
   const by = await getActingUsername(req);
   void notifySlack(SLACK_EVENTS.BRAND_UPDATED, {
@@ -121,6 +126,7 @@ const copyProducts = asyncHandler(async (req, res) => {
         name: cat.name,
         displayOrder: cat.displayOrder,
         depositEnabled: cat.depositEnabled,
+        ...depositStart(false, cat.depositEnabled),
       },
     })));
 
@@ -140,6 +146,7 @@ const copyProducts = asyncHandler(async (req, res) => {
         showInStockReceipt: prod.showInStockReceipt,
         salespersonEnabled: prod.salespersonEnabled,
         depositEnabled: prod.depositEnabled,
+        ...depositStart(false, prod.depositEnabled),
         displayOrder: prod.displayOrder,
       },
     })));

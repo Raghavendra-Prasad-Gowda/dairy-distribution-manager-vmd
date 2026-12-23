@@ -21,15 +21,15 @@ async function _computeDairyBalance(brandId, balanceDate, tx = prisma) {
   const [brand, receipts, categories, paymentAgg, topUpAgg] = await Promise.all([
     tx.brand.findUnique({
       where: { id: brandId },
-      select: { depositEnabled: true, depositPerLitre: true },
+      select: { depositEnabled: true, depositPerLitre: true, depositFrom: true },
     }),
     tx.stockReceipt.findMany({
       where: { brandId, receiptDate: balanceDate },
-      select: { quantity: true, unitPrice: true, product: { select: { unitType: true, unitSize: true, containerType: true, category: true, depositEnabled: true } } },
+      select: { quantity: true, unitPrice: true, product: { select: { unitType: true, unitSize: true, containerType: true, category: true, depositEnabled: true, depositFrom: true } } },
     }),
     tx.category.findMany({
       where: { brandId },
-      select: { name: true, depositEnabled: true },
+      select: { name: true, depositEnabled: true, depositFrom: true },
     }),
     tx.dairyPayment.aggregate({
       where: { brandId, paymentDate: balanceDate, isTopUp: false },
@@ -48,12 +48,12 @@ async function _computeDairyBalance(brandId, balanceDate, tx = prisma) {
     0
   );
 
-  const enabledCategories = new Set(
-    categories.filter(c => c.depositEnabled).map(c => c.name)
+  const enabledCategories = new Map(
+    categories.filter(c => c.depositEnabled).map(c => [c.name, c.depositFrom])
   );
 
   const depositValue = receipts.reduce((sum, r) => {
-    if (!qualifiesForDeposit(r.product, brand, enabledCategories)) return sum;
+    if (!qualifiesForDeposit(r.product, brand, enabledCategories, balanceDate)) return sum;
     return sum + calculateLineDeposit(r.quantity, r.product.unitSize, brand.depositPerLitre);
   }, 0);
 

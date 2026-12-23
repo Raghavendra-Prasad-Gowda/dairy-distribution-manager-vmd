@@ -25,8 +25,8 @@ Feature: Report details
 
   Scenario: The dairy statement shows the deposit charged on a day
     Given a brand charging deposit of 2 per litre on crates of "crateMilk" in category "crates" of "brand"
-    And admin receives 24 of "crateMilk" at 20 into "brand" on "${today-2}"
-    When admin calls "GET /api/v1/reports/dairy-statement?brandId=${brand.id}&from=${today-3}&to=${today-1}"
+    And admin receives 24 of "crateMilk" at 20 into "brand" on "${today}"
+    When admin calls "GET /api/v1/reports/dairy-statement?brandId=${brand.id}&from=${today-3}&to=${today}"
     Then the JSON amount "data[0].depositValue" equals "24"
     And the JSON amount "data[0].closingBalance" equals "504"
 

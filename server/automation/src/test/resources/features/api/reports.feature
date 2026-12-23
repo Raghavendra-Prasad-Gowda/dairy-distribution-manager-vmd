@@ -154,7 +154,7 @@ Feature: Reports
       { "category": "${crates.name}", "unitType": "ml", "unitSize": 500, "containerType": "crate", "unitsPerContainer": 12 }
       """
     And admin enables deposit on product "crateMilk"
-    And admin receives 24 of "crateMilk" at 20 into "brand" on "${today-2}"
-    When admin calls "GET /api/v1/reports/deposit-summary?brandId=${brand.id}&from=${today-3}&to=${today-1}"
+    And admin receives 24 of "crateMilk" at 20 into "brand" on "${today}"
+    When admin calls "GET /api/v1/reports/deposit-summary?brandId=${brand.id}&from=${today-3}&to=${today}"
     Then the call succeeds
     And the JSON field "data.rows" is present

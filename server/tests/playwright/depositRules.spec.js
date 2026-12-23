@@ -6,7 +6,7 @@
  */
 
 const { test, expect } = require('@playwright/test');
-const { qualifiesForDeposit, calculateLineDeposit } = require('../../services/depositRules');
+const { qualifiesForDeposit, calculateLineDeposit, depositStart } = require('../../services/depositRules');
 
 const BRAND = { depositEnabled: true, depositPerLitre: 0.2 };
 const PRODUCT = { unitType: 'ml', unitSize: 500, containerType: 'crate', depositEnabled: true, category: 'Milk' };
@@ -63,6 +63,32 @@ test.describe('qualifiesForDeposit', () => {
 
   test('disqualifies when the product has no category', () => {
     expect(qualifiesForDeposit({ ...PRODUCT, category: null }, BRAND, ENABLED_CATS)).toBe(false);
+  });
+});
+
+test.describe('deposit start date', () => {
+  const day = (d) => new Date(`2026-12-${d}`);
+
+  for (const level of ['brand', 'category', 'product']) {
+    test(`leaves out stock dated before the ${level} switch was turned on`, () => {
+      const from = day(10);
+      const brand = level === 'brand' ? { ...BRAND, depositFrom: from } : BRAND;
+      const product = level === 'product' ? { ...PRODUCT, depositFrom: from } : PRODUCT;
+      const cats = new Map([['Milk', level === 'category' ? from : null]]);
+      expect(qualifiesForDeposit(product, brand, cats, day('09'))).toBe(false);
+      expect(qualifiesForDeposit(product, brand, cats, day(10))).toBe(true);
+    });
+  }
+
+  test('counts every date when no start date was recorded', () => {
+    expect(qualifiesForDeposit(PRODUCT, BRAND, new Map([['Milk', null]]), new Date('2020-01-01'))).toBe(true);
+  });
+
+  test('starts only when a switch goes from off to on', () => {
+    expect(depositStart(false, true).depositFrom).toBeInstanceOf(Date);
+    expect(depositStart(undefined, true).depositFrom).toBeInstanceOf(Date);
+    expect(depositStart(true, true)).toEqual({});
+    expect(depositStart(true, false)).toEqual({});
   });
 });
 

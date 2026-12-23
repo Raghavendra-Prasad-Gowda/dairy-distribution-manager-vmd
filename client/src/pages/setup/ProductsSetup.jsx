@@ -520,7 +520,7 @@ export default function ProductsSetup() {
                   </div>
                 )}
                 {editingProduct && depositApplies && (
-                  <DepositSwitchRow checked={form.depositEnabled} onChange={v => setForm(f => ({ ...f, depositEnabled: v }))} hint="Charge a deposit when this product is received" />
+                  <DepositSwitchRow checked={form.depositEnabled} onChange={v => setForm(f => ({ ...f, depositEnabled: v }))} hint="Counts for stock dated from the day you turn it on" />
                 )}
 
                 {/* Divider: Pricing */}
