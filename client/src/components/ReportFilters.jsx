@@ -1,3 +1,4 @@
+import { Printer } from 'lucide-react';
 import { formatCurrency } from '../utils/dateUtils';
 
 // The controls above a report: one box per filter, label inside, all the same height.
@@ -5,6 +6,19 @@ const BOX = 'flex flex-col justify-center min-h-[3.5rem] px-3 py-1.5 cursor-poin
 const LABEL = 'text-[10px] font-bold text-slate-400 uppercase tracking-widest';
 const CONTROL = 'w-full bg-transparent border-0 p-0 text-sm font-bold text-slate-800 text-center focus:outline-none';
 const FRAME = 'bg-white border border-slate-200 rounded-xl focus-within:ring-2 focus-within:ring-emerald-500';
+
+/** Print sits at the right end of the filter row on every report, as tall as the filter boxes. */
+export function PrintButton({ onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="ml-auto self-stretch min-h-[3.5rem] min-w-[6.5rem] flex items-center justify-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 px-4 text-sm font-bold text-white transition"
+    >
+      <Printer size={16} /> Print
+    </button>
+  );
+}
 
 export function DateRange({ from, to, onFrom, onTo, fromMax, toMin, toMax }) {
   return (

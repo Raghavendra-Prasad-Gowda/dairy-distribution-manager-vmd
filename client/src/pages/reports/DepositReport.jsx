@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertCircle, Droplets, ChevronDown, ChevronRight, Printer, Landmark } from 'lucide-react';
+import { AlertCircle, Droplets, ChevronDown, ChevronRight, Landmark } from 'lucide-react';
 import BrandTabs from '../../components/BrandTabs';
 import BrandedLoader from '../../components/ui/BrandedLoader';
 import Button from '../../components/ui/Button';
@@ -10,7 +10,7 @@ import { useNotification } from '../../context/NotificationContext';
 import { getYesterday, formatCurrency } from '../../utils/dateUtils';
 import { useApiResource } from '../../hooks/useApiResource';
 import api from '../../api/axios';
-import { DateRange } from '../../components/ReportFilters';
+import { DateRange, PrintButton } from '../../components/ReportFilters';
 import DepositSettingsModal from '../../components/DepositSettingsModal';
 
 
@@ -137,7 +137,9 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
 
       {/* Brand tabs — hidden in shell mode */}
       {!inShell && brands.length > 0 && (
-        <BrandTabs brands={brands} activeBrandId={activeBrandId} onChange={setActiveBrandId} />
+        <div className="px-4 pt-4">
+          <BrandTabs brands={brands} activeBrandId={activeBrandId} onChange={setActiveBrandId} />
+        </div>
       )}
 
       {/* Date range */}
@@ -148,19 +150,14 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
             Rate: <span className="font-semibold text-slate-600">₹{data.depositPerLitre}/L</span>
           </span>
         )}
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto self-stretch flex items-stretch gap-2">
           {isSuperAdmin && activeBrand?.depositEnabled && (
-            <Button variant="soft-teal" size="sm" icon={Landmark} onClick={() => setTopUpOpen(true)}>
+            <Button variant="soft-teal" size="sm" icon={Landmark} className="min-h-[3.5rem]" onClick={() => setTopUpOpen(true)}>
               Deposit Top-up
             </Button>
           )}
           {data && data.depositEnabled && data.rows.some(r => r.dailyDeposit > 0) && (
-            <button
-              onClick={() => window.open(`/print/deposit?brandId=${activeBrandId}&from=${from}&to=${to}`, '_blank')}
-              className="flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg px-4 py-2 transition"
-            >
-              <Printer size={15} /> Print
-            </button>
+            <PrintButton onClick={() => window.open(`/print/deposit?brandId=${activeBrandId}&from=${from}&to=${to}`, '_blank')} />
           )}
         </div>
       </div>
@@ -239,7 +236,7 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
                 : 'An admin can switch it on under Dairy Settings → Brands.'}
             </p>
             {canConfigure && activeBrand && (
-              <Button variant="soft-teal" size="sm" icon={Landmark} className="mt-3" onClick={() => setConfiguring(true)}>
+              <Button variant="soft-teal" size="sm" icon={Landmark} className="min-h-[3.5rem]" className="mt-3" onClick={() => setConfiguring(true)}>
                 Set up deposit
               </Button>
             )}

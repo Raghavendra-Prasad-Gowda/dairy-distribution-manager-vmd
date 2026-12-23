@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Printer, ChevronDown, ChevronRight, AlertCircle, FileText, Wallet } from 'lucide-react';
+import { ChevronDown, ChevronRight, AlertCircle, FileText, Wallet } from 'lucide-react';
 import BrandTabs from '../../components/BrandTabs';
 import BrandedLoader from '../../components/ui/BrandedLoader';
 import { getFirstDayOfMonth, getIndiaDate, formatCurrency } from '../../utils/dateUtils';
 import { useApiResource } from '../../hooks/useApiResource';
 import api from '../../api/axios';
-import { DateRange, SelectFilter, BalanceBanner } from '../../components/ReportFilters';
+import { DateRange, SelectFilter, BalanceBanner, PrintButton } from '../../components/ReportFilters';
 
 
 const ROUTE_COLORS = [
@@ -284,17 +284,14 @@ export default function DairyStatement({ shellActiveBrandId, shellBrands } = {})
             </SelectFilter>
           )}
         {rows.length > 0 && activeBrandId && (
-          <button
+          <PrintButton
             onClick={() => {
               const selectedRoute = routes.find(rt => String(rt.id) === String(selectedRouteId));
               const routeParam    = selectedRouteId ? `&routeId=${selectedRouteId}` : '';
               const routeNumParam = selectedRoute ? `&routeNumber=${encodeURIComponent(selectedRoute.routeNumber)}` : '';
               window.open(`/print/dairy-statement?brandId=${activeBrandId}&from=${from}&to=${to}${routeParam}${routeNumParam}`, '_blank');
             }}
-            className="ml-auto flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg px-4 py-2 transition"
-          >
-            <Printer size={15} /> Print
-          </button>
+          />
         )}
         </div>
         {rows.length > 0 && <BalanceBanner label="Balance" amount={closingBalance} owingText="You owe" />}

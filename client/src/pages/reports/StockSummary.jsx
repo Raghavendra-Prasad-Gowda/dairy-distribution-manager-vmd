@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { AlertCircle, Package, ChevronRight, ChevronDown, Printer } from 'lucide-react';
+import { AlertCircle, Package, ChevronRight, ChevronDown } from 'lucide-react';
 import BrandedLoader from '../../components/ui/BrandedLoader';
 import { getIndiaDate, getFirstDayOfMonth, formatCurrency } from '../../utils/dateUtils';
 import { useApiResource } from '../../hooks/useApiResource';
 import { getBrandColors, PRODUCT_COL_MIN_WIDTH } from '../../utils/constants';
 import api from '../../api/axios';
-import { DateRange, SelectFilter } from '../../components/ReportFilters';
+import { DateRange, SelectFilter, PrintButton } from '../../components/ReportFilters';
 
 function fmtCrates(qty, upc) {
   const c = upc ? qty / upc : qty;
@@ -228,6 +228,17 @@ export default function StockSummary({ shellActiveBrandId, inShell } = {}) {
                   ))}
                 </SelectFilter>
               )}
+              {data && (
+                <PrintButton
+                  onClick={() => {
+                        const brandParam    = shellActiveBrandId ? `&brandId=${shellActiveBrandId}` : '';
+                        const routeParam    = selectedRouteId ? `&routeId=${selectedRouteId}` : '';
+                        const selectedRoute = routes.find(rt => String(rt.id) === String(selectedRouteId));
+                        const routeNumParam = selectedRoute ? `&routeNumber=${encodeURIComponent(selectedRoute.routeNumber)}` : '';
+                        window.open(`/print/stock-summary?from=${from}&to=${to}${brandParam}${routeParam}${routeNumParam}`, '_blank');
+                      }}
+                />
+              )}
             </div>
 
             {/* Toolbar strip — summary stats + actions */}
@@ -258,18 +269,6 @@ export default function StockSummary({ shellActiveBrandId, inShell } = {}) {
                           : <><ChevronDown  size={14} /> Expand All</>}
                       </button>
                     )}
-                    <button
-                      onClick={() => {
-                        const brandParam    = shellActiveBrandId ? `&brandId=${shellActiveBrandId}` : '';
-                        const routeParam    = selectedRouteId ? `&routeId=${selectedRouteId}` : '';
-                        const selectedRoute = routes.find(rt => String(rt.id) === String(selectedRouteId));
-                        const routeNumParam = selectedRoute ? `&routeNumber=${encodeURIComponent(selectedRoute.routeNumber)}` : '';
-                        window.open(`/print/stock-summary?from=${from}&to=${to}${brandParam}${routeParam}${routeNumParam}`, '_blank');
-                      }}
-                      className="flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg px-4 py-1.5 transition"
-                    >
-                      <Printer size={15} /> Print
-                    </button>
                   </div>
                 </div>
               );
