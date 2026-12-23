@@ -548,7 +548,7 @@ export default function SalesmanUsersSetup() {
                           }
                         </td>
                         <td className="px-4 py-4 text-center align-middle">
-                          <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                          <div className="flex items-center justify-center gap-1.5 whitespace-nowrap">
                             <button
                               onClick={() => openCredentials(sp)}
                               title="Edit credentials"

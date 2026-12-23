@@ -83,7 +83,7 @@ Menus are defined per role in `Layout.jsx`; items can carry `superAdminOnly`. Br
 ### Tables and dialogs on iPhone / iPad
 - `.table-scroll` gives a table its own scroll area under a sticky header; add `.table-pin` to keep the first column in place.
 - Cells are centred; a full-width group row needs the `cat-row` class to stay left-aligned.
-- Every data table keeps its header while rows scroll, centres its values, and pins its first column when it scrolls sideways: put `table-pin` on the scroll box, plus `table-pin-compact` for a short first column (dates, numbers) and `table-pin-light` for a light header.
+- Every data table keeps its header while rows scroll, centres its values, and pins its first column when it scrolls sideways: put `table-pin` on the scroll box, plus `table-pin-compact` for a short first column (dates, numbers). Table headers are `emerald-700` with white text.
 - Form dialogs share one look: a green (`emerald-800`) title bar with an icon, title and subtitle (`<Modal accent="emerald">`, or a hand-rolled bar with `dialog-header`), and buttons in a `dialog-actions` row. Both classes keep the bar and buttons in place while the content scrolls. Red/violet bars and plain confirm pop-ups are the exceptions.
 - A hand-rolled dialog's overlay needs the `modal-overlay` class so it fits above the on-screen keyboard (`utils/visibleViewport.js`).
 

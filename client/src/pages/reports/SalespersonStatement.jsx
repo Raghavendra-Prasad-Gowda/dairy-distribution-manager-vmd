@@ -262,14 +262,14 @@ function BillsTab({ salespersonId, salespersonName, from, to }) {
         ) : !preview ? (
           <p className="px-4 py-10 text-center text-slate-400 text-xs">Select a salesperson and period</p>
         ) : !hasSupply ? null : (
-          <div className="overflow-auto max-h-[60vh] table-pin table-pin-light">
+          <div className="overflow-auto max-h-[60vh] table-pin">
             <table className="min-w-full">
-              <thead className="bg-slate-50 sticky top-0 z-10">
-                <tr className="border-b border-slate-200">
-                  <th className="px-4 py-2 text-left text-xs font-semibold text-slate-500">Product</th>
-                  <th className="px-4 py-2 text-right text-xs font-semibold text-slate-500">Qty</th>
-                  <th className="px-4 py-2 text-right text-xs font-semibold text-slate-500">Rate</th>
-                  <th className="px-4 py-2 text-right text-xs font-semibold text-slate-500">Amount</th>
+              <thead className="bg-emerald-700 sticky top-0 z-10">
+                <tr>
+                  <th className="px-4 py-2 text-left text-xs font-semibold text-white">Product</th>
+                  <th className="px-4 py-2 text-right text-xs font-semibold text-white">Qty</th>
+                  <th className="px-4 py-2 text-right text-xs font-semibold text-white">Rate</th>
+                  <th className="px-4 py-2 text-right text-xs font-semibold text-white">Amount</th>
                 </tr>
               </thead>
               <tbody>
@@ -324,15 +324,15 @@ function BillsTab({ salespersonId, salespersonName, from, to }) {
         ) : bills.length === 0 ? (
           <p className="px-4 py-10 text-center text-slate-400 text-xs">No bills generated yet</p>
         ) : (
-          <div className="overflow-auto max-h-[60vh] table-pin table-pin-compact table-pin-light">
+          <div className="overflow-auto max-h-[60vh] table-pin table-pin-compact">
             <table className="min-w-full">
-              <thead className="bg-slate-50 sticky top-0 z-10">
-                <tr className="border-b border-slate-200">
-                  <th className="px-4 py-2 text-left text-xs font-semibold text-slate-500">Bill No.</th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold text-slate-500">M/s</th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold text-slate-500">Period</th>
-                  <th className="px-4 py-2 text-right text-xs font-semibold text-slate-500">Total</th>
-                  <th className="px-4 py-2 text-right text-xs font-semibold text-slate-500">Actions</th>
+              <thead className="bg-emerald-700 sticky top-0 z-10">
+                <tr>
+                  <th className="px-4 py-2 text-left text-xs font-semibold text-white">Bill No.</th>
+                  <th className="px-4 py-2 text-left text-xs font-semibold text-white">M/s</th>
+                  <th className="px-4 py-2 text-left text-xs font-semibold text-white">Period</th>
+                  <th className="px-4 py-2 text-right text-xs font-semibold text-white">Total</th>
+                  <th className="px-4 py-2 text-right text-xs font-semibold text-white">Actions</th>
                 </tr>
               </thead>
               <tbody>

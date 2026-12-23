@@ -144,7 +144,6 @@ main thead { position: sticky; top: 0; z-index: 10; }
 .table-pin tfoot.sticky td:first-child { bottom: 0; }
 /* A short first column (dates, bill numbers): pin it without reserving the width a name needs. */
 .table-pin.table-pin-compact tr > :first-child:not([colspan]) { min-width: 0; white-space: nowrap; }
-.table-pin.table-pin-light thead th:first-child { background-color: #f8fafc; }
 
 /* ── Dialogs ──────────────────────────────────────────────────────────────── */
 /* Fit the area the keyboard leaves visible; the variables come from utils/visibleViewport.js. */
