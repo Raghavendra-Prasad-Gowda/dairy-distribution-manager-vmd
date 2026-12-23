@@ -8,7 +8,7 @@ const FRAME = 'bg-white border border-slate-200 rounded-xl focus-within:ring-2 f
 
 export function DateRange({ from, to, onFrom, onTo, fromMax, toMin, toMax }) {
   return (
-    <div className={`${FRAME} grid grid-cols-2 divide-x divide-slate-200 flex-1 min-w-[16rem] max-w-md`}>
+    <div className={`${FRAME} grid grid-cols-2 divide-x divide-slate-200 flex-1 min-w-[16rem]`}>
       <label className={`${BOX} items-center`}>
         <span className={LABEL}>From</span>
         <input type="date" value={from} max={fromMax} onChange={e => onFrom(e.target.value)} className={CONTROL} />
