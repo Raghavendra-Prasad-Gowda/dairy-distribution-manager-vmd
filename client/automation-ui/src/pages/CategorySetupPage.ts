@@ -70,6 +70,16 @@ export class CategorySetupPage extends BasePage {
     await saved;
   }
 
+  /** Flips the "Crate deposit" switch of a category and saves (the brand must collect deposit). */
+  async toggleDeposit(name: string): Promise<void> {
+    await this.openEdit(name);
+    await this.form.getByRole('switch', { name: 'Crate deposit' }).click();
+    const saved = this.nextResponse('PUT', /\/categories\/\d+$/);
+    await this.form.getByRole('button', { name: 'Save Changes' }).click();
+    await saved;
+    await this.acknowledgeNotice('Category updated');
+  }
+
   async cancelForm(): Promise<void> {
     await this.form.getByRole('button', { name: 'Cancel' }).click();
     await expect(this.nameInput).toHaveCount(0);

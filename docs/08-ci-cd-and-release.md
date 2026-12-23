@@ -97,8 +97,8 @@ The release PR (`develop → main`) skips these jobs — the same commit already
 | Job | Detail |
 |---|---|
 | `wait-for-testing-deploy` | `wait-for-backend.sh` polls `/health` until the commit matches (or no `server/` change since the running commit); `wait-for-vercel.sh` waits for the GitHub Deployment |
-| `api-automation` | `@api and not @known-defect and not @shared-state`, 75 min budget |
-| `ui-automation` | Playwright on iPad + phone projects, 30 min budget |
+| `api-automation` | `@api and not @known-defect and not @shared-state`, 120 min budget |
+| `ui-automation` | Playwright on iPad + phone projects, 120 min budget |
 | `report-staging-verified` | Sets `Staging Verified` status, posts one Slack card per suite |
 | `open-release-pr` | Opens or updates `Release: develop -> main (<sha>)` |
 

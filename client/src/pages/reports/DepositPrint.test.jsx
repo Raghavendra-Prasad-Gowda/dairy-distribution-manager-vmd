@@ -78,16 +78,23 @@ describe('DepositPrint — states', () => {
 });
 
 describe('DepositPrint — table', () => {
+  it('still prints the recorded deposit of a brand that is now switched off', async () => {
+    mockApi(depositData({ depositEnabled: false, openingDeposit: 500 }));
+    renderWithParams('brandId=1&from=2026-08-05&to=2026-08-05');
+    expect(await screen.findByText(/Opening deposit carried forward/)).toBeInTheDocument();
+    expect(screen.queryByText('Deposit is not enabled for this brand.')).not.toBeInTheDocument();
+  });
+
   it('shows an opening-deposit carry-forward row when present', async () => {
     mockApi(depositData({ openingDeposit: 500 }));
     renderWithParams('brandId=1&from=2026-08-05&to=2026-08-05');
     expect(await screen.findByText(/Opening deposit carried forward/)).toBeInTheDocument();
   });
 
-  it('shows "No qualifying receipts" for a day with zero deposit', async () => {
+  it('shows "No deposit recorded" for a day with zero deposit', async () => {
     mockApi(depositData({ rows: [{ date: '2026-08-05', dailyDeposit: 0, runningTotal: 500, items: [] }] }));
     renderWithParams('brandId=1&from=2026-08-05&to=2026-08-05');
-    expect(await screen.findByText('No qualifying receipts')).toBeInTheDocument();
+    expect(await screen.findByText('No deposit recorded')).toBeInTheDocument();
   });
 
   it('groups items by category and shows a top-up line distinctly', async () => {

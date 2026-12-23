@@ -302,6 +302,44 @@ Feature: Dairy ledger
       | date     | stock | deposit | closing |
       | ${today} | 480   | 36      | 516     |
 
+  Scenario: A category switched off and on again keeps the deposit
+    Given a brand charging deposit of 2 per litre on crates of "crateMilk" in category "crates" of "brand"
+    When admin calls "PUT /api/v1/categories/${crates.id}" with:
+      """
+      { "depositEnabled": false }
+      """
+    And admin receives 24 of "crateMilk" at 20 into "brand" on "${today}"
+    Then the dairy ledger of "brand" shows:
+      | date     | stock | deposit |
+      | ${today} | 480   | 0       |
+    When admin calls "PUT /api/v1/categories/${crates.id}" with:
+      """
+      { "depositEnabled": true }
+      """
+    And admin receives 24 of "crateMilk" at 20 into "brand" on "${today}"
+    Then the dairy ledger of "brand" shows:
+      | date     | stock | deposit |
+      | ${today} | 480   | 24      |
+
+  Scenario: A product switched off and on again keeps the deposit
+    Given a brand charging deposit of 2 per litre on crates of "crateMilk" in category "crates" of "brand"
+    When admin calls "PUT /api/v1/products/${crateMilk.id}" with:
+      """
+      { "depositEnabled": false }
+      """
+    And admin receives 24 of "crateMilk" at 20 into "brand" on "${today}"
+    Then the dairy ledger of "brand" shows:
+      | date     | stock | deposit |
+      | ${today} | 480   | 0       |
+    When admin calls "PUT /api/v1/products/${crateMilk.id}" with:
+      """
+      { "depositEnabled": true }
+      """
+    And admin receives 24 of "crateMilk" at 20 into "brand" on "${today}"
+    Then the dairy ledger of "brand" shows:
+      | date     | stock | deposit |
+      | ${today} | 480   | 24      |
+
   Scenario: Products that do not qualify carry no deposit
     Given admin sets deposit of 2 per litre on "brand"
     And admin receives 24 of "milk" at 20 into "brand" on "${today-2}"

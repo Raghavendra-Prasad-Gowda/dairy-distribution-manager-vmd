@@ -122,7 +122,7 @@ export default function DepositPrint() {
                   return (
                     <tr key={row.date}>
                       <td>{dateStr}</td>
-                      <td colSpan={4} style={{ color: '#9ca3af', fontStyle: 'italic' }}>No qualifying receipts</td>
+                      <td colSpan={4} style={{ color: '#9ca3af', fontStyle: 'italic' }}>No deposit recorded</td>
                       <td className="right">{formatCurrency(row.runningTotal)}</td>
                     </tr>
                   );
