@@ -135,7 +135,7 @@ export default function CategorySetup({ shellActiveBrandId, shellBrands } = {}) 
       )}
 
     <div className="flex-1 overflow-y-auto">
-    <div className="p-5 md:p-8 max-w-3xl mx-auto space-y-5">
+    <div className="p-5 md:p-8 max-w-2xl mx-auto space-y-5">
 
       {inShell && (
         <div className="flex justify-end">
@@ -184,23 +184,25 @@ export default function CategorySetup({ shellActiveBrandId, shellBrands } = {}) 
           <table className="min-w-full divide-y divide-slate-200">
             <thead className="bg-emerald-700 sticky top-0 z-10">
               <tr>
+                <th className="px-6 py-3 text-xs font-bold text-white uppercase tracking-wider w-20">#</th>
                 <th className="px-6 py-3 text-left text-xs font-bold text-white uppercase tracking-wider">Category Name</th>
                 <th className="px-6 py-3 text-center text-xs font-bold text-white uppercase tracking-wider w-28">Actions</th>
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-slate-100">
               {(loading || (!inShell && brandsLoading)) ? (
-                <tr><td colSpan={2}><BrandedLoader size="sm" hideBrand inlinePadY="py-12" /></td></tr>
+                <tr><td colSpan={3}><BrandedLoader size="sm" hideBrand inlinePadY="py-12" /></td></tr>
               ) : paginated.length === 0 ? (
                 <tr>
-                  <td colSpan={2} className="px-6 py-16 text-center text-slate-400 text-sm">
+                  <td colSpan={3} className="px-6 py-16 text-center text-slate-400 text-sm">
                     <Layers size={32} className="mx-auto mb-3 opacity-30" />
                     {search ? 'No categories match your search.' : `No categories yet for ${activeBrand?.name}. Add one above.`}
                   </td>
                 </tr>
               ) : (
-                paginated.map(cat => (
+                paginated.map((cat, idx) => (
                   <tr key={cat.id} className="hover:bg-slate-50 transition-colors">
+                    <td className="px-6 py-4 text-xs font-bold text-slate-400 tabular-nums">{startIdx + idx + 1}</td>
                     <td className="px-6 py-4 text-sm font-semibold text-slate-800">{cat.name}</td>
                     <td className="px-6 py-4 text-center">
                       <div className="flex items-center justify-center gap-3">

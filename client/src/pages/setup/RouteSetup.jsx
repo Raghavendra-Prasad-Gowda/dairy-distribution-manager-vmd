@@ -114,7 +114,7 @@ export default function RouteSetup({ shellActiveBrandId, shellBrands } = {}) {
       )}
 
       <div className="flex-1 overflow-y-auto">
-        <div className="p-5 md:p-8 max-w-3xl mx-auto space-y-5">
+        <div className="p-5 md:p-8 max-w-2xl mx-auto space-y-5">
 
           {/* Add Route button shown in shell mode at top of content */}
           {inShell && (
@@ -143,7 +143,7 @@ export default function RouteSetup({ shellActiveBrandId, shellBrands } = {}) {
               <table className="min-w-full divide-y divide-slate-200">
                 <thead className="bg-emerald-700">
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-bold text-white uppercase tracking-wider">#</th>
+                    <th className="px-6 py-3 text-left text-xs font-bold text-white uppercase tracking-wider w-20">#</th>
                     <th className="px-6 py-3 text-left text-xs font-bold text-white uppercase tracking-wider">Route Number</th>
                     <th className="px-6 py-3 text-center text-xs font-bold text-white uppercase tracking-wider w-28">Actions</th>
                   </tr>
