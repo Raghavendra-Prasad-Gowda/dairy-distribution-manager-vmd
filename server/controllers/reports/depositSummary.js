@@ -19,15 +19,15 @@ const depositSummary = asyncHandler(async (req, res) => {
   const [brand, categories, receipts, topUps, priorTopUpAgg] = await Promise.all([
     prisma.brand.findUnique({
       where:  { id },
-      select: { name: true, depositEnabled: true, depositPerLitre: true, depositFrom: true },
+      select: { name: true, depositEnabled: true, depositPerLitre: true, depositPeriods: true },
     }),
     prisma.category.findMany({
       where:  { brandId: id },
-      select: { name: true, depositEnabled: true, depositFrom: true, displayOrder: true },
+      select: { name: true, depositEnabled: true, depositPeriods: true, displayOrder: true },
     }),
     prisma.stockReceipt.findMany({
       where:   { brandId: id, receiptDate: { gte: fromDate, lte: toDate } },
-      include: { product: { select: { name: true, category: true, unitType: true, unitSize: true, containerType: true, depositEnabled: true, depositFrom: true, displayOrder: true } } },
+      include: { product: { select: { name: true, category: true, unitType: true, unitSize: true, containerType: true, depositEnabled: true, depositPeriods: true, displayOrder: true } } },
       orderBy: { receiptDate: 'asc' },
     }),
     // Manual deposit top-ups (DairyDepositTopUp) — a standalone ledger, never
@@ -50,7 +50,7 @@ const depositSummary = asyncHandler(async (req, res) => {
   if (!brand) throw new AppError('Brand not found', 404);
 
   const depositPerLitre   = Number(brand.depositPerLitre ?? 0);
-  const enabledCategories = new Map(categories.filter(c => c.depositEnabled).map(c => [c.name, c.depositFrom]));
+  const categoriesByName = new Map(categories.map(c => [c.name, c]));
   const categoryOrderMap  = new Map(categories.map(c => [c.name, c.displayOrder ?? 0]));
 
   const openingDeposit = Number(priorTopUpAgg?._sum?.amount ?? 0);
@@ -79,7 +79,7 @@ const depositSummary = asyncHandler(async (req, res) => {
 
     for (const r of items) {
       const { name, category, unitType, unitSize, displayOrder } = r.product;
-      if (!qualifiesForDeposit(r.product, brand, enabledCategories, date)) continue;
+      if (!qualifiesForDeposit(r.product, brand, categoriesByName, date)) continue;
 
       const qty            = Number(r.quantity);
       const volumeOrWeight = qty * (Number(unitSize) / 1000);

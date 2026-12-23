@@ -350,13 +350,26 @@ describe('DepositReport — row expand/collapse', () => {
     expect(screen.queryByText('Toned Milk')).not.toBeInTheDocument();
   });
 
-  it('a non-deposit day within a mixed report shows "No qualifying receipts"', async () => {
+  it('keeps the recorded deposit on screen for a brand that is now switched off', async () => {
+    api.get.mockImplementation((url) => {
+      if (url === '/brands') return Promise.resolve({ data: { data: [BRAND] } });
+      return Promise.resolve({ data: { data: emptyReport({
+        depositEnabled: false, totalDeposit: 24,
+        rows: [{ date: '2026-08-01T00:00:00.000Z', dailyDeposit: 24, runningTotal: 24, items: [] }],
+      }) } });
+    });
+    render(<DepositReport />);
+    expect(await screen.findByText('Deposit is off for Nandini')).toBeInTheDocument();
+    expect(screen.getByText('Deposit Details')).toBeInTheDocument();
+  });
+
+  it('a non-deposit day within a mixed report shows "No deposit recorded"', async () => {
     vi.mocked(api.get).mockImplementation((url) => {
       if (url.includes('/brands')) return Promise.resolve({ data: { data: [BRAND] } });
       return Promise.resolve({ data: { data: reportWithRows() } });
     });
     await renderPage();
-    expect(await screen.findByText('No qualifying receipts')).toBeInTheDocument();
+    expect(await screen.findByText('No deposit recorded')).toBeInTheDocument();
   });
 });
 

@@ -6,11 +6,11 @@
  */
 
 const { test, expect } = require('@playwright/test');
-const { qualifiesForDeposit, calculateLineDeposit, depositStart } = require('../../services/depositRules');
+const { qualifiesForDeposit, calculateLineDeposit, depositActiveOn, depositHistory } = require('../../services/depositRules');
 
 const BRAND = { depositEnabled: true, depositPerLitre: 0.2 };
 const PRODUCT = { unitType: 'ml', unitSize: 500, containerType: 'crate', depositEnabled: true, category: 'Milk' };
-const ENABLED_CATS = new Set(['Milk']);
+const ENABLED_CATS = new Map([['Milk', { depositEnabled: true }]]);
 
 test.describe('qualifiesForDeposit', () => {
   test('qualifies a crate ml product in an enabled category', () => {
@@ -58,7 +58,7 @@ test.describe('qualifiesForDeposit', () => {
   });
 
   test('disqualifies when the category is not in the enabled set', () => {
-    expect(qualifiesForDeposit(PRODUCT, BRAND, new Set(['Curd']))).toBe(false);
+    expect(qualifiesForDeposit(PRODUCT, BRAND, new Map([['Curd', { depositEnabled: true }]]))).toBe(false);
   });
 
   test('disqualifies when the product has no category', () => {
@@ -66,30 +66,51 @@ test.describe('qualifiesForDeposit', () => {
   });
 });
 
-test.describe('deposit start date', () => {
-  const day = (d) => new Date(`2026-12-${d}`);
+test.describe('deposit history', () => {
+  const on = { depositEnabled: true, depositPeriods: null };
+  const apply = (row, enabled, today) => ({ ...row, depositEnabled: enabled, ...depositHistory(row, enabled, today) });
+
+  test('switching off keeps every earlier day', () => {
+    const off = apply(on, false, '2026-12-10');
+    expect(depositActiveOn(off, '2020-01-01')).toBe(true);
+    expect(depositActiveOn(off, '2026-12-09')).toBe(true);
+    expect(depositActiveOn(off, '2026-12-10')).toBe(false);
+  });
+
+  test('off and on again the same day changes nothing', () => {
+    const again = apply(apply(on, false, '2026-12-10'), true, '2026-12-10');
+    expect(again.depositPeriods).toEqual([{ from: null, to: null }]);
+  });
+
+  test('only the days it was off are left out', () => {
+    const again = apply(apply(on, false, '2026-12-10'), true, '2026-12-15');
+    expect(depositActiveOn(again, '2026-12-09')).toBe(true);
+    expect(depositActiveOn(again, '2026-12-12')).toBe(false);
+    expect(depositActiveOn(again, '2026-12-15')).toBe(true);
+  });
+
+  test('a first switch-on starts today, and undoing it the same day leaves no history', () => {
+    const first = apply({ depositEnabled: false }, true, '2026-12-10');
+    expect(depositActiveOn(first, '2026-12-09')).toBe(false);
+    expect(depositActiveOn(first, '2026-12-10')).toBe(true);
+    expect(apply(first, false, '2026-12-10').depositPeriods).toEqual([]);
+  });
+
+  test('saving without changing the switch records nothing', () => {
+    expect(depositHistory(on, true)).toEqual({});
+    expect(depositHistory(on, undefined)).toEqual({});
+  });
 
   for (const level of ['brand', 'category', 'product']) {
-    test(`leaves out stock dated before the ${level} switch was turned on`, () => {
-      const from = day(10);
-      const brand = level === 'brand' ? { ...BRAND, depositFrom: from } : BRAND;
-      const product = level === 'product' ? { ...PRODUCT, depositFrom: from } : PRODUCT;
-      const cats = new Map([['Milk', level === 'category' ? from : null]]);
-      expect(qualifiesForDeposit(product, brand, cats, day('09'))).toBe(false);
-      expect(qualifiesForDeposit(product, brand, cats, day(10))).toBe(true);
+    test(`reads the ${level} switch as it stood on the receipt date`, () => {
+      const row = { depositEnabled: false, depositPeriods: [{ from: null, to: '2026-12-10' }] };
+      const brand = level === 'brand' ? { ...BRAND, ...row } : BRAND;
+      const product = level === 'product' ? { ...PRODUCT, ...row } : PRODUCT;
+      const categories = level === 'category' ? new Map([['Milk', row]]) : ENABLED_CATS;
+      expect(qualifiesForDeposit(product, brand, categories, new Date('2026-12-09'))).toBe(true);
+      expect(qualifiesForDeposit(product, brand, categories, new Date('2026-12-10'))).toBe(false);
     });
   }
-
-  test('counts every date when no start date was recorded', () => {
-    expect(qualifiesForDeposit(PRODUCT, BRAND, new Map([['Milk', null]]), new Date('2020-01-01'))).toBe(true);
-  });
-
-  test('starts only when a switch goes from off to on', () => {
-    expect(depositStart(false, true).depositFrom).toBeInstanceOf(Date);
-    expect(depositStart(undefined, true).depositFrom).toBeInstanceOf(Date);
-    expect(depositStart(true, true)).toEqual({});
-    expect(depositStart(true, false)).toEqual({});
-  });
 });
 
 test.describe('calculateLineDeposit', () => {

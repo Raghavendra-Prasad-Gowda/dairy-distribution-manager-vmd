@@ -206,6 +206,7 @@ erDiagram
 
 Deposit lines are rounded to paise per line and summed without re-rounding (see `depositRules.calculateLineDeposit`).
 
-Brand, category and product each record `depositFrom`, the IST day their deposit switch was turned on. Stock dated
-before it carries no deposit. An empty value (switched on before the date was recorded) counts for every date.
-Turning a switch off is not dated: recalculating an old day then drops its deposit.
+Brand, category and product each keep `depositPeriods`, the IST date ranges their deposit switch was on. A receipt is
+judged by the switches as they stood on its date, so turning one off or on applies from today and never rewrites past
+days. An empty value (never toggled since history was recorded) means the current switch covers every date.
+The per-litre rate has no history: changing it affects past days when they are recalculated.

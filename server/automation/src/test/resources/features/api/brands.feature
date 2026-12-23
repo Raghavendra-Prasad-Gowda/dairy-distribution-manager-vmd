@@ -71,7 +71,7 @@ Feature: Brand setup
       """
     Then the response status is 200
     And the JSON field "data.depositEnabled" equals "true"
-    And the JSON field "data.depositFrom" is present
+    And the JSON field "data.depositPeriods" is present
     And the JSON amount "data.depositPerLitre" equals "1.5"
 
   Scenario: A negative deposit rate is refused

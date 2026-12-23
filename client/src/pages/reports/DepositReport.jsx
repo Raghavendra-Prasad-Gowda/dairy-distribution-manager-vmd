@@ -96,6 +96,9 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
     }
   );
 
+  // A brand switched off keeps the deposit recorded while it was on.
+  const hasHistory      = !!data && (data.openingDeposit > 0 || data.rows.some(r => r.dailyDeposit > 0));
+  const showLedger      = !!data && (data.depositEnabled || hasHistory);
   const daysWithDeposit = data?.rows.filter(r => r.dailyDeposit > 0).length ?? 0;
   // Excludes any carried-forward opening balance — this is an average of
   // what accrued/was added within the selected window, not the all-time total.
@@ -156,7 +159,7 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
               Deposit Top-up
             </Button>
           )}
-          {data && data.depositEnabled && data.rows.some(r => r.dailyDeposit > 0) && (
+          {data && data.rows.some(r => r.dailyDeposit > 0) && (
             <PrintButton onClick={() => window.open(`/print/deposit?brandId=${activeBrandId}&from=${from}&to=${to}`, '_blank')} />
           )}
         </div>
@@ -229,8 +232,9 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
         <div className="mx-4 mt-4 bg-white border border-amber-200 rounded-2xl px-5 py-6 flex items-start gap-3">
           <AlertCircle size={20} className="text-amber-500 flex-shrink-0 mt-0.5" />
           <div>
-            <p className="text-sm font-bold text-slate-800">Deposit not enabled for {data.brandName}</p>
+            <p className="text-sm font-bold text-slate-800">{hasHistory ? 'Deposit is off' : 'Deposit not enabled'} for {data.brandName}</p>
             <p className="text-xs text-slate-500 mt-0.5">
+              {hasHistory && 'Nothing is recorded while it is off; earlier deposit is kept below. '}
               {canConfigure
                 ? 'Switch it on and set the rate here, or later under Dairy Settings → Brands.'
                 : 'An admin can switch it on under Dairy Settings → Brands.'}
@@ -248,7 +252,7 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
       {(loading || (!inShell && brandsLoading)) && <BrandedLoader />}
 
       {/* Summary cards */}
-      {!loading && data && data.depositEnabled && (
+      {!loading && showLedger && (
         <>
           <div className="mx-4 mt-4 grid grid-cols-3 gap-3 text-center">
             {[
@@ -325,7 +329,7 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
                                   <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">{dateStr}</span>
                                 </td>
                                 <td colSpan={4} className="px-3 py-2.5 border-r border-slate-100">
-                                  <span className="text-xs text-slate-300 italic">No qualifying receipts</span>
+                                  <span className="text-xs text-slate-300 italic">No deposit recorded</span>
                                 </td>
                                 <td className="px-3 py-2.5 text-right">
                                   <span className="text-xs tabular-nums text-slate-400">{formatCurrency(row.runningTotal)}</span>

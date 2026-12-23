@@ -9,6 +9,7 @@ import { useNotification } from '../../context/NotificationContext';
 import { useAuth } from '../../context/AuthContext';
 import { useApiResources } from '../../hooks/useApiResources';
 import { getIndiaDate, formatCurrency } from '../../utils/dateUtils';
+import { depositActiveOn } from '../../utils/deposit';
 import api from '../../api/axios';
 import LoadingOverlay from '../../components/ui/LoadingOverlay';
 import BrandedLoader from '../../components/ui/BrandedLoader';
@@ -326,13 +327,13 @@ export default function StockReceipt() {
 
   // Live deposit — recomputes as quantities are entered, mirrors balance service logic
   const liveDepositValue = React.useMemo(() => {
-    if (!activeBrand?.depositEnabled || !Number(activeBrand.depositPerLitre)) return 0;
+    if (!depositActiveOn(activeBrand, date) || !Number(activeBrand.depositPerLitre)) return 0;
     const depositPerLitre = Number(activeBrand.depositPerLitre);
-    const enabledCatNames = new Set(categories.filter(c => c.depositEnabled).map(c => c.name));
+    const enabledCatNames = new Set(categories.filter(c => depositActiveOn(c, date)).map(c => c.name));
     const isCrate = activeBrand.depositCalcMethod === 'crate';
     return products.reduce((sum, p) => {
       if (
-        p.depositEnabled &&
+        depositActiveOn(p, date) &&
         (p.unitType === 'ml' || p.unitType === 'gram') &&
         p.containerType === 'crate' &&
         p.unitSize &&
@@ -352,7 +353,7 @@ export default function StockReceipt() {
       return sum;
     }, 0);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeBrand, categories, products, routeQty]);
+  }, [activeBrand, categories, products, routeQty, date]);
 
   // Table / footer — active route only
   const displayTotalUnits  = products.reduce((s, p) => s + getDisplayQty(p.id), 0);

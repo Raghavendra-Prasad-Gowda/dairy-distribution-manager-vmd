@@ -274,6 +274,22 @@ Feature: Dairy ledger
       | ${today-1} | 480   | 0       | 480     |
       | ${today}   | 480   | 24      | 984     |
 
+  Scenario: Switching deposit off and on again leaves the ledger as it was
+    Given a brand charging deposit of 2 per litre on crates of "crateMilk" in category "crates" of "brand"
+    And admin receives 24 of "crateMilk" at 20 into "brand" on "${today}"
+    When admin calls "PUT /api/v1/brands/${brand.id}" with:
+      """
+      { "depositEnabled": false }
+      """
+    And admin calls "PUT /api/v1/brands/${brand.id}" with:
+      """
+      { "depositEnabled": true }
+      """
+    And admin receives 24 of "crateMilk" at 20 into "brand" on "${today}"
+    Then the dairy ledger of "brand" shows:
+      | date     | stock | deposit | closing |
+      | ${today} | 480   | 24      | 504     |
+
   Scenario: Products that do not qualify carry no deposit
     Given admin sets deposit of 2 per litre on "brand"
     And admin receives 24 of "milk" at 20 into "brand" on "${today-2}"

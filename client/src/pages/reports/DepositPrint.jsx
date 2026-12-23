@@ -89,11 +89,11 @@ export default function DepositPrint() {
         {error && <p style={{ color: 'red', padding: 12 }}>{error}</p>}
         {!data && !error && <BrandedLoader size="sm" hideBrand />}
 
-        {data && !data.depositEnabled && (
+        {data && !data.depositEnabled && !(data.openingDeposit > 0 || data.rows.some(r => r.dailyDeposit > 0)) && (
           <p style={{ padding: 12, color: '#b45309' }}>Deposit is not enabled for this brand.</p>
         )}
 
-        {data && data.depositEnabled && (
+        {data && (data.depositEnabled || data.openingDeposit > 0 || data.rows.some(r => r.dailyDeposit > 0)) && (
           <table>
             <thead>
               <tr>

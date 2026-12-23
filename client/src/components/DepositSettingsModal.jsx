@@ -97,7 +97,7 @@ export default function DepositSettingsModal({ brand, onClose, onSaved }) {
             <p className="text-[11px] text-slate-400 leading-relaxed">
               Also turn on Crate deposit for the category (Dairy Settings → Categories → edit)
               and for each product (Products → edit). Only crate-packed products with a size qualify.
-              Deposit counts for stock dated from the day each switch is turned on.
+              Turning a switch on or off takes effect from today; earlier days keep their deposit.
             </p>
 
             <div className="dialog-actions flex gap-3 pt-1">
