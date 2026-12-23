@@ -154,7 +154,7 @@ export default function BrandsSetup({ shellActiveBrandId } = {}) {
                   <button
                     type="button"
                     onClick={openAdd}
-                    className="flex items-center gap-1.5 text-xs font-bold text-white hover:text-emerald-100 transition"
+                    className="flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-white hover:bg-emerald-50 px-3 py-1.5 rounded-lg shadow-sm transition flex-shrink-0"
                   >
                     <Plus size={13} />
                     Add Brand
