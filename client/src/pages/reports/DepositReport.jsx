@@ -292,7 +292,7 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
                   </button>
                 )}
               </div>
-              <div className="table-scroll">
+              <div className="table-scroll table-pin table-pin-compact">
                 <table className="w-full text-sm border-separate border-spacing-0" style={{ minWidth: 520 }}>
                       <thead className="sticky top-0 z-10">
                         <tr>

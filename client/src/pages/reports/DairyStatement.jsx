@@ -326,7 +326,7 @@ export default function DairyStatement({ shellActiveBrandId, shellBrands } = {})
             </button>
           )}
         </div>
-        <div className="overflow-auto max-h-[60vh]">
+        <div className="overflow-auto max-h-[60vh] table-pin table-pin-compact">
           <table className="min-w-full divide-y divide-slate-200">
             <thead className="bg-emerald-700 sticky top-0 z-10">
               <tr>
@@ -358,8 +358,8 @@ export default function DairyStatement({ shellActiveBrandId, shellBrands } = {})
                 : rows.reduce((s, r) => s + r.stockValue + (r.depositValue ?? 0), 0);
               const totalPaid = rows.reduce((s, r) => s + r.amountPaid, 0);
               return (
-                <tfoot>
-                  <tr className="bg-emerald-700 sticky bottom-0">
+                <tfoot className="sticky bottom-0 z-10">
+                  <tr className="bg-emerald-700">
                     <td className="px-4 py-3 text-xs font-bold text-white uppercase tracking-wider">Total</td>
                     <td className="px-4 py-3" />
                     <td className="px-4 py-3 text-right text-xs font-bold text-white tabular-nums">{formatCurrency(totalBill)}</td>

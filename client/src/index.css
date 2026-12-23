@@ -136,8 +136,15 @@ main table tr:not(.cat-row) > :is(th, td) { text-align: center; }
 main thead { position: sticky; top: 0; z-index: 10; }
 /* Pins the first (name) column while the other columns scroll sideways. */
 .table-pin tr > :first-child:not([colspan]) { position: sticky; left: 0; z-index: 1; min-width: 10rem; border-right: 1px solid #e2e8f0; }
-.table-pin tbody td:first-child:not([colspan]) { background-color: #fff; }
+/* A cell with its own bg- class keeps it (tinted total rows). */
+.table-pin tbody td:first-child:not([colspan]):not([class*="bg-"]) { background-color: #fff; }
 .table-pin thead th:first-child { background-color: #047857; z-index: 11; }
+.table-pin tfoot td:first-child:not([colspan]):not([class*="bg-"]) { background-color: inherit; }
+/* In a footer that is itself stuck to the bottom, the pinned cell has to stick there too. */
+.table-pin tfoot.sticky td:first-child { bottom: 0; }
+/* A short first column (dates, bill numbers): pin it without reserving the width a name needs. */
+.table-pin.table-pin-compact tr > :first-child:not([colspan]) { min-width: 0; white-space: nowrap; }
+.table-pin.table-pin-light thead th:first-child { background-color: #f8fafc; }
 
 /* ── Dialogs ──────────────────────────────────────────────────────────────── */
 /* Fit the area the keyboard leaves visible; the variables come from utils/visibleViewport.js. */

@@ -465,7 +465,7 @@ export default function DailyDispatchSummary() {
                   </div>
                 ) : (
                   <div className="h-full flex flex-col bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-                    <div className="overflow-y-auto flex-1">
+                    <div className="overflow-auto flex-1 table-pin">
                       <table className="min-w-full">
                         <thead className="sticky top-0 z-10">
                           <tr>
@@ -535,7 +535,7 @@ export default function DailyDispatchSummary() {
                                 {/* Brand subtotal — only when expanded */}
                                 {!isCollapsed && (
                                   <tr className="bg-emerald-50 border-t-2 border-emerald-100">
-                                    <td className="px-3 py-2.5 text-sm font-bold text-emerald-800">{brand.brandName} Total</td>
+                                    <td className="bg-emerald-50 px-3 py-2.5 text-sm font-bold text-emerald-800">{brand.brandName} Total</td>
                                     <td className="px-3 py-2.5 text-right text-sm font-bold text-emerald-700 tabular-nums">
                                       {brand.brandQtyTotal > 0 ? brand.brandQtyTotal : '—'}
                                     </td>

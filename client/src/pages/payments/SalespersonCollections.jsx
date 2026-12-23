@@ -505,7 +505,7 @@ export default function SalespersonCollections() {
                       <div className="text-center py-10 text-slate-400 text-sm">No records match the current filters</div>
                     ) : (
                       <>
-                        <div className="table-scroll">
+                        <div className="table-scroll table-pin table-pin-compact">
                           <table className="min-w-full divide-y divide-slate-200">
                             <thead className="bg-emerald-700 sticky top-0 z-10">
                               <tr>

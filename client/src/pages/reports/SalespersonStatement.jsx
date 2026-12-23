@@ -262,7 +262,7 @@ function BillsTab({ salespersonId, salespersonName, from, to }) {
         ) : !preview ? (
           <p className="px-4 py-10 text-center text-slate-400 text-xs">Select a salesperson and period</p>
         ) : !hasSupply ? null : (
-          <div className="overflow-auto max-h-[60vh]">
+          <div className="overflow-auto max-h-[60vh] table-pin table-pin-light">
             <table className="min-w-full">
               <thead className="bg-slate-50 sticky top-0 z-10">
                 <tr className="border-b border-slate-200">
@@ -324,7 +324,7 @@ function BillsTab({ salespersonId, salespersonName, from, to }) {
         ) : bills.length === 0 ? (
           <p className="px-4 py-10 text-center text-slate-400 text-xs">No bills generated yet</p>
         ) : (
-          <div className="overflow-auto max-h-[60vh]">
+          <div className="overflow-auto max-h-[60vh] table-pin table-pin-compact table-pin-light">
             <table className="min-w-full">
               <thead className="bg-slate-50 sticky top-0 z-10">
                 <tr className="border-b border-slate-200">
@@ -711,7 +711,7 @@ export default function SalespersonStatement() {
                   </button>
                 )}
               </div>
-              <div className="overflow-auto max-h-[60vh]">
+              <div className="overflow-auto max-h-[60vh] table-pin table-pin-compact">
                 <table className="min-w-full divide-y divide-slate-200">
                   <thead className="bg-emerald-700 sticky top-0 z-10">
                     <tr>

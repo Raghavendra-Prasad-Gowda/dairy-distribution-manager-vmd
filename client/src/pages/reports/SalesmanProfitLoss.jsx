@@ -353,7 +353,7 @@ function OverallPanel({ daily, totals }) {
         <h2 className="text-sm font-bold text-white">Daily Profit &amp; Loss</h2>
         <p className="text-xs text-slate-400">{daily.length} day{daily.length !== 1 ? 's' : ''} with dispatches</p>
       </div>
-      <div className="table-scroll">
+      <div className="table-scroll table-pin table-pin-compact">
         <table className="w-full text-sm" style={{ minWidth: 560 }}>
           <thead>
             <tr>
@@ -422,7 +422,7 @@ function SalespersonPanel({ sp }) {
           {formatCurrency(sp.profit)}
         </span>
       </div>
-      <div className="table-scroll">
+      <div className="table-scroll table-pin table-pin-compact">
         <table className="w-full text-sm" style={{ minWidth: 620 }}>
           <thead>
             <tr>
