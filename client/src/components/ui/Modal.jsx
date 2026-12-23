@@ -156,7 +156,7 @@ export default function Modal({
             which puts two scrollbars side by side and paints the inner one
             over the content. overscroll-contain keeps a scroll gesture that
             reaches the end from chaining to the page behind the backdrop. */}
-        <div className={`flex-1 min-h-0 overflow-y-auto overscroll-contain ${title ? 'px-6 pb-5' : 'p-6'}`}>
+        <div className={`flex-1 min-h-0 overflow-y-auto overscroll-contain ${title ? `px-6 pb-5 ${accentCls ? 'pt-4' : ''}` : 'p-6'}`}>
           {children}
         </div>
         {footer && (
