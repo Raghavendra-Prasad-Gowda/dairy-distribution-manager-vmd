@@ -10,6 +10,7 @@ import { useApiResource } from '../../hooks/useApiResource';
 import { useMutation } from '../../hooks/useMutation';
 import { useDisclosure } from '../../hooks/useDisclosure';
 import api from '../../api/axios';
+import DepositSwitchRow from '../../components/DepositSwitchRow';
 
 const ITEMS_PER_PAGE = 10;
 
@@ -26,6 +27,7 @@ export default function CategorySetup({ shellActiveBrandId, shellBrands } = {}) 
   const modal = useDisclosure();
   const [editingCat, setEditingCat]   = useState(null);
   const [formName, setFormName]       = useState('');
+  const [deposit, setDeposit] = useState(false);
   const [confirmation, setConfirmation] = useState({ isOpen: false });
 
   const brands        = inShell ? (shellBrands ?? []) : ownBrands;
@@ -46,8 +48,8 @@ export default function CategorySetup({ shellActiveBrandId, shellBrands } = {}) 
   );
 
   const { mutate: saveCategory, loading: savingCategory } = useMutation(
-    ({ isEdit, id, name }) =>
-      isEdit ? api.put(`/categories/${id}`, { name }) : api.post('/categories', { brandId: activeBrandId, name }),
+    ({ isEdit, id, name, depositEnabled }) =>
+      isEdit ? api.put(`/categories/${id}`, { name, depositEnabled }) : api.post('/categories', { brandId: activeBrandId, name }),
     {
       onSuccess: (_res, { isEdit }) => {
         notify(isEdit ? 'Category updated' : 'Category added', 'success');
@@ -84,13 +86,16 @@ export default function CategorySetup({ shellActiveBrandId, shellBrands } = {}) 
   }
 
   const openAdd = () => { setEditingCat(null); setFormName(''); modal.open(); };
-  const openEdit = (cat) => { setEditingCat(cat); setFormName(cat.name); modal.open(); };
+  const openEdit = (cat) => { setEditingCat(cat); setFormName(cat.name); setDeposit(!!cat.depositEnabled); modal.open(); };
   const closeModal = () => { modal.close(); setEditingCat(null); setFormName(''); };
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!formName.trim()) return;
-    saveCategory({ isEdit: !!editingCat, id: editingCat?.id, name: formName.trim() });
+    saveCategory({
+      isEdit: !!editingCat, id: editingCat?.id, name: formName.trim(),
+      ...(editingCat && activeBrand?.depositEnabled ? { depositEnabled: deposit } : {}),
+    });
   };
 
   const confirmDelete = (cat) => {
@@ -203,7 +208,12 @@ export default function CategorySetup({ shellActiveBrandId, shellBrands } = {}) 
                 paginated.map((cat, idx) => (
                   <tr key={cat.id} className="hover:bg-slate-50 transition-colors">
                     <td className="px-6 py-4 text-xs font-bold text-slate-400 tabular-nums">{startIdx + idx + 1}</td>
-                    <td className="px-6 py-4 text-sm font-semibold text-slate-800">{cat.name}</td>
+                    <td className="px-6 py-4 text-sm font-semibold text-slate-800">
+                      {cat.name}
+                      {activeBrand?.depositEnabled && cat.depositEnabled && (
+                        <span className="ml-2 rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-teal-700">Deposit</span>
+                      )}
+                    </td>
                     <td className="px-6 py-4 text-center">
                       <div className="flex items-center justify-center gap-3">
                         <button onClick={() => openEdit(cat)} className="text-emerald-600 hover:text-emerald-800 transition-colors" title="Edit">
@@ -261,6 +271,9 @@ export default function CategorySetup({ shellActiveBrandId, shellBrands } = {}) 
                   className="ddm-input"
                 />
               </div>
+              {editingCat && activeBrand?.depositEnabled && (
+                <DepositSwitchRow checked={deposit} onChange={setDeposit} hint="Products in this category can charge a deposit" />
+              )}
               <div className="dialog-actions flex gap-3 pt-1">
                 <button type="button" onClick={closeModal} className="flex-1 px-4 py-2.5 text-sm font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 rounded-xl transition">Cancel</button>
                 <button type="submit" disabled={submitting || !formName.trim()} className="ddm-btn-primary flex-1 justify-center">

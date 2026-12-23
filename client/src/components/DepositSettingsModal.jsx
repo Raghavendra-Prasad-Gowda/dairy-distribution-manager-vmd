@@ -95,9 +95,8 @@ export default function DepositSettingsModal({ brand, onClose, onSaved }) {
             </div>
 
             <p className="text-[11px] text-slate-400 leading-relaxed">
-              A qualifying product also needs its own category and product-level
-              deposit flags enabled — set those from Setup → Categories / Products.
-              See the Deposit report for what's currently accruing.
+              Also turn on Crate deposit for the category (Dairy Settings → Categories → edit)
+              and for each product (Products → edit). Only crate-packed products with a size qualify.
             </p>
 
             <div className="dialog-actions flex gap-3 pt-1">

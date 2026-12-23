@@ -11,6 +11,7 @@ import { useApiResources } from '../../hooks/useApiResources';
 import { useMutation } from '../../hooks/useMutation';
 import { useDisclosure } from '../../hooks/useDisclosure';
 import api from '../../api/axios';
+import DepositSwitchRow from '../../components/DepositSwitchRow';
 
 const ITEMS_PER_PAGE = 10;
 
@@ -29,7 +30,7 @@ function sizeOptions(current) {
   const n = parseInt(current, 10);
   return Number.isInteger(n) && n > 0 && !UNIT_SIZES.includes(n) ? [...UNIT_SIZES, n].sort((a, b) => a - b) : UNIT_SIZES;
 }
-const EMPTY_FORM = { name: '', categoryId: '', unitType: 'ml', unitSize: '500', containerType: '', unitsPerContainer: '', costPrice: '', sellingPrice: '', effectiveFrom: getIndiaDate() };
+const EMPTY_FORM = { name: '', categoryId: '', unitType: 'ml', unitSize: '500', containerType: '', unitsPerContainer: '', costPrice: '', sellingPrice: '', effectiveFrom: getIndiaDate(), depositEnabled: false };
 
 export default function ProductsSetup() {
   const { notify } = useNotification();
@@ -164,7 +165,7 @@ export default function ProductsSetup() {
     // Effective date defaults to today — past dates are blocked by min, and
     // pre-filling with the existing (possibly-old) effective date would just
     // bounce off the picker's min constraint.
-    setForm({ name: p.name, categoryId: cat?.id ?? '', unitType: p.unitType ?? 'piece', unitSize: p.unitSize ?? '', containerType: p.containerType ?? '', unitsPerContainer: p.unitsPerContainer ?? '', costPrice: Number(p.costPrice), sellingPrice: Number(p.sellingPrice), effectiveFrom: getIndiaDate() });
+    setForm({ name: p.name, categoryId: cat?.id ?? '', unitType: p.unitType ?? 'piece', unitSize: p.unitSize ?? '', containerType: p.containerType ?? '', unitsPerContainer: p.unitsPerContainer ?? '', costPrice: Number(p.costPrice), sellingPrice: Number(p.sellingPrice), effectiveFrom: getIndiaDate(), depositEnabled: !!p.depositEnabled });
     modal.open();
   };
 
@@ -184,6 +185,7 @@ export default function ProductsSetup() {
       sellingPrice:      parseFloat(form.sellingPrice) || 0,
       ...(form.effectiveFrom ? { effectiveFrom: form.effectiveFrom, sellingPriceEffectiveFrom: form.effectiveFrom } : {}),
     };
+    if (editingProduct && depositApplies) payload.depositEnabled = form.depositEnabled;
     saveProduct({ isEdit: !!editingProduct, id: editingProduct?.id, payload });
   };
 
@@ -198,6 +200,9 @@ export default function ProductsSetup() {
   };
 
   const activeBrand = brands.find(b => b.id === activeBrandId);
+  // Mirrors the server's depositRules.js: only crate-packed ml/gram products can ever charge one.
+  const depositApplies = !!activeBrand?.depositEnabled && form.unitType !== 'piece'
+    && !!form.unitSize && form.containerType === 'crate';
 
   return (
     <div className="flex flex-col h-full">
@@ -513,6 +518,9 @@ export default function ProductsSetup() {
                       className="ddm-input"
                     />
                   </div>
+                )}
+                {editingProduct && depositApplies && (
+                  <DepositSwitchRow checked={form.depositEnabled} onChange={v => setForm(f => ({ ...f, depositEnabled: v }))} hint="Charge a deposit when this product is received" />
                 )}
 
                 {/* Divider: Pricing */}
