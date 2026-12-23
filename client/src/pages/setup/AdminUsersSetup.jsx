@@ -752,7 +752,7 @@ export default function AdminUsersSetup() {
             {loading ? (
               <BrandedLoader />
             ) : (
-              <div className="min-h-0 overflow-auto overscroll-contain bg-white rounded-xl border border-slate-200 shadow-sm">
+              <div className="table-pin min-h-0 overflow-auto overscroll-contain bg-white rounded-xl border border-slate-200 shadow-sm">
                 {filtered.length === 0 ? (
                   <p className="text-center text-slate-400 text-sm py-10">No admin users found</p>
                 ) : (
