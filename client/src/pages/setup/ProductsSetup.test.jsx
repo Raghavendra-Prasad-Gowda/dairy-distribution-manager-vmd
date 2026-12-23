@@ -400,3 +400,29 @@ describe('ProductsSetup — pagination overflow', () => {
     expect(screen.queryByText('Curd 0')).not.toBeInTheDocument();
   });
 });
+
+describe('ProductsSetup — crate deposit', () => {
+  const DEPOSIT_BRANDS = [{ id: 1, name: 'Nandini', depositEnabled: true }];
+  const openEditDialog = async (brands, overrides) => {
+    mockApi({ brands, products: [product(overrides)] });
+    vi.mocked(api.put).mockResolvedValue({ data: { data: {} } });
+    render(<ProductsSetup />);
+    await screen.findByText('Toned Milk');
+    fireEvent.click(screen.getByTitle('Edit'));
+  };
+
+  it('saves the deposit switch for a crate product of a deposit brand', async () => {
+    await openEditDialog(DEPOSIT_BRANDS);
+    fireEvent.click(screen.getByRole('switch', { name: 'Crate deposit' }));
+    fireEvent.click(screen.getByText('Save Changes'));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith('/products/1', expect.objectContaining({ depositEnabled: true })));
+  });
+
+  it.each([
+    ['the brand has no deposit', BRANDS, {}],
+    ['the product is not crate-packed', DEPOSIT_BRANDS, { containerType: 'box' }],
+  ])('hides the switch when %s', async (_why, brands, overrides) => {
+    await openEditDialog(brands, overrides);
+    expect(screen.queryByRole('switch', { name: 'Crate deposit' })).not.toBeInTheDocument();
+  });
+});

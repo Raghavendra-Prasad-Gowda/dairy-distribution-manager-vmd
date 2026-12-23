@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Printer, ChevronDown, ChevronRight, AlertCircle, FileText, Wallet } from 'lucide-react';
+import { ChevronDown, ChevronRight, AlertCircle, FileText, Wallet } from 'lucide-react';
 import BrandTabs from '../../components/BrandTabs';
 import BrandedLoader from '../../components/ui/BrandedLoader';
 import { getFirstDayOfMonth, getIndiaDate, formatCurrency } from '../../utils/dateUtils';
 import { useApiResource } from '../../hooks/useApiResource';
 import api from '../../api/axios';
+import { DateRange, SelectFilter, BalanceBanner, PrintButton } from '../../components/ReportFilters';
 
 
 const ROUTE_COLORS = [
@@ -209,11 +210,13 @@ export default function DairyStatement({ shellActiveBrandId, shellBrands } = {})
   function expandAll()   { setExpandedRows(new Set(expandableDates)); }
   function collapseAll() { setExpandedRows(new Set()); }
 
+  const [brandsLoading, setBrandsLoading] = useState(true);
   useEffect(() => {
     if (inShell) return;
     api.get('/brands')
       .then((r) => { const b = r.data.data; setBrands(b); if (b.length) setActive(b[0].id); })
-      .catch(() => setBrandsError('Failed to load brands'));
+      .catch(() => setBrandsError('Failed to load brands'))
+      .finally(() => setBrandsLoading(false));
   }, [inShell]);
 
   useEffect(() => {
@@ -268,56 +271,30 @@ export default function DairyStatement({ shellActiveBrandId, shellBrands } = {})
       )}
 
       {/* ── Filters ──────────────────────────────────────────────────── */}
-      <div className="ddm-card p-4 flex flex-wrap gap-3 items-center">
-        {[['from', 'From', from, setFrom], ['to', 'To', to, setTo]].map(([id, label, val, setter]) => (
-          <div key={id}>
-            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
-              {label}
-            </label>
-            <input
-              type="date"
-              value={val}
-              onChange={(e) => setter(e.target.value)}
-              max={getIndiaDate()}
-              className="px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-white"
-            />
-          </div>
-        ))}
-        {routes.length > 0 && (
-          <div>
-            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Route</label>
-            <select
-              value={selectedRouteId}
-              onChange={e => { setSelectedRouteId(e.target.value); setExpandedRows(new Set()); }}
-              className="px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-white"
-            >
+      <div className="ddm-card overflow-hidden">
+        <div className="p-3 flex flex-wrap gap-3 items-stretch">
+          <DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} fromMax={getIndiaDate()} toMax={getIndiaDate()} />
+          {routes.length > 0 && (
+            <SelectFilter label="Route" value={selectedRouteId}
+              onChange={v => { setSelectedRouteId(v); setExpandedRows(new Set()); }}>
               <option value="">All Routes</option>
               {routes.map(rt => (
                 <option key={rt.id} value={rt.id}>{rt.routeNumber}</option>
               ))}
-            </select>
-          </div>
-        )}
-        {rows.length > 0 && (
-          <div className={`px-3 py-2 rounded-xl font-bold text-sm ${
-            closingBalance > 0 ? 'bg-red-50 text-red-700' : closingBalance < 0 ? 'bg-violet-50 text-violet-700' : 'bg-emerald-50 text-emerald-700'
-          }`}>
-            Balance: {formatCurrency(closingBalance)}
-          </div>
-        )}
+            </SelectFilter>
+          )}
         {rows.length > 0 && activeBrandId && (
-          <button
+          <PrintButton
             onClick={() => {
               const selectedRoute = routes.find(rt => String(rt.id) === String(selectedRouteId));
               const routeParam    = selectedRouteId ? `&routeId=${selectedRouteId}` : '';
               const routeNumParam = selectedRoute ? `&routeNumber=${encodeURIComponent(selectedRoute.routeNumber)}` : '';
               window.open(`/print/dairy-statement?brandId=${activeBrandId}&from=${from}&to=${to}${routeParam}${routeNumParam}`, '_blank');
             }}
-            className="ml-auto flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg px-4 py-2 transition"
-          >
-            <Printer size={15} /> Print
-          </button>
+          />
         )}
+        </div>
+        {rows.length > 0 && <BalanceBanner label="Balance" amount={closingBalance} owingText="You owe" />}
       </div>
 
       {error && (
@@ -335,7 +312,7 @@ export default function DairyStatement({ shellActiveBrandId, shellBrands } = {})
               {visibleRows.length} day{visibleRows.length !== 1 ? 's' : ''} · tap a row to see receipt &amp; payment details
             </p>
           </div>
-          {expandableDates.length > 0 && !loading && (
+          {expandableDates.length > 0 && (
             <button
               onClick={allExpanded ? collapseAll : expandAll}
               className="flex items-center gap-1 text-xs font-semibold text-slate-300 hover:text-white transition whitespace-nowrap flex-shrink-0"
@@ -346,7 +323,7 @@ export default function DairyStatement({ shellActiveBrandId, shellBrands } = {})
             </button>
           )}
         </div>
-        <div className="overflow-auto max-h-[60vh]">
+        <div className="overflow-auto max-h-[60vh] table-pin table-pin-compact">
           <table className="min-w-full divide-y divide-slate-200">
             <thead className="bg-emerald-700 sticky top-0 z-10">
               <tr>
@@ -360,7 +337,7 @@ export default function DairyStatement({ shellActiveBrandId, shellBrands } = {})
               </tr>
             </thead>
             <tbody className="bg-white">
-              {loading ? (
+              {(loading || (!inShell && brandsLoading)) ? (
                 <tr><td colSpan={selectedRouteId ? 4 : (showTopUp ? 7 : 6)}><BrandedLoader size="sm" hideBrand inlinePadY="py-12" /></td></tr>
               ) : visibleRows.length === 0 ? (
                 <tr>
@@ -378,8 +355,8 @@ export default function DairyStatement({ shellActiveBrandId, shellBrands } = {})
                 : rows.reduce((s, r) => s + r.stockValue + (r.depositValue ?? 0), 0);
               const totalPaid = rows.reduce((s, r) => s + r.amountPaid, 0);
               return (
-                <tfoot>
-                  <tr className="bg-emerald-700 sticky bottom-0">
+                <tfoot className="sticky bottom-0 z-10">
+                  <tr className="bg-emerald-700">
                     <td className="px-4 py-3 text-xs font-bold text-white uppercase tracking-wider">Total</td>
                     <td className="px-4 py-3" />
                     <td className="px-4 py-3 text-right text-xs font-bold text-white tabular-nums">{formatCurrency(totalBill)}</td>

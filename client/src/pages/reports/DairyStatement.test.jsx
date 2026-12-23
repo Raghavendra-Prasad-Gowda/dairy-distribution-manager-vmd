@@ -105,7 +105,7 @@ describe('DairyStatement — listing', () => {
     mockApi({ rows: [row({ stockValue: 1000, amountPaid: 800, closingBalance: 700 })] });
     render(<DairyStatement />);
     await screen.findByText('05 Aug');
-    expect(screen.getByText('Balance: ₹700.00')).toBeInTheDocument();
+    expect(screen.getByText('Balance:').parentElement).toHaveTextContent('Balance: ₹700.00');
     const footer = screen.getByText('Total').closest('tr');
     expect(within(footer).getByText('₹1,000.00')).toBeInTheDocument();
     expect(within(footer).getByText('₹800.00')).toBeInTheDocument();

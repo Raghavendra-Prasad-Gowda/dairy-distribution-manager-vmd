@@ -153,11 +153,11 @@ export default function PinModal({ isOpen, onClose, onSuccess, title = 'Enter PI
 
   return (
     <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 backdrop-blur-sm px-4"
+      className="modal-overlay fixed inset-0 z-[200] flex items-center justify-center bg-black/50 backdrop-blur-sm px-4"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl shadow-2xl w-full max-w-xs p-6 flex flex-col items-center gap-5"
+        className="bg-white rounded-2xl shadow-2xl w-full max-w-xs p-6 flex flex-col items-center gap-5 max-h-[calc(100dvh-2rem)] overflow-y-auto"
         style={{ animation: 'popIn 0.2s ease' }}
         onClick={e => e.stopPropagation()}
       >
@@ -196,7 +196,7 @@ export default function PinModal({ isOpen, onClose, onSuccess, title = 'Enter PI
             )}
 
             {/* PIN boxes */}
-            <div className="flex gap-2">
+            <div className="flex gap-1.5">
               {digits.map((d, i) => (
                 <input
                   key={i}
@@ -223,14 +223,16 @@ export default function PinModal({ isOpen, onClose, onSuccess, title = 'Enter PI
             )}
 
             {/* Submit */}
-            <button
-              onClick={() => submitPin()}
-              disabled={loading || digits.some(d => !d)}
-              className="w-full flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold py-2.5 rounded-xl transition text-sm"
-            >
-              {loading ? <TumblerSpinner size={15} /> : <Lock size={14} />}
-              {loading ? 'Verifying…' : 'Confirm'}
-            </button>
+            <div className="dialog-actions flush-6 w-full">
+              <button
+                onClick={() => submitPin()}
+                disabled={loading || digits.some(d => !d)}
+                className="w-full flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold py-2.5 rounded-xl transition text-sm"
+              >
+                {loading ? <TumblerSpinner size={15} /> : <Lock size={14} />}
+                {loading ? 'Verifying…' : 'Confirm'}
+              </button>
+            </div>
           </>
         )}
       </div>

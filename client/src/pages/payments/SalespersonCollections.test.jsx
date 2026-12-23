@@ -400,8 +400,7 @@ describe('SalespersonCollections — edit flow (PIN gated)', () => {
     fireEvent.click(screen.getByTitle('Edit'));
     fireEvent.click(screen.getByText('Confirm PIN'));
     await screen.findByText('Edit Collection');
-    // The X button is the lone icon-only button next to the "Edit Collection" heading.
-    fireEvent.click(screen.getByText('Edit Collection').parentElement.querySelector('button'));
+    fireEvent.click(screen.getByRole('button', { name: 'Close dialog' }));
     expect(screen.queryByText('Edit Collection')).not.toBeInTheDocument();
   });
 

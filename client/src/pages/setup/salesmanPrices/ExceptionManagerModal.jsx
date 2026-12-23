@@ -57,10 +57,10 @@ export default function ExceptionManagerModal({
 
   return (
     <div
-      className="fixed inset-0 z-[150] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
+      className="modal-overlay fixed inset-0 z-[150] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
       onClick={onClose}
     >
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[calc(100dvh-2rem)] overflow-y-auto" onClick={e => e.stopPropagation()}>
 
         {/* Header */}
         <div className="bg-violet-700 px-5 py-4 flex items-center justify-between rounded-t-2xl sticky top-0 z-10">
@@ -344,7 +344,7 @@ export default function ExceptionManagerModal({
           </div>
 
           {/* Footer buttons */}
-          <div className="flex gap-3 pt-1 border-t border-slate-100">
+          <div className="dialog-actions flex gap-3 pt-1 border-t border-slate-100">
             <button
               type="button"
               onClick={onClose}

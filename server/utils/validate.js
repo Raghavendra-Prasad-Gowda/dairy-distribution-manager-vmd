@@ -116,7 +116,7 @@ const schemas = {
   updateBrand: z.object({
     name: z.string().min(1, 'Brand name is required').optional(),
     depositEnabled: z.boolean().optional(),
-    depositPerLitre: z.number().min(0).optional(),
+    depositPerLitre: z.number().min(0).transform(v => Math.round(v * 10000) / 10000).optional(),
     isActive: z.boolean().optional(),
     isArchived: z.boolean().optional(),
   }),

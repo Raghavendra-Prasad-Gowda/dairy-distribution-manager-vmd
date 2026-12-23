@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertCircle, Droplets, ChevronDown, ChevronRight, Printer, Landmark } from 'lucide-react';
+import { AlertCircle, Droplets, ChevronDown, ChevronRight, Landmark } from 'lucide-react';
 import BrandTabs from '../../components/BrandTabs';
 import BrandedLoader from '../../components/ui/BrandedLoader';
 import Button from '../../components/ui/Button';
@@ -10,6 +10,8 @@ import { useNotification } from '../../context/NotificationContext';
 import { getYesterday, formatCurrency } from '../../utils/dateUtils';
 import { useApiResource } from '../../hooks/useApiResource';
 import api from '../../api/axios';
+import { DateRange, PrintButton } from '../../components/ReportFilters';
+import DepositSettingsModal from '../../components/DepositSettingsModal';
 
 
 export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) {
@@ -19,6 +21,9 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
   // Loading a pre-existing deposit balance is superadmin-only, mirroring the
   // requireSuperAdmin guard on the API route.
   const isSuperAdmin = user?.role === 'superadmin';
+  // Changing a brand's deposit rate is full-admin only on the API.
+  const canConfigure = isSuperAdmin || user?.role === 'admin';
+  const [configuring, setConfiguring] = useState(false);
   const [brands, setBrands]               = useState(shellBrands ?? []);
   const [activeBrandId, setActiveBrandId] = useState(shellActiveBrandId ?? null);
   const [from, setFrom]                   = useState(getYesterday());
@@ -49,13 +54,15 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
   const depositEnabledBrands = brands.filter(b => b.depositEnabled);
   const activeBrand           = brands.find(b => b.id === activeBrandId);
 
+  const [brandsLoading, setBrandsLoading] = useState(true);
   useEffect(() => {
     if (inShell) return;
     api.get('/brands').then(r => {
       const list = r.data.data ?? [];
       setBrands(list);
       if (list.length) setActiveBrandId(list[0].id);
-    }).catch(() => {});
+    }).catch(() => {})
+      .finally(() => setBrandsLoading(false));
   }, [inShell]);
 
   // Sync local state from shell props when embedded. Adjusted during render
@@ -89,6 +96,9 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
     }
   );
 
+  // A brand switched off keeps the deposit recorded while it was on.
+  const hasHistory      = !!data && (data.openingDeposit > 0 || data.rows.some(r => r.dailyDeposit > 0));
+  const showLedger      = !!data && (data.depositEnabled || hasHistory);
   const daysWithDeposit = data?.rows.filter(r => r.dailyDeposit > 0).length ?? 0;
   // Excludes any carried-forward opening balance — this is an average of
   // what accrued/was added within the selected window, not the all-time total.
@@ -130,39 +140,27 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
 
       {/* Brand tabs — hidden in shell mode */}
       {!inShell && brands.length > 0 && (
-        <BrandTabs brands={brands} activeBrandId={activeBrandId} onChange={setActiveBrandId} />
+        <div className="px-4 pt-4">
+          <BrandTabs brands={brands} activeBrandId={activeBrandId} onChange={setActiveBrandId} />
+        </div>
       )}
 
       {/* Date range */}
-      <div className="mx-4 mt-4 bg-white rounded-2xl border border-slate-200 px-4 py-3 flex flex-wrap items-center gap-4">
-        <div className="flex items-center gap-2">
-          <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">From</label>
-          <input type="date" value={from} onChange={e => setFrom(e.target.value)}
-            className="text-sm border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-        </div>
-        <div className="flex items-center gap-2">
-          <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">To</label>
-          <input type="date" value={to} onChange={e => setTo(e.target.value)}
-            className="text-sm border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-        </div>
-        {data && (
+      <div className="mx-4 mt-4 bg-white rounded-2xl border border-slate-200 p-3 flex flex-wrap items-center gap-3">
+        <DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} />
+        {data?.depositEnabled && (
           <span className="text-xs text-slate-400">
-            Rate: <span className="font-semibold text-slate-600">₹{data.depositPerLitre}/L</span>
+            Current rate: <span className="font-semibold text-slate-600">₹{data.depositPerLitre}/L</span>
           </span>
         )}
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto self-stretch flex items-stretch gap-2">
           {isSuperAdmin && activeBrand?.depositEnabled && (
-            <Button variant="soft-teal" size="sm" icon={Landmark} onClick={() => setTopUpOpen(true)}>
+            <Button variant="soft-teal" size="sm" icon={Landmark} className="min-h-[3.5rem]" onClick={() => setTopUpOpen(true)}>
               Deposit Top-up
             </Button>
           )}
-          {data && data.depositEnabled && data.rows.some(r => r.dailyDeposit > 0) && (
-            <button
-              onClick={() => window.open(`/print/deposit?brandId=${activeBrandId}&from=${from}&to=${to}`, '_blank')}
-              className="flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg px-4 py-2 transition"
-            >
-              <Printer size={15} /> Print
-            </button>
+          {data && data.rows.some(r => r.dailyDeposit > 0) && (
+            <PrintButton onClick={() => window.open(`/print/deposit?brandId=${activeBrandId}&from=${from}&to=${to}`, '_blank')} />
           )}
         </div>
       </div>
@@ -181,7 +179,7 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
         searchPlaceholder="Search brand…"
         titlePrefix="Deposit Top-up"
         actionNoun="deposit top-up"
-        accent="teal"
+        accent="emerald"
         icon={Landmark}
         warning={
           <>
@@ -218,26 +216,45 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
         isDanger
       />
 
+      {configuring && activeBrand && (
+        <DepositSettingsModal
+          brand={activeBrand}
+          onClose={() => setConfiguring(false)}
+          onSaved={updated => {
+            setBrands(prev => prev.map(b => b.id === activeBrand.id ? { ...b, ...updated } : b));
+            fetchDeposit();
+          }}
+        />
+      )}
+
       {/* Deposit not enabled */}
       {!loading && data && !data.depositEnabled && (
         <div className="mx-4 mt-4 bg-white border border-amber-200 rounded-2xl px-5 py-6 flex items-start gap-3">
           <AlertCircle size={20} className="text-amber-500 flex-shrink-0 mt-0.5" />
           <div>
-            <p className="text-sm font-bold text-slate-800">Deposit not enabled for {data.brandName}</p>
+            <p className="text-sm font-bold text-slate-800">{hasHistory ? 'Deposit is off' : 'Deposit not enabled'} for {data.brandName}</p>
             <p className="text-xs text-slate-500 mt-0.5">
-              Go to <span className="font-semibold text-emerald-700">Setup → Brands</span> to enable deposit and set the rate.
+              {hasHistory && 'Nothing is recorded while it is off; earlier deposit is kept below. '}
+              {canConfigure
+                ? 'Switch it on and set the rate here, or later under Dairy Settings → Brands.'
+                : 'An admin can switch it on under Dairy Settings → Brands.'}
             </p>
+            {canConfigure && activeBrand && (
+              <Button variant="soft-teal" size="sm" icon={Landmark} className="min-h-[3.5rem]" className="mt-3" onClick={() => setConfiguring(true)}>
+                Set up deposit
+              </Button>
+            )}
           </div>
         </div>
       )}
 
       {/* Loading */}
-      {loading && <BrandedLoader />}
+      {(loading || (!inShell && brandsLoading)) && <BrandedLoader />}
 
       {/* Summary cards */}
-      {!loading && data && data.depositEnabled && (
+      {!loading && showLedger && (
         <>
-          <div className="mx-4 mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div className="mx-4 mt-4 grid grid-cols-3 gap-3 text-center">
             {[
               { label: 'Total Deposit',     value: formatCurrency(data.totalDeposit), color: 'text-emerald-700', bg: 'bg-emerald-50 border-emerald-200' },
               { label: 'Days with Deposit', value: daysWithDeposit,                   color: 'text-blue-700',    bg: 'bg-blue-50 border-blue-200' },
@@ -276,7 +293,7 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
                   </button>
                 )}
               </div>
-              <div className="overflow-x-auto">
+              <div className="table-scroll table-pin table-pin-compact">
                 <table className="w-full text-sm border-separate border-spacing-0" style={{ minWidth: 520 }}>
                       <thead className="sticky top-0 z-10">
                         <tr>
@@ -312,7 +329,7 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
                                   <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">{dateStr}</span>
                                 </td>
                                 <td colSpan={4} className="px-3 py-2.5 border-r border-slate-100">
-                                  <span className="text-xs text-slate-300 italic">No qualifying receipts</span>
+                                  <span className="text-xs text-slate-300 italic">No deposit recorded</span>
                                 </td>
                                 <td className="px-3 py-2.5 text-right">
                                   <span className="text-xs tabular-nums text-slate-400">{formatCurrency(row.runningTotal)}</span>

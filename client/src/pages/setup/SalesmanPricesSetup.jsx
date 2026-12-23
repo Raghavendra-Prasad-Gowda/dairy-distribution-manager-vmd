@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import BrandedLoader from '../../components/ui/BrandedLoader';
 import { IndianRupee, Globe } from 'lucide-react';
 import BrandTabs from '../../components/BrandTabs';
 import LoadingOverlay from '../../components/ui/LoadingOverlay';
@@ -27,6 +28,7 @@ export default function SalesmanPricesSetup() {
   const { user: me } = useAuth();
 
   const [salespeople, setSalespeople]       = useState([]);
+  const [initialLoading, setInitialLoading] = useState(true);
   const [selectedSpId, setSelectedSpId]     = useState('');
   const [brands, setBrands]                 = useState([]);
   const [activeBrandId, setActiveBrandId]   = useState(null);
@@ -121,7 +123,8 @@ export default function SalesmanPricesSetup() {
         setBrands(b);
         if (b.length) setActiveBrandId(b[0].id);
       })
-      .catch(() => notify('Failed to load data', 'error'));
+      .catch(() => notify('Failed to load data', 'error'))
+      .finally(() => setInitialLoading(false));
   }, [notify]);
 
   const fetchPrices = useCallback(async () => {
@@ -773,7 +776,9 @@ export default function SalesmanPricesSetup() {
 
         {/* RIGHT PANEL — Content area */}
         <div className="flex-1 flex flex-col min-w-0 overflow-y-auto bg-slate-50">
-          {!selectedSpId ? (
+          {initialLoading ? (
+            <BrandedLoader />
+          ) : !selectedSpId ? (
             <div className="flex-1 flex items-center justify-center text-slate-400 text-sm">
               Select a salesperson or global settings
             </div>

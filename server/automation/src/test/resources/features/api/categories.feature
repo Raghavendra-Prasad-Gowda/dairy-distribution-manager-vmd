@@ -69,6 +69,7 @@ Feature: Category setup
       """
     Then the response status is 200
     And the JSON field "data.depositEnabled" equals "true"
+    And the JSON field "data.depositPeriods" is present
     And the JSON field "data.name" equals "${category.name}"
 
   Scenario: Name and deposit flag can be changed together
@@ -81,6 +82,7 @@ Feature: Category setup
     Then the response status is 200
     And the JSON field "data.name" equals "${newName}"
     And the JSON field "data.depositEnabled" equals "true"
+    And the JSON field "data.depositPeriods" is present
 
   Scenario Outline: Invalid category updates are refused
     Given a throwaway category "category" in brand "brand"

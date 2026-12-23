@@ -82,7 +82,7 @@ describe('Modal — accent header (bulk action dialogs)', () => {
     const { container } = render(
       <Modal open onClose={vi.fn()} accent="not-a-real-color" title="Whatever"><p>x</p></Modal>
     );
-    expect(container.querySelector('.bg-emerald-700')).toBeTruthy();
+    expect(container.querySelector('.bg-emerald-800')).toBeTruthy();
   });
 
   it('still closes correctly from the accent header', () => {
@@ -194,7 +194,7 @@ describe('Modal — viewport cap and single scroll region', () => {
     expect(body.className).toContain('min-h-0');
 
     const card = screen.getByRole('dialog').firstElementChild;
-    expect(card.style.maxHeight).toBe('calc(100dvh - 2rem)');
+    expect(card.style.maxHeight).toBe('calc(var(--vvh, 100dvh) - 2rem)');
     expect(card.className).toContain('flex-col');
   });
 

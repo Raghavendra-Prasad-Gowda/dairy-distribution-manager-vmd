@@ -46,7 +46,7 @@ export default function PriceTable({
       {/* Salesman-centric view table */}
       {!isGlobal && (
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className="table-scroll table-pin">
           <table className="min-w-full divide-y divide-slate-200">
             <thead className="bg-emerald-700 sticky top-0 z-10">
               <tr>
@@ -74,9 +74,9 @@ export default function PriceTable({
               ) : (
                 pageGroups.map(([category, items]) => (
                   <React.Fragment key={category}>
-                    <tr className="bg-slate-100 border-l-4 border-emerald-500">
+                    <tr className="cat-row bg-slate-100 border-l-4 border-emerald-500">
                       <td colSpan={colSpan} className="px-6 py-2 text-left text-xs font-bold text-slate-600 uppercase tracking-widest">
-                        {category}
+                        <span className="sticky left-6 inline-block">{category}</span>
                       </td>
                     </tr>
                     {items.map(p => {
@@ -185,7 +185,7 @@ export default function PriceTable({
       {/* Global settings table */}
       {isGlobal && (
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className="table-scroll table-pin">
           <table className="min-w-full divide-y divide-slate-200">
             <thead className="bg-emerald-700 sticky top-0 z-10">
               <tr>
@@ -209,9 +209,9 @@ export default function PriceTable({
               ) : (
                 pageGroups.map(([category, items]) => (
                   <React.Fragment key={category}>
-                    <tr className="bg-slate-100 border-l-4 border-emerald-500">
+                    <tr className="cat-row bg-slate-100 border-l-4 border-emerald-500">
                       <td colSpan={6} className="px-6 py-2 text-left text-xs font-bold text-slate-600 uppercase tracking-widest">
-                        {category}
+                        <span className="sticky left-6 inline-block">{category}</span>
                       </td>
                     </tr>
                     {items.map(p => {

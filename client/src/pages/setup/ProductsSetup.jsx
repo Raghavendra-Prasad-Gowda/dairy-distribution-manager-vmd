@@ -11,6 +11,7 @@ import { useApiResources } from '../../hooks/useApiResources';
 import { useMutation } from '../../hooks/useMutation';
 import { useDisclosure } from '../../hooks/useDisclosure';
 import api from '../../api/axios';
+import DepositSwitchRow from '../../components/DepositSwitchRow';
 
 const ITEMS_PER_PAGE = 10;
 
@@ -29,7 +30,7 @@ function sizeOptions(current) {
   const n = parseInt(current, 10);
   return Number.isInteger(n) && n > 0 && !UNIT_SIZES.includes(n) ? [...UNIT_SIZES, n].sort((a, b) => a - b) : UNIT_SIZES;
 }
-const EMPTY_FORM = { name: '', categoryId: '', unitType: 'ml', unitSize: '500', containerType: '', unitsPerContainer: '', costPrice: '', sellingPrice: '', effectiveFrom: getIndiaDate() };
+const EMPTY_FORM = { name: '', categoryId: '', unitType: 'ml', unitSize: '500', containerType: '', unitsPerContainer: '', costPrice: '', sellingPrice: '', effectiveFrom: getIndiaDate(), depositEnabled: false };
 
 export default function ProductsSetup() {
   const { notify } = useNotification();
@@ -164,7 +165,7 @@ export default function ProductsSetup() {
     // Effective date defaults to today — past dates are blocked by min, and
     // pre-filling with the existing (possibly-old) effective date would just
     // bounce off the picker's min constraint.
-    setForm({ name: p.name, categoryId: cat?.id ?? '', unitType: p.unitType ?? 'piece', unitSize: p.unitSize ?? '', containerType: p.containerType ?? '', unitsPerContainer: p.unitsPerContainer ?? '', costPrice: Number(p.costPrice), sellingPrice: Number(p.sellingPrice), effectiveFrom: getIndiaDate() });
+    setForm({ name: p.name, categoryId: cat?.id ?? '', unitType: p.unitType ?? 'piece', unitSize: p.unitSize ?? '', containerType: p.containerType ?? '', unitsPerContainer: p.unitsPerContainer ?? '', costPrice: Number(p.costPrice), sellingPrice: Number(p.sellingPrice), effectiveFrom: getIndiaDate(), depositEnabled: !!p.depositEnabled });
     modal.open();
   };
 
@@ -184,6 +185,7 @@ export default function ProductsSetup() {
       sellingPrice:      parseFloat(form.sellingPrice) || 0,
       ...(form.effectiveFrom ? { effectiveFrom: form.effectiveFrom, sellingPriceEffectiveFrom: form.effectiveFrom } : {}),
     };
+    if (editingProduct && depositApplies) payload.depositEnabled = form.depositEnabled;
     saveProduct({ isEdit: !!editingProduct, id: editingProduct?.id, payload });
   };
 
@@ -198,6 +200,9 @@ export default function ProductsSetup() {
   };
 
   const activeBrand = brands.find(b => b.id === activeBrandId);
+  // Mirrors the server's depositRules.js: only crate-packed ml/gram products can ever charge one.
+  const depositApplies = !!activeBrand?.depositEnabled && form.unitType !== 'piece'
+    && !!form.unitSize && form.containerType === 'crate';
 
   return (
     <div className="flex flex-col h-full">
@@ -252,7 +257,9 @@ export default function ProductsSetup() {
 
       {/* Table */}
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Outside the wide table, so the loader is centred on screen rather than off to the right. */}
+        {(brandsLoading || loading) ? <BrandedLoader size="sm" hideBrand inlinePadY="py-12" /> : (
+        <div className="table-scroll table-pin">
           <table className="min-w-full divide-y divide-slate-200">
             <thead className="bg-emerald-700 sticky top-0 z-10">
               <tr>
@@ -272,9 +279,7 @@ export default function ProductsSetup() {
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-slate-100">
-              {(brandsLoading || loading) ? (
-                <tr><td colSpan={13}><BrandedLoader size="sm" hideBrand inlinePadY="py-12" /></td></tr>
-              ) : pageGroups.length === 0 ? (
+              {pageGroups.length === 0 ? (
                 <tr>
                   <td colSpan={13} className="px-6 py-14 text-center text-slate-400 text-sm">
                     {search ? 'No products match your search.' : `No products yet for ${activeBrand?.name}. Click Add Product.`}
@@ -285,7 +290,7 @@ export default function ProductsSetup() {
                   <React.Fragment key={category}>
                     <tr className="cat-row bg-slate-100 border-l-4 border-emerald-500">
                       <td colSpan={13} className="px-6 py-2 text-xs font-bold text-slate-600 uppercase tracking-widest">
-                        {category}
+                        <span className="sticky left-6 inline-block">{category}</span>
                       </td>
                     </tr>
                     {items.map(p => (
@@ -301,7 +306,7 @@ export default function ProductsSetup() {
                             : <span className="text-slate-300">—</span>}
                         </td>
                         <td className="px-6 py-4 text-right tabular-nums">
-                          <div className="flex flex-col items-end gap-1">
+                          <div className="flex flex-col items-center gap-1">
                             <span className="text-sm font-semibold text-slate-800">₹{Number(p.costPrice).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</span>
                             {(() => { const f = fmtPriceDate(p.costPrices?.[0]?.createdAt); return f
                               ? <div className="inline-flex flex-col items-center px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200">
@@ -327,7 +332,7 @@ export default function ProductsSetup() {
                             : <span className="text-slate-300">—</span>}
                         </td>
                         <td className="px-6 py-4 text-right tabular-nums">
-                          <div className="flex flex-col items-end gap-1">
+                          <div className="flex flex-col items-center gap-1">
                             <span className="text-sm font-semibold text-slate-800">₹{Number(p.sellingPrice).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</span>
                             {(() => { const f = fmtPriceDate(p.sellingPrices?.[0]?.createdAt); return f
                               ? <div className="inline-flex flex-col items-center px-2.5 py-1.5 rounded-lg bg-violet-50 border border-violet-200">
@@ -374,15 +379,16 @@ export default function ProductsSetup() {
             </tbody>
           </table>
         </div>
+        )}
       </div>
 
       {/* Add / Edit Modal */}
       {modal.isOpen && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md flex flex-col max-h-[92vh]" style={{ animation: 'popIn 0.2s ease' }}>
+        <div className="modal-overlay fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md flex flex-col max-h-[calc(100dvh-2rem)]" style={{ animation: 'popIn 0.2s ease' }}>
 
             {/* Modal header */}
-            <div className="flex items-center justify-between px-5 py-4 bg-emerald-800 rounded-t-2xl flex-shrink-0">
+            <div className="dialog-header flex items-center justify-between px-5 py-4 bg-emerald-800 rounded-t-2xl flex-shrink-0">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-emerald-700 flex items-center justify-center">
                   <Package size={15} className="text-emerald-300" />
@@ -401,9 +407,9 @@ export default function ProductsSetup() {
               </button>
             </div>
 
-            {/* Scrollable form body */}
-            <form onSubmit={handleSubmit} className="overflow-y-auto flex-1">
-              <div className="px-5 py-4 space-y-4">
+            {/* Only the fields scroll; the header and the footer buttons stay put. */}
+            <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+              <div className="overflow-y-auto overscroll-contain flex-1 min-h-0 px-5 py-4 space-y-4">
 
                 {/* Product name */}
                 <div>
@@ -513,6 +519,9 @@ export default function ProductsSetup() {
                     />
                   </div>
                 )}
+                {editingProduct && depositApplies && (
+                  <DepositSwitchRow checked={form.depositEnabled} onChange={v => setForm(f => ({ ...f, depositEnabled: v }))} hint="Changes apply from today; earlier days stay as they are" />
+                )}
 
                 {/* Divider: Pricing */}
                 <div className="flex items-center gap-2 pt-1">
@@ -563,7 +572,7 @@ export default function ProductsSetup() {
               </div>
 
               {/* Footer */}
-              <div className="flex gap-3 px-5 pb-5 pt-4">
+              <div className="flex gap-3 px-5 py-4 border-t border-slate-100 flex-shrink-0">
                 <button
                   type="button" onClick={closeModal}
                   className="flex-1 px-4 py-2.5 text-sm font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 rounded-xl transition"

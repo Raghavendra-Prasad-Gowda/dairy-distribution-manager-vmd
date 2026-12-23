@@ -574,7 +574,7 @@ export default function MyStatement() {
                     </button>
                   )}
                 </div>
-                <div className="overflow-auto max-h-[60vh]">
+                <div className="overflow-auto max-h-[60vh] table-pin table-pin-compact">
                   <table className="min-w-full divide-y divide-slate-200">
                     <thead className="bg-emerald-700 sticky top-0 z-10">
                       <tr>

@@ -14,10 +14,10 @@ const SIZE_CLASSES = {
 // white header. Opt-in via the `accent` prop so the six existing plain-header
 // callers (simple confirm/edit dialogs) are completely unaffected.
 const ACCENT_CLASSES = {
-  emerald: { band: 'bg-emerald-700', subtitle: 'text-emerald-200', close: 'text-emerald-200 hover:text-white hover:bg-emerald-600' },
-  amber:   { band: 'bg-amber-600',   subtitle: 'text-amber-100',   close: 'text-amber-100 hover:text-white hover:bg-amber-500' },
-  teal:    { band: 'bg-teal-700',    subtitle: 'text-teal-200',    close: 'text-teal-200 hover:text-white hover:bg-teal-600' },
-  red:     { band: 'bg-red-700',     subtitle: 'text-red-200',     close: 'text-red-200 hover:text-white hover:bg-red-600' },
+  emerald: { band: 'bg-emerald-800', box: 'bg-emerald-700', subtitle: 'text-emerald-300', close: 'text-emerald-300 hover:text-white hover:bg-emerald-700' },
+  amber:   { band: 'bg-amber-600',   box: 'bg-amber-500', subtitle: 'text-amber-100',   close: 'text-amber-100 hover:text-white hover:bg-amber-500' },
+  teal:    { band: 'bg-teal-700',    box: 'bg-teal-600',  subtitle: 'text-teal-200',    close: 'text-teal-200 hover:text-white hover:bg-teal-600' },
+  red:     { band: 'bg-red-700',     box: 'bg-red-600',   subtitle: 'text-red-200',     close: 'text-red-200 hover:text-white hover:bg-red-600' },
 };
 
 function useFocusTrap(open, containerRef) {
@@ -92,7 +92,7 @@ export default function Modal({
       role="dialog"
       aria-modal="true"
       aria-labelledby={title ? 'modal-title' : undefined}
-      className="fixed inset-0 z-[200] flex items-center justify-center px-4 bg-black/50 backdrop-blur-sm"
+      className="modal-overlay fixed inset-0 z-[200] flex items-center justify-center px-4 bg-black/50 backdrop-blur-sm"
       onClick={closeOnBackdrop ? onClose : undefined}
       style={{ animation: 'fadeIn 0.15s ease' }}
     >
@@ -106,15 +106,19 @@ export default function Modal({
         ref={containerRef}
         onClick={(e) => e.stopPropagation()}
         className={`w-full ${sizeCls} flex flex-col bg-white rounded-2xl shadow-2xl overflow-hidden`}
-        style={{ animation: 'popIn 0.2s ease', maxHeight: 'calc(100dvh - 2rem)' }}
+        style={{ animation: 'popIn 0.2s ease', maxHeight: 'calc(var(--vvh, 100dvh) - 2rem)' }}
       >
         {accentCls ? (
           (title || showClose) && (
-            <div className={`flex-shrink-0 flex items-center justify-between gap-3 px-6 py-4 ${accentCls.band}`}>
-              <div className="flex items-center gap-3 min-w-0">
-                {Icon && <Icon size={18} className={`${accentCls.subtitle} flex-shrink-0`} />}
+            <div className={`flex-shrink-0 flex items-center justify-between gap-3 px-5 py-4 ${accentCls.band}`}>
+              <div className="flex items-center gap-2.5 min-w-0">
+                {Icon && (
+                  <div className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 ${accentCls.box}`}>
+                    <Icon size={15} className={accentCls.subtitle} />
+                  </div>
+                )}
                 <div className="min-w-0">
-                  <h3 id="modal-title" className="text-base font-bold text-white leading-tight truncate">{title}</h3>
+                  <h3 id="modal-title" className="text-sm font-bold text-white leading-tight truncate">{title}</h3>
                   {subtitle && <p className={`text-[11px] mt-0.5 ${accentCls.subtitle} truncate`}>{subtitle}</p>}
                 </div>
               </div>
@@ -152,11 +156,11 @@ export default function Modal({
             which puts two scrollbars side by side and paints the inner one
             over the content. overscroll-contain keeps a scroll gesture that
             reaches the end from chaining to the page behind the backdrop. */}
-        <div className={`flex-1 min-h-0 overflow-y-auto overscroll-contain ${title ? 'px-6 pb-5' : 'p-6'}`}>
+        <div className={`flex-1 min-h-0 overflow-y-auto overscroll-contain ${title ? `px-6 pb-5 ${accentCls ? 'pt-4' : ''}` : 'p-6'}`}>
           {children}
         </div>
         {footer && (
-          <div className="flex-shrink-0 bg-slate-50 px-6 py-4 flex justify-end gap-3 border-t border-slate-100">
+          <div className="flex-shrink-0 bg-white px-5 py-3 flex justify-end gap-3 border-t border-slate-100">
             {footer}
           </div>
         )}

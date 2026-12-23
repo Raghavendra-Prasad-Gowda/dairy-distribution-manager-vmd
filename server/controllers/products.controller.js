@@ -1,5 +1,6 @@
 const asyncHandler = require('../middleware/asyncHandler');
 const { validate, parseId, schemas } = require('../utils/validate');
+const { depositHistory } = require('../services/depositRules');
 const AppError = require('../utils/AppError');
 const prisma = require('../lib/prisma');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
@@ -363,6 +364,10 @@ const update = asyncHandler(async (req, res) => {
   delete productData.sellingPrice;
 
   const product = await prisma.$transaction(async (tx) => {
+    if (productData.depositEnabled !== undefined) {
+      const current = await tx.product.findUnique({ where: { id }, select: { depositEnabled: true, depositPeriods: true } });
+      if (current) Object.assign(productData, depositHistory(current, productData.depositEnabled));
+    }
     let updated = await tx.product.update({ where: { id }, data: productData });
 
     if (denormCost !== undefined) {

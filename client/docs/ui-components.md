@@ -36,6 +36,8 @@ Menus are defined per role in `Layout.jsx`; items can carry `superAdminOnly`. Br
 | `ConfirmationModal` | Destructive-action confirm |
 | `PaymentForm`, `BulkTopUpModal`, `ResetLedgerModal` | Payment and ledger operations |
 | `BalanceLedger`, `BalanceSummaryCard` | Ledger tables and totals |
+| `ReportFilters` (`DateRange`, `SelectFilter`, `BalanceBanner`) | Report filter boxes and the outstanding-balance band |
+| `DepositSettingsModal` | A brand's deposit switch and rate (Dairy Settings → Brands, Deposit report) |
 | `BillSheet` | On-screen bill layout (matches the PDF) |
 | `DispatchStockSummary` | Per-product dispatch totals with pinned product column |
 | `SaveOverlay` | Top-right save toast (auto-dismiss on success, manual close on error) |
@@ -77,6 +79,13 @@ Menus are defined per role in `Layout.jsx`; items can carry `superAdminOnly`. Br
 | Icons | `lucide-react` |
 | Print | `.no-print` hides controls; print pages use their own stylesheet-friendly layout |
 | Touch | Targets sized for iPad/phone; tables scroll horizontally (`PRODUCT_COL_MIN_WIDTH`) |
+
+### Tables and dialogs on iPhone / iPad
+- `.table-scroll` gives a table its own scroll area under a sticky header; add `.table-pin` to keep the first column in place.
+- Cells are centred; a full-width group row needs the `cat-row` class to stay left-aligned.
+- Every data table keeps its header while rows scroll, centres its values, and pins its first column when it scrolls sideways: put `table-pin` on the scroll box, plus `table-pin-compact` for a short first column (dates, numbers). Table headers are `emerald-700` with white text.
+- Form dialogs share one look: a green (`emerald-800`) title bar with an icon, title and subtitle (`<Modal accent="emerald">`, or a hand-rolled bar with `dialog-header`), and buttons in a `dialog-actions` row. Both classes keep the bar and buttons in place while the content scrolls. Red/violet bars and plain confirm pop-ups are the exceptions.
+- A hand-rolled dialog's overlay needs the `modal-overlay` class so it fits above the on-screen keyboard (`utils/visibleViewport.js`).
 
 ## 5. 🔢 Product lists
 

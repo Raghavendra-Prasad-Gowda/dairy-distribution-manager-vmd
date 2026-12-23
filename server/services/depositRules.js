@@ -1,3 +1,5 @@
+const { getIndiaDateStr } = require('../utils/dateUtils');
+
 /**
  * Single source of truth for deposit qualification + line-amount calculation.
  *
@@ -5,19 +7,73 @@
  * If these ever drift, the ledger and the report will disagree to the paisa.
  */
 
+/** The IST business date (YYYY-MM-DD) of a date column value. */
+const toDay = (date) => new Date(date).toISOString().slice(0, 10);
+
 /**
- * @param {Object} product   { unitType, unitSize, containerType, depositEnabled, category }
- * @param {Object} brand     { depositEnabled, depositPerLitre }
- * @param {Set<string>} enabledCategoryNames
+ * Was deposit switched on for this brand/category/product on `date`?
+ * `depositPeriods` is the on/off history ([{ from, to }], `to` exclusive, null = open). A row with no
+ * history has never been toggled since it was recorded, so its current switch covers every date.
  */
-function qualifiesForDeposit(product, brand, enabledCategoryNames) {
-  if (!brand?.depositEnabled) return false;
-  if (Number(brand.depositPerLitre ?? 0) <= 0) return false;
-  if (!product?.depositEnabled) return false;
+function depositActiveOn(row, date) {
+  if (!row) return false;
+  if (!row.depositPeriods) return !!row.depositEnabled;
+  const day = toDay(date);
+  return row.depositPeriods.some(p => (!p.from || day >= p.from) && (!p.to || day < p.to));
+}
+
+/**
+ * The brand's rate per litre/kg on `date`. `depositRates` is the history ([{ from, rate }], oldest
+ * first); a brand with none has never changed its rate since history was recorded.
+ */
+function depositRateOn(brand, date) {
+  if (!brand?.depositRates) return Number(brand?.depositPerLitre ?? 0);
+  const day = toDay(date);
+  return brand.depositRates.filter(r => !r.from || day >= r.from).pop()?.rate ?? 0;
+}
+
+/**
+ * Data to merge into a brand update when its rate changes: the new rate starts today (IST) and earlier
+ * days keep theirs. A second change on the same day replaces the first.
+ */
+function rateHistory(brand, rate, today = getIndiaDateStr()) {
+  if (rate === undefined || Number(brand.depositPerLitre ?? 0) === rate) return {};
+  const rates = brand.depositRates ?? [{ from: null, rate: Number(brand.depositPerLitre ?? 0) }];
+  const earlier = rates.filter(r => r.from !== today);
+  const unchanged = earlier[earlier.length - 1]?.rate === rate;
+  return { depositRates: unchanged ? earlier : [...earlier, { from: today, rate }] };
+}
+
+/**
+ * @param {Object} product   { unitType, unitSize, containerType, depositEnabled, depositPeriods, category }
+ * @param {Object} brand     { depositEnabled, depositPeriods, depositPerLitre, depositRates }
+ * @param {Map<string, Object>} categories  category name → category row
+ * @param {Date} receiptDate  the switches are read as they stood on this date
+ */
+function qualifiesForDeposit(product, brand, categories, receiptDate) {
+  if (!depositActiveOn(brand, receiptDate)) return false;
+  if (depositRateOn(brand, receiptDate) <= 0) return false;
+  if (!depositActiveOn(product, receiptDate)) return false;
   if (product.unitType !== 'ml' && product.unitType !== 'gram') return false;
-  if (product.containerType !== 'crate') return false;
-  if (!product.unitSize) return false;
-  return enabledCategoryNames.has(product.category ?? '');
+  if (product.containerType !== 'crate' || !product.unitSize) return false;
+  return depositActiveOn(categories.get(product.category ?? ''), receiptDate);
+}
+
+/**
+ * Data to merge into a brand/category/product update when its switch changes. Past days are never
+ * rewritten: switching off closes the open period, switching on starts one from today (IST), and
+ * undoing a change on the same day restores the history exactly.
+ */
+function depositHistory(row, enabled, today = getIndiaDateStr()) {
+  if (enabled === undefined || !!row.depositEnabled === enabled) return {};
+  const periods = row.depositPeriods ?? (row.depositEnabled ? [{ from: null, to: null }] : []);
+  const earlier = periods.slice(0, -1);
+  const last = periods[periods.length - 1];
+  if (enabled) {
+    return { depositPeriods: last?.to === today ? [...earlier, { ...last, to: null }] : [...periods, { from: today, to: null }] };
+  }
+  if (!last || last.to !== null) return { depositPeriods: periods };
+  return { depositPeriods: last.from === today ? earlier : [...earlier, { ...last, to: today }] };
 }
 
 /**
@@ -34,4 +90,4 @@ function calculateLineDeposit(quantity, unitSizeMlOrG, depositPerLitre) {
   return Math.round(Number(quantity) * litres * Number(depositPerLitre) * 100) / 100;
 }
 
-module.exports = { qualifiesForDeposit, calculateLineDeposit };
+module.exports = { qualifiesForDeposit, calculateLineDeposit, depositActiveOn, depositHistory, depositRateOn, rateHistory };

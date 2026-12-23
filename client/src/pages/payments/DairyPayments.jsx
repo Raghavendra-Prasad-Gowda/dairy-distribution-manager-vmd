@@ -105,6 +105,7 @@ export default function DairyPayments() {
   const topUpModal = useDisclosure();
   const [searchParams] = useSearchParams();
   const [brands, setBrands]        = useState([]);
+  const [brandsLoading, setBrandsLoading] = useState(true);
   const [activeBrandId, setActive] = useState(null);
 
   // PIN modal state — single gate for both edit and delete
@@ -140,7 +141,8 @@ export default function DairyPayments() {
           setActive(match ? match.id : b[0].id);
         }
       })
-      .catch(() => notify('Failed to load brands', 'error'));
+      .catch(() => notify('Failed to load brands', 'error'))
+      .finally(() => setBrandsLoading(false));
     // Deliberately mount-only: reads the URL's initial ?brandId= once to seed
     // the selection. searchParams is intentionally excluded — react-router
     // hands back a new object each navigation, and this must NOT refetch
@@ -305,7 +307,7 @@ export default function DairyPayments() {
         </div>
       )}
 
-      {loading ? (
+      {(loading || brandsLoading) ? (
         <div className="flex-1"><BrandedLoader /></div>
       ) : (
         <div className="flex-1 overflow-y-auto">
@@ -520,7 +522,7 @@ export default function DairyPayments() {
                     <div className="text-center py-10 text-slate-400 text-sm">No payments match the current filters</div>
                   ) : (
                     <>
-                      <div className="overflow-x-auto">
+                      <div className="table-scroll table-pin table-pin-compact">
                         <table className="min-w-full divide-y divide-slate-200">
                           <thead className="bg-emerald-700">
                             <tr>
@@ -554,7 +556,7 @@ export default function DairyPayments() {
                                 </td>
                                 <td className="px-4 py-3 whitespace-nowrap" style={{ verticalAlign: 'top' }}>
                                   {canModifyPayments && (
-<div className="flex items-center justify-end gap-1">
+<div className="flex items-center justify-center gap-1">
                                     <button onClick={() => openEdit(p)} className="p-1.5 text-emerald-600 hover:text-white hover:bg-emerald-600 rounded-lg transition" title="Edit">
                                       <Pencil size={12} />
                                     </button>
@@ -612,14 +614,14 @@ export default function DairyPayments() {
 
       {/* ── Edit payment modal ───────────────────────────────── */}
       {editPayment && (
-        <div className="fixed inset-0 z-[150] flex items-center justify-center bg-black/40 backdrop-blur-sm px-4"
+        <div className="modal-overlay fixed inset-0 z-[150] flex items-center justify-center bg-black/40 backdrop-blur-sm px-4"
           onClick={() => setEditPayment(null)}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden"
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto"
             style={{ animation: 'popIn 0.2s ease' }}
             onClick={e => e.stopPropagation()}>
 
             {/* Modal header */}
-            <div className="flex items-center justify-between px-5 py-4 bg-emerald-800">
+            <div className="dialog-header flex items-center justify-between px-5 py-4 bg-emerald-800">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-emerald-700 flex items-center justify-center">
                   <Pencil size={14} className="text-emerald-300" />
@@ -699,7 +701,7 @@ export default function DairyPayments() {
               </div>
             </div>
 
-            <div className="flex gap-3 px-5 pb-5">
+            <div className="dialog-actions flex gap-3 px-5 pb-5">
               <button onClick={() => setEditPayment(null)}
                 className="flex-1 border border-slate-200 text-slate-600 font-semibold py-2.5 rounded-xl hover:bg-slate-50 transition text-sm">
                 Cancel

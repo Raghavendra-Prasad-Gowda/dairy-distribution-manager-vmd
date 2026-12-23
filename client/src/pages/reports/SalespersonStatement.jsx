@@ -14,6 +14,7 @@ import { useApiResource } from '../../hooks/useApiResource';
 import { buildDispatchStockSummary } from '../../utils/salespersonProductStatement';
 import { renderBillPdf, shareBillPdf } from '../../utils/billPdf';
 import api from '../../api/axios';
+import { DateRange, BalanceBanner, PrintButton } from '../../components/ReportFilters';
 
 function ExpandableRow({ row, open, onToggle, showTopUp }) {
   const isOwing  = row.closingBalance > 0;
@@ -261,14 +262,14 @@ function BillsTab({ salespersonId, salespersonName, from, to }) {
         ) : !preview ? (
           <p className="px-4 py-10 text-center text-slate-400 text-xs">Select a salesperson and period</p>
         ) : !hasSupply ? null : (
-          <div className="overflow-auto max-h-[60vh]">
+          <div className="overflow-auto max-h-[60vh] table-pin">
             <table className="min-w-full">
-              <thead className="bg-slate-50 sticky top-0 z-10">
-                <tr className="border-b border-slate-200">
-                  <th className="px-4 py-2 text-left text-xs font-semibold text-slate-500">Product</th>
-                  <th className="px-4 py-2 text-right text-xs font-semibold text-slate-500">Qty</th>
-                  <th className="px-4 py-2 text-right text-xs font-semibold text-slate-500">Rate</th>
-                  <th className="px-4 py-2 text-right text-xs font-semibold text-slate-500">Amount</th>
+              <thead className="bg-emerald-700 sticky top-0 z-10">
+                <tr>
+                  <th className="px-4 py-2 text-left text-xs font-semibold text-white">Product</th>
+                  <th className="px-4 py-2 text-right text-xs font-semibold text-white">Qty</th>
+                  <th className="px-4 py-2 text-right text-xs font-semibold text-white">Rate</th>
+                  <th className="px-4 py-2 text-right text-xs font-semibold text-white">Amount</th>
                 </tr>
               </thead>
               <tbody>
@@ -323,15 +324,15 @@ function BillsTab({ salespersonId, salespersonName, from, to }) {
         ) : bills.length === 0 ? (
           <p className="px-4 py-10 text-center text-slate-400 text-xs">No bills generated yet</p>
         ) : (
-          <div className="overflow-auto max-h-[60vh]">
+          <div className="overflow-auto max-h-[60vh] table-pin table-pin-compact">
             <table className="min-w-full">
-              <thead className="bg-slate-50 sticky top-0 z-10">
-                <tr className="border-b border-slate-200">
-                  <th className="px-4 py-2 text-left text-xs font-semibold text-slate-500">Bill No.</th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold text-slate-500">M/s</th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold text-slate-500">Period</th>
-                  <th className="px-4 py-2 text-right text-xs font-semibold text-slate-500">Total</th>
-                  <th className="px-4 py-2 text-right text-xs font-semibold text-slate-500">Actions</th>
+              <thead className="bg-emerald-700 sticky top-0 z-10">
+                <tr>
+                  <th className="px-4 py-2 text-left text-xs font-semibold text-white">Bill No.</th>
+                  <th className="px-4 py-2 text-left text-xs font-semibold text-white">M/s</th>
+                  <th className="px-4 py-2 text-left text-xs font-semibold text-white">Period</th>
+                  <th className="px-4 py-2 text-right text-xs font-semibold text-white">Total</th>
+                  <th className="px-4 py-2 text-right text-xs font-semibold text-white">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -346,7 +347,7 @@ function BillsTab({ salespersonId, salespersonName, from, to }) {
                       {formatCurrency(bill.totalAmount)}
                     </td>
                     <td className="px-4 py-2.5">
-                      <div className="flex items-center justify-end gap-3">
+                      <div className="flex items-center justify-center gap-3">
                         <button
                           onClick={() => previewBillDialog(bill)}
                           className="text-slate-400 hover:text-emerald-600 transition-colors"
@@ -421,6 +422,7 @@ function BillsTab({ salespersonId, salespersonName, from, to }) {
           ? `${previewBill.partyName} — ${formatDateShort(previewBill.fromDate)} to ${formatDateShort(previewBill.toDate)}`
           : ''}
         size="xl"
+        accent="emerald"
         footer={
           <>
             <Button variant="secondary" onClick={() => setPreviewBill(null)}>Close</Button>
@@ -443,6 +445,7 @@ export default function SalespersonStatement() {
   const [from, setFrom]              = useState(getFirstDayOfMonth());
   const [to, setTo]                  = useState(getIndiaDate());
   const [spError, setSpError]        = useState('');
+  const [spLoading, setSpLoading]    = useState(true);
   const [expandedRows, setExpandedRows] = useState(new Set());
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   // 'balance'  — the existing day-by-day opening/given/collected/due statement
@@ -489,7 +492,8 @@ export default function SalespersonStatement() {
         setSalespeople(sp);
         if (sp.length) setSelectedSp(String(sp[0].id));
       })
-      .catch(() => setSpError('Failed to load salespeople'));
+      .catch(() => setSpError('Failed to load salespeople'))
+      .finally(() => setSpLoading(false));
   }, []);
 
   const closingBalance  = rows.length ? rows[rows.length - 1].closingBalance : 0;
@@ -523,16 +527,6 @@ export default function SalespersonStatement() {
             <p className="text-emerald-300 text-xs">Account statement per salesperson</p>
           </div>
         </div>
-        {/* The Bills tab prints per-bill from its own History table instead
-            of one aggregate report, so this header action doesn't apply there. */}
-        {view !== 'bills' && hasContent && (
-          <button
-            onClick={() => window.open(`/print/salesperson-statement?salespersonId=${selectedSp}&from=${from}&to=${to}&type=${view}`, '_blank')}
-            className="flex items-center gap-1.5 text-xs font-semibold text-emerald-200 hover:text-white border border-emerald-600 hover:border-emerald-400 px-3 py-1.5 rounded-lg transition"
-          >
-            <Printer size={13} /> Print
-          </button>
-        )}
       </div>
 
     {/* ── Split panel ──────────────────────────────────────────────── */}
@@ -564,7 +558,9 @@ export default function SalespersonStatement() {
               </div>
             </div>
             <div className="w-64 flex-1 overflow-y-auto">
-              {filteredSps.length === 0 ? (
+              {spLoading ? (
+                <BrandedLoader size="sm" hideBrand inlinePadY="py-8" />
+              ) : filteredSps.length === 0 ? (
                 <p className="px-3 py-6 text-center text-slate-400 text-xs">No results</p>
               ) : (
                 filteredSps.map(sp => {
@@ -611,7 +607,9 @@ export default function SalespersonStatement() {
 
       {/* ── Right panel ─────────────────────────────────────────────── */}
       <div className="flex-1 overflow-y-auto bg-slate-50">
-        {!selectedSp ? (
+        {spLoading ? (
+          <BrandedLoader />
+        ) : !selectedSp ? (
           <div className="flex items-center justify-center h-full text-slate-400 text-sm">
             Select a salesperson
           </div>
@@ -631,29 +629,15 @@ export default function SalespersonStatement() {
           <div className="p-5 md:p-8 space-y-6">
 
             {/* ── Filters ──────────────────────────────────────────── */}
-            <div className="ddm-card p-4 flex flex-wrap gap-3 items-end">
-              {[['from', 'From', from, setFrom], ['to', 'To', to, setTo]].map(([id, label, val, setter]) => (
-                <div key={id}>
-                  <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
-                    {label}
-                  </label>
-                  <input
-                    type="date"
-                    value={val}
-                    onChange={(e) => setter(e.target.value)}
-                    max={getIndiaDate()}
-                    className="px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-white"
-                  />
-                </div>
-              ))}
-
-              {rows.length > 0 && (
-                <div className={`px-3 py-2 rounded-xl font-bold text-sm ${
-                  closingBalance > 0 ? 'bg-red-50 text-red-700' : closingBalance < 0 ? 'bg-violet-50 text-violet-700' : 'bg-emerald-50 text-emerald-700'
-                }`}>
-                  Outstanding: {formatCurrency(closingBalance)}
-                </div>
-              )}
+            <div className="ddm-card overflow-hidden">
+              <div className="p-3 flex flex-wrap gap-3 items-stretch">
+                <DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} fromMax={getIndiaDate()} toMax={getIndiaDate()} />
+                {/* The Bills tab prints each bill from its own History table instead. */}
+                {view !== 'bills' && hasContent && (
+                  <PrintButton onClick={() => window.open(`/print/salesperson-statement?salespersonId=${selectedSp}&from=${from}&to=${to}&type=${view}`, '_blank')} />
+                )}
+              </div>
+              {rows.length > 0 && <BalanceBanner label="Outstanding" amount={closingBalance} owingText="To collect" />}
             </div>
 
             {/* ── View switcher ───────────────────────────────────────── */}
@@ -710,7 +694,7 @@ export default function SalespersonStatement() {
                     {rows.length} day{rows.length !== 1 ? 's' : ''} · tap a row to see dispatch &amp; collection details
                   </p>
                 </div>
-                {expandableIndices.length > 0 && !loading && (
+                {expandableIndices.length > 0 && (
                   <button
                     onClick={allExpanded ? collapseAll : expandAll}
                     className="flex items-center gap-1 text-xs font-semibold text-slate-300 hover:text-white transition whitespace-nowrap flex-shrink-0"
@@ -721,7 +705,7 @@ export default function SalespersonStatement() {
                   </button>
                 )}
               </div>
-              <div className="overflow-auto max-h-[60vh]">
+              <div className="overflow-auto max-h-[60vh] table-pin table-pin-compact">
                 <table className="min-w-full divide-y divide-slate-200">
                   <thead className="bg-emerald-700 sticky top-0 z-10">
                     <tr>

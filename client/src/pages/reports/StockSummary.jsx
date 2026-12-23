@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { AlertCircle, Package, ChevronRight, ChevronDown, Printer } from 'lucide-react';
+import { AlertCircle, Package, ChevronRight, ChevronDown } from 'lucide-react';
 import BrandedLoader from '../../components/ui/BrandedLoader';
 import { getIndiaDate, getFirstDayOfMonth, formatCurrency } from '../../utils/dateUtils';
 import { useApiResource } from '../../hooks/useApiResource';
 import { getBrandColors, PRODUCT_COL_MIN_WIDTH } from '../../utils/constants';
 import api from '../../api/axios';
+import { DateRange, SelectFilter, PrintButton } from '../../components/ReportFilters';
 
 function fmtCrates(qty, upc) {
   const c = upc ? qty / upc : qty;
@@ -214,35 +215,29 @@ export default function StockSummary({ shellActiveBrandId, inShell } = {}) {
           {/* Filter + toolbar card */}
           <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
             {/* Date row + route filter */}
-            <div className="px-4 py-3 flex flex-wrap items-center gap-4">
-              <div className="flex items-center gap-2">
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">From</label>
-                <input
-                  type="date" value={from} onChange={e => { setFrom(e.target.value); setExpanded(new Set()); }}
-                  className="text-sm border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
-              </div>
-              <div className="flex items-center gap-2">
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">To</label>
-                <input
-                  type="date" value={to} onChange={e => { setTo(e.target.value); setExpanded(new Set()); }}
-                  className="text-sm border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
-              </div>
+            <div className="p-3 flex flex-wrap items-stretch gap-3">
+              <DateRange from={from} to={to}
+                onFrom={v => { setFrom(v); setExpanded(new Set()); }}
+                onTo={v => { setTo(v); setExpanded(new Set()); }} />
               {routes.length > 0 && (
-                <div className="flex items-center gap-2">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Route</label>
-                  <select
-                    value={selectedRouteId}
-                    onChange={e => { setSelectedRouteId(e.target.value); setExpanded(new Set()); }}
-                    className="text-sm border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
-                  >
-                    <option value="">All Routes</option>
-                    {routes.map(rt => (
-                      <option key={rt.id} value={rt.id}>{rt.routeNumber}</option>
-                    ))}
-                  </select>
-                </div>
+                <SelectFilter label="Route" value={selectedRouteId}
+                  onChange={v => { setSelectedRouteId(v); setExpanded(new Set()); }}>
+                  <option value="">All Routes</option>
+                  {routes.map(rt => (
+                    <option key={rt.id} value={rt.id}>{rt.routeNumber}</option>
+                  ))}
+                </SelectFilter>
+              )}
+              {data && (
+                <PrintButton
+                  onClick={() => {
+                        const brandParam    = shellActiveBrandId ? `&brandId=${shellActiveBrandId}` : '';
+                        const routeParam    = selectedRouteId ? `&routeId=${selectedRouteId}` : '';
+                        const selectedRoute = routes.find(rt => String(rt.id) === String(selectedRouteId));
+                        const routeNumParam = selectedRoute ? `&routeNumber=${encodeURIComponent(selectedRoute.routeNumber)}` : '';
+                        window.open(`/print/stock-summary?from=${from}&to=${to}${brandParam}${routeParam}${routeNumParam}`, '_blank');
+                      }}
+                />
               )}
             </div>
 
@@ -250,23 +245,21 @@ export default function StockSummary({ shellActiveBrandId, inShell } = {}) {
             {data && (() => {
               const net = data.grandTotalReceived - data.grandTotalDispatched;
               return (
-                <div className="border-t border-slate-100 bg-slate-50 px-4 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] font-bold text-blue-500 uppercase tracking-wide">Received</span>
-                    <span className="text-sm font-extrabold text-blue-700 tabular-nums">{formatCurrency(data.grandTotalReceived)}</span>
+                <div className="border-t border-slate-100">
+                  <div className="grid grid-cols-3 divide-x divide-slate-100 text-center">
+                    {[
+                      ['Received',   data.grandTotalReceived,   'text-blue-700'],
+                      ['Dispatched', data.grandTotalDispatched, 'text-emerald-700'],
+                      ['Net',        net,                       net >= 0 ? 'text-slate-800' : 'text-red-600'],
+                    ].map(([label, value, color]) => (
+                      <div key={label} className="px-2 py-2.5 min-w-0">
+                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{label}</p>
+                        <p className={`text-base sm:text-lg font-extrabold tabular-nums ${color}`}>{formatCurrency(value)}</p>
+                      </div>
+                    ))}
                   </div>
-                  <div className="w-px h-4 bg-slate-200 hidden sm:block" />
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] font-bold text-emerald-500 uppercase tracking-wide">Dispatched</span>
-                    <span className="text-sm font-extrabold text-emerald-700 tabular-nums">{formatCurrency(data.grandTotalDispatched)}</span>
-                  </div>
-                  <div className="w-px h-4 bg-slate-200 hidden sm:block" />
-                  <div className="flex items-center gap-1.5">
-                    <span className={`text-[10px] font-bold uppercase tracking-wide ${net >= 0 ? 'text-slate-500' : 'text-red-500'}`}>Net</span>
-                    <span className={`text-sm font-extrabold tabular-nums ${net >= 0 ? 'text-slate-700' : 'text-red-600'}`}>{formatCurrency(net)}</span>
-                  </div>
-                  <div className="ml-auto flex items-center gap-2">
-                    {expandableKeys.length > 0 && !loading && (
+                  <div className="flex items-center justify-end gap-2 bg-slate-50 border-t border-slate-100 px-3 py-2 empty:hidden">
+                    {expandableKeys.length > 0 && (
                       <button
                         onClick={() => allExpanded ? setExpanded(new Set()) : setExpanded(new Set(expandableKeys))}
                         className="flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-800 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg px-3 py-1.5 transition"
@@ -276,18 +269,6 @@ export default function StockSummary({ shellActiveBrandId, inShell } = {}) {
                           : <><ChevronDown  size={14} /> Expand All</>}
                       </button>
                     )}
-                    <button
-                      onClick={() => {
-                        const brandParam    = shellActiveBrandId ? `&brandId=${shellActiveBrandId}` : '';
-                        const routeParam    = selectedRouteId ? `&routeId=${selectedRouteId}` : '';
-                        const selectedRoute = routes.find(rt => String(rt.id) === String(selectedRouteId));
-                        const routeNumParam = selectedRoute ? `&routeNumber=${encodeURIComponent(selectedRoute.routeNumber)}` : '';
-                        window.open(`/print/stock-summary?from=${from}&to=${to}${brandParam}${routeParam}${routeNumParam}`, '_blank');
-                      }}
-                      className="flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg px-4 py-1.5 transition"
-                    >
-                      <Printer size={15} /> Print
-                    </button>
                   </div>
                 </div>
               );

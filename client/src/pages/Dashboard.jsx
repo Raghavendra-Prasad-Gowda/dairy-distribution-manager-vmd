@@ -7,64 +7,68 @@ import { getIndiaDate, formatCurrency } from '../utils/dateUtils';
 import { getBrandColors } from '../utils/constants';
 import { useApiResource } from '../hooks/useApiResource';
 
-/** Premium dairy payable card — brand-colored header, large owe amount, breakdown row */
+/**
+ * One full-width payable card per brand. Three side by side did not fit lakh-sized amounts on the screens
+ * this is used on (foldable phone, iPad portrait): Opening and Bill ran into each other.
+ */
 function DairyPayableCard({ brandId, brandName, opening, stockValue, depositValue, paid, closing }) {
   const colors   = getBrandColors(brandName);
   const isOwing  = closing > 0;
   const isCredit = closing < 0;
 
   return (
-    <div className="ddm-card overflow-hidden flex flex-col">
-      {/* Brand header band */}
-      <div className={`px-4 py-3 flex items-center justify-between ${colors.bg} border-b ${colors.border}`}>
-        <div className="flex items-center gap-2">
-          <span className={`w-2.5 h-2.5 rounded-full ${colors.dot}`} />
-          <span className={`font-bold text-sm ${colors.text}`}>{brandName}</span>
-        </div>
-        <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
-          isOwing ? 'bg-red-100 text-red-700' : isCredit ? 'bg-violet-100 text-violet-700' : 'bg-emerald-100 text-emerald-700'
-        }`}>
-          {isOwing ? 'Outstanding' : isCredit ? 'Credit' : 'Cleared'}
-        </span>
-      </div>
-
-      {/* Large balance amount */}
-      <div className="flex-1 flex flex-col items-center justify-center py-4 px-4">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1">
-          {isOwing ? 'You Owe' : isCredit ? "You're in Credit" : 'Settled'}
-        </p>
-        <p className={`text-2xl font-bold tabular-nums leading-none ${
-          isOwing ? 'text-red-600' : isCredit ? 'text-violet-600' : 'text-emerald-600'
-        }`}>
-          {formatCurrency(Math.abs(closing))}
-        </p>
-      </div>
-
-      {/* Breakdown row */}
-      <div className="grid grid-cols-3 border-t border-slate-100 bg-slate-50/60">
-        {[
-          { label: 'Opening', value: opening,                  cls: 'text-slate-600' },
-          { label: 'Bill',    value: stockValue + depositValue, cls: 'text-blue-600' },
-          { label: 'Paid',    value: paid,                      cls: 'text-emerald-600' },
-        ].map(({ label, value, cls }, i) => (
-          <div key={label} className={`py-2.5 text-center ${i < 2 ? 'border-r border-slate-200' : ''}`}>
-            <p className="text-[10px] text-slate-400 uppercase tracking-wide font-semibold mb-0.5">{label}</p>
-            <p className={`text-xs font-bold tabular-nums ${cls}`}>{formatCurrency(value)}</p>
+    <div className="ddm-card overflow-hidden">
+      {/* Brand, status and the balance on one band */}
+      <div className={`px-4 py-3.5 flex items-center justify-between gap-3 ${colors.bg} border-b ${colors.border}`}>
+        <div className="flex flex-col items-start gap-1.5 min-w-0">
+          <div className="flex items-center gap-2">
+            <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${colors.dot}`} />
+            <span className={`font-bold text-base ${colors.text}`}>{brandName}</span>
           </div>
-        ))}
+          <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
+            isOwing ? 'bg-red-100 text-red-700' : isCredit ? 'bg-violet-100 text-violet-700' : 'bg-emerald-100 text-emerald-700'
+          }`}>
+            {isOwing ? 'Outstanding' : isCredit ? 'Credit' : 'Cleared'}
+          </span>
+        </div>
+        <div className="text-right">
+          <p className="text-[11px] font-bold uppercase tracking-widest text-slate-500 mb-1">
+            {isOwing ? 'You Owe' : isCredit ? "You're in Credit" : 'Settled'}
+          </p>
+          <p className={`text-2xl sm:text-3xl font-bold tabular-nums leading-none ${
+            isOwing ? 'text-red-600' : isCredit ? 'text-violet-600' : 'text-emerald-600'
+          }`}>
+            {formatCurrency(Math.abs(closing))}
+          </p>
+        </div>
       </div>
 
-      {/* Pay Now */}
-      {isOwing && (
-        <div className="px-3 py-2.5 border-t border-slate-100">
-          <Link
-            to={`/dairy/payments?brandId=${brandId}`}
-            className="flex items-center justify-center gap-1.5 w-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold py-2 rounded-xl transition"
-          >
-            Pay Now <ArrowRight size={12} />
-          </Link>
+      {/* Breakdown, with Pay Now beside it where there is room */}
+      <div className="sm:flex sm:items-center">
+        <div className="grid grid-cols-3 flex-1 divide-x divide-slate-200">
+          {[
+            { label: 'Opening', value: opening,                   cls: 'text-slate-700' },
+            { label: 'Bill',    value: stockValue + depositValue, cls: 'text-blue-600' },
+            { label: 'Paid',    value: paid,                      cls: 'text-emerald-600' },
+          ].map(({ label, value, cls }) => (
+            <div key={label} className="py-3 px-1 text-center">
+              <p className="text-[11px] text-slate-400 uppercase tracking-wide font-semibold mb-1">{label}</p>
+              <p className={`text-sm font-bold tabular-nums ${cls}`}>{formatCurrency(value)}</p>
+            </div>
+          ))}
         </div>
-      )}
+
+        {isOwing && (
+          <div className="px-3 pb-3 sm:py-3 sm:border-l border-slate-200">
+            <Link
+              to={`/dairy/payments?brandId=${brandId}`}
+              className="flex items-center justify-center gap-1.5 w-full min-h-11 px-5 bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold rounded-xl transition whitespace-nowrap"
+            >
+              Pay Now <ArrowRight size={14} />
+            </Link>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -141,7 +145,7 @@ export default function Dashboard() {
               </span>
             )}
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="space-y-3">
             {dairyBalances.map(b => (
               <DairyPayableCard
                 key={b.brandId}
@@ -155,7 +159,7 @@ export default function Dashboard() {
               />
             ))}
             {dairyBalances.length === 0 && (
-              <div className="col-span-full ddm-card p-6 text-center text-slate-400 text-sm">
+              <div className="ddm-card p-6 text-center text-slate-400 text-sm">
                 No dairy brands configured.
               </div>
             )}
