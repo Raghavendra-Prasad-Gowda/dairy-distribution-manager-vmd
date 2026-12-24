@@ -26,11 +26,13 @@ export default function RouteSetup({ shellActiveBrandId, shellBrands } = {}) {
   const brands        = inShell ? (shellBrands ?? []) : ownBrands;
   const activeBrandId = inShell ? shellActiveBrandId : ownActiveBrandId;
 
+  const [brandsLoading, setBrandsLoading] = useState(true);
   useEffect(() => {
     if (inShell) return;
     api.get('/brands')
       .then(r => { const b = r.data.data; setBrands(b); if (b.length) setActive(b[0].id); })
-      .catch(() => notify('Failed to load brands', 'error'));
+      .catch(() => notify('Failed to load brands', 'error'))
+      .finally(() => setBrandsLoading(false));
   }, [inShell, notify]);
 
   const { data: routes, loading, refetch: fetchRoutes } = useApiResource(
@@ -112,7 +114,7 @@ export default function RouteSetup({ shellActiveBrandId, shellBrands } = {}) {
       )}
 
       <div className="flex-1 overflow-y-auto">
-        <div className="p-5 md:p-8 max-w-3xl mx-auto space-y-5">
+        <div className="p-5 md:p-8 max-w-2xl mx-auto space-y-5">
 
           {/* Add Route button shown in shell mode at top of content */}
           {inShell && (
@@ -137,17 +139,17 @@ export default function RouteSetup({ shellActiveBrandId, shellBrands } = {}) {
 
           {/* Route list */}
           <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-            <div className="overflow-x-auto">
+            <div className="table-scroll">
               <table className="min-w-full divide-y divide-slate-200">
                 <thead className="bg-emerald-700">
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-bold text-white uppercase tracking-wider">#</th>
+                    <th className="px-6 py-3 text-left text-xs font-bold text-white uppercase tracking-wider w-20">#</th>
                     <th className="px-6 py-3 text-left text-xs font-bold text-white uppercase tracking-wider">Route Number</th>
                     <th className="px-6 py-3 text-center text-xs font-bold text-white uppercase tracking-wider w-28">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-slate-100">
-                  {loading ? (
+                  {(loading || (!inShell && brandsLoading)) ? (
                     <tr><td colSpan={3}><BrandedLoader size="sm" hideBrand inlinePadY="py-12" /></td></tr>
                   ) : routes.length === 0 ? (
                     <tr>
@@ -189,9 +191,9 @@ export default function RouteSetup({ shellActiveBrandId, shellBrands } = {}) {
 
       {/* Add / Edit Modal */}
       {modal.isOpen && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm" style={{ animation: 'popIn 0.2s ease' }}>
-            <div className="flex items-center justify-between px-5 py-4 bg-emerald-800 rounded-t-2xl">
+        <div className="modal-overlay fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto" style={{ animation: 'popIn 0.2s ease' }}>
+            <div className="dialog-header flex items-center justify-between px-5 py-4 bg-emerald-800 rounded-t-2xl">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-emerald-700 flex items-center justify-center">
                   <Navigation size={15} className="text-emerald-300" />
@@ -225,7 +227,7 @@ export default function RouteSetup({ shellActiveBrandId, shellBrands } = {}) {
                 />
                 <p className="mt-1.5 text-[11px] text-slate-400">This number will appear as a column header in the stock receipt.</p>
               </div>
-              <div className="flex gap-3 pt-1">
+              <div className="dialog-actions flex gap-3 pt-1">
                 <button type="button" onClick={closeModal} className="flex-1 px-4 py-2.5 text-sm font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 rounded-xl transition">Cancel</button>
                 <button type="submit" disabled={submitting || !formNumber.trim()} className="ddm-btn-primary flex-1 justify-center">
                   {editingRoute ? 'Save Changes' : 'Add Route'}

@@ -566,6 +566,30 @@ describe('StockReceipt — deposit display', () => {
     expect(await screen.findByText('Deposit')).toBeInTheDocument();
   });
 
+  it.each([
+    ['a switch that was off on the selected date adds no deposit', { depositPeriods: [{ from: null, to: '2000-01-01' }] }, null],
+    ['the rate in force on the selected date is used', { depositRates: [{ from: null, rate: 1 }, { from: '2999-01-01', rate: 9 }] }, '₹10.00'],
+  ])('%s', async (_, history, expected) => {
+    const product = makeProduct({
+      id: 1, name: 'Milk 500ml', category: 'Milk', costPrice: '30',
+      depositEnabled: true, unitType: 'ml', unitSize: 500, containerType: 'crate', unitsPerContainer: 20,
+    });
+    vi.mocked(api.get).mockImplementation((url) => {
+      if (url.includes('/brands'))     return Promise.resolve({ data: { data: [{ ...depositBrand, ...history }] } });
+      if (url.includes('/routes'))     return Promise.resolve({ data: { data: [route] } });
+      if (url.includes('/categories')) return Promise.resolve({ data: { data: categories } });
+      if (url.includes('/products'))   return Promise.resolve({ data: { data: [product] } });
+      if (url.includes('/dairy-balance')) return Promise.resolve({ data: { data: { brands: [] } } });
+      return Promise.resolve({ data: { data: [] } });
+    });
+    render(<StockReceipt />);
+    await screen.findByText('Milk 500ml');
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '20' } });
+
+    if (expected) expect(await screen.findByText(expected)).toBeInTheDocument();
+    else expect(screen.queryByText('Deposit')).not.toBeInTheDocument();
+  });
+
   it('computes deposit per whole crate when depositCalcMethod is "crate"', async () => {
     const crateBrand = { ...depositBrand, depositCalcMethod: 'crate' };
     const product = makeProduct({
@@ -770,7 +794,9 @@ describe('StockReceipt — accountant lock and submit', () => {
 
   it('lets an admin unlock a past date and lock it again', async () => {
     setup('admin', { locked: true, submitted: false }, 'yesterday');
-    fireEvent.click(await screen.findByRole('button', { name: /unlock for accountant/i }));
+    const unlock = await screen.findByRole('button', { name: /unlock for accountant/i });
+    await waitFor(() => expect(unlock).toBeEnabled()); // shown at once for a past date, usable once the lock is known
+    fireEvent.click(unlock);
     expect(api.put).toHaveBeenCalledWith('/stock-receipts/lock', { brandId: 1, date: '2026-05-02', locked: false });
     fireEvent.click(await screen.findByRole('button', { name: /lock again/i }));
     expect(api.put).toHaveBeenLastCalledWith('/stock-receipts/lock', { brandId: 1, date: '2026-05-02', locked: true });
@@ -797,6 +823,21 @@ describe('StockReceipt — accountant lock and submit', () => {
     expect(submitButton()).not.toBeInTheDocument();
   });
 
+  it('keeps the button on screen while the next date is still loading', async () => {
+    setup('accountant', { locked: false, submitted: false });
+    await waitFor(() => expect(submitButton()).toBeEnabled());
+    api.get.mockImplementation(() => new Promise(() => {}));
+    fireEvent.click(screen.getByText('pick yesterday'));
+    expect(submitButton()).toBeDisabled();
+  });
+
+  it('shows the loader while the backend is still waking up', () => {
+    vi.clearAllMocks();
+    api.get.mockImplementation(() => new Promise(() => {}));
+    render(<StockReceipt />);
+    expect(screen.getByRole('status')).toBeInTheDocument();
+  });
+
   it('names the routes with no stock in the confirmation', async () => {
     setup('accountant', { locked: false, submitted: false }, undefined, [
       { id: 1, routeNumber: '1', displayOrder: 0 },
@@ -815,10 +856,10 @@ describe('StockReceipt — accountant lock and submit', () => {
     expect(screen.queryByRole('button', { name: 'Yes, Submit' })).not.toBeInTheDocument();
   });
 
-  it('has no submit button on a future date', async () => {
+  it('keeps the submit button in place but disabled on a future date', async () => {
     setup('accountant', { locked: false, submitted: false }, 'tomorrow');
     await waitFor(() => expect(screen.getByRole('spinbutton')).toBeEnabled());
-    expect(submitButton()).not.toBeInTheDocument();
+    expect(submitButton()).toBeDisabled();
   });
 
   it('has no submit button for an admin', async () => {

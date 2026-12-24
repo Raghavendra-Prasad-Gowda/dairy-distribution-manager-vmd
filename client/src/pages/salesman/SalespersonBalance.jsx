@@ -276,15 +276,15 @@ export default function SalespersonBalance() {
                     </div>
 
                     {/* ── DESKTOP: table ── */}
-                    <div className="hidden md:block overflow-x-auto">
+                    <div className="hidden md:block table-scroll table-pin table-pin-compact">
                       <table className="w-full text-sm">
-                        <thead className="bg-slate-100 border-b-2 border-slate-300">
+                        <thead className="bg-emerald-700">
                           <tr>
-                            <th className="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Date</th>
-                            <th className="px-4 py-3 text-right text-xs font-bold text-slate-600 uppercase tracking-wider">Bill</th>
-                            <th className="px-4 py-3 text-right text-xs font-bold text-slate-600 uppercase tracking-wider">Paid</th>
-                            <th className="px-4 py-3 text-right text-xs font-bold text-slate-600 uppercase tracking-wider">Balance</th>
-                            <th className="px-4 py-3 text-center text-xs font-bold text-slate-600 uppercase tracking-wider">Status</th>
+                            <th className="px-4 py-3 text-left text-xs font-bold text-white uppercase tracking-wider">Date</th>
+                            <th className="px-4 py-3 text-right text-xs font-bold text-white uppercase tracking-wider">Bill</th>
+                            <th className="px-4 py-3 text-right text-xs font-bold text-white uppercase tracking-wider">Paid</th>
+                            <th className="px-4 py-3 text-right text-xs font-bold text-white uppercase tracking-wider">Balance</th>
+                            <th className="px-4 py-3 text-center text-xs font-bold text-white uppercase tracking-wider">Status</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y-2 divide-slate-100">

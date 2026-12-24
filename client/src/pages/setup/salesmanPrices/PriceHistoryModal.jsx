@@ -8,9 +8,9 @@ export default function PriceHistoryModal({ show, editingPrice, onClose }) {
   if (!show || !editingPrice) return null;
 
   return (
-    <div className="fixed inset-0 z-[200] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-        <div className="bg-emerald-700 px-5 py-4 flex items-center justify-between rounded-t-2xl sticky top-0 z-10">
+    <div className="modal-overlay fixed inset-0 z-[200] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto" onClick={e => e.stopPropagation()}>
+        <div className="bg-emerald-800 px-5 py-4 flex items-center justify-between rounded-t-2xl sticky top-0 z-10">
           <div className="flex items-center gap-3 min-w-0">
             <Clock size={18} className="text-emerald-200 flex-shrink-0" />
             <div>
@@ -70,13 +70,15 @@ export default function PriceHistoryModal({ show, editingPrice, onClose }) {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-full px-4 py-2.5 text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition"
-          >
-            Close
-          </button>
+          <div className="dialog-actions w-full">
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-full px-4 py-2.5 text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition"
+            >
+              Close
+            </button>
+          </div>
         </div>
       </div>
     </div>

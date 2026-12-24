@@ -117,13 +117,15 @@ export default function LayoutSettings({ shellActiveBrandId, shellBrands } = {})
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } })
   );
 
+  const [brandsLoading, setBrandsLoading] = useState(true);
   useEffect(() => {
     if (inShell) return;
     api.get('/brands').then(r => {
       const b = r.data.data ?? [];
       setBrands(b);
       if (b.length) setActiveBrandId(b[0].id);
-    }).catch(() => notify('Failed to load brands', 'error'));
+    }).catch(() => notify('Failed to load brands', 'error'))
+      .finally(() => setBrandsLoading(false));
   }, [inShell, notify]);
 
   // Load categories + products for active brand. select() runs once per
@@ -227,7 +229,7 @@ export default function LayoutSettings({ shellActiveBrandId, shellBrands } = {})
 
       {/* ── Content ──────────────────────────────────────────────────────────── */}
       <div className="flex-1 overflow-auto px-4 py-4 space-y-2">
-        {loading ? (
+        {(loading || (!inShell && brandsLoading)) ? (
           <BrandedLoader />
         ) : (
           <div className="space-y-2">

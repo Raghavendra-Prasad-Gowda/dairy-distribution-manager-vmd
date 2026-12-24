@@ -1,5 +1,6 @@
 const asyncHandler = require('../middleware/asyncHandler');
 const { validate, parseId, schemas } = require('../utils/validate');
+const { depositHistory } = require('../services/depositRules');
 const AppError = require('../utils/AppError');
 const prisma = require('../lib/prisma');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
@@ -50,14 +51,14 @@ const update = asyncHandler(async (req, res) => {
 
   // depositEnabled-only update (no name change)
   if (depositEnabled !== undefined && !name?.trim()) {
-    const updated = await prisma.category.update({ where: { id }, data: { depositEnabled } });
+    const updated = await prisma.category.update({ where: { id }, data: { depositEnabled, ...depositHistory(category, depositEnabled) } });
     void notifySlack(SLACK_EVENTS.CATEGORY_UPDATED, { brandId: category.brandId, name: category.name, depositEnabled: updated.depositEnabled });
     return res.json({ success: true, data: updated });
   }
 
   const oldName = category.name;
   const newName = name.trim();
-  const data = { name: newName, ...(depositEnabled !== undefined ? { depositEnabled } : {}) };
+  const data = { name: newName, ...(depositEnabled !== undefined ? { depositEnabled, ...depositHistory(category, depositEnabled) } : {}) };
 
   const [updated] = await prisma.$transaction([
     prisma.category.update({ where: { id }, data }),

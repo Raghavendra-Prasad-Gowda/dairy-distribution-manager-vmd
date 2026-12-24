@@ -505,7 +505,7 @@ export default function SalespersonCollections() {
                       <div className="text-center py-10 text-slate-400 text-sm">No records match the current filters</div>
                     ) : (
                       <>
-                        <div className="overflow-x-auto">
+                        <div className="table-scroll table-pin table-pin-compact">
                           <table className="min-w-full divide-y divide-slate-200">
                             <thead className="bg-emerald-700 sticky top-0 z-10">
                               <tr>
@@ -535,7 +535,7 @@ export default function SalespersonCollections() {
                                   </td>
                                   <td className="px-4 py-3">
                                     {canModifyPayments && (
-<div className="flex items-center justify-end gap-1">
+<div className="flex items-center justify-center gap-1">
                                       <button onClick={() => openEdit(p)} className="p-1.5 text-slate-300 hover:text-emerald-500 hover:bg-emerald-50 rounded-lg transition" title="Edit">
                                         <Pencil size={12} />
                                       </button>
@@ -626,15 +626,24 @@ export default function SalespersonCollections() {
 
       {/* ── Edit payment modal ─────────────────────────────── */}
       {editPayment && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="font-bold text-slate-800 text-sm">Edit Collection</h3>
-              <button onClick={() => setEditPayment(null)} className="text-slate-400 hover:text-slate-600 transition">
+        <div className="modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto">
+            <div className="dialog-header flex items-center justify-between px-5 py-4 bg-emerald-800 rounded-t-2xl">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-emerald-700 flex items-center justify-center">
+                  <Pencil size={15} className="text-emerald-300" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-white">Edit Collection</h3>
+                  <p className="text-[11px] text-emerald-300">Update this payment</p>
+                </div>
+              </div>
+              <button type="button" onClick={() => setEditPayment(null)} aria-label="Close dialog" className="p-1.5 text-emerald-300 hover:text-white hover:bg-emerald-700 rounded-lg transition">
                 <X size={16} />
               </button>
             </div>
 
+            <div className="p-6 space-y-4">
             {/* Amount */}
             <div>
               <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide block mb-1">Amount (₹)</label>
@@ -684,7 +693,7 @@ export default function SalespersonCollections() {
               />
             </div>
 
-            <div className="flex gap-2 pt-1">
+            <div className="dialog-actions flex gap-2 pt-1">
               <button
                 onClick={() => setEditPayment(null)}
                 className="flex-1 px-4 py-2 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition"
@@ -699,6 +708,7 @@ export default function SalespersonCollections() {
                 {editSaving && <TumblerSpinner size={14} />}
                 Save
               </button>
+            </div>
             </div>
           </div>
         </div>

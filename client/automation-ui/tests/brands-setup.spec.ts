@@ -33,7 +33,7 @@ test.describe('Brands setup (superadmin)', () => {
 
       await brands.enableDeposit(brands.row(renamed), 4);
       await brands.acknowledgeNotice(`Deposit settings saved for "${renamed}"`);
-      await expect(brands.row(renamed).getByTitle('Deposit is enabled for this brand')).toBeVisible();
+      await expect(brands.row(renamed)).toContainText('₹4.00/L');
 
       await brands.toggleActive(brands.row(renamed), 'Disable');
       await brands.acknowledgeNotice(`Brand "${renamed}" disabled`);
@@ -42,7 +42,7 @@ test.describe('Brands setup (superadmin)', () => {
       await ipad.reload();
       await brands.open();
       await expect(brands.row(renamed)).toContainText('Disabled');
-      await expect(brands.row(renamed).getByTitle('Deposit is enabled for this brand')).toBeVisible();
+      await expect(brands.row(renamed)).toContainText('₹4.00/L');
 
       await brands.toggleActive(brands.row(renamed), 'Enable');
       await brands.acknowledgeNotice(`Brand "${renamed}" enabled`);

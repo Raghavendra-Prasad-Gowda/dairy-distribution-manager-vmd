@@ -97,7 +97,7 @@ describe('BillPrint — fetch', () => {
   it('shows a loading state before the bill lands', () => {
     vi.mocked(api.get).mockReturnValue(new Promise(() => {}));
     renderWithParams('id=7');
-    expect(screen.getByText('Loading…')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toBeInTheDocument();
   });
 });
 

@@ -52,9 +52,9 @@ export default function AllSalesmenPricesModal({ show, salespeople, productView,
   }
 
   return (
-    <div className="fixed inset-0 z-[150] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] flex flex-col" onClick={e => e.stopPropagation()}>
-        <div className="bg-emerald-700 px-5 py-4 flex items-center justify-between rounded-t-2xl flex-shrink-0">
+    <div className="modal-overlay fixed inset-0 z-[150] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[calc(100dvh-2rem)] flex flex-col" onClick={e => e.stopPropagation()}>
+        <div className="bg-emerald-800 px-5 py-4 flex items-center justify-between rounded-t-2xl flex-shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <Eye size={18} className="text-emerald-200 flex-shrink-0" />
             <div>

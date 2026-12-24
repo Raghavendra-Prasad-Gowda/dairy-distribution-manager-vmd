@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import BrandedLoader from '../../components/ui/BrandedLoader';
 import { useSearchParams } from 'react-router-dom';
 import api from '../../api/axios';
 import { formatCurrency, getIndiaDateTimeStr, parseLocalDate } from '../../utils/dateUtils';
@@ -78,7 +79,7 @@ export default function DepositPrint() {
             <div className="sub">{dateLabel}</div>
           </div>
           <div className="meta">
-            <div>Rate: <strong>₹{data?.depositPerLitre ?? '—'}/L</strong></div>
+            <div>Current rate: <strong>₹{data?.depositPerLitre ?? '—'}/L</strong></div>
             <div>Days with Deposit: <strong>{daysWithDeposit}</strong></div>
             <div>Total Deposit: <strong>{formatCurrency(data?.totalDeposit ?? 0)}</strong></div>
           </div>
@@ -86,13 +87,13 @@ export default function DepositPrint() {
         <hr />
 
         {error && <p style={{ color: 'red', padding: 12 }}>{error}</p>}
-        {!data && !error && <p style={{ padding: 12, color: '#6b7280' }}>Loading…</p>}
+        {!data && !error && <BrandedLoader size="sm" hideBrand />}
 
-        {data && !data.depositEnabled && (
+        {data && !data.depositEnabled && !(data.openingDeposit > 0 || data.rows.some(r => r.dailyDeposit > 0)) && (
           <p style={{ padding: 12, color: '#b45309' }}>Deposit is not enabled for this brand.</p>
         )}
 
-        {data && data.depositEnabled && (
+        {data && (data.depositEnabled || data.openingDeposit > 0 || data.rows.some(r => r.dailyDeposit > 0)) && (
           <table>
             <thead>
               <tr>
@@ -121,7 +122,7 @@ export default function DepositPrint() {
                   return (
                     <tr key={row.date}>
                       <td>{dateStr}</td>
-                      <td colSpan={4} style={{ color: '#9ca3af', fontStyle: 'italic' }}>No qualifying receipts</td>
+                      <td colSpan={4} style={{ color: '#9ca3af', fontStyle: 'italic' }}>No deposit recorded</td>
                       <td className="right">{formatCurrency(row.runningTotal)}</td>
                     </tr>
                   );

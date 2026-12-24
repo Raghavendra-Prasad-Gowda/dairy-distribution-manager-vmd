@@ -63,7 +63,7 @@ export default function ExamplePage() {
 - [ ] Data via hooks + shared axios
 - [ ] IST dates
 - [ ] Product lists sorted
-- [ ] Loading/empty/error states present
+- [ ] Loading/empty/error states present — the tumbler while the first request is pending (never a blank area or an early "no data"), and action buttons stay in place (disabled) while a new date loads
 - [ ] Role visibility matches the API rules
 - [ ] Works on iPad portrait (hamburger) and phone (salesman)
 - [ ] Vitest spec covers the five minimum cases

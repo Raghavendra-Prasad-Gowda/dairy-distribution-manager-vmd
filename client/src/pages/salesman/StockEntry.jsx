@@ -496,7 +496,7 @@ export default function SalespersonStockEntry() {
         </div>
 
         {/* ── Search bar + expand/collapse ──────────────────────────────────── */}
-        {!loading && products.length > 0 && (
+        {products.length > 0 && (
           <div className="mx-3 mt-3 space-y-2">
             <div className="relative">
               <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -731,7 +731,7 @@ export default function SalespersonStockEntry() {
       </div>
 
       {/* ── Sticky action bar ────────────────────────────────────────────────── */}
-      {!loading && products.length > 0 && (
+      {products.length > 0 && (
         isLocked ? (
           <div
             className="flex-shrink-0 bg-emerald-50 border-t-2 border-emerald-300 px-4 py-4 flex items-center gap-3.5 shadow-[0_-4px_12px_-2px_rgba(16,185,129,0.15)]"
@@ -765,7 +765,7 @@ export default function SalespersonStockEntry() {
             <div className="flex gap-2.5">
               <button
                 onClick={handleSave}
-                disabled={isBusy || (filledCount === 0 && !dispatch)}
+                disabled={loading || isBusy || (filledCount === 0 && !dispatch)}
                 className="flex-1 flex items-center justify-center gap-2 h-13 min-h-[52px] rounded-2xl bg-slate-800 text-white font-bold text-sm disabled:bg-slate-300 disabled:text-slate-500 hover:bg-slate-900 active:bg-slate-900 transition shadow-sm"
               >
                 {saving ? <TumblerSpinner size={16} /> : <Save size={16} />}
@@ -773,7 +773,7 @@ export default function SalespersonStockEntry() {
               </button>
               <button
                 onClick={() => setShowSubmitConfirm(true)}
-                disabled={isBusy || filledCount === 0}
+                disabled={loading || isBusy || filledCount === 0}
                 className="flex-1 flex items-center justify-center gap-2 h-13 min-h-[52px] rounded-2xl bg-emerald-700 text-white font-bold text-sm disabled:bg-emerald-300 active:bg-emerald-800 transition shadow-sm"
               >
                 {submitting ? <TumblerSpinner size={16} /> : <Lock size={16} strokeWidth={2.5} />}

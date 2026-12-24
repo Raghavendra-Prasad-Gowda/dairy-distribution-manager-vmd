@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import BrandedLoader from '../../components/ui/BrandedLoader';
 import { useSearchParams } from 'react-router-dom';
 import api from '../../api/axios';
 import { formatCurrency, getIndiaDateTimeStr, formatDateShortNoYear } from '../../utils/dateUtils';
@@ -97,7 +98,7 @@ export default function DairyStatementPrint() {
         <hr />
 
         {error && <p style={{ color: 'red', padding: 12 }}>{error}</p>}
-        {!rows && !error && <p style={{ padding: 12, color: '#6b7280' }}>Loading…</p>}
+        {!rows && !error && <BrandedLoader size="sm" hideBrand />}
 
         {rows && (
           <table>

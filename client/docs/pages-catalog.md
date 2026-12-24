@@ -39,7 +39,7 @@ flowchart LR
 | Categories | `pages/setup/CategorySetup.jsx` | admin | Create, rename, delete, deposit flag |
 | Layout | `pages/setup/LayoutSettings.jsx` | admin | Drag-to-reorder brands, categories, products (`@dnd-kit`) |
 | Routes | `pages/setup/RouteSetup.jsx` | admin | Nandini routes |
-| Products | `pages/setup/ProductsSetup.jsx` | admin | Effective-dated prices, unit/container, visibility flags |
+| Products | `pages/setup/ProductsSetup.jsx` | admin | Effective-dated prices, unit/container, visibility flags, crate deposit flag |
 | Salesman users | `pages/setup/SalesmanUsersSetup.jsx` | admin | Accounts, credentials, drag-to-reorder |
 | Salesman prices | `pages/setup/SalesmanPricesSetup.jsx` + `salesmanPrices/*` | admin | Price table, history, copy, bulk update, **Exception Manager**, global access |
 | Admin users | `pages/setup/AdminUsersSetup.jsx` | superadmin | Accounts, MFA required, unlock, own MFA, PIN settings |

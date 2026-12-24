@@ -157,3 +157,30 @@ describe('CategorySetup — delete category', () => {
     expect(notify).toHaveBeenCalledWith('Category deleted', 'success');
   });
 });
+
+describe('CategorySetup — crate deposit', () => {
+  const DEPOSIT_BRANDS = [{ id: 1, name: 'Nandini', depositEnabled: true }];
+
+  it('saves the deposit switch with the category when the brand charges a deposit', async () => {
+    mockApi({ brands: DEPOSIT_BRANDS, categories: [category({ depositEnabled: false })] });
+    vi.mocked(api.put).mockResolvedValue({ data: { data: {} } });
+    render(<CategorySetup />);
+    fireEvent.click(await screen.findByTitle('Edit'));
+    fireEvent.click(screen.getByRole('switch', { name: 'Crate deposit' }));
+    fireEvent.click(screen.getByText('Save Changes'));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith('/categories/1', { name: 'Milk', depositEnabled: true }));
+  });
+
+  it('marks categories that charge a deposit', async () => {
+    mockApi({ brands: DEPOSIT_BRANDS, categories: [category({ depositEnabled: true })] });
+    render(<CategorySetup />);
+    expect(await screen.findByText('Deposit')).toBeInTheDocument();
+  });
+
+  it('hides the switch when the brand has no deposit', async () => {
+    mockApi({ categories: [category()] });
+    render(<CategorySetup />);
+    fireEvent.click(await screen.findByTitle('Edit'));
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+  });
+});

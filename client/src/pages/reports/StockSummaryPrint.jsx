@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
+import BrandedLoader from '../../components/ui/BrandedLoader';
 import { useSearchParams } from 'react-router-dom';
 import api from '../../api/axios';
 import { formatCurrency, getIndiaDateTimeStr } from '../../utils/dateUtils';
@@ -179,7 +180,7 @@ export default function StockSummaryPrint() {
         <hr />
 
         {error && <p style={{ color: 'red', padding: 12 }}>{error}</p>}
-        {!data && !error && <p style={{ padding: 12, color: '#6b7280' }}>Loading…</p>}
+        {!data && !error && <BrandedLoader size="sm" hideBrand />}
 
         {data && (
           <table>

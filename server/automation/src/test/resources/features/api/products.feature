@@ -123,6 +123,7 @@ Feature: Product setup
     And the JSON field "data.name" equals "${newName}"
     And the JSON field "data.showInStockReceipt" equals "false"
     And the JSON field "data.depositEnabled" equals "true"
+    And the JSON field "data.depositPeriods" is present
 
   Scenario: A deactivated product leaves the default list but stays visible on request
     Given a throwaway product "product" in brand "brand"

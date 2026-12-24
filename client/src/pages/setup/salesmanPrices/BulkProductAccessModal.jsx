@@ -1,4 +1,4 @@
-import { Package } from 'lucide-react';
+import { Package, X } from 'lucide-react';
 import { TumblerSpinner } from '../../../components/ui/BrandedLoader';
 
 /**
@@ -31,13 +31,24 @@ export default function BulkProductAccessModal({
     );
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full p-6 space-y-4 max-h-[80vh] overflow-y-auto">
-        <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-          <Package size={20} className="text-emerald-600" />
-          Bulk Enable/Disable Products
-        </h2>
+    <div className="modal-overlay fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[calc(100dvh-2rem)] overflow-y-auto">
+        <div className="dialog-header flex items-center justify-between px-5 py-4 bg-emerald-800 rounded-t-2xl">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-emerald-700 flex items-center justify-center">
+              <Package size={15} className="text-emerald-300" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-white">Bulk Enable/Disable Products</h3>
+              <p className="text-[11px] text-emerald-300">Change product access for several salespeople at once</p>
+            </div>
+          </div>
+          <button type="button" onClick={onClose} disabled={updatingBulkProducts} aria-label="Close dialog" className="p-1.5 text-emerald-300 hover:text-white hover:bg-emerald-700 rounded-lg transition">
+            <X size={16} />
+          </button>
+        </div>
 
+        <div className="p-6 space-y-4">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Salesmen Selection */}
           <div className="bg-slate-50 rounded-lg p-4">
@@ -159,7 +170,7 @@ export default function BulkProductAccessModal({
         </div>
 
         {/* Buttons */}
-        <div className="border-t border-slate-200 pt-4 flex gap-3">
+        <div className="dialog-actions border-t border-slate-200 pt-4 flex gap-3">
           <button
             onClick={onClose}
             disabled={updatingBulkProducts}
@@ -175,6 +186,7 @@ export default function BulkProductAccessModal({
             {updatingBulkProducts && <TumblerSpinner size={16} />}
             {updatingBulkProducts ? 'Updating...' : 'Confirm'}
           </button>
+        </div>
         </div>
       </div>
     </div>

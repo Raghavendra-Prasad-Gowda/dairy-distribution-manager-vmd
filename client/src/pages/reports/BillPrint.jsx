@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import BrandedLoader from '../../components/ui/BrandedLoader';
 import { useSearchParams } from 'react-router-dom';
 import api from '../../api/axios';
 import { useNotification } from '../../context/NotificationContext';
@@ -97,7 +98,7 @@ export default function BillPrint() {
       </div>
 
       {error && <p className="msg" style={{ color: '#dc2626' }}>{error}</p>}
-      {!bill && !error && <p className="msg">Loading…</p>}
+      {!bill && !error && <BrandedLoader size="sm" hideBrand />}
 
       {bill && <BillSheet bill={bill} />}
     </>

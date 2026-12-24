@@ -54,8 +54,9 @@ export class StatementsPage {
     await this.page.getByRole('button', { name, exact: true }).click();
   }
 
+  /** The balance banner under the filters; its label and amount read as one line, e.g. "Outstanding: ₹35.00". */
   get outstandingBadge(): Locator {
-    return this.page.getByText(/^Outstanding: /);
+    return this.page.locator('p').filter({ hasText: /^Outstanding: / });
   }
 
   /** The statement row of a day, e.g. "07 Nov". */
@@ -146,7 +147,7 @@ export class DairyStatementPage {
   }
 
   get balanceBadge(): Locator {
-    return this.page.getByText(/^Balance: /);
+    return this.page.locator('p').filter({ hasText: /^Balance: / });
   }
 
   /** The row of a day, labelled like "07 Nov". */
@@ -217,6 +218,12 @@ export class DepositReportPage {
     await this.page.goto('/reports/deposit');
     await this.page.getByRole('heading', { name: 'Deposit Report' }).waitFor();
     await this.page.getByRole('button', { name: brandName, exact: true }).click();
+  }
+
+  /** Narrows the report to one day (it opens on yesterday). */
+  async showDay(isoDate: string): Promise<void> {
+    await this.page.getByLabel('From').fill(isoDate);
+    await this.page.getByLabel('To').fill(isoDate);
   }
 
   get totalDeposit(): Locator {

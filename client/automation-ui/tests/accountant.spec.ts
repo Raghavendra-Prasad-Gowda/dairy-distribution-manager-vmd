@@ -51,7 +51,7 @@ test.describe('Accountant', () => {
       await expect(stock.quantity(product.name)).toHaveValue('4');
 
       await stock.goToNextDay();
-      await expect(stock.submitButton).toHaveCount(0);
+      await expect(stock.submitButton).toBeDisabled();
       await expect(stock.lockedNotice).toHaveCount(0);
       await expect(stock.quantity(product.name)).toHaveValue('');
       await expect(stock.quantity(product.name)).toBeEnabled();
