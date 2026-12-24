@@ -29,6 +29,11 @@ export class StockReceiptPage extends BasePage {
   }
 
   /** The quantity box of a product in the open route column. */
+  /** The **** the accountant sees in place of a product's unit price. */
+  maskedPrice(productName: string): Locator {
+    return this.page.getByRole('row').filter({ hasText: productName }).getByText('****');
+  }
+
   quantity(productName: string): Locator {
     return this.page.getByRole('row').filter({ hasText: productName }).getByRole('spinbutton');
   }

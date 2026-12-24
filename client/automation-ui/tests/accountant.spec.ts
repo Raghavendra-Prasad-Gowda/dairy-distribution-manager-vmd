@@ -45,6 +45,7 @@ test.describe('Accountant', () => {
       const stock = new StockReceiptPage(ipad, brand.name);
       await stock.open();
       await expect(stock.lockedNotice).toHaveCount(0);
+      await expect(stock.maskedPrice(product.name)).toBeVisible();
       await stock.fill(product.name, 4);
       await stock.save(route.routeNumber);
       await ipad.reload();

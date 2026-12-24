@@ -1,3 +1,4 @@
+import { maskPrice } from './priceMask';
 // The pre-printed masthead of the dairy's bill pad, and the figure format it
 // uses. Shared between BillSheet.jsx (what gets shown/captured) and
 // billPdf.js (the WhatsApp share caption) — kept out of BillSheet.jsx itself
@@ -25,7 +26,7 @@ export function formatAmount(n) {
 /** "52/ltr" — a product's rate, blank when there's nothing to derive it from. */
 export function formatRate(product) {
   if (product.rate == null) return '';
-  return `${product.rate}/${product.unit}`;
+  return maskPrice(`${product.rate}/${product.unit}`);
 }
 
 /** Quantities print whole where they are whole, 2dp otherwise, with their unit. */

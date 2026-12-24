@@ -9,6 +9,7 @@ import Modal from '../../components/ui/Modal';
 import Button from '../../components/ui/Button';
 import ConfirmationModal from '../../components/ConfirmationModal';
 import { useAuth } from '../../context/AuthContext';
+import { maskPrice } from '../../utils/priceMask';
 
 // Whole crate counts render plain; a partial crate shows to 2 decimal
 // places — the same precision level as every other crate figure in the app.
@@ -524,7 +525,7 @@ export default function DailyDispatchSummary() {
                                       {(p.crates != null && p.qty > 0) ? formatCrates(p.crates) : <span className="text-slate-300">—</span>}
                                     </td>
                                     <td className="px-3 py-2.5 text-right text-sm tabular-nums text-slate-500">
-                                      {(p.unitPrice != null && p.qty > 0) ? formatCurrency(p.unitPrice) : <span className="text-slate-300">—</span>}
+                                      {(p.unitPrice != null && p.qty > 0) ? maskPrice(formatCurrency(p.unitPrice)) : <span className="text-slate-300">—</span>}
                                     </td>
                                     <td className="px-3 py-2.5 text-right text-sm tabular-nums text-slate-700">
                                       {p.amount > 0 ? formatCurrency(p.amount) : <span className="text-slate-300">—</span>}

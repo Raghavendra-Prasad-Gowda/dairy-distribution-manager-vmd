@@ -13,6 +13,7 @@ import { depositActiveOn, depositRateOn } from '../../utils/deposit';
 import api from '../../api/axios';
 import LoadingOverlay from '../../components/ui/LoadingOverlay';
 import BrandedLoader from '../../components/ui/BrandedLoader';
+import { maskPrice } from '../../utils/priceMask';
 
 // Colour palette cycling across route pills
 const ROUTE_COLORS = [
@@ -745,7 +746,7 @@ export default function StockReceipt() {
                                 </div>
                               </td>
                               <td className="px-4 py-2.5 text-center text-xs tabular-nums text-gray-600 whitespace-nowrap border-b border-gray-200 border-r border-gray-100 bg-slate-50">
-                                ₹{parseFloat(Number(p.costPrice).toFixed(4))}
+                                {maskPrice(`₹${parseFloat(Number(p.costPrice).toFixed(4))}`)}
                               </td>
                               <td className="px-4 py-2.5 text-center text-xs tabular-nums text-amber-700 whitespace-nowrap border-b border-gray-200 border-r border-gray-100 bg-amber-50/40">
                                 {calcContainerDisplay(displayQty, p.containerType, p.unitsPerContainer)}

@@ -15,6 +15,7 @@ import { buildDispatchStockSummary } from '../../utils/salespersonProductStateme
 import { renderBillPdf, shareBillPdf } from '../../utils/billPdf';
 import api from '../../api/axios';
 import { DateRange, BalanceBanner, PrintButton } from '../../components/ReportFilters';
+import { maskPrice } from '../../utils/priceMask';
 
 function ExpandableRow({ row, open, onToggle, showTopUp }) {
   const isOwing  = row.closingBalance > 0;
@@ -61,7 +62,7 @@ function ExpandableRow({ row, open, onToggle, showTopUp }) {
                     {row.items.map((item, i) => (
                       <div key={i} className="grid grid-cols-3 text-xs">
                         <span className="font-medium text-slate-700">{item.brandName} {item.productName}</span>
-                        <span className="text-right text-slate-500">{item.quantity} × ₹{item.unitPrice}</span>
+                        <span className="text-right text-slate-500">{item.quantity} × {maskPrice(`₹${item.unitPrice}`)}</span>
                         <span className="text-right font-semibold text-slate-700">{formatCurrency(item.totalAmount)}</span>
                       </div>
                     ))}
@@ -282,7 +283,7 @@ function BillsTab({ salespersonId, salespersonName, from, to }) {
                       <tr key={product.productName} className="border-b border-slate-100">
                         <td className="px-4 py-2.5 pl-6 text-xs font-medium text-slate-700">{product.productName}</td>
                         <td className="px-4 py-2.5 text-right text-xs text-slate-600 tabular-nums">{formatBillQty(product)}</td>
-                        <td className="px-4 py-2.5 text-right text-xs text-slate-600 tabular-nums">{formatBillRate(product)}</td>
+                        <td className="px-4 py-2.5 text-right text-xs text-slate-600 tabular-nums">{maskPrice(formatBillRate(product))}</td>
                         <td className="px-4 py-2.5 text-right text-xs font-semibold text-slate-700 tabular-nums">
                           {formatCurrency(product.amount)}
                         </td>

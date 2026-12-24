@@ -6,6 +6,7 @@ import { getFirstDayOfMonth, getIndiaDate, formatCurrency } from '../../utils/da
 import { useApiResource } from '../../hooks/useApiResource';
 import api from '../../api/axios';
 import { DateRange, SelectFilter, BalanceBanner, PrintButton } from '../../components/ReportFilters';
+import { maskPrice } from '../../utils/priceMask';
 
 
 const ROUTE_COLORS = [
@@ -25,7 +26,7 @@ function ReceiptsDetail({ receipts }) {
         {receipts.map((r, i) => (
           <div key={i} className="grid grid-cols-3 text-xs">
             <span className="font-medium text-slate-700">{r.productName}</span>
-            <span className="text-right text-slate-500">{r.quantity} × ₹{r.unitPrice}</span>
+            <span className="text-right text-slate-500">{r.quantity} × {maskPrice(`₹${r.unitPrice}`)}</span>
             <span className="text-right font-semibold text-slate-700">{formatCurrency(r.amount)}</span>
           </div>
         ))}
@@ -60,7 +61,7 @@ function ReceiptsDetail({ receipts }) {
               {items.map((r, i) => (
                 <div key={i} className="grid grid-cols-3 text-xs">
                   <span className="font-medium text-slate-700">{r.productName}</span>
-                  <span className="text-right text-slate-500">{r.quantity} × ₹{r.unitPrice}</span>
+                  <span className="text-right text-slate-500">{r.quantity} × {maskPrice(`₹${r.unitPrice}`)}</span>
                   <span className="text-right font-semibold text-slate-700">{formatCurrency(r.amount)}</span>
                 </div>
               ))}

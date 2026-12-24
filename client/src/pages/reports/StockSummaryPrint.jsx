@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import api from '../../api/axios';
 import { formatCurrency, getIndiaDateTimeStr } from '../../utils/dateUtils';
 import { getBrandHeaderHex } from '../../utils/constants';
+import { maskPrice } from '../../utils/priceMask';
 
 const BUSINESS = 'Vikas Milk Dairy';
 
@@ -224,7 +225,7 @@ export default function StockSummaryPrint() {
                         <td className="right">{p.totalLiters != null ? (Number.isInteger(p.totalLiters) ? p.totalLiters : p.totalLiters.toFixed(2)) : '—'}</td>
                         <td className="right">{p.totalKgs != null ? (Number.isInteger(p.totalKgs) ? p.totalKgs : p.totalKgs.toFixed(2)) : '—'}</td>
                         <td className="right">{p.totalCrates}</td>
-                        <td className="right">{fmtPrice(p.unitPrice)}</td>
+                        <td className="right">{maskPrice(fmtPrice(p.unitPrice))}</td>
                         <td className="right">{formatCurrency(p.totalValue)}</td>
                       </tr>
                     )),
