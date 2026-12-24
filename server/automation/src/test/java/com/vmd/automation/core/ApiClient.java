@@ -6,7 +6,9 @@ import com.vmd.automation.config.TestConfig;
 import io.restassured.config.HttpClientConfig;
 import io.restassured.config.RestAssuredConfig;
 import io.restassured.http.ContentType;
+import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
+import java.net.SocketTimeoutException;
 
 /**
  * The single place a request specification is built. Every client, fixture and step goes through
@@ -32,6 +34,20 @@ public final class ApiClient {
                 .accept(ContentType.JSON)
                 .filter(new ExchangeLog())          // outermost: records the final answer
                 .filter(new RateLimitRetryFilter());
+    }
+
+    /**
+     * DELETE used to remove test data, sent once more if no answer arrives: a request lost on the way to the
+     * server would otherwise fail the whole run. Safe because callers accept 404 (the first one got through).
+     * Only for cleanup: a scenario's own writes are never repeated.
+     */
+    public static Response deleteForCleanup(String token, String path) {
+        try {
+            return withToken(token).delete(path);
+        } catch (Exception e) { // RestAssured throws the checked SocketTimeoutException undeclared
+            if (!(e instanceof SocketTimeoutException)) throw e;
+            return withToken(token).delete(path);
+        }
     }
 
     /** JSON request carrying a bearer token. */
