@@ -145,6 +145,15 @@ main thead { position: sticky; top: 0; z-index: 10; }
 /* A short first column (dates, bill numbers): pin it without reserving the width a name needs. */
 .table-pin.table-pin-compact tr > :first-child:not([colspan]) { min-width: 0; white-space: nowrap; }
 
+/* Safari leaves a hairline gap left of a pinned cell, where scrolled text shows through. Each pinned cell
+   paints its own background over it; the scroll box clips whatever is not needed. */
+@media screen {
+  .table-pin tr > :first-child:not([colspan])::before,
+  table :is(th, td).sticky.left-0::before {
+    content: ''; position: absolute; top: 0; bottom: 0; right: 100%; width: 8px; background-color: inherit;
+  }
+}
+
 /* ── Dialogs ──────────────────────────────────────────────────────────────── */
 /* Fit the area the keyboard leaves visible; the variables come from utils/visibleViewport.js. */
 /* margin: the dialog must not inherit the page's space-y-* gap, which pushed it off the bottom. */
