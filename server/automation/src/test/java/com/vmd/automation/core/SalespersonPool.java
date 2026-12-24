@@ -66,7 +66,7 @@ public final class SalespersonPool {
         assertThat(list.statusCode()).as("list %s (%s)", listPath, list.asString()).isEqualTo(200);
         List<Map<String, Object>> rows = list.jsonPath().getList("data");
         for (Map<String, Object> row : rows) {
-            Response del = ApiClient.withToken(admin).delete(itemPath + row.get("id"));
+            Response del = ApiClient.deleteForCleanup(admin, itemPath + row.get("id"));
             assertThat(del.statusCode()).as("delete %s%s (%s)", itemPath, row.get("id"), del.asString()).isIn(200, 404);
         }
     }

@@ -113,7 +113,7 @@ public final class Fixtures {
 
     private void registerDelete(Role role, String path) {
         ctx.cleanup.register("DELETE " + path, () -> {
-            Response res = ApiClient.withToken(AuthManager.token(role)).delete(path);
+            Response res = ApiClient.deleteForCleanup(AuthManager.token(role), path);
             assertThat(res.statusCode()).as("DELETE %s (%s)", path, res.asString()).isIn(200, 404);
         });
     }
