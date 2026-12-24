@@ -134,6 +134,9 @@ main table tr:not(.cat-row) > :is(th, td) { text-align: center; }
 /* A table's own scroll area: rows scroll under the sticky header once they no longer fit the screen. */
 .table-scroll { overflow: auto; max-height: calc(100dvh - 14rem); overscroll-behavior-x: contain; }
 main thead { position: sticky; top: 0; z-index: 10; }
+/* Every header cell carries the header colour itself. Dark-mode extensions judge text by the cell's own
+   background, and darken white text on a cell that has none. :where() lets any bg- class still win. */
+:where(thead tr, thead th) { background-color: inherit; }
 /* Pins the first (name) column while the other columns scroll sideways. */
 .table-pin tr > :first-child:not([colspan]) { position: sticky; left: 0; z-index: 1; min-width: 10rem; border-right: 1px solid #e2e8f0; }
 /* A cell with its own bg- class keeps it (tinted total rows). */
