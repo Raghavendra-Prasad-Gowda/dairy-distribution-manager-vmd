@@ -129,6 +129,7 @@ that script saw running; the health scenario asserts `/health` reports it.
 ## What NOT to Do
 - Do not write to production — no scenario without `@smoke` may ever be pointed at it.
 - Do not reference server source files or import Node code; test the HTTP surface only.
-- Do not add per-scenario sign-ins, sleeps or retries around writes.
+- Do not add per-scenario sign-ins, sleeps or retries around writes. The one exception lives in the core:
+  cleanup deletes use `ApiClient.deleteForCleanup`, which sends a timed-out `DELETE` once more.
 - Do not commit `target/` (ignored as `server/automation/target/`).
 - Do not use real brands or real salespeople as test data.

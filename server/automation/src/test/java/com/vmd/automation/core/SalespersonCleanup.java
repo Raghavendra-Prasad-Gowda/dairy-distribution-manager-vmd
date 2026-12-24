@@ -19,11 +19,11 @@ public final class SalespersonCleanup {
 
     public static void remove(Object id) {
         String admin = AuthManager.token(Role.ADMIN);
-        Response del = ApiClient.withToken(admin).delete("/api/v1/salespeople/" + id);
+        Response del = ApiClient.deleteForCleanup(admin, "/api/v1/salespeople/" + id);
         if (del.statusCode() == 400 && AuthManager.available(Role.SUPERADMIN)) {
             ApiClient.withToken(AuthManager.token(Role.SUPERADMIN))
                     .body(Map.of("salespersonIds", List.of(id))).post("/api/v1/salespeople/reset-ledger");
-            del = ApiClient.withToken(admin).delete("/api/v1/salespeople/" + id);
+            del = ApiClient.deleteForCleanup(admin, "/api/v1/salespeople/" + id);
         }
         if (del.statusCode() == 400) {
             ApiClient.withToken(admin).body(Map.of("isActive", false)).put("/api/v1/salespeople/" + id);
