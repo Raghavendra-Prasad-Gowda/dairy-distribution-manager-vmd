@@ -1,9 +1,9 @@
 export const PRICE_MASK = '****';
 
 /**
- * Returns `text` (a formatted per-unit price), or **** for the accountant. Display only: totals are still
- * computed from the real price, and the API still returns it. Reads the stored session user so that
- * non-component code (the bill PDF) can use it too.
+ * Returns `text` (a formatted per-unit price the dairy charges on stock receipts), or **** for the accountant.
+ * Our own selling prices (dispatches, salesperson statements, bills) are not masked. Display only: totals are
+ * still computed from the real price, and the API still returns it.
  */
 export function maskPrice(text) {
   try {
