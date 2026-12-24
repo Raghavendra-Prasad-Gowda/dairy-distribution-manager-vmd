@@ -134,6 +134,9 @@ main table tr:not(.cat-row) > :is(th, td) { text-align: center; }
 /* A table's own scroll area: rows scroll under the sticky header once they no longer fit the screen. */
 .table-scroll { overflow: auto; max-height: calc(100dvh - 14rem); overscroll-behavior-x: contain; }
 main thead { position: sticky; top: 0; z-index: 10; }
+/* Every header and total cell carries the row's colour itself. Dark-mode extensions judge text by the cell's own
+   background, and darken white text on a cell that has none. :where() lets any bg- class still win. */
+:where(thead tr, thead th, tfoot tr, tfoot th, tfoot td) { background-color: inherit; }
 /* Pins the first (name) column while the other columns scroll sideways. */
 .table-pin tr > :first-child:not([colspan]) { position: sticky; left: 0; z-index: 1; min-width: 10rem; border-right: 1px solid #e2e8f0; }
 /* A cell with its own bg- class keeps it (tinted total rows). */
@@ -144,6 +147,15 @@ main thead { position: sticky; top: 0; z-index: 10; }
 .table-pin tfoot.sticky td:first-child { bottom: 0; }
 /* A short first column (dates, bill numbers): pin it without reserving the width a name needs. */
 .table-pin.table-pin-compact tr > :first-child:not([colspan]) { min-width: 0; white-space: nowrap; }
+
+/* Safari leaves a hairline gap left of a pinned cell, where scrolled text shows through. Each pinned cell
+   paints its own background over it; the scroll box clips whatever is not needed. */
+@media screen {
+  .table-pin tr > :first-child:not([colspan])::before,
+  table :is(th, td).sticky.left-0::before {
+    content: ''; position: absolute; top: 0; bottom: 0; right: 100%; width: 8px; background-color: inherit;
+  }
+}
 
 /* ── Dialogs ──────────────────────────────────────────────────────────────── */
 /* Fit the area the keyboard leaves visible; the variables come from utils/visibleViewport.js. */
