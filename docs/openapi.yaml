@@ -484,7 +484,7 @@ paths:
         '200': { $ref: '#/components/responses/SuccessListOrPaginated' }
     post:
       tags: [Dairy Payments]
-      summary: Record a payment to a brand (admin)
+      summary: Record a payment to a brand (admin; accountant only on an unlocked date)
       requestBody:
         required: true
         content:
@@ -536,7 +536,7 @@ paths:
   /dairy-payments/{id}:
     put:
       tags: [Dairy Payments]
-      summary: Update a payment (admin; accountant only their own on an unlocked date, keeping the date)
+      summary: Update a payment (admin; accountant only their own on an unlocked date, moving it only to an unlocked date)
       parameters: [{ $ref: '#/components/parameters/IdPath' }]
       requestBody:
         required: true

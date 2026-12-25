@@ -1,10 +1,13 @@
 'use strict';
 
 const { isLockedForAccountant } = require('./accountantLock');
+const { getIndiaDateStr } = require('../utils/dateUtils');
 
 const paymentLockKey = (brandId, date) => ({ brandId, paymentDate: new Date(date) });
 
+/** Future dates are never open to the accountant. */
 async function isPaymentDateLocked(db, brandId, date) {
+  if (date > getIndiaDateStr()) return true;
   const row = await db.dairyPaymentLock.findUnique({ where: { brandId_paymentDate: paymentLockKey(brandId, date) } });
   return isLockedForAccountant(row, date);
 }

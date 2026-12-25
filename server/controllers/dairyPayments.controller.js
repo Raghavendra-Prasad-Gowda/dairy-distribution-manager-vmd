@@ -10,9 +10,17 @@ const { isPaymentDateLocked, writePaymentLock } = require('../services/dairyPaym
 const { getIndiaDateStr } = require('../utils/dateUtils');
 const logger = require('../config/logger');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
-const { assertRole, assertFullAdmin, assertAccountantToday } = require('../utils/authz');
+const { assertRole, assertFullAdmin } = require('../utils/authz');
 
 const dateOf = (payment) => payment.paymentDate.toISOString().slice(0, 10);
+
+/** The accountant may record, or move a payment to, a date only while that brand + date is unlocked for them. */
+async function assertAccountantDateOpen(db, req, brandId, date) {
+  if (req.user.role !== 'accountant') return;
+  if (await isPaymentDateLocked(db, brandId, date)) {
+    throw new AppError('Payments for this brand and date are locked. Ask an admin to unlock it.', 403);
+  }
+}
 
 /**
  * The accountant may edit or delete only a payment they recorded themselves, while that brand + date is unlocked
@@ -23,9 +31,7 @@ async function assertAccountantMayChange(db, req, payment, username) {
   if (!payment.createdBy || payment.createdBy !== username) {
     throw new AppError('Accountants can change only payments they recorded. Ask an admin.', 403);
   }
-  if (await isPaymentDateLocked(db, payment.brandId, dateOf(payment))) {
-    throw new AppError('Payments for this brand and date are locked. Ask an admin to unlock it.', 403);
-  }
+  await assertAccountantDateOpen(db, req, payment.brandId, dateOf(payment));
 }
 
 /** The accountant's username (null for other roles, or if the account is gone), for the ownership check. */
@@ -34,11 +40,11 @@ const accountantUsername = (req) => (req.user.role === 'accountant' ? getActingU
 const create = asyncHandler(async (req, res) => {
   const data = validate(schemas.createDairyPayment, req, res);
   if (!data) return;
-  assertAccountantToday(req, data.paymentDate, 'payments');
 
   const createdBy = await getActingUsername(req, null);
 
   const payment = await prisma.$transaction(async (tx) => {
+    await assertAccountantDateOpen(tx, req, data.brandId, data.paymentDate);
     const created = await tx.dairyPayment.create({
       data: { ...data, paymentDate: new Date(data.paymentDate), createdBy },
     });
@@ -176,7 +182,7 @@ const setLock = asyncHandler(async (req, res) => {
   res.json({ success: true, data: { locked: data.locked } });
 });
 
-// The accountant is limited to their own payments on unlocked dates, and cannot move one to another date.
+// The accountant is limited to their own payments on unlocked dates, and can move one only to an unlocked date.
 const update = asyncHandler(async (req, res) => {
   const id = parseId(req.params.id, 'Payment ID');
   const data = validate(schemas.updateDairyPayment, req, res);
@@ -187,13 +193,11 @@ const update = asyncHandler(async (req, res) => {
 
   const oldDate = dateOf(existing);
   const newDate = data.paymentDate;
-  if (req.user.role === 'accountant' && newDate !== oldDate) {
-    throw new AppError('Accountants cannot change the date of a payment. Ask an admin.', 403);
-  }
   const username = await accountantUsername(req);
   const updated = await prisma.$transaction(async (tx) => {
     // Checked inside the transaction so a concurrent lock can't be slipped past.
     await assertAccountantMayChange(tx, req, existing, username);
+    if (newDate !== oldDate) await assertAccountantDateOpen(tx, req, existing.brandId, newDate);
     const u = await tx.dairyPayment.update({
       where: { id },
       data: { ...data, paymentDate: new Date(data.paymentDate) },

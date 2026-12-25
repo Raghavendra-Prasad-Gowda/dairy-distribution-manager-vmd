@@ -24,7 +24,7 @@ flowchart LR
 |---|---|---|---|---|
 | Dashboard | `pages/Dashboard.jsx` | admin | `/dairy-balance`, quick links | Brand balances, shortcuts to receipt, collections, payments |
 | Stock receipt | `pages/daily/StockReceipt.jsx` | admin | `GET /stock-receipts`, `POST /stock-receipts/bulk`, `/routes` | Brand tabs; per-route grid for Nandini |
-| Dairy payments | `pages/payments/DairyPayments.jsx` | admin (top-ups: superadmin) | `/dairy-payments`, `/dairy-payments/bulk-topup`, `/dairy-deposit-topups/bulk` | Filters via `usePaymentFilters`; `?brandId` preselect; admins lock/unlock a date for the accountant, who edits/deletes only rows flagged `canModify` (no edit PIN; admins are still asked for it) |
+| Dairy payments | `pages/payments/DairyPayments.jsx` | admin (top-ups: superadmin) | `/dairy-payments`, `/dairy-payments/bulk-topup`, `/dairy-deposit-topups/bulk` | Filters via `usePaymentFilters`; `?brandId` preselect; admins lock/unlock a date for the accountant, who records only on unlocked dates and edits/deletes only rows flagged `canModify` (no edit PIN; admins are still asked for it) |
 | Collections | `pages/payments/SalespersonCollections.jsx` | admin | `/salesperson-payments`, `/bulk-topup`, `/salespeople/reset-ledger` | Reset ledger: superadmin |
 | Dispatch sheet | `pages/reports/DailyDispatchSummary.jsx` | admin, dispatcher | `/reports/daily-dispatch`, `/dispatches/:id/lock`, `/finalize-day` | Lock/unlock, open-for-entry, finalize; `NotDispatchedModal` |
 | Stock balance | `pages/reports/StockBalanceSummary.jsx` | admin, dispatcher | `/stock-receipts/availability` | Received vs dispatched |

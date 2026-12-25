@@ -237,21 +237,28 @@ export default function DairyPayments() {
     setPendingAction(null);
   };
 
-  // Admin's accountant lock for the selected brand + date. `key` stops one answer showing against another.
-  const lockKey = `${activeBrandId}|${lockDate}`;
+  // The accountant's lock for the selected brand. Admins check the date in the access bar; the accountant
+  // checks the date in the payment form. `key` stops one answer showing against another.
+  const [formDate, setFormDate] = useState(today);
+  const checkDate = isAccountant ? formDate : lockDate;
+  const lockKey = `${activeBrandId}|${checkDate}`;
   const [lock, setLock] = useState({ key: null, locked: false });
   const lockLoaded = lock.key === lockKey;
 
   useEffect(() => {
-    if (!isFullAdmin || !activeBrandId || !lockDate || lockDate > today) return;
+    if (!(isFullAdmin || isAccountant) || !activeBrandId || !checkDate || checkDate > today) return;
     let cancelled = false;
-    api.get(`/dairy-payments/lock?brandId=${activeBrandId}&date=${lockDate}`)
+    api.get(`/dairy-payments/lock?brandId=${activeBrandId}&date=${checkDate}`)
       .then(r => {
-        if (!cancelled) setLock({ key: `${activeBrandId}|${lockDate}`, locked: r.data.data?.locked === true });
+        if (!cancelled) setLock({ key: `${activeBrandId}|${checkDate}`, locked: r.data.data?.locked === true });
       })
       .catch(() => {});
     return () => { cancelled = true; };
-  }, [isFullAdmin, activeBrandId, lockDate, today]);
+  }, [isFullAdmin, isAccountant, activeBrandId, checkDate, today]);
+
+  let blockedMessage = null;
+  if (isAccountant && formDate > today) blockedMessage = 'Future dates cannot be entered.';
+  else if (isAccountant && lockLoaded && lock.locked) blockedMessage = 'Payments for this date are locked. Ask an admin to unlock it.';
 
   const { mutate: toggleLock, loading: lockSaving } = useMutation(
     () => api.put('/dairy-payments/lock', { brandId: activeBrandId, date: lockDate, locked: !lock.locked }),
@@ -470,7 +477,9 @@ export default function DairyPayments() {
                     onSubmit={recordPayment}
                     closingBalance={balance?.closingBalance ?? 0}
                     loading={saving}
-                    dateLocked={isAccountant}
+                    onDateChange={setFormDate}
+                    maxDate={isAccountant ? today : undefined}
+                    blockedMessage={blockedMessage}
                     prefill={paymentPrefill}
                     onClearPrefill={() => setPaymentPrefill(null)}
                     defaultMode="RTGS"
@@ -742,7 +751,8 @@ export default function DairyPayments() {
               <div>
                 <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Date</label>
                 <input type="date"
-                  disabled={isAccountant}
+                  aria-label="New payment date"
+                  max={isAccountant ? today : undefined}
                   value={editForm.paymentDate}
                   onChange={e => setEditForm(f => ({ ...f, paymentDate: e.target.value }))}
                   className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-white appearance-none"
@@ -767,7 +777,7 @@ export default function DairyPayments() {
               </button>
               <button
                 onClick={updatePayment}
-                disabled={editSaving || !editForm.amount}
+                disabled={editSaving || !editForm.amount || !editForm.paymentDate}
                 className="flex-1 bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-200 disabled:text-slate-400 text-white font-semibold py-2.5 rounded-xl transition text-sm flex items-center justify-center gap-2">
                 {editSaving ? <TumblerSpinner size={14} /> : <Pencil size={14} />}
                 {editSaving ? 'Saving…' : 'Save Changes'}

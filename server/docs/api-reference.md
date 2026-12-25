@@ -111,8 +111,8 @@ flowchart LR
 | GET | `/dairy-balance` | 🧑‍💼 | `?date` |
 | GET | `/dairy-balance/route-breakdown` | 🧑‍💼 | `?date` |
 | GET | `/dairy-balance/:brandId` | 🧑‍💼 | `?from&to` |
-| GET · POST | `/dairy-payments` | 🧑‍💼 | `?brandId&from&to` |
-| PUT · DELETE | `/dairy-payments/:id` | 🧑‍💼 (accountant: own payment on an unlocked date, date unchanged) | Re-cascades old + new date |
+| GET · POST | `/dairy-payments` | 🧑‍💼 (accountant records on unlocked dates only) | `?brandId&from&to` |
+| PUT · DELETE | `/dairy-payments/:id` | 🧑‍💼 (accountant: own payment on an unlocked date, moved only to an unlocked date) | Re-cascades old + new date |
 | GET | `/dairy-payments/lock` | 🧑‍💼 | `?date&brandId` — accountant's lock state |
 | PUT | `/dairy-payments/lock` | 🧑‍💼 not accountant | Lock/unlock today or a past date |
 | POST | `/dairy-payments/bulk-topup` | 👑 | Opening dues |

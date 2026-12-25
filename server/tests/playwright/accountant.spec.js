@@ -351,9 +351,23 @@ test.describe('accountant — dairy payment lock', () => {
     ctx.mockPrisma.dairyPaymentLock.findUnique.mockResolvedValue({ isLocked: false, changedAt: new Date(Date.now() - 86400000) });
     expect(await both(request, row())).toEqual([403, 403]);
   });
-  test('the date of a payment cannot be changed', async ({ request }) => {
-    const res = await request.put('/api/v1/dairy-payments/1', { headers: headers(), data: edit(PAST) });
-    expect(res.status()).toBe(403);
+  test('a payment moves only to an unlocked date', async ({ request }) => {
+    const move = () => request.put('/api/v1/dairy-payments/1', { headers: headers(), data: edit(PAST) });
+    expect((await move()).status()).toBe(403);
+    ctx.mockPrisma.dairyPaymentLock.findUnique.mockResolvedValue({ isLocked: false, changedAt: new Date() });
+    expect((await move()).status()).toBe(200);
+  });
+  test('recording follows the lock, and never a future date', async ({ request }) => {
+    const record = async (paymentDate) => (await request.post('/api/v1/dairy-payments', {
+      headers: headers(), data: { brandId: 1, paymentDate, amount: 10, paymentMode: 'Cash' },
+    })).status();
+    ctx.mockPrisma.dairyPayment.create.mockResolvedValue({ id: 9 });
+    expect(await record(PAST)).toBe(403);
+    ctx.mockPrisma.dairyPaymentLock.findUnique.mockResolvedValue({ isLocked: false, changedAt: new Date() });
+    expect(await record(PAST)).toBe(201);
+    expect(await record(getIndiaTomorrowStr())).toBe(403);
+    ctx.mockPrisma.dairyPaymentLock.findUnique.mockResolvedValue({ isLocked: true, changedAt: new Date() });
+    expect(await record(TODAY)).toBe(403);
   });
   test('the list flags which payments can still be changed', async ({ request }) => {
     ctx.mockPrisma.dairyPayment.findMany.mockResolvedValue([row(), { ...row(TODAY, 'boss'), id: 2 }, { ...row(PAST), id: 3 }]);

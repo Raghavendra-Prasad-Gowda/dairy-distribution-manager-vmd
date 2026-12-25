@@ -1,7 +1,7 @@
 @api @accountant @access @superadmin
 Feature: Accountant lock on dairy payments
-  The accountant may edit or delete a dairy payment only if they recorded it and that brand and date is unlocked
-  for them. Finalising the brand's stock receipt locks the date; an admin can unlock it again. An admin is not limited.
+  The accountant may record a dairy payment only on a brand and date unlocked for them, and may edit or delete
+  only payments they recorded on such a date. Finalising the brand's stock receipt locks the date; an admin can unlock it again. An admin is not limited.
 
   Background:
     Given a throwaway brand "brand"
@@ -26,10 +26,40 @@ Feature: Accountant lock on dairy payments
     When accountant calls "DELETE /api/v1/dairy-payments/${mine.id}"
     Then the response status is 200
 
-  Scenario: An accountant cannot move their payment to another date
+  Scenario: An accountant cannot move their payment to a locked or future date
     When accountant calls "PUT /api/v1/dairy-payments/${mine.id}" with:
       """
       { "paymentDate": "${today-1}", "amount": 100, "paymentMode": "Cash" }
+      """
+    Then the response status is 403
+    When accountant calls "PUT /api/v1/dairy-payments/${mine.id}" with:
+      """
+      { "paymentDate": "${today+1}", "amount": 100, "paymentMode": "Cash" }
+      """
+    Then the response status is 403
+
+  Scenario: Once an admin unlocks a past date the accountant can enter a missed payment or move one there
+    When admin calls "PUT /api/v1/dairy-payments/lock" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today-1}", "locked": false }
+      """
+    Then the response status is 200
+    When accountant calls "POST /api/v1/dairy-payments" with:
+      """
+      { "brandId": ${brand.id}, "paymentDate": "${today-1}", "amount": 30, "paymentMode": "Cash" }
+      """
+    Then the response status is 201
+    And I remember the response data as "missed"
+    And afterwards admin cleans up with "DELETE /api/v1/dairy-payments/${missed.id}"
+    When accountant calls "PUT /api/v1/dairy-payments/${mine.id}" with:
+      """
+      { "paymentDate": "${today-1}", "amount": 100, "paymentMode": "Cash" }
+      """
+    Then the response status is 200
+    # Only the unlocked date is open.
+    When accountant calls "POST /api/v1/dairy-payments" with:
+      """
+      { "brandId": ${brand.id}, "paymentDate": "${today-2}", "amount": 30, "paymentMode": "Cash" }
       """
     Then the response status is 403
 
@@ -76,6 +106,11 @@ Feature: Accountant lock on dairy payments
       """
     Then the response status is 403
     When accountant calls "DELETE /api/v1/dairy-payments/${mine.id}"
+    Then the response status is 403
+    When accountant calls "POST /api/v1/dairy-payments" with:
+      """
+      { "brandId": ${brand.id}, "paymentDate": "${today}", "amount": 30, "paymentMode": "Cash" }
+      """
     Then the response status is 403
     # Unlocking the stock receipt alone leaves the payments locked.
     When admin calls "PUT /api/v1/stock-receipts/lock" with:
@@ -144,3 +179,15 @@ Feature: Accountant lock on dairy payments
     Then the JSON field "data.locked" equals "true"
     When admin calls "GET /api/v1/dairy-payments/lock?brandId=${brand.id}&date=${today}"
     Then the JSON field "data.locked" equals "false"
+
+  Scenario Outline: A payment without a date is refused
+    When accountant calls "POST /api/v1/dairy-payments" with:
+      """
+      <body>
+      """
+    Then the response status is 400
+
+    Examples:
+      | body |
+      | { "brandId": ${brand.id}, "amount": 30, "paymentMode": "Cash" } |
+      | { "brandId": ${brand.id}, "paymentDate": "", "amount": 30, "paymentMode": "Cash" } |
