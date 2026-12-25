@@ -1,7 +1,7 @@
 @api @accountant @access @superadmin
 Feature: Accountant limits on past data
   An accountant may work on today's books but not rewrite history. Stock receipts are limited to today and
-  tomorrow; lock and unlock of stock entries (which they cannot add, change or delete), and new collections to today (India time) and dairy payments to unlocked dates; editing or deleting a collection or someone else's dairy payment,
+  tomorrow; lock and unlock of stock entries (which they cannot add, change or delete), and new payments and collections to unlocked dates; editing or deleting someone else's payment or collection,
   deleting a bill, loading salesperson dues and reverting a finalised day are refused outright. An admin is
   not limited. Every refusal comes from the server, so the checks below call the API directly.
 
@@ -368,7 +368,7 @@ Feature: Accountant limits on past data
       { "salespersonId": ${sp.id}, "paymentDate": "${today-1}", "amount": 100, "paymentMode": "Cash" }
       """
     Then the response status is 403
-    And the error message contains "today"
+    And the error message contains "locked"
     When admin calls "GET /api/v1/salesperson-payments?salespersonId=${sp.id}"
     Then the JSON list "data" has 0 items
 
@@ -395,7 +395,7 @@ Feature: Accountant limits on past data
       """
     Then the response status is 201
 
-  Scenario: An accountant cannot edit or delete an admin's payment or any collection, even dated today
+  Scenario: An accountant cannot edit or delete an admin's payment or collection, even dated today
     Given admin pays 50 to "brand" on "${today}" remembered as "dairyPayment"
     And admin collects 40 from "sp" on "${today}" remembered as "collection"
     When accountant calls "PUT /api/v1/dairy-payments/${dairyPayment.id}" with:

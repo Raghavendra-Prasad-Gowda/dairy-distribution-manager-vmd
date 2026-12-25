@@ -955,6 +955,36 @@ paths:
             schema: { $ref: '#/components/schemas/CreateSalespersonPaymentInput' }
       responses:
         '201': { $ref: '#/components/responses/Success' }
+  /salesperson-payments/lock:
+    get:
+      tags: [Salesperson Payments]
+      summary: Whether a salesperson's collections of a date are locked for the accountant (admin)
+      parameters:
+        - { name: salespersonId, in: query, required: true, schema: { type: integer } }
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200': { description: '`data.locked` boolean' }
+        '400': { description: 'Missing or invalid salespersonId/date' }
+        '403': { description: 'Not signed in or not an admin-tier role' }
+    put:
+      tags: [Salesperson Payments]
+      summary: Lock or unlock a salesperson's collections of a date for the accountant (admin, superadmin)
+      description: An unlock that is not locked again expires at the next 12 AM (midnight) IST.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [salespersonId, date, locked]
+              properties:
+                salespersonId: { type: integer }
+                date: { type: string, format: date }
+                locked: { type: boolean }
+      responses:
+        '200': { description: 'Saved' }
+        '400': { description: 'Invalid body or a future date' }
+        '403': { description: 'Not an admin or superadmin' }
   /salesperson-payments/bulk-topup:
     post:
       tags: [Salesperson Payments]
@@ -969,7 +999,7 @@ paths:
   /salesperson-payments/{id}:
     put:
       tags: [Salesperson Payments]
-      summary: Update a payment (admin)
+      summary: Update a payment (admin; accountant only their own, on unlocked dates)
       parameters: [{ $ref: '#/components/parameters/IdPath' }]
       requestBody:
         required: true

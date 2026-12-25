@@ -1,10 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Trash2, Pencil, Filter, X, CalendarDays, CreditCard, Search, ListOrdered, Wallet, Lock, LockOpen } from 'lucide-react';
+import { Trash2, Pencil, Filter, X, CalendarDays, CreditCard, Search, ListOrdered, Wallet } from 'lucide-react';
 import { TumblerSpinner } from '../../components/ui/BrandedLoader';
 import BrandTabs from '../../components/BrandTabs';
 import PaymentForm from '../../components/PaymentForm';
 import PinModal from '../../components/PinModal';
+import AccountantAccessBar from '../../components/AccountantAccessBar';
+import { useAccountantPaymentLock } from '../../hooks/useAccountantPaymentLock';
 import BulkTopUpModal from '../../components/BulkTopUpModal';
 import LoadingOverlay from '../../components/ui/LoadingOverlay';
 import BrandedLoader from '../../components/ui/BrandedLoader';
@@ -97,9 +99,6 @@ function BrandBalanceCard({ brandName, opening, stockValue, depositValue, paid, 
 export default function DairyPayments() {
   const { notify } = useNotification();
   const { user } = useAuth();
-  // The accountant can edit/delete only payments the API flags `canModify`: their own, on an unlocked date.
-  const isAccountant = user?.role === 'accountant';
-  const isFullAdmin = user?.role === 'admin' || user?.role === 'superadmin';
   // Loading pre-existing dues rewrites brand balances irreversibly — superadmin
   // only, mirroring the requireSuperAdmin guard on the API route.
   const isSuperAdmin = user?.role === 'superadmin';
@@ -121,7 +120,6 @@ export default function DairyPayments() {
   const [deleteId, setDeleteId]         = useState(null);
 
   const today = getIndiaDate();
-  const [lockDate, setLockDate] = useState(today);
 
   // Breakdown panel state. The loading flag is tracked (set around the fetch
   // below) but not currently rendered anywhere — no skeleton/spinner reads it
@@ -193,6 +191,11 @@ export default function DairyPayments() {
     fetchBreakdown();
   }, [activeBrandId, fetchBreakdown]);
 
+  // The accountant records on unlocked dates, and edits/deletes only rows the API flags `canModify`.
+  const { isAccountant, isFullAdmin, blockedMessage, setFormDate, bar } = useAccountantPaymentLock({
+    endpoint: '/dairy-payments', idField: 'brandId', id: activeBrandId, role: user?.role, today,
+  });
+
   const { mutate: recordPayment, loading: saving } = useMutation(
     (formData) => api.post('/dairy-payments', { ...formData, brandId: activeBrandId }),
     { successMessage: 'Payment recorded successfully', onSuccess: fetchAll }
@@ -236,37 +239,6 @@ export default function DairyPayments() {
     startAction(pendingAction);
     setPendingAction(null);
   };
-
-  // The accountant's lock for the selected brand. Admins check the date in the access bar; the accountant
-  // checks the date in the payment form. `key` stops one answer showing against another.
-  const [formDate, setFormDate] = useState(today);
-  const checkDate = isAccountant ? formDate : lockDate;
-  const lockKey = `${activeBrandId}|${checkDate}`;
-  const [lock, setLock] = useState({ key: null, locked: false });
-  const lockLoaded = lock.key === lockKey;
-
-  useEffect(() => {
-    if (!(isFullAdmin || isAccountant) || !activeBrandId || !checkDate || checkDate > today) return;
-    let cancelled = false;
-    api.get(`/dairy-payments/lock?brandId=${activeBrandId}&date=${checkDate}`)
-      .then(r => {
-        if (!cancelled) setLock({ key: `${activeBrandId}|${checkDate}`, locked: r.data.data?.locked === true });
-      })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, [isFullAdmin, isAccountant, activeBrandId, checkDate, today]);
-
-  let blockedMessage = null;
-  if (isAccountant && formDate > today) blockedMessage = 'Future dates cannot be entered.';
-  else if (isAccountant && lockLoaded && lock.locked) blockedMessage = 'Payments for this date are locked. Ask an admin to unlock it.';
-
-  const { mutate: toggleLock, loading: lockSaving } = useMutation(
-    () => api.put('/dairy-payments/lock', { brandId: activeBrandId, date: lockDate, locked: !lock.locked }),
-    {
-      successMessage: lock.locked ? 'Unlocked for the accountant.' : 'Locked for the accountant.',
-      onSuccess: () => setLock({ key: lockKey, locked: !lock.locked }),
-    }
-  );
 
   const { mutate: updatePayment, loading: editSaving } = useMutation(
     () => api.put(`/dairy-payments/${editPayment.id}`, {
@@ -344,33 +316,7 @@ export default function DairyPayments() {
       )}
 
       {/* ── Accountant access (admin/superadmin) ── */}
-      {isFullAdmin && activeBrandId && (
-        <div className={`flex items-center justify-between gap-3 flex-wrap border-b px-4 py-2.5 ${lockLoaded && lock.locked ? 'bg-amber-200 border-amber-400' : 'bg-emerald-50 border-emerald-200'}`}>
-          <div className="flex items-center gap-2 flex-wrap">
-            <p className={`text-xs font-bold ${lockLoaded && lock.locked ? 'text-amber-950' : 'text-emerald-900'}`}>
-              Accountant access: {!lockLoaded ? '…' : lock.locked ? 'Locked' : 'Unlocked · locks again at 12 AM'}
-            </p>
-            <input
-              type="date"
-              aria-label="Accountant access date"
-              value={lockDate}
-              max={today}
-              onChange={e => setLockDate(e.target.value)}
-              className="px-2 py-1 border border-slate-200 rounded-lg text-xs bg-white focus:outline-none focus:ring-2 focus:ring-emerald-400"
-            />
-          </div>
-          <Button
-            size="sm"
-            disabled={!lockLoaded}
-            variant={lockLoaded && lock.locked ? 'solid-amber' : 'soft-success'}
-            icon={lockLoaded && lock.locked ? LockOpen : Lock}
-            loading={lockSaving}
-            onClick={toggleLock}
-          >
-            {lockLoaded && lock.locked ? 'Unlock for accountant' : 'Lock for accountant'}
-          </Button>
-        </div>
-      )}
+      {isFullAdmin && activeBrandId && <AccountantAccessBar {...bar} />}
 
       {(loading || brandsLoading) ? (
         <div className="flex-1"><BrandedLoader /></div>

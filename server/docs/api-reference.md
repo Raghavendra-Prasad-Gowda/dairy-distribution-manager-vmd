@@ -158,7 +158,9 @@ flowchart LR
 | GET | `/salesperson-balance/:id/history` | 🔑 (own for salesman) | `?page&limit&from&to` |
 | GET | `/salesperson-payments` | 🔑 | `?salespersonId&from&to` |
 | POST | `/salesperson-payments` | 🧑‍💼 | |
-| PUT · DELETE | `/salesperson-payments/:id` | 🧑‍💼 | |
+| PUT · DELETE | `/salesperson-payments/:id` | 🧑‍💼 (accountant: own payment on an unlocked date) | |
+| GET | `/salesperson-payments/lock` | 🧑‍💼 | `?date&salespersonId` — accountant's lock state |
+| PUT | `/salesperson-payments/lock` | 🧑‍💼 not accountant | Lock/unlock today or a past date |
 | POST | `/salesperson-payments/bulk-topup` | 🧑‍💼 | |
 | GET | `/salesperson-statement/me` | 🛵 | `?from&to` |
 

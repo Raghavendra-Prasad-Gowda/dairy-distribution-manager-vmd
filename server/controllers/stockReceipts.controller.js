@@ -8,7 +8,7 @@ const { recalculateDairyBalance } = require('../services/balanceService');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
 const { getIndiaDayEnd, getIndiaDateStr } = require('../utils/dateUtils');
 const { isLockedForAccountant } = require('../services/accountantLock');
-const { writePaymentLock } = require('../services/dairyPaymentLock');
+const { dairyPaymentLock } = require('../services/paymentLock');
 
 const getAll = asyncHandler(async (req, res) => {
   const { date, brandId } = req.query;
@@ -143,7 +143,7 @@ const submit = asyncHandler(async (req, res) => {
   const by = await getActingUsername(req);
   await prisma.$transaction(async (tx) => {
     await writeLock(data.brandId, data.date, true, by, tx);
-    await writePaymentLock(tx, data.brandId, data.date, true, by);
+    await dairyPaymentLock.write(tx, data.brandId, data.date, true, by);
   });
 
   void notifySlack(SLACK_EVENTS.STOCK_RECEIPT_LOCK_CHANGED, {

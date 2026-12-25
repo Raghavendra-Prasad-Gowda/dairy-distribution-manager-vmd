@@ -273,6 +273,7 @@ model Salesperson {
   dispatches StockDispatch[]
   balances   SalespersonBalance[]
   payments   SalespersonPayment[]
+  paymentLocks SalespersonPaymentLock[]
   bills      Bill[]
 
   @@map("salespeople")
@@ -505,4 +506,20 @@ model Bill {
   @@index([salespersonId, fromDate])
   @@index([createdAt])
   @@map("bills")
+}
+
+// The accountant's lock on a salesperson's collections of one date. With no row, past days are locked.
+model SalespersonPaymentLock {
+  id            Int      @id @default(autoincrement())
+  salespersonId Int      @map("salesperson_id")
+  paymentDate   DateTime @db.Date @map("payment_date")
+  isLocked      Boolean  @map("is_locked")
+  changedBy     String   @map("changed_by")
+  changedAt     DateTime @default(now()) @map("changed_at") // an unlock expires at the next 12 AM (midnight) IST
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  salesperson Salesperson @relation(fields: [salespersonId], references: [id], onDelete: Cascade)
+
+  @@unique([salespersonId, paymentDate])
+  @@map("salesperson_payment_locks")
 }

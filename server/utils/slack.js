@@ -69,6 +69,7 @@ const SLACK_EVENTS = {
   SALESPERSON_PAYMENT_RECORDED: 'SALESPERSON_PAYMENT_RECORDED',
   SALESPERSON_PAYMENT_UPDATED: 'SALESPERSON_PAYMENT_UPDATED',
   SALESPERSON_PAYMENT_DELETED: 'SALESPERSON_PAYMENT_DELETED',
+  SALESPERSON_PAYMENT_LOCK_CHANGED: 'SALESPERSON_PAYMENT_LOCK_CHANGED',
   // Bulk top-ups + ledger reset — distinct from the single-record events
   // above: these touch several salespeople/brands at once and are admin-
   // loaded balance adjustments, not a real collection/payment.
@@ -142,6 +143,7 @@ const EVENT_COLOR = {
   [SLACK_EVENTS.SALESPERSON_PAYMENT_RECORDED]: COLORS.GREEN,
   [SLACK_EVENTS.SALESPERSON_PAYMENT_UPDATED]: COLORS.AMBER,
   [SLACK_EVENTS.SALESPERSON_PAYMENT_DELETED]: COLORS.RED,
+  [SLACK_EVENTS.SALESPERSON_PAYMENT_LOCK_CHANGED]: COLORS.AMBER,
   [SLACK_EVENTS.SALESPERSON_TOPUP_RECORDED]: COLORS.AMBER,
   [SLACK_EVENTS.DAIRY_TOPUP_RECORDED]: COLORS.AMBER,
   [SLACK_EVENTS.DAIRY_DEPOSIT_TOPUP_RECORDED]: COLORS.TEAL,
@@ -655,6 +657,16 @@ function buildCard(event, data) {
         headerBlock(data.locked ? '🔒 Dairy Payments Locked for Accountant' : '🔓 Dairy Payments Unlocked for Accountant'),
         fieldsBlock([
           ['🏷️ Brand', data.brandName],
+          ['📅 Date', formatDate(data.date)],
+          ['👤 By', escapeSlack(data.by)],
+        ]),
+      ]);
+
+    case SLACK_EVENTS.SALESPERSON_PAYMENT_LOCK_CHANGED:
+      return card(event, [
+        headerBlock(data.locked ? '🔒 Collections Locked for Accountant' : '🔓 Collections Unlocked for Accountant'),
+        fieldsBlock([
+          ['🛵 Salesperson', data.salespersonName],
           ['📅 Date', formatDate(data.date)],
           ['👤 By', escapeSlack(data.by)],
         ]),

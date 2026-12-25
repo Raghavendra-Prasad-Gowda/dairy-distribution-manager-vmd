@@ -258,7 +258,7 @@ describe('SalespersonCollections — collection history', () => {
     fireEvent.click(screen.getByText('Filter'));
     // Index 0 is PaymentForm's own "Payment Date" field; the filter panel's
     // From/To are indexes 1 and 2.
-    const [, fromInput] = container.querySelectorAll('input[type="date"]');
+    const [, fromInput] = container.querySelectorAll('input[type="date"]:not([aria-label="Accountant access date"])');
     fireEvent.change(fromInput, { target: { value: '2026-08-05' } });
     expect(screen.queryByText('₹1,000.00')).toBeNull();
     expect(screen.getByText('₹2,000.00')).toBeInTheDocument();
@@ -320,7 +320,7 @@ describe('SalespersonCollections — collection history', () => {
     const { container } = await renderPage();
     fireEvent.click(screen.getByText('Filter'));
     // date inputs: [0] PaymentForm's own date, [1] From, [2] To
-    const [, , toInput] = container.querySelectorAll('input[type="date"]');
+    const [, , toInput] = container.querySelectorAll('input[type="date"]:not([aria-label="Accountant access date"])');
     fireEvent.change(toInput, { target: { value: '2026-08-05' } });
     expect(screen.getByText('₹1,000.00')).toBeInTheDocument();
     expect(screen.queryByText('₹2,000.00')).toBeNull();
@@ -481,5 +481,36 @@ describe('SalespersonCollections — admin vs superadmin toolbar', () => {
     fireEvent.click(screen.getByText('Close Reset'));
     expect(screen.queryByTestId('reset-ledger-modal')).not.toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
+  });
+});
+
+describe('SalespersonCollections — accountant lock', () => {
+  const withLock = (locked, payments = []) => {
+    mockApi({ payments });
+    const base = vi.mocked(api.get).getMockImplementation();
+    vi.mocked(api.get).mockImplementation((url) => (
+      url.startsWith('/salesperson-payments/lock') ? Promise.resolve({ data: { data: { locked } } }) : base(url)
+    ));
+  };
+
+  it('blocks recording on a locked date and shows edit/delete only where allowed, without a PIN', async () => {
+    mockRole = 'accountant';
+    withLock(true, [payment({ id: 1, canModify: true }), payment({ id: 2, amount: 2000, canModify: false })]);
+    render(<SalespersonCollections />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('locked');
+    expect(screen.getByRole('button', { name: /Record Payment/ })).toBeDisabled();
+    expect(screen.getAllByTitle('Delete')).toHaveLength(1);
+    fireEvent.click(screen.getByTitle('Edit'));
+    expect(screen.getByText('Edit Collection')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Confirm PIN' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Accountant access/)).not.toBeInTheDocument();
+  });
+
+  it('lets an admin unlock the selected date for the accountant', async () => {
+    withLock(true);
+    vi.mocked(api.put).mockResolvedValue({ data: {} });
+    render(<SalespersonCollections />);
+    fireEvent.click(await screen.findByRole('button', { name: /Unlock for accountant/ }));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith('/salesperson-payments/lock', { salespersonId: 1, date: '2026-08-09', locked: false }));
   });
 });

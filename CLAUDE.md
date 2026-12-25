@@ -68,7 +68,7 @@ dairy-distribution-manager-vmd/
 │   ├── services/
 │   │   ├── balanceService.js          # Cascading balance recalculation (serializable tx)
 │   │   ├── paymentLedger.js           # Shared dairy/salesperson payment cascade + bulk validation
-│   │   ├── accountantLock.js, dairyPaymentLock.js  # accountant's per brand + date locks
+│   │   ├── accountantLock.js, paymentLock.js  # accountant's per date locks
 │   │   ├── depositRules.js            # qualifiesForDeposit, calculateLineDeposit
 │   │   ├── stockGuard.js              # Dispatch stock availability check
 │   │   ├── dispatchDayFinalization.js # isDayFinalizedForDispatcher (past days auto-finalized)
@@ -159,7 +159,7 @@ pipeline will wait for a deploy that never comes.
 |------|--------|
 | `superadmin` | Everything — including Admin Users setup, brand creation, PIN changes, P&L PIN toggle, bulk dairy/deposit top-ups, salesperson ledger reset, MFA policy and account unlock |
 | `admin` | Full access except the superadmin-only items above |
-| `accountant` | Admin-tier access (stock, payments, reports, bills, salespeople) **except** Profit & Loss (and its PIN), product edit, price edit and dairy setup edits (product writes, salesperson prices, per-salesman product exceptions, brand update/reorder/copy-products, category and route writes, salesman user create/edit/delete/reorder; the Settings, Products, Pricing and Users pages). Cannot edit/delete salesperson payments (`requireFullAdmin`). Can record a dairy payment only on a brand + date unlocked for them, and edit/delete (including moving it to another unlocked date) only one they recorded (`DairyPaymentLock`: past dates locked by default, "Finalise & Submit" locks it, an admin/superadmin locks/unlocks it on the Dairy Payments page). Also cannot delete bills, bulk top-up salesperson dues or un-finalize a day. It cannot create, edit or delete dispatches; it may lock/unlock them (until the day is finalized) and record collections for **today (IST) only**, and save stock receipts for **today and tomorrow only** — past days need admin/superadmin ("Finalise & Submit" locks a stock receipt, per brand and date, for the accountant at once; an admin/superadmin can unlock it, or a past one). Any admin/dispatcher unlock not locked again (stock receipt or dispatch) expires at the next **12 AM (midnight) IST** (`isUnlockActive`, checked on read — no scheduled job). Guards: `requireFullAdmin` / `assertFullAdmin` |
+| `accountant` | Admin-tier access (stock, payments, reports, bills, salespeople) **except** Profit & Loss (and its PIN), product edit, price edit and dairy setup edits (product writes, salesperson prices, per-salesman product exceptions, brand update/reorder/copy-products, category and route writes, salesman user create/edit/delete/reorder; the Settings, Products, Pricing and Users pages). Salesperson collections follow the same rules per salesperson + date (`SalespersonPaymentLock`; past dates locked, today open until an admin locks it on the Collections page). Can record a dairy payment only on a brand + date unlocked for them, and edit/delete (including moving it to another unlocked date) only one they recorded (`DairyPaymentLock`: past dates locked by default, "Finalise & Submit" locks it, an admin/superadmin locks/unlocks it on the Dairy Payments page). Also cannot delete bills, bulk top-up salesperson dues or un-finalize a day. It cannot create, edit or delete dispatches; it may lock/unlock them (until the day is finalized) for **today (IST) only**, and save stock receipts for **today and tomorrow only** — past days need admin/superadmin ("Finalise & Submit" locks a stock receipt, per brand and date, for the accountant at once; an admin/superadmin can unlock it, or a past one). Any admin/dispatcher unlock not locked again (stock receipt or dispatch) expires at the next **12 AM (midnight) IST** (`isUnlockActive`, checked on read — no scheduled job). Guards: `requireFullAdmin` / `assertFullAdmin` |
 | `dispatcher` | Dispatch sheet + Stock Balance report + change password |
 | `salesman` | Stock entry (own), own balance/statement, change password |
 
@@ -198,6 +198,7 @@ Both sign in through `POST /auth/login`.
 | `ProductCostPrice` | Effective-dated cost price history | unique `(productId, effectiveFrom)` |
 | `ProductSellingPrice` | Effective-dated default selling price history | unique `(productId, effectiveFrom)` |
 | `DairyPaymentLock` | Accountant lock on editing/deleting a brand's dairy payments of a date | unique `(brandId, paymentDate)` |
+| `SalespersonPaymentLock` | Accountant lock on a salesperson's collections of a date | unique `(salespersonId, paymentDate)` |
 | `StockReceiptLock` | Accountant lock override per stock receipt day (submitted = locked, reopened past date = unlocked) | unique `(brandId, receiptDate)` |
 | `Route` | Nandini delivery route | unique `(brandId, routeNumber)`, routeId=0 = no route |
 | `StockReceipt` | Daily stock received from dairy | unique `(productId, receiptDate, routeId)` |
@@ -323,7 +324,9 @@ await prisma.$transaction(async (tx) => {
 | `DELETE /dispatches/finalize-day` | admin | dispatches |
 | `GET /salesperson-balance`, `GET /salesperson-balance/:id`, `GET /salesperson-balance/:id/history` | JWT | salespersonBalance |
 | `GET /salesperson-payments` | JWT | salespersonPayments |
-| `POST /salesperson-payments`, `PUT /salesperson-payments/:id`, `DELETE /salesperson-payments/:id`, `POST /salesperson-payments/bulk-topup` | admin | salespersonPayments |
+| `POST /salesperson-payments`, `PUT /salesperson-payments/:id`, `DELETE /salesperson-payments/:id`, `POST /salesperson-payments/bulk-topup` | admin (accountant: unlocked dates, own only; no top-up) | salespersonPayments |
+| `GET /salesperson-payments/lock` | admin | salespersonPayments |
+| `PUT /salesperson-payments/lock` | admin/superadmin | salespersonPayments |
 | `GET /salesperson-statement/me` | JWT (salesman) | salespersonStatement |
 | `GET /reports/dairy-statement`, `/salesperson-statement`, `/stock-summary`, `/outstanding`, `/deposit-summary`, `/profit-loss` | admin | reports |
 | `GET /reports/daily-dispatch` | admin or dispatcher | reports |
@@ -565,7 +568,7 @@ await notifySlack(...);
 
 **Dispatch:** `DISPATCH_SAVED`, `DISPATCH_DELETED`, `DISPATCH_SUBMITTED`, `DISPATCH_LOCK_CHANGED`, `DISPATCH_DAY_FINALIZED`, `DISPATCH_DAY_UNFINALIZED`
 
-**Salesperson Payments:** `SALESPERSON_PAYMENT_RECORDED`, `SALESPERSON_PAYMENT_UPDATED`, `SALESPERSON_PAYMENT_DELETED`
+**Salesperson Payments:** `SALESPERSON_PAYMENT_RECORDED`, `SALESPERSON_PAYMENT_UPDATED`, `SALESPERSON_PAYMENT_DELETED`, `SALESPERSON_PAYMENT_LOCK_CHANGED`
 
 **Bulk/Ledger:** `SALESPERSON_TOPUP_RECORDED`, `DAIRY_TOPUP_RECORDED`, `DAIRY_DEPOSIT_TOPUP_RECORDED`, `SALESPERSON_LEDGER_RESET`
 

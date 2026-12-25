@@ -3,6 +3,8 @@ import { Trash2, Search, Pencil, Filter, X, CalendarDays, Users, Wallet, Eraser 
 import { TumblerSpinner } from '../../components/ui/BrandedLoader';
 import PaymentForm from '../../components/PaymentForm';
 import PinModal from '../../components/PinModal';
+import AccountantAccessBar from '../../components/AccountantAccessBar';
+import { useAccountantPaymentLock } from '../../hooks/useAccountantPaymentLock';
 import BulkTopUpModal from '../../components/BulkTopUpModal';
 import ResetLedgerModal from '../../components/ResetLedgerModal';
 import StatusBadge from '../../components/StatusBadge';
@@ -93,8 +95,6 @@ function SpBalanceCard({ sp, balance }) {
 export default function SalespersonCollections() {
   const { notify } = useNotification();
   const { user } = useAuth();
-  // The accountant can record payments but not edit or delete them (mirrors requireFullAdmin on the API).
-  const canModifyPayments = user?.role !== 'accountant';
   const today = getIndiaDate();
   // Ledger reset wipes history irreversibly — superadmin only, mirroring the
   // requireSuperAdmin guard on that API route. Bulk top-up is less
@@ -171,6 +171,11 @@ export default function SalespersonCollections() {
     setAllBalances(map);
   }
 
+  // The accountant records on unlocked dates, and edits/deletes only rows the API flags `canModify`.
+  const { isAccountant, isFullAdmin, blockedMessage, setFormDate, bar } = useAccountantPaymentLock({
+    endpoint: '/salesperson-payments', idField: 'salespersonId', id: selectedSpId, role: user?.role, today,
+  });
+
   // Record collection — fetches updated data manually (not via fetchDetail) so
   // `loading` never flips true, keeping the panel visible instead of flashing
   // the full-panel BrandedLoader after every payment.
@@ -210,15 +215,20 @@ export default function SalespersonCollections() {
     });
   };
 
-  const openEdit = (p) => {
-    setPendingAction({ type: 'edit', payment: p });
+  const startAction = ({ type, payment: p }) => {
+    if (type === 'edit') handleEdit(p);
+    else if (type === 'delete') handleDelete(p.id, p.amount, p.paymentMode);
+  };
+
+  // Admins confirm with the edit PIN; the accountant is limited by the lock instead, so is never asked.
+  const requestAction = (action) => {
+    if (isAccountant) return startAction(action);
+    setPendingAction(action);
     pinModal.open();
   };
 
-  const openDelete = (p) => {
-    setPendingAction({ type: 'delete', payment: p });
-    pinModal.open();
-  };
+  const openEdit = (p) => requestAction({ type: 'edit', payment: p });
+  const openDelete = (p) => requestAction({ type: 'delete', payment: p });
 
   const onPinSuccess = () => {
     // PinModal deliberately never closes itself on success (see its own
@@ -226,12 +236,7 @@ export default function SalespersonCollections() {
     // dialog sitting on top of the Edit Collection form after a correct PIN.
     pinModal.close();
     if (!pendingAction) return;
-    const { type, payment: p } = pendingAction;
-    if (type === 'edit') {
-      handleEdit(p);
-    } else if (type === 'delete') {
-      handleDelete(p.id, p.amount, p.paymentMode);
-    }
+    startAction(pendingAction);
     setPendingAction(null);
   };
 
@@ -296,7 +301,7 @@ export default function SalespersonCollections() {
           admin-accessible; Reset Ledger stays superadmin-only. */}
       {isAdmin && (
         <div className="flex items-center justify-end gap-2 px-4 md:px-6 py-2.5 bg-white border-b border-slate-200 flex-shrink-0 flex-wrap">
-          {canModifyPayments && (
+          {!isAccountant && (
             <Button variant="soft-warning" size="sm" icon={Wallet} onClick={topUpModal.open}>
               Bulk Top-up
             </Button>
@@ -308,6 +313,9 @@ export default function SalespersonCollections() {
           )}
         </div>
       )}
+
+      {/* ── Accountant access (admin/superadmin) ── */}
+      {isFullAdmin && selectedSpId && <AccountantAccessBar {...bar} />}
 
       {/* Split panel */}
       <div className="flex flex-1 overflow-hidden">
@@ -416,7 +424,9 @@ export default function SalespersonCollections() {
                       closingBalance={balance?.closingBalance ?? 0}
                       todaysBillAmount={todaysBillAmount}
                       loading={saving}
-                      dateLocked={!canModifyPayments}
+                      onDateChange={setFormDate}
+                      maxDate={isAccountant ? today : undefined}
+                      blockedMessage={blockedMessage}
                     />
                   </div>
                 </div>
@@ -534,7 +544,7 @@ export default function SalespersonCollections() {
                                     {p.reference || <span className="text-slate-300">—</span>}
                                   </td>
                                   <td className="px-4 py-3">
-                                    {canModifyPayments && (
+                                    {(!isAccountant || p.canModify) && (
 <div className="flex items-center justify-center gap-1">
                                       <button onClick={() => openEdit(p)} className="p-1.5 text-slate-300 hover:text-emerald-500 hover:bg-emerald-50 rounded-lg transition" title="Edit">
                                         <Pencil size={12} />
@@ -662,6 +672,7 @@ export default function SalespersonCollections() {
               <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide block mb-1">Date</label>
               <input
                 type="date"
+                aria-label="New payment date"
                 value={editForm.paymentDate}
                 max={today}
                 onChange={e => setEditForm(f => ({ ...f, paymentDate: e.target.value }))}
@@ -702,7 +713,7 @@ export default function SalespersonCollections() {
               </button>
               <button
                 onClick={updateCollection}
-                disabled={editSaving || !editForm.amount || parseFloat(editForm.amount) <= 0}
+                disabled={editSaving || !editForm.amount || !editForm.paymentDate || parseFloat(editForm.amount) <= 0}
                 className="flex-1 px-4 py-2 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 {editSaving && <TumblerSpinner size={14} />}

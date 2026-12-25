@@ -51,6 +51,7 @@ flowchart LR
 | `stock_dispatches` | StockDispatch | `(salesperson_id, dispatch_date)`; idx `dispatch_date` | restrict |
 | `stock_dispatch_items` | StockDispatchItem | idx `dispatch_id`, `product_id` | dispatch: cascade |
 | `salesperson_balances` | SalespersonBalance | `(salesperson_id, balance_date)` | restrict |
+| `salesperson_payment_locks` | SalespersonPaymentLock | unique `(salesperson_id, payment_date)` | cascade |
 | `salesperson_payments` | SalespersonPayment | idx `(salesperson_id, payment_date)` | restrict |
 | `admin_users` | AdminUser | `username` | — |
 | `dispatch_day_finalizations` | DispatchDayFinalization | `date` | admin: set null |
