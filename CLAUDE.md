@@ -326,7 +326,7 @@ await prisma.$transaction(async (tx) => {
 | `GET /salesperson-payments` | JWT | salespersonPayments |
 | `POST /salesperson-payments`, `PUT /salesperson-payments/:id`, `DELETE /salesperson-payments/:id`, `POST /salesperson-payments/bulk-topup` | admin (accountant: unlocked dates, own only; no top-up) | salespersonPayments |
 | `GET /salesperson-payments/lock` | admin | salespersonPayments |
-| `PUT /salesperson-payments/lock` | admin/superadmin | salespersonPayments |
+| `PUT /salesperson-payments/lock`, `PUT /salesperson-payments/lock-all` (every salesperson) | admin/superadmin | salespersonPayments |
 | `GET /salesperson-statement/me` | JWT (salesman) | salespersonStatement |
 | `GET /reports/dairy-statement`, `/salesperson-statement`, `/stock-summary`, `/outstanding`, `/deposit-summary`, `/profit-loss` | admin | reports |
 | `GET /reports/daily-dispatch` | admin or dispatcher | reports |

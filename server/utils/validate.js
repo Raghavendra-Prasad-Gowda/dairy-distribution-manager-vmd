@@ -393,6 +393,11 @@ const schemas = {
     locked: z.boolean(),
   }),
 
+  setAllSalespersonPaymentLocks: z.object({
+    date: dateString(),
+    locked: z.boolean(),
+  }),
+
   updateSalespersonPayment: z.object({
     paymentDate: dateString(),
     amount: z.number().positive('Amount must be positive'),

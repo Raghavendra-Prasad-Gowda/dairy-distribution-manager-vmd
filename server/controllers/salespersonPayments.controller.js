@@ -162,6 +162,26 @@ const setLock = asyncHandler(async (req, res) => {
   res.json({ success: true, data: { locked: data.locked } });
 });
 
+// Admin/superadmin lock or unlock one date of collections for every salesperson at once.
+const setLockAll = asyncHandler(async (req, res) => {
+  assertFullAdmin(req);
+  const data = validate(schemas.setAllSalespersonPaymentLocks, req, res);
+  if (!data) return;
+  if (data.date > getIndiaDateStr()) throw new AppError('Future dates cannot be locked or unlocked', 400);
+
+  const by = await getActingUsername(req);
+  const count = await prisma.$transaction(async (tx) => {
+    const salespeople = await tx.salesperson.findMany({ select: { id: true } });
+    for (const { id } of salespeople) await lock.write(tx, id, data.date, data.locked, by);
+    return salespeople.length;
+  });
+
+  void notifySlack(SLACK_EVENTS.SALESPERSON_PAYMENT_LOCK_CHANGED, {
+    all: true, count, date: data.date, locked: data.locked, by,
+  });
+  res.json({ success: true, data: { locked: data.locked, count } });
+});
+
 // The accountant is limited to their own payments on unlocked dates, and can move one only to an unlocked date.
 const update = asyncHandler(async (req, res) => {
   assertAdmin(req);
@@ -222,4 +242,4 @@ const remove = asyncHandler(async (req, res) => {
   res.json({ success: true, data: { message: 'Payment deleted' } });
 });
 
-module.exports = { create, bulkTopUp, getAll, getLock, setLock, update, remove };
+module.exports = { create, bulkTopUp, getAll, getLock, setLock, setLockAll, update, remove };

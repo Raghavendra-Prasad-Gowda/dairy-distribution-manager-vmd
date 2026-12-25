@@ -143,3 +143,47 @@ Feature: Accountant lock on salesperson collections
       | query                           |
       | salespersonId=${sp.id}          |
       | salespersonId=abc&date=${today} |
+
+  # A past date only, locked again at the end: locking today for everyone would disturb other scenarios.
+  Scenario: An admin unlocks and locks a date for every salesperson at once
+    When admin calls "PUT /api/v1/salesperson-payments/lock-all" with:
+      """
+      { "date": "${today-2}", "locked": false }
+      """
+    Then the response status is 200
+    When accountant calls "GET /api/v1/salesperson-payments/lock?salespersonId=${sp.id}&date=${today-2}"
+    Then the JSON field "data.locked" equals "false"
+    When superadmin calls "PUT /api/v1/salesperson-payments/lock-all" with:
+      """
+      { "date": "${today-2}", "locked": true }
+      """
+    Then the response status is 200
+    When accountant calls "GET /api/v1/salesperson-payments/lock?salespersonId=${sp.id}&date=${today-2}"
+    Then the JSON field "data.locked" equals "true"
+
+  Scenario Outline: Only an admin can lock or unlock everyone
+    When <role> calls "PUT /api/v1/salesperson-payments/lock-all" with:
+      """
+      { "date": "${today-2}", "locked": false }
+      """
+    Then the response status is 403
+
+    Examples:
+      | role       |
+      | accountant |
+      | dispatcher |
+      | salesman   |
+
+  Scenario Outline: A bad lock-all request is refused
+    When admin calls "PUT /api/v1/salesperson-payments/lock-all" with:
+      """
+      <body>
+      """
+    Then the response status is 400
+
+    Examples:
+      | body |
+      | { "locked": false } |
+      | { "date": "${today}" } |
+      | { "date": "today", "locked": false } |
+      | { "date": "${today+1}", "locked": false } |

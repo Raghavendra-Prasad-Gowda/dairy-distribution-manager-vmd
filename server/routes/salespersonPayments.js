@@ -12,6 +12,7 @@ router.post('/bulk-topup',  requireFullAdmin, controller.bulkTopUp);
 router.get('/',             controller.getAll);
 router.get('/lock',   requireAdmin, controller.getLock);
 router.put('/lock',   requireFullAdmin, controller.setLock);
+router.put('/lock-all', requireFullAdmin, controller.setLockAll);
 // The controller limits the accountant to their own payments on unlocked dates.
 router.put('/:id',    requireAdmin, controller.update);
 router.delete('/:id', requireAdmin, controller.remove);

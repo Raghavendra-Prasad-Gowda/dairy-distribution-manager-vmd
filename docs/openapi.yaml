@@ -985,6 +985,24 @@ paths:
         '200': { description: 'Saved' }
         '400': { description: 'Invalid body or a future date' }
         '403': { description: 'Not an admin or superadmin' }
+  /salesperson-payments/lock-all:
+    put:
+      tags: [Salesperson Payments]
+      summary: Lock or unlock a date of collections for every salesperson (admin, superadmin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [date, locked]
+              properties:
+                date: { type: string, format: date }
+                locked: { type: boolean }
+      responses:
+        '200': { description: '`data.locked` and `data.count`' }
+        '400': { description: 'Invalid body or a future date' }
+        '403': { description: 'Not an admin or superadmin' }
   /salesperson-payments/bulk-topup:
     post:
       tags: [Salesperson Payments]

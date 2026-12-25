@@ -513,4 +513,15 @@ describe('SalespersonCollections — accountant lock', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Unlock for accountant/ }));
     await waitFor(() => expect(api.put).toHaveBeenCalledWith('/salesperson-payments/lock', { salespersonId: 1, date: '2026-08-09', locked: false }));
   });
+
+  it('lets an admin lock or unlock every salesperson at once', async () => {
+    withLock(false);
+    vi.mocked(api.put).mockResolvedValue({ data: {} });
+    render(<SalespersonCollections />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Lock all' }));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith('/salesperson-payments/lock-all', { date: '2026-08-09', locked: true }));
+    expect(await screen.findByRole('button', { name: /Unlock for accountant/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Unlock all' }));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith('/salesperson-payments/lock-all', { date: '2026-08-09', locked: false }));
+  });
 });

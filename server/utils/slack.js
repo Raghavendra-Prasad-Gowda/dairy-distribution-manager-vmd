@@ -666,7 +666,7 @@ function buildCard(event, data) {
       return card(event, [
         headerBlock(data.locked ? '🔒 Collections Locked for Accountant' : '🔓 Collections Unlocked for Accountant'),
         fieldsBlock([
-          ['🛵 Salesperson', data.salespersonName],
+          ['🛵 Salesperson', data.all ? `All (${data.count})` : data.salespersonName],
           ['📅 Date', formatDate(data.date)],
           ['👤 By', escapeSlack(data.by)],
         ]),

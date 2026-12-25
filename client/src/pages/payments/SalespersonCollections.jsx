@@ -174,6 +174,7 @@ export default function SalespersonCollections() {
   // The accountant records on unlocked dates, and edits/deletes only rows the API flags `canModify`.
   const { isAccountant, isFullAdmin, blockedMessage, setFormDate, bar } = useAccountantPaymentLock({
     endpoint: '/salesperson-payments', idField: 'salespersonId', id: selectedSpId, role: user?.role, today,
+    allEndpoint: '/salesperson-payments/lock-all',
   });
 
   // Record collection — fetches updated data manually (not via fetchDetail) so

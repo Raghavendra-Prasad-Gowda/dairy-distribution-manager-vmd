@@ -6,7 +6,7 @@ import { useMutation } from './useMutation';
  * The accountant's per-date lock on payments of one entity (a brand, a salesperson). Admins check and toggle the
  * date in the access bar; the accountant's lock is read for the date chosen in the payment form.
  */
-export function useAccountantPaymentLock({ endpoint, idField, id, role, today }) {
+export function useAccountantPaymentLock({ endpoint, idField, id, role, today, allEndpoint }) {
   const isAccountant = role === 'accountant';
   const isFullAdmin = role === 'admin' || role === 'superadmin';
   const [lockDate, setLockDate] = useState(today);
@@ -37,12 +37,23 @@ export function useAccountantPaymentLock({ endpoint, idField, id, role, today })
     }
   );
 
+  const { mutate: toggleAll, loading: savingAll } = useMutation(
+    (locked_) => api.put(allEndpoint, { date: lockDate, locked: locked_ }),
+    {
+      successMessage: 'Updated for all salespeople.',
+      onSuccess: (_result, locked_) => setLock({ key, locked: locked_ }),
+    }
+  );
+
   let blockedMessage = null;
   if (isAccountant && formDate > today) blockedMessage = 'Future dates cannot be entered.';
   else if (isAccountant && locked) blockedMessage = 'Payments for this date are locked. Ask an admin to unlock it.';
 
   return {
     isAccountant, isFullAdmin, blockedMessage, setFormDate,
-    bar: { date: lockDate, onDateChange: setLockDate, today, loaded, locked, saving, onToggle: toggle },
+    bar: {
+      date: lockDate, onDateChange: setLockDate, today, loaded, locked, saving, onToggle: toggle,
+      onToggleAll: allEndpoint ? toggleAll : undefined, savingAll,
+    },
   };
 }

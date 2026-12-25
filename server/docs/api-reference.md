@@ -161,6 +161,7 @@ flowchart LR
 | PUT · DELETE | `/salesperson-payments/:id` | 🧑‍💼 (accountant: own payment on an unlocked date) | |
 | GET | `/salesperson-payments/lock` | 🧑‍💼 | `?date&salespersonId` — accountant's lock state |
 | PUT | `/salesperson-payments/lock` | 🧑‍💼 not accountant | Lock/unlock today or a past date |
+| PUT | `/salesperson-payments/lock-all` | 🧑‍💼 not accountant | Same, for every salesperson |
 | POST | `/salesperson-payments/bulk-topup` | 🧑‍💼 | |
 | GET | `/salesperson-statement/me` | 🛵 | `?from&to` |
 
