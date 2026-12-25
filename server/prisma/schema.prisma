@@ -29,6 +29,7 @@ model Brand {
   dairyPayments      DairyPayment[]
   dairyDepositTopUps DairyDepositTopUp[]
   stockReceiptLocks   StockReceiptLock[]
+  dairyPaymentLocks   DairyPaymentLock[]
 
   @@map("brands")
 }
@@ -171,6 +172,22 @@ model StockReceiptLock {
 
   @@unique([brandId, receiptDate])
   @@map("stock_receipt_unlocks")
+}
+
+// The accountant's lock on editing/deleting a brand's dairy payments of one date. With no row, past days are locked.
+model DairyPaymentLock {
+  id          Int      @id @default(autoincrement())
+  brandId     Int      @map("brand_id")
+  paymentDate DateTime @db.Date @map("payment_date")
+  isLocked    Boolean  @map("is_locked")
+  changedBy   String   @map("changed_by")
+  changedAt   DateTime @default(now()) @map("changed_at") // an unlock expires at the next 3 AM IST after this
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  brand Brand @relation(fields: [brandId], references: [id], onDelete: Cascade)
+
+  @@unique([brandId, paymentDate])
+  @@map("dairy_payment_locks")
 }
 
 // ─── Dairy Balance ────────────────────────────────────────────────────────────

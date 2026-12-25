@@ -42,6 +42,7 @@ flowchart LR
 | `stock_receipts` | StockReceipt | `(product_id, receipt_date, route_id)`; idx `(brand_id, receipt_date)`, `receipt_date` | restrict |
 | `stock_receipt_unlocks` | StockReceiptLock | `(brand_id, receipt_date)` | cascade |
 | `dairy_balances` | DairyBalance | `(brand_id, balance_date)` | restrict |
+| `dairy_payment_locks` | DairyPaymentLock | unique `(brand_id, payment_date)` | cascade |
 | `dairy_payments` | DairyPayment | idx `(brand_id, payment_date)` | restrict |
 | `dairy_deposit_topups` | DairyDepositTopUp | idx `(brand_id, top_up_date)` | restrict |
 | `salespeople` | Salesperson | `username` | — |

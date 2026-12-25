@@ -426,7 +426,7 @@ export default function StockReceipt() {
         onClose={() => setConfirmSubmit(false)}
         onConfirm={handleSubmit}
         title="Finalise and submit?"
-        message={`${emptyRoutes.length ? `No stock entered for ${emptyRoutes.join(', ')}. Submit anyway? ` : ''}This locks all routes of this brand for this date. Only an admin can unlock it.`}
+        message={`${emptyRoutes.length ? `No stock entered for ${emptyRoutes.join(', ')}. Submit anyway? ` : ''}This locks all routes of this brand for this date, and editing this brand's payments of this date. Only an admin can unlock it.`}
         confirmText="Yes, Submit"
         tone="warning"
         icon={Lock}

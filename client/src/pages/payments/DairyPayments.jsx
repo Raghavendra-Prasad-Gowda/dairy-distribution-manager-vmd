@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Trash2, Pencil, Filter, X, CalendarDays, CreditCard, Search, ListOrdered, Wallet } from 'lucide-react';
+import { Trash2, Pencil, Filter, X, CalendarDays, CreditCard, Search, ListOrdered, Wallet, Lock, LockOpen } from 'lucide-react';
 import { TumblerSpinner } from '../../components/ui/BrandedLoader';
 import BrandTabs from '../../components/BrandTabs';
 import PaymentForm from '../../components/PaymentForm';
@@ -97,8 +97,9 @@ function BrandBalanceCard({ brandName, opening, stockValue, depositValue, paid, 
 export default function DairyPayments() {
   const { notify } = useNotification();
   const { user } = useAuth();
-  // The accountant can record payments but not edit or delete them (mirrors requireFullAdmin on the API).
-  const canModifyPayments = user?.role !== 'accountant';
+  // The accountant can edit/delete only payments the API flags `canModify`: their own, on an unlocked date.
+  const isAccountant = user?.role === 'accountant';
+  const isFullAdmin = user?.role === 'admin' || user?.role === 'superadmin';
   // Loading pre-existing dues rewrites brand balances irreversibly — superadmin
   // only, mirroring the requireSuperAdmin guard on the API route.
   const isSuperAdmin = user?.role === 'superadmin';
@@ -120,6 +121,7 @@ export default function DairyPayments() {
   const [deleteId, setDeleteId]         = useState(null);
 
   const today = getIndiaDate();
+  const [lockDate, setLockDate] = useState(today);
 
   // Breakdown panel state. The loading flag is tracked (set around the fetch
   // below) but not currently rendered anywhere — no skeleton/spinner reads it
@@ -232,6 +234,30 @@ export default function DairyPayments() {
     setPendingAction(null);
   };
 
+  // Admin's accountant lock for the selected brand + date. `key` stops one answer showing against another.
+  const lockKey = `${activeBrandId}|${lockDate}`;
+  const [lock, setLock] = useState({ key: null, locked: false });
+  const lockLoaded = lock.key === lockKey;
+
+  useEffect(() => {
+    if (!isFullAdmin || !activeBrandId || !lockDate || lockDate > today) return;
+    let cancelled = false;
+    api.get(`/dairy-payments/lock?brandId=${activeBrandId}&date=${lockDate}`)
+      .then(r => {
+        if (!cancelled) setLock({ key: `${activeBrandId}|${lockDate}`, locked: r.data.data?.locked === true });
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [isFullAdmin, activeBrandId, lockDate, today]);
+
+  const { mutate: toggleLock, loading: lockSaving } = useMutation(
+    () => api.put('/dairy-payments/lock', { brandId: activeBrandId, date: lockDate, locked: !lock.locked }),
+    {
+      successMessage: lock.locked ? 'Unlocked for the accountant.' : 'Locked for the accountant.',
+      onSuccess: () => setLock({ key: lockKey, locked: !lock.locked }),
+    }
+  );
+
   const { mutate: updatePayment, loading: editSaving } = useMutation(
     () => api.put(`/dairy-payments/${editPayment.id}`, {
       ...editForm,
@@ -304,6 +330,35 @@ export default function DairyPayments() {
       {brands.length > 0 && (
         <div className="px-5 md:px-7 pt-4 pb-0 bg-white border-b border-slate-200">
           <BrandTabs brands={brands} activeBrandId={activeBrandId} onChange={setActive} />
+        </div>
+      )}
+
+      {/* ── Accountant access (admin/superadmin) ── */}
+      {isFullAdmin && activeBrandId && (
+        <div className={`flex items-center justify-between gap-3 flex-wrap border-b px-4 py-2.5 ${lockLoaded && lock.locked ? 'bg-amber-200 border-amber-400' : 'bg-emerald-50 border-emerald-200'}`}>
+          <div className="flex items-center gap-2 flex-wrap">
+            <p className={`text-xs font-bold ${lockLoaded && lock.locked ? 'text-amber-950' : 'text-emerald-900'}`}>
+              Accountant access: {!lockLoaded ? '…' : lock.locked ? 'Locked' : 'Unlocked · locks again at 3 AM'}
+            </p>
+            <input
+              type="date"
+              aria-label="Accountant access date"
+              value={lockDate}
+              max={today}
+              onChange={e => setLockDate(e.target.value)}
+              className="px-2 py-1 border border-slate-200 rounded-lg text-xs bg-white focus:outline-none focus:ring-2 focus:ring-emerald-400"
+            />
+          </div>
+          <Button
+            size="sm"
+            disabled={!lockLoaded}
+            variant={lockLoaded && lock.locked ? 'solid-amber' : 'soft-success'}
+            icon={lockLoaded && lock.locked ? LockOpen : Lock}
+            loading={lockSaving}
+            onClick={toggleLock}
+          >
+            {lockLoaded && lock.locked ? 'Unlock for accountant' : 'Lock for accountant'}
+          </Button>
         </div>
       )}
 
@@ -412,7 +467,7 @@ export default function DairyPayments() {
                     onSubmit={recordPayment}
                     closingBalance={balance?.closingBalance ?? 0}
                     loading={saving}
-                    dateLocked={!canModifyPayments}
+                    dateLocked={isAccountant}
                     prefill={paymentPrefill}
                     onClearPrefill={() => setPaymentPrefill(null)}
                     defaultMode="RTGS"
@@ -555,7 +610,7 @@ export default function DairyPayments() {
                                   <div className="max-w-[8rem] truncate">{p.reference || <span className="text-slate-300">—</span>}</div>
                                 </td>
                                 <td className="px-4 py-3 whitespace-nowrap" style={{ verticalAlign: 'top' }}>
-                                  {canModifyPayments && (
+                                  {(!isAccountant || p.canModify) && (
 <div className="flex items-center justify-center gap-1">
                                     <button onClick={() => openEdit(p)} className="p-1.5 text-emerald-600 hover:text-white hover:bg-emerald-600 rounded-lg transition" title="Edit">
                                       <Pencil size={12} />
@@ -684,6 +739,7 @@ export default function DairyPayments() {
               <div>
                 <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Date</label>
                 <input type="date"
+                  disabled={isAccountant}
                   value={editForm.paymentDate}
                   onChange={e => setEditForm(f => ({ ...f, paymentDate: e.target.value }))}
                   className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-white appearance-none"

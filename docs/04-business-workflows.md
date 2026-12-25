@@ -213,6 +213,8 @@ flowchart LR
 | Payment / collection | `false` | ➖ subtracts | Real money moved today |
 | Top-up | `true` | ➕ adds | Dues that existed before the app (opening balance) |
 
+**Accountant lock (dairy payments):** the accountant can edit or delete only a payment they recorded, on a brand and date unlocked for them. Past dates are locked, "Finalise & Submit" of the brand's stock receipt locks that date, and an admin unlocks it on the Dairy Payments page (the unlock ends at 3 AM IST).
+
 Changing a payment's **date** recalculates both the old and the new date (`paymentLedger.cascadeAroundDateChange`).
 
 ## 8. Bills

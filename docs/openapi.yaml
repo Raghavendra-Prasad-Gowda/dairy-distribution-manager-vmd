@@ -492,6 +492,36 @@ paths:
             schema: { $ref: '#/components/schemas/CreateDairyPaymentInput' }
       responses:
         '201': { $ref: '#/components/responses/Success' }
+  /dairy-payments/lock:
+    get:
+      tags: [Dairy Payments]
+      summary: Whether a brand's payments of a date are locked for the accountant (admin)
+      parameters:
+        - { name: brandId, in: query, required: true, schema: { type: integer } }
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200': { description: '`data.locked` boolean' }
+        '400': { description: 'Missing or invalid brandId/date' }
+        '403': { description: 'Not signed in or not an admin-tier role' }
+    put:
+      tags: [Dairy Payments]
+      summary: Lock or unlock a brand's payments of a date for the accountant (admin, superadmin)
+      description: An unlock that is not locked again expires at the next 3 AM IST.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [brandId, date, locked]
+              properties:
+                brandId: { type: integer }
+                date: { type: string, format: date }
+                locked: { type: boolean }
+      responses:
+        '200': { description: 'Saved' }
+        '400': { description: 'Invalid body or a future date' }
+        '403': { description: 'Not an admin or superadmin' }
   /dairy-payments/bulk-topup:
     post:
       tags: [Dairy Payments]
@@ -506,7 +536,7 @@ paths:
   /dairy-payments/{id}:
     put:
       tags: [Dairy Payments]
-      summary: Update a payment (admin)
+      summary: Update a payment (admin; accountant only their own on an unlocked date, keeping the date)
       parameters: [{ $ref: '#/components/parameters/IdPath' }]
       requestBody:
         required: true
@@ -519,7 +549,7 @@ paths:
         '200': { $ref: '#/components/responses/Success' }
     delete:
       tags: [Dairy Payments]
-      summary: Delete a payment (admin)
+      summary: Delete a payment (admin; accountant only their own on an unlocked date)
       parameters: [{ $ref: '#/components/parameters/IdPath' }]
       responses:
         '200': { $ref: '#/components/responses/Success' }

@@ -106,13 +106,15 @@ flowchart LR
 | GET | `/stock-receipts/availability` | 🧑‍💼 📋 | `?date` — received vs dispatched; lists products that existed by then plus any received/dispatched that day |
 | GET | `/stock-receipts/lock` | 🧑‍💼 | `?date&brandId` — accountant's lock state |
 | PUT | `/stock-receipts/lock` | 🧑‍💼 not accountant | Lock/unlock today or a past date |
-| POST | `/stock-receipts/submit` | accountant only | Finalise & Submit: lock the day |
+| POST | `/stock-receipts/submit` | accountant only | Finalise & Submit: lock the day, stock receipt and dairy payments |
 | POST | `/stock-receipts/bulk` | 🧑‍💼 (30/min) | Upsert + dairy cascade |
 | GET | `/dairy-balance` | 🧑‍💼 | `?date` |
 | GET | `/dairy-balance/route-breakdown` | 🧑‍💼 | `?date` |
 | GET | `/dairy-balance/:brandId` | 🧑‍💼 | `?from&to` |
 | GET · POST | `/dairy-payments` | 🧑‍💼 | `?brandId&from&to` |
-| PUT · DELETE | `/dairy-payments/:id` | 🧑‍💼 | Re-cascades old + new date |
+| PUT · DELETE | `/dairy-payments/:id` | 🧑‍💼 (accountant: own payment on an unlocked date, date unchanged) | Re-cascades old + new date |
+| GET | `/dairy-payments/lock` | 🧑‍💼 | `?date&brandId` — accountant's lock state |
+| PUT | `/dairy-payments/lock` | 🧑‍💼 not accountant | Lock/unlock today or a past date |
 | POST | `/dairy-payments/bulk-topup` | 👑 | Opening dues |
 | POST | `/dairy-deposit-topups/bulk` | 👑 | Opening deposit |
 | DELETE | `/dairy-deposit-topups/:id` | 👑 | |
