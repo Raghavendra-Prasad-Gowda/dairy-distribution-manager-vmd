@@ -406,7 +406,7 @@ export default function StockReceipt() {
       {showAccessBanner && (
         <div className={`flex items-center justify-between gap-3 border-b px-4 py-2.5 ${locked ? 'bg-amber-200 border-amber-400' : 'bg-emerald-50 border-emerald-200'}`}>
           <p className={`text-xs font-bold ${locked ? 'text-amber-950' : 'text-emerald-900'}`}>
-            Accountant access: {locked ? 'Locked' : 'Unlocked'}{submitted && ' · submitted'}{!locked && ' · locks again at 3 AM'}
+            Accountant access: {locked ? 'Locked' : 'Unlocked'}{submitted && ' · submitted'}{!locked && ' · locks again at 12 AM'}
           </p>
           <Button
             size="sm"

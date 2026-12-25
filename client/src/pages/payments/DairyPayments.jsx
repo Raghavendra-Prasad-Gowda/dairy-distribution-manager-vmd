@@ -341,7 +341,7 @@ export default function DairyPayments() {
         <div className={`flex items-center justify-between gap-3 flex-wrap border-b px-4 py-2.5 ${lockLoaded && lock.locked ? 'bg-amber-200 border-amber-400' : 'bg-emerald-50 border-emerald-200'}`}>
           <div className="flex items-center gap-2 flex-wrap">
             <p className={`text-xs font-bold ${lockLoaded && lock.locked ? 'text-amber-950' : 'text-emerald-900'}`}>
-              Accountant access: {!lockLoaded ? '…' : lock.locked ? 'Locked' : 'Unlocked · locks again at 3 AM'}
+              Accountant access: {!lockLoaded ? '…' : lock.locked ? 'Locked' : 'Unlocked · locks again at 12 AM'}
             </p>
             <input
               type="date"

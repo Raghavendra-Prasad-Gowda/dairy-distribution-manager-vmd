@@ -274,15 +274,14 @@ test.describe('accountant — remaining past-data controls', () => {
   });
 });
 
-test.describe('admin unlocks expire at 3 AM IST', () => {
+test.describe('admin unlocks expire at midnight IST', () => {
   const ist = (time) => new Date(`${time}+05:30`);
   for (const [unlockedAt, now, open] of [
-    ['2026-03-10T10:00:00', '2026-03-10T23:59:00', true],
-    ['2026-03-10T10:00:00', '2026-03-11T02:59:59', true],
-    ['2026-03-10T10:00:00', '2026-03-11T03:00:00', false],
-    ['2026-03-11T01:00:00', '2026-03-11T03:00:00', false],
-    ['2026-03-11T03:00:00', '2026-03-12T02:59:59', true],
-  ]) {
+    ['2026-03-10T10:00:00', '2026-03-10T23:59:59', true],
+    ['2026-03-10T10:00:00', '2026-03-11T00:00:00', false],
+    ['2026-03-10T23:59:59', '2026-03-11T00:00:00', false],
+    ['2026-03-11T00:00:00', '2026-03-11T23:59:59', true],
+]) {
     test(`unlocked ${unlockedAt}, read ${now} → ${open ? 'open' : 'locked'}`, () => {
       expect(isUnlockActive(ist(unlockedAt), ist(now))).toBe(open);
     });

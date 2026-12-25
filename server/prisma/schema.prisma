@@ -165,7 +165,7 @@ model StockReceiptLock {
   receiptDate DateTime @db.Date @map("receipt_date")
   isLocked    Boolean  @default(false) @map("is_locked")
   changedBy   String   @map("unlocked_by")
-  changedAt   DateTime @default(now()) @map("changed_at") // an unlock expires at the next 3 AM IST after this
+  changedAt   DateTime @default(now()) @map("changed_at") // an unlock expires at the next 12 AM (midnight) IST after this
   createdAt   DateTime @default(now()) @map("created_at")
 
   brand Brand @relation(fields: [brandId], references: [id], onDelete: Cascade)
@@ -181,7 +181,7 @@ model DairyPaymentLock {
   paymentDate DateTime @db.Date @map("payment_date")
   isLocked    Boolean  @map("is_locked")
   changedBy   String   @map("changed_by")
-  changedAt   DateTime @default(now()) @map("changed_at") // an unlock expires at the next 3 AM IST after this
+  changedAt   DateTime @default(now()) @map("changed_at") // an unlock expires at the next 12 AM (midnight) IST after this
   createdAt   DateTime @default(now()) @map("created_at")
 
   brand Brand @relation(fields: [brandId], references: [id], onDelete: Cascade)
@@ -321,7 +321,7 @@ model StockDispatch {
   notes           String?
   isSubmitted     Boolean  @default(false) @map("is_submitted")
   isAdminUnlocked Boolean  @default(false) @map("is_admin_unlocked")
-  adminUnlockedAt DateTime? @map("admin_unlocked_at") // the unlock expires at the next 3 AM IST after this
+  adminUnlockedAt DateTime? @map("admin_unlocked_at") // the unlock expires at the next 12 AM (midnight) IST after this
   createdAt       DateTime @default(now()) @map("created_at")
 
   salesperson Salesperson         @relation(fields: [salespersonId], references: [id])
