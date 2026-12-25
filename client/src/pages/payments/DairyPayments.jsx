@@ -203,23 +203,7 @@ export default function DairyPayments() {
     { successMessage: 'Payment deleted', onSuccess: () => { setDeleteId(null); fetchAll(); } }
   );
 
-  const openEdit = (p) => {
-    setPendingAction({ type: 'edit', payment: p });
-    pinModal.open();
-  };
-
-  const openDelete = (p) => {
-    setPendingAction({ type: 'delete', payment: p });
-    pinModal.open();
-  };
-
-  const onPinSuccess = () => {
-    // PinModal deliberately never closes itself on success (see its own
-    // comment) — the caller owns that. Forgetting this call left the PIN
-    // dialog sitting on top of the Edit Payment form after a correct PIN.
-    pinModal.close();
-    if (!pendingAction) return;
-    const { type, payment: p } = pendingAction;
+  const startAction = ({ type, payment: p }) => {
     if (type === 'edit') {
       setEditPayment(p);
       setEditForm({
@@ -231,6 +215,25 @@ export default function DairyPayments() {
     } else if (type === 'delete') {
       setDeleteId(p.id);
     }
+  };
+
+  // Admins confirm with the edit PIN; the accountant is limited by the lock instead, so is never asked.
+  const requestAction = (action) => {
+    if (isAccountant) return startAction(action);
+    setPendingAction(action);
+    pinModal.open();
+  };
+
+  const openEdit = (p) => requestAction({ type: 'edit', payment: p });
+  const openDelete = (p) => requestAction({ type: 'delete', payment: p });
+
+  const onPinSuccess = () => {
+    // PinModal deliberately never closes itself on success (see its own
+    // comment) — the caller owns that. Forgetting this call left the PIN
+    // dialog sitting on top of the Edit Payment form after a correct PIN.
+    pinModal.close();
+    if (!pendingAction) return;
+    startAction(pendingAction);
     setPendingAction(null);
   };
 

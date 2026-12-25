@@ -378,6 +378,17 @@ describe('DairyPayments — accountant lock', () => {
     expect(screen.queryByText(/Accountant access/)).not.toBeInTheDocument();
   });
 
+  it('lets the accountant edit and delete without a PIN', async () => {
+    mockRole = 'accountant';
+    mockApi({ payments: [payment({ id: 1, canModify: true })] });
+    render(<DairyPayments />);
+    fireEvent.click(await screen.findByTitle('Edit'));
+    expect(screen.getByText('Edit Payment')).toBeInTheDocument();
+    fireEvent.click(screen.getByTitle('Delete'));
+    expect(screen.getByText('Delete Payment?')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Confirm PIN' })).not.toBeInTheDocument();
+  });
+
   it('lets an admin unlock the selected date for the accountant', async () => {
     mockApi();
     const base = vi.mocked(api.get).getMockImplementation();
