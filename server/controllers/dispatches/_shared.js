@@ -48,7 +48,7 @@ async function assertAccountantDayOpen(req, dateStr) {
 function isEffectivelyLocked(dispatch, todayStr) {
   const dateStr = dispatch.dispatchDate.toISOString().slice(0, 10);
   const isPastDate = dateStr < todayStr;
-  // An admin unlock opens the entry until 3 AM IST; once it expires the entry is locked, submitted or not.
+  // An admin unlock opens the entry until 12 AM (midnight) IST; once it expires the entry is locked, submitted or not.
   if (dispatch.isAdminUnlocked) return !isUnlockActive(dispatch.adminUnlockedAt);
   return dispatch.isSubmitted || isPastDate;
 }

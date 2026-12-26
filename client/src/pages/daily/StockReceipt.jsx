@@ -406,7 +406,7 @@ export default function StockReceipt() {
       {showAccessBanner && (
         <div className={`flex items-center justify-between gap-3 border-b px-4 py-2.5 ${locked ? 'bg-amber-200 border-amber-400' : 'bg-emerald-50 border-emerald-200'}`}>
           <p className={`text-xs font-bold ${locked ? 'text-amber-950' : 'text-emerald-900'}`}>
-            Accountant access: {locked ? 'Locked' : 'Unlocked'}{submitted && ' · submitted'}{!locked && ' · locks again at 3 AM'}
+            Accountant access: {locked ? 'Locked' : 'Unlocked'}{submitted && ' · submitted'}{!locked && ' · locks again at 12 AM'}
           </p>
           <Button
             size="sm"
@@ -426,7 +426,7 @@ export default function StockReceipt() {
         onClose={() => setConfirmSubmit(false)}
         onConfirm={handleSubmit}
         title="Finalise and submit?"
-        message={`${emptyRoutes.length ? `No stock entered for ${emptyRoutes.join(', ')}. Submit anyway? ` : ''}This locks all routes of this brand for this date. Only an admin can unlock it.`}
+        message={`${emptyRoutes.length ? `No stock entered for ${emptyRoutes.join(', ')}. Submit anyway? ` : ''}This locks all routes of this brand for this date, and editing this brand's payments of this date. Only an admin can unlock it.`}
         confirmText="Yes, Submit"
         tone="warning"
         icon={Lock}
@@ -737,21 +737,21 @@ export default function StockReceipt() {
                                     }}
                                     onKeyDown={e => handleKeyDown(e, p.id)}
                                     step="1" min="0" placeholder="0"
-                                    className={`w-16 text-center px-1.5 py-1.5 border rounded-lg text-sm font-bold focus:outline-none focus:ring-2 focus:border-transparent tabular-nums transition-all placeholder:text-gray-300 bg-white text-gray-800 border-gray-200 ${activeColor.ring}`}
+                                    className={`w-16 text-center px-1.5 py-1.5 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent tabular-nums transition-all placeholder:text-gray-300 bg-white border-gray-200 ${activeColor.ring} ${locked ? 'font-extrabold text-black disabled:opacity-100 disabled:[-webkit-text-fill-color:#000] disabled:placeholder:[-webkit-text-fill-color:#d1d5db]' : 'font-bold text-gray-800'}`}
                                   />
                                   <span className="text-xs text-gray-400">
                                     {p.unitType === 'piece' ? 'pcs' : p.unitType === 'gram' ? 'pkts' : 'units'}
                                   </span>
                                 </div>
                               </td>
-                              <td className="px-4 py-2.5 text-center text-xs tabular-nums text-gray-600 whitespace-nowrap border-b border-gray-200 border-r border-gray-100 bg-slate-50">
+                              <td className={`px-4 py-2.5 text-center text-xs tabular-nums whitespace-nowrap border-b border-gray-200 border-r border-gray-100 bg-slate-50 ${locked ? 'font-bold text-gray-900' : 'text-gray-600'}`}>
                                 ₹{parseFloat(Number(p.costPrice).toFixed(4))}
                               </td>
-                              <td className="px-4 py-2.5 text-center text-xs tabular-nums text-amber-700 whitespace-nowrap border-b border-gray-200 border-r border-gray-100 bg-amber-50/40">
+                              <td className={`px-4 py-2.5 text-center text-xs tabular-nums whitespace-nowrap border-b border-gray-200 border-r border-gray-100 bg-amber-50/40 ${locked ? 'font-bold text-amber-900' : 'text-amber-700'}`}>
                                 {calcContainerDisplay(displayQty, p.containerType, p.unitsPerContainer)}
                               </td>
                               <td className="px-4 py-2.5 text-center border-b border-gray-200 bg-yellow-50/50">
-                                <span className={`text-sm font-bold tabular-nums whitespace-nowrap ${filled ? 'text-gray-900' : 'text-gray-300'}`}>
+                                <span className={`text-sm tabular-nums whitespace-nowrap ${locked ? 'font-extrabold' : 'font-bold'} ${filled ? 'text-gray-900' : 'text-gray-300'}`}>
                                   {filled ? formatCurrency(amount) : '—'}
                                 </span>
                               </td>

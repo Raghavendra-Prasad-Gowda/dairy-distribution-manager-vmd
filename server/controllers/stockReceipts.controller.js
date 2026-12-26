@@ -6,7 +6,9 @@ const { getActingUsername } = require('../utils/actor');
 const prisma = require('../lib/prisma');
 const { recalculateDairyBalance } = require('../services/balanceService');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
-const { getIndiaDayEnd, getIndiaDateStr, isUnlockActive } = require('../utils/dateUtils');
+const { getIndiaDayEnd, getIndiaDateStr } = require('../utils/dateUtils');
+const { isLockedForAccountant } = require('../services/accountantLock');
+const { dairyPaymentLock } = require('../services/paymentLock');
 
 const getAll = asyncHandler(async (req, res) => {
   const { date, brandId } = req.query;
@@ -81,20 +83,17 @@ const getAvailability = asyncHandler(async (req, res) => {
 
 const lockKey = (brandId, date) => ({ brandId, receiptDate: new Date(date) });
 
-/**
- * The accountant's lock for one brand + date. A submitted row is locked; an unlocked row is open until the next
- * 3 AM IST and locked after that; with no row, past days are locked.
- */
+/** The accountant's stock receipt lock for one brand + date (see services/accountantLock.js). */
 async function readLock(db, brandId, date) {
   const row = await db.stockReceiptLock.findUnique({ where: { brandId_receiptDate: lockKey(brandId, date) } });
-  const locked = row ? row.isLocked || !isUnlockActive(row.changedAt) : date < getIndiaDateStr();
+  const locked = isLockedForAccountant(row, date);
   // reopened: an admin's unlock is still running, so it can be locked again.
   return { locked, submitted: Boolean(row?.isLocked), reopened: Boolean(row) && !locked };
 }
 
-async function writeLock(brandId, date, isLocked, changedBy) {
+async function writeLock(brandId, date, isLocked, changedBy, db = prisma) {
   const key = lockKey(brandId, date);
-  await prisma.stockReceiptLock.upsert({
+  await db.stockReceiptLock.upsert({
     where: { brandId_receiptDate: key },
     create: { ...key, isLocked, changedBy },
     update: { isLocked, changedBy, changedAt: new Date() },
@@ -124,7 +123,10 @@ const setLock = asyncHandler(async (req, res) => {
   res.json({ success: true, data: { locked: data.locked } });
 });
 
-/** The accountant's "Finalise & Submit": locks this brand + date for them until an admin unlocks it. */
+/**
+ * The accountant's "Finalise & Submit": locks this brand + date for them, both the stock receipt and the brand's
+ * dairy payments of that date, until an admin unlocks each.
+ */
 const submit = asyncHandler(async (req, res) => {
   assertRole(req, 'accountant');
   const data = validate(schemas.submitStockReceipt, req, res);
@@ -139,7 +141,10 @@ const submit = asyncHandler(async (req, res) => {
   if (!saved.length) throw new AppError('Save stock for this date before submitting', 400);
 
   const by = await getActingUsername(req);
-  await writeLock(data.brandId, data.date, true, by);
+  await prisma.$transaction(async (tx) => {
+    await writeLock(data.brandId, data.date, true, by, tx);
+    await dairyPaymentLock.write(tx, data.brandId, data.date, true, by);
+  });
 
   void notifySlack(SLACK_EVENTS.STOCK_RECEIPT_LOCK_CHANGED, {
     brandId: data.brandId, date: data.date, locked: true, submitted: true, by,

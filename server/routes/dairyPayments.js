@@ -8,7 +8,10 @@ router.post('/',    controller.create);
 // Loading pre-existing dues rewrites brand balances — superadmin only.
 router.post('/bulk-topup', requireSuperAdmin, controller.bulkTopUp);
 router.get('/',     controller.getAll);
-router.put('/:id',  requireFullAdmin, controller.update);
-router.delete('/:id', requireFullAdmin, controller.remove);
+router.get('/lock', controller.getLock);
+router.put('/lock', requireFullAdmin, controller.setLock);
+// The controller limits the accountant to their own payments on unlocked dates.
+router.put('/:id',  controller.update);
+router.delete('/:id', controller.remove);
 
 module.exports = router;

@@ -17,6 +17,8 @@ Feature: Access control matrix
       | GET /api/v1/dairy-balance?date=2026-04-30 | 403 |
       | GET /api/v1/dairy-balance/1?date=2026-04-30 | 403 |
       | GET /api/v1/dairy-payments | 403 |
+      | GET /api/v1/dairy-payments/lock?brandId=1&date=2026-04-30 | 403 |
+      | GET /api/v1/salesperson-payments/lock?salespersonId=1&date=2026-04-30 | 403 |
       | DELETE /api/v1/dairy-payments/1 | 403 |
       | GET /api/v1/salespeople | 403 |
       | GET /api/v1/salespeople/1 | 403 |
@@ -78,6 +80,9 @@ Feature: Access control matrix
       | request | body | status |
       | POST /api/v1/stock-receipts/bulk | {"brandId": 1, "date": "2026-04-30", "items": []} | 403 |
       | POST /api/v1/dairy-payments | {"brandId": 1, "amount": 100, "paymentDate": "2026-04-30"} | 403 |
+      | PUT /api/v1/dairy-payments/lock | {"brandId": 1, "date": "2026-04-30", "locked": false} | 403 |
+      | PUT /api/v1/salesperson-payments/lock | {"salespersonId": 1, "date": "2026-04-30", "locked": false} | 403 |
+      | PUT /api/v1/salesperson-payments/lock-all | {"date": "2026-04-30", "locked": false} | 403 |
       | PUT /api/v1/dairy-payments/1 | {"amount": 100, "paymentDate": "2026-04-30"} | 403 |
       | POST /api/v1/salespeople | {"name": "Test"} | 403 |
       | PUT /api/v1/salespeople/1 | {"name": "Updated"} | 403 |
@@ -129,6 +134,8 @@ Feature: Access control matrix
       | GET /api/v1/dairy-balance?date=2026-04-30 | 401 |
       | GET /api/v1/dairy-balance/1?date=2026-04-30 | 401 |
       | GET /api/v1/dairy-payments | 401 |
+      | GET /api/v1/dairy-payments/lock?brandId=1&date=2026-04-30 | 401 |
+      | GET /api/v1/salesperson-payments/lock?salespersonId=1&date=2026-04-30 | 401 |
       | DELETE /api/v1/dairy-payments/1 | 401 |
       | GET /api/v1/salespeople | 401 |
       | GET /api/v1/salespeople/1 | 401 |
@@ -190,6 +197,9 @@ Feature: Access control matrix
       | request | body | status |
       | POST /api/v1/stock-receipts/bulk | {"brandId": 1, "date": "2026-04-30", "items": []} | 401 |
       | POST /api/v1/dairy-payments | {"brandId": 1, "amount": 100, "paymentDate": "2026-04-30"} | 401 |
+      | PUT /api/v1/dairy-payments/lock | {"brandId": 1, "date": "2026-04-30", "locked": false} | 401 |
+      | PUT /api/v1/salesperson-payments/lock | {"salespersonId": 1, "date": "2026-04-30", "locked": false} | 401 |
+      | PUT /api/v1/salesperson-payments/lock-all | {"date": "2026-04-30", "locked": false} | 401 |
       | PUT /api/v1/dairy-payments/1 | {"amount": 100, "paymentDate": "2026-04-30"} | 401 |
       | POST /api/v1/salespeople | {"name": "Test"} | 401 |
       | PUT /api/v1/salespeople/1 | {"name": "Updated"} | 401 |

@@ -19,6 +19,9 @@ import { numberToWords } from '../utils/numberToWords';
  *                           when set, form resets to those values (used for "edit" flow)
  *   onClearPrefill()      — called after form is reset so parent can clear its prefill state
  *   submitLabel           — override button label (default "Record Payment")
+ *   onDateChange(date)    — reports the chosen payment date
+ *   maxDate               — latest date the picker offers
+ *   blockedMessage        — when set, shown instead of allowing the payment to be recorded
  */
 export default function PaymentForm({
   onSubmit,
@@ -29,7 +32,9 @@ export default function PaymentForm({
   onClearPrefill   = null,
   submitLabel      = 'Record Payment',
   defaultMode      = 'Cash',
-  dateLocked       = false, // accountant: payments can only be dated today
+  onDateChange     = null,
+  maxDate          = undefined,
+  blockedMessage   = null,
 }) {
   const blankForm = {
     amount:      '',
@@ -61,10 +66,13 @@ export default function PaymentForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prefill, defaultMode]);
 
+  useEffect(() => { onDateChange?.(form.paymentDate); }, [form.paymentDate, onDateChange]);
+
   const handleChange = (e) => setForm(f => ({ ...f, [e.target.name]: e.target.value }));
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (blockedMessage || !form.paymentDate) return;
     const amt = parseFloat(form.amount);
     onSubmit({ ...form, amount: amt });
     setForm(blankForm);
@@ -172,7 +180,8 @@ export default function PaymentForm({
       <div>
         <label className="ddm-section-label block mb-1.5">Date</label>
         <input type="date" name="paymentDate" value={form.paymentDate} onChange={handleChange} required
-          disabled={dateLocked}
+          max={maxDate}
+          aria-label="Payment date"
           className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-white appearance-none" />
       </div>
 
@@ -183,7 +192,17 @@ export default function PaymentForm({
           className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-white" />
       </div>
 
-      <button type="submit" disabled={loading || !form.amount} className="ddm-btn-primary w-full justify-center">
+      {!form.paymentDate && (
+        <p role="alert" className="text-xs font-semibold text-red-700">Payment date is required.</p>
+      )}
+
+      {blockedMessage && (
+        <p role="alert" className="text-xs font-semibold text-amber-900 bg-amber-100 border border-amber-300 rounded-lg px-2.5 py-2">
+          {blockedMessage}
+        </p>
+      )}
+
+      <button type="submit" disabled={loading || !form.amount || !form.paymentDate || Boolean(blockedMessage)} className="ddm-btn-primary w-full justify-center">
         {loading ? <TumblerSpinner size={16} /> : <CreditCard size={15} />}
         {loading ? 'Recording…' : submitLabel}
       </button>

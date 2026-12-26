@@ -1,4 +1,5 @@
 import { expect, test } from '../src/fixtures';
+import { AccountantAccess } from '../src/pages/AccountantAccess';
 import { DashboardPage } from '../src/pages/DashboardPage';
 import { CollectionsPage } from '../src/pages/CollectionsPage';
 import { DairyPaymentsPage } from '../src/pages/DairyPaymentsPage';
@@ -11,9 +12,9 @@ import { todayIST } from '../src/seed';
 
 /**
  * An accountant works on today's books but cannot rewrite history: stock receipts are limited to today and
- * tomorrow, the stock entry lock to today, a payment can be recorded (dated today) but never edited or deleted, and dues
- * cannot be loaded in bulk. Each journey signs the accountant in on a separate iPad (a throwaway login made by
- * the superadmin) and checks the screen, not just the API.
+ * tomorrow, the stock entry lock to today, payments and collections can be changed only if they recorded them and
+ * the date is unlocked, and dues cannot be loaded in bulk. Each journey signs the accountant in on a separate iPad
+ * (a throwaway login made by the superadmin) and checks the screen, not just the API.
  */
 const yesterdayIST = (): string => {
   const [y = 0, m = 1, d = 1] = todayIST().split('-').map(Number);
@@ -81,6 +82,8 @@ test.describe('Accountant', () => {
       await stock.finaliseAndSubmit();
       await expect(stock.lockedNotice).toBeVisible();
       await expect(stock.quantity(product.name)).toBeDisabled();
+      // Locked figures are shown bolder so they stay readable.
+      await expect(stock.quantity(product.name)).toHaveCSS('font-weight', '800');
     } finally {
       await ipad.context().close();
     }
@@ -128,8 +131,10 @@ test.describe('Accountant', () => {
       await stock.open();
       await stock.fill(product.name, 4);
       await stock.save(route.routeNumber);
+      await expect(stock.quantity(product.name)).toHaveCSS('font-weight', '700');
       await stock.finaliseAndSubmit();
       await expect(stock.quantity(product.name)).toBeDisabled();
+      await expect(stock.quantity(product.name)).toHaveCSS('font-weight', '800');
 
       const admin = new StockReceiptPage(page, brand.name);
       await admin.open();
@@ -184,50 +189,142 @@ test.describe('Accountant', () => {
     }
   });
 
-  test('can record a collection dated today but cannot edit, delete or bulk-load them', async ({ browser, superSeed }) => {
-    const brand = await superSeed.brand();
-    const product = await superSeed.product(brand.id, { costPrice: 10, sellingPrice: 12 });
-    await superSeed.enableForSalespeople(product.id, 15);
+  test('records, corrects and deletes their own collections, and catches up a missed one once unlocked', async ({ page, browser, superSeed }) => {
     const salesperson = await superSeed.salesperson();
-    await superSeed.dispatch(salesperson.id, todayIST(), [{ productId: product.id, quantity: 4, unitPrice: 15 }]);
-    await superSeed.salespersonPayment(salesperson.id, 10, todayIST(), 'Cash', 'E2E-OLD');
+    await superSeed.salespersonPayment(salesperson.id, 10, todayIST(), 'Cash', 'E2E-ADMINS');
     const accountant = await superSeed.adminUser('accountant');
 
     const ipad = await signInAsAccountant(browser, accountant);
     try {
       const collections = new CollectionsPage(ipad);
+      const access = new AccountantAccess(ipad);
       await collections.open();
       await collections.select(salesperson.name);
       await expect(collections.bulkTopUpButton).toHaveCount(0);
-      await expect(collections.paymentDate).toBeDisabled();
-      await expect(collections.paymentDate).toHaveValue(todayIST());
+      await expect(access.date).toHaveCount(0);
 
-      await collections.record(20, 'Cash', 'E2E-NEW');
-      for (const reference of ['E2E-OLD', 'E2E-NEW']) {
-        const row = collections.historyRow(reference);
-        await expect(row).toBeVisible();
-        await expect(collections.editButton(row)).toHaveCount(0);
-        await expect(collections.deleteButton(row)).toHaveCount(0);
-      }
+      // Their own entry can be corrected without a PIN; the admin's cannot be touched.
+      await collections.record(20, 'Cash', 'E2E-MINE');
+      const mine = collections.historyRow('E2E-MINE');
+      await expect(collections.editButton(collections.historyRow('E2E-ADMINS'))).toHaveCount(0);
+      await expect(collections.deleteButton(collections.historyRow('E2E-ADMINS'))).toHaveCount(0);
+      await collections.openOwnEdit(mine);
+      await collections.saveEdit({ amount: 25 });
+      await expect(mine).toContainText('25');
+
+      // A past date is locked until an admin opens it.
+      await collections.paymentDate.fill(yesterdayIST());
+      await expect(access.blockedNotice).toBeVisible();
+      await expect(collections.recordButton).toBeDisabled();
+
+      const admin = new CollectionsPage(page);
+      const adminAccess = new AccountantAccess(page);
+      await admin.open();
+      await admin.select(salesperson.name);
+      await adminAccess.date.fill(yesterdayIST());
+      await adminAccess.change(adminAccess.unlockButton);
+      await expect(adminAccess.lockButton).toBeVisible();
+
+      await ipad.reload();
+      await collections.select(salesperson.name);
+      await collections.paymentDate.fill(yesterdayIST());
+      await expect(access.blockedNotice).toHaveCount(0);
+      await collections.record(30, 'Cash', 'E2E-MISSED');
+      await collections.deleteOwn(collections.historyRow('E2E-MISSED'));
+      await expect(collections.historyRow('E2E-MISSED')).toHaveCount(0);
+
+      // Locking today takes their entry's edit and delete away.
+      await adminAccess.date.fill(todayIST());
+      await adminAccess.change(adminAccess.lockButton);
+      await ipad.reload();
+      await collections.select(salesperson.name);
+      await expect(access.blockedNotice).toBeVisible();
+      await expect(mine).toBeVisible();
+      await expect(collections.editButton(mine)).toHaveCount(0);
+      await expect(collections.deleteButton(mine)).toHaveCount(0);
     } finally {
       await ipad.context().close();
     }
   });
 
-  test('cannot edit or delete a payment to the dairy', async ({ browser, superSeed }) => {
+  test('has a past date of collections unlocked and locked for every salesperson at once', async ({ page, browser, superSeed }) => {
+    const first = await superSeed.salesperson();
+    const second = await superSeed.salesperson();
+    const accountant = await superSeed.adminUser('accountant');
+    // A past date, locked again at the end: locking today for everyone would disturb other journeys.
+    const date = todayIST(-2);
+
+    const ipad = await signInAsAccountant(browser, accountant);
+    try {
+      const admin = new CollectionsPage(page);
+      const adminAccess = new AccountantAccess(page);
+      await admin.open();
+      await admin.select(first.name);
+      await adminAccess.date.fill(date);
+      await adminAccess.change(adminAccess.unlockAllButton);
+      await expect(adminAccess.lockButton).toBeVisible();
+
+      const collections = new CollectionsPage(ipad);
+      const access = new AccountantAccess(ipad);
+      await collections.open();
+      await collections.select(second.name);
+      await collections.paymentDate.fill(date);
+      await expect(collections.paymentDate).toHaveValue(date);
+      await collections.record(15, 'Cash', 'E2E-ALL');
+
+      await adminAccess.change(adminAccess.lockAllButton);
+      await expect(adminAccess.unlockButton).toBeVisible();
+      await ipad.reload();
+      await collections.select(second.name);
+      await collections.paymentDate.fill(date);
+      await expect(access.blockedNotice).toBeVisible();
+      await expect(collections.deleteButton(collections.historyRow('E2E-ALL'))).toHaveCount(0);
+    } finally {
+      await ipad.context().close();
+    }
+  });
+
+  test('can change their dairy payment until the stock is submitted, then only after an admin unlocks', async ({ page, browser, superSeed }) => {
     const brand = await superSeed.brand();
-    await superSeed.dairyPayment(brand.id, 100, todayIST(), 'Cash', 'E2E-KEEP');
+    const route = await superSeed.route(brand.id);
+    const category = await superSeed.category(brand.id);
+    const product = await superSeed.product(brand.id, { category: category.name, costPrice: 10, sellingPrice: 12 });
+    await superSeed.dairyPayment(brand.id, 100, todayIST(), 'Cash', 'E2E-ADMINS');
     const accountant = await superSeed.adminUser('accountant');
 
     const ipad = await signInAsAccountant(browser, accountant);
     try {
       const payments = new DairyPaymentsPage(ipad);
+      const access = new AccountantAccess(ipad);
       await payments.open(brand.id);
-      await expect(payments.paymentDate).toBeDisabled();
-      const row = payments.historyRow('E2E-KEEP');
-      await expect(row).toBeVisible();
-      await expect(payments.editButton(row)).toHaveCount(0);
-      await expect(payments.deleteButton(row)).toHaveCount(0);
+      await payments.record(50, 'UPI', 'E2E-MINE');
+      const mine = payments.historyRow('E2E-MINE');
+      await expect(payments.editButton(payments.historyRow('E2E-ADMINS'))).toHaveCount(0);
+      await payments.openOwnEdit(mine);
+      await payments.saveEdit({ amount: 60 });
+      await expect(mine).toContainText('60');
+
+      const stock = new StockReceiptPage(ipad, brand.name);
+      await stock.open();
+      await stock.fill(product.name, 4);
+      await stock.save(route.routeNumber);
+      await stock.finaliseAndSubmit();
+
+      await payments.open(brand.id);
+      await expect(access.blockedNotice).toBeVisible();
+      await expect(payments.recordButton).toBeDisabled();
+      await expect(mine).toBeVisible();
+      await expect(payments.editButton(mine)).toHaveCount(0);
+      await expect(payments.deleteButton(mine)).toHaveCount(0);
+
+      const admin = new DairyPaymentsPage(page);
+      const adminAccess = new AccountantAccess(page);
+      await admin.open(brand.id);
+      await adminAccess.change(adminAccess.unlockButton);
+
+      await payments.open(brand.id);
+      await payments.deleteOwn(mine);
+      await expect(mine).toHaveCount(0);
     } finally {
       await ipad.context().close();
     }

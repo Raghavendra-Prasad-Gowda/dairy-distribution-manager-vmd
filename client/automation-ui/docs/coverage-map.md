@@ -27,8 +27,10 @@ Status: ✅ covered by a UI journey · 🟡 partly · ⏭️ left to another sui
 |---|---|---|
 | Accountant enters stock received today; past days are read-only (cell and Save disabled, notice shown) | ✅ | `accountant` |
 | Accountant locks/unlocks today's stock entry; no lock, unlock or Open for Entry on a past day | ✅ | `accountant` |
-| Accountant records a collection dated today (date fixed); no edit, delete or bulk top-up | ✅ | `accountant` |
-| Accountant sees no edit/delete on dairy payments | ✅ | `accountant` |
+| Accountant records, edits and deletes their own collections without a PIN; not the admin's; past date blocked until unlocked; admin lock removes edit/delete | ✅ | `accountant` |
+| Admin unlocks and locks a past date of collections for every salesperson at once | ✅ | `accountant` |
+| Accountant edits their own dairy payment until the stock is submitted; blocked until an admin unlocks | ✅ | `accountant` |
+| Submitted stock figures are shown bolder | ✅ | `accountant` |
 | The refusals themselves (past dates, bill delete, bulk top-up, un-finalize) and admin being unaffected | ⏭️ | API suite `accountant-date-limits.feature` |
 
 ## Money path - salesperson side
