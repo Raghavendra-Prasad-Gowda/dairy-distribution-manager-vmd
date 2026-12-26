@@ -794,24 +794,24 @@ describe('StockReceipt — accountant lock and submit', () => {
 
   it('lets an admin unlock a past date and lock it again', async () => {
     setup('admin', { locked: true, submitted: false }, 'yesterday');
-    const unlock = await screen.findByRole('button', { name: /unlock for accountant/i });
+    const unlock = await screen.findByRole('button', { name: /allow editing/i });
     await waitFor(() => expect(unlock).toBeEnabled()); // shown at once for a past date, usable once the lock is known
     fireEvent.click(unlock);
     expect(api.put).toHaveBeenCalledWith('/stock-receipts/lock', { brandId: 1, date: '2026-05-02', locked: false });
-    fireEvent.click(await screen.findByRole('button', { name: /lock again/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /stop editing/i }));
     expect(api.put).toHaveBeenLastCalledWith('/stock-receipts/lock', { brandId: 1, date: '2026-05-02', locked: true });
   });
 
-  it('keeps Lock again on today after an admin unlocks it', async () => {
+  it('keeps Stop editing on today after an admin allows it', async () => {
     setup('admin', { locked: true, submitted: true });
-    fireEvent.click(await screen.findByRole('button', { name: /unlock for accountant/i }));
-    expect(await screen.findByRole('button', { name: /lock again/i })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: /allow editing/i }));
+    expect(await screen.findByRole('button', { name: /stop editing/i })).toBeInTheDocument();
   });
 
   it('opens an unlocked past date to the accountant, without the admin button', async () => {
     setup('accountant', { locked: false, submitted: false }, 'yesterday');
     await waitFor(() => expect(screen.getByRole('spinbutton')).toBeEnabled());
-    expect(screen.queryByRole('button', { name: /unlock for accountant/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /allow editing/i })).not.toBeInTheDocument();
   });
 
   it('submits today after confirmation and locks the page', async () => {

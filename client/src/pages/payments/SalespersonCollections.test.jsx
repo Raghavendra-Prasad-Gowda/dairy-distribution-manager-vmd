@@ -128,7 +128,7 @@ describe('SalespersonCollections — salesperson selection', () => {
     fireEvent.change(screen.getByPlaceholderText(/Search name or route/i), { target: { value: 'Route B' } });
     // K Pandu is also the default-selected detail panel's own heading, so
     // scope to the sidebar list specifically.
-    const sidebar = container.querySelector('.w-64');
+    const sidebar = container.querySelector('.md\\:w-64');
     expect(within(sidebar).getByText('Mahesh')).toBeInTheDocument();
     expect(within(sidebar).queryByText('K Pandu')).toBeNull();
   });
@@ -139,7 +139,7 @@ describe('SalespersonCollections — salesperson selection', () => {
       { ...BALANCE, salespersonId: 2, closingBalance: 0 },
     ] });
     const { container } = await renderPage();
-    const sidebar = container.querySelector('.w-64');
+    const sidebar = container.querySelector('.md\\:w-64');
     fireEvent.click(screen.getByText('Pending'));
     expect(within(sidebar).getByText('K Pandu')).toBeInTheDocument();
     expect(within(sidebar).queryByText('Mahesh')).toBeNull();
@@ -151,7 +151,7 @@ describe('SalespersonCollections — salesperson selection', () => {
 
   it('the X button clears the sidebar search and restores the full list', async () => {
     const { container } = await renderPage();
-    const sidebar = container.querySelector('.w-64');
+    const sidebar = container.querySelector('.md\\:w-64');
     const input = screen.getByPlaceholderText(/Search name or route/i);
     fireEvent.change(input, { target: { value: 'Route B' } });
     expect(within(sidebar).queryByText('K Pandu')).toBeNull();
@@ -258,7 +258,7 @@ describe('SalespersonCollections — collection history', () => {
     fireEvent.click(screen.getByText('Filter'));
     // Index 0 is PaymentForm's own "Payment Date" field; the filter panel's
     // From/To are indexes 1 and 2.
-    const [, fromInput] = container.querySelectorAll('input[type="date"]:not([aria-label="Accountant access date"])');
+    const [, fromInput] = container.querySelectorAll('input[type="date"]:not([aria-label="Accountant editing date"])');
     fireEvent.change(fromInput, { target: { value: '2026-08-05' } });
     expect(screen.queryByText('₹1,000.00')).toBeNull();
     expect(screen.getByText('₹2,000.00')).toBeInTheDocument();
@@ -320,7 +320,7 @@ describe('SalespersonCollections — collection history', () => {
     const { container } = await renderPage();
     fireEvent.click(screen.getByText('Filter'));
     // date inputs: [0] PaymentForm's own date, [1] From, [2] To
-    const [, , toInput] = container.querySelectorAll('input[type="date"]:not([aria-label="Accountant access date"])');
+    const [, , toInput] = container.querySelectorAll('input[type="date"]:not([aria-label="Accountant editing date"])');
     fireEvent.change(toInput, { target: { value: '2026-08-05' } });
     expect(screen.getByText('₹1,000.00')).toBeInTheDocument();
     expect(screen.queryByText('₹2,000.00')).toBeNull();
@@ -497,20 +497,20 @@ describe('SalespersonCollections — accountant lock', () => {
     mockRole = 'accountant';
     withLock(true, [payment({ id: 1, canModify: true }), payment({ id: 2, amount: 2000, canModify: false })]);
     render(<SalespersonCollections />);
-    expect(await screen.findByRole('alert')).toHaveTextContent('locked');
+    expect(await screen.findByRole('alert')).toHaveTextContent('cannot edit');
     expect(screen.getByRole('button', { name: /Record Payment/ })).toBeDisabled();
     expect(screen.getAllByTitle('Delete')).toHaveLength(1);
     fireEvent.click(screen.getByTitle('Edit'));
     expect(screen.getByText('Edit Collection')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Confirm PIN' })).not.toBeInTheDocument();
-    expect(screen.queryByText(/Accountant access/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Accountant editing/)).not.toBeInTheDocument();
   });
 
   it('lets an admin unlock the selected date for the accountant', async () => {
     withLock(true);
     vi.mocked(api.put).mockResolvedValue({ data: {} });
     render(<SalespersonCollections />);
-    fireEvent.click(await screen.findByRole('button', { name: /Unlock for accountant/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Allow editing/ }));
     await waitFor(() => expect(api.put).toHaveBeenCalledWith('/salesperson-payments/lock', { salespersonId: 1, date: '2026-08-09', locked: false }));
   });
 
@@ -518,10 +518,20 @@ describe('SalespersonCollections — accountant lock', () => {
     withLock(false);
     vi.mocked(api.put).mockResolvedValue({ data: {} });
     render(<SalespersonCollections />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Lock all' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Stop for all' }));
     await waitFor(() => expect(api.put).toHaveBeenCalledWith('/salesperson-payments/lock-all', { date: '2026-08-09', locked: true }));
-    expect(await screen.findByRole('button', { name: /Unlock for accountant/ })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Unlock all' }));
+    expect(await screen.findByRole('button', { name: /Allow editing/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Allow for all' }));
     await waitFor(() => expect(api.put).toHaveBeenCalledWith('/salesperson-payments/lock-all', { date: '2026-08-09', locked: false }));
+  });
+
+  it('opens one salesperson with a way back to the list, for phones', async () => {
+    withLock(false);
+    render(<SalespersonCollections />);
+    await screen.findByRole('button', { name: 'Stop for all' });
+    expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getAllByText('Mahesh')[0].closest('button'));
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
   });
 });

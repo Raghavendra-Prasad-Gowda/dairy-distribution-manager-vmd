@@ -12,6 +12,7 @@ import { getIndiaDate, formatCurrency } from '../../utils/dateUtils';
 import { depositActiveOn, depositRateOn } from '../../utils/deposit';
 import api from '../../api/axios';
 import LoadingOverlay from '../../components/ui/LoadingOverlay';
+import AccountantAccessBar from '../../components/AccountantAccessBar';
 import BrandedLoader from '../../components/ui/BrandedLoader';
 
 // Colour palette cycling across route pills
@@ -157,7 +158,7 @@ export default function StockReceipt() {
     try {
       await api.put('/stock-receipts/lock', { brandId: activeBrand.id, date, locked: !locked });
       setLock({ key: lockKey, locked: !locked, submitted: !locked, reopened: locked });
-      notify(locked ? 'Unlocked for the accountant.' : 'Locked for the accountant.', 'success');
+      notify(locked ? 'The accountant can now edit.' : 'The accountant can no longer edit.', 'success');
     } catch (e) {
       notify(e.response?.data?.error ?? 'Could not change the lock.', 'error');
     } finally {
@@ -404,21 +405,13 @@ export default function StockReceipt() {
 
       {/* ── Accountant access (admin/superadmin) ── */}
       {showAccessBanner && (
-        <div className={`flex items-center justify-between gap-3 border-b px-4 py-2.5 ${locked ? 'bg-amber-200 border-amber-400' : 'bg-emerald-50 border-emerald-200'}`}>
-          <p className={`text-xs font-bold ${locked ? 'text-amber-950' : 'text-emerald-900'}`}>
-            Accountant access: {locked ? 'Locked' : 'Unlocked'}{submitted && ' · submitted'}{!locked && ' · locks again at 12 AM'}
-          </p>
-          <Button
-            size="sm"
-            disabled={!lockLoaded}
-            variant={locked ? 'solid-amber' : 'soft-success'}
-            icon={locked ? LockOpen : Lock}
-            loading={lockSaving}
-            onClick={toggleLock}
-          >
-            {locked ? 'Unlock for accountant' : 'Lock again'}
-          </Button>
-        </div>
+        <AccountantAccessBar
+          loaded={lockLoaded}
+          locked={locked}
+          note={submitted ? ' · submitted' : null}
+          saving={lockSaving}
+          onToggle={toggleLock}
+        />
       )}
 
       <ConfirmationModal
@@ -426,7 +419,7 @@ export default function StockReceipt() {
         onClose={() => setConfirmSubmit(false)}
         onConfirm={handleSubmit}
         title="Finalise and submit?"
-        message={`${emptyRoutes.length ? `No stock entered for ${emptyRoutes.join(', ')}. Submit anyway? ` : ''}This locks all routes of this brand for this date, and editing this brand's payments of this date. Only an admin can unlock it.`}
+        message={`${emptyRoutes.length ? `No stock entered for ${emptyRoutes.join(', ')}. Submit anyway? ` : ''}This locks all routes of this brand for this date, and editing this brand's payments of this date. Only an admin can allow editing again.`}
         confirmText="Yes, Submit"
         tone="warning"
         icon={Lock}
