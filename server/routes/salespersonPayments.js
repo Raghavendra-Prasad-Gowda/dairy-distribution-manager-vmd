@@ -10,7 +10,11 @@ router.post('/',            requireAdmin, controller.create);
 // which stay superadmin-only).
 router.post('/bulk-topup',  requireFullAdmin, controller.bulkTopUp);
 router.get('/',             controller.getAll);
-router.put('/:id',    requireFullAdmin, controller.update);
-router.delete('/:id', requireFullAdmin, controller.remove);
+router.get('/lock',   requireAdmin, controller.getLock);
+router.put('/lock',   requireFullAdmin, controller.setLock);
+router.put('/lock-all', requireFullAdmin, controller.setLockAll);
+// The controller limits the accountant to their own payments on unlocked dates.
+router.put('/:id',    requireAdmin, controller.update);
+router.delete('/:id', requireAdmin, controller.remove);
 
 module.exports = router;

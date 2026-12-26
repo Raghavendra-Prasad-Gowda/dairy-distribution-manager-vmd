@@ -4,9 +4,9 @@
  * disagree between UI and API.
  */
 
-/** Returns today's date in India timezone as YYYY-MM-DD. */
-function getIndiaDateStr() {
-  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+/** Returns the India-timezone date of `date` (default: now, i.e. today) as YYYY-MM-DD. */
+function getIndiaDateStr(date = new Date()) {
+  return date.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 }
 
 /** Returns tomorrow's date in India timezone as YYYY-MM-DD. */
@@ -29,14 +29,12 @@ function getIndiaDayEnd(dateStr) {
 }
 
 /**
- * Is an admin's unlock still open? Every unlock that nobody locks again ends at the next 3:00 AM IST after it was
- * made. Checked when the lock is read, so it needs no scheduled job (the server may be asleep at 3 AM).
+ * Is an admin's unlock still open? Every unlock that nobody locks again ends at the next 12:00 AM (midnight) IST
+ * after it was made. Checked when the lock is read, so it needs no scheduled job (the server may be asleep then).
  */
 function isUnlockActive(unlockedAt, now = new Date()) {
   if (!unlockedAt) return false;
-  // Shifting by (IST offset − 3h) makes each 3 AM IST boundary fall on a UTC midnight.
-  const lockDay = (time) => Math.floor((new Date(time).getTime() + (5.5 - 3) * 3600000) / 86400000);
-  return lockDay(unlockedAt) === lockDay(now);
+  return getIndiaDateStr(new Date(unlockedAt)) === getIndiaDateStr(now);
 }
 
 module.exports = { getIndiaDateStr, getIndiaTomorrowStr, getIndiaDayEnd, isUnlockActive };

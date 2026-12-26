@@ -152,4 +152,19 @@ export class DairyPaymentsPage extends BasePage {
     await saved;
     await this.acknowledgeNotice('Payment updated successfully');
   }
+
+  // ── Accountant: no PIN, the date lock is what limits them ────────────────────
+
+  async openOwnEdit(row: Locator): Promise<void> {
+    await this.editButton(row).click();
+    await expect(this.editForm).toBeVisible();
+  }
+
+  async deleteOwn(row: Locator): Promise<void> {
+    await this.deleteButton(row).click();
+    const deleted = this.nextResponse('DELETE', /\/dairy-payments\/\d+$/);
+    await this.confirmDialog('Delete');
+    await deleted;
+    await this.acknowledgeNotice(/deleted/i);
+  }
 }

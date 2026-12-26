@@ -226,6 +226,12 @@ const schemas = {
     locked: z.boolean(),
   }),
 
+  setDairyPaymentLock: z.object({
+    brandId: z.number().int().positive(),
+    date: dateString(),
+    locked: z.boolean(),
+  }),
+
   submitStockReceipt: z.object({
     brandId: z.number().int().positive(),
     date: dateString(),
@@ -381,6 +387,17 @@ const schemas = {
     reference: shortText,
     notes: shortText,
   }),
+  setSalespersonPaymentLock: z.object({
+    salespersonId: z.number().int().positive(),
+    date: dateString(),
+    locked: z.boolean(),
+  }),
+
+  setAllSalespersonPaymentLocks: z.object({
+    date: dateString(),
+    locked: z.boolean(),
+  }),
+
   updateSalespersonPayment: z.object({
     paymentDate: dateString(),
     amount: z.number().positive('Amount must be positive'),

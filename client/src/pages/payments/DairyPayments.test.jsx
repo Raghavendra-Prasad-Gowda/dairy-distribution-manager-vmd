@@ -189,7 +189,7 @@ describe('DairyPayments — payment history', () => {
     // query date inputs by position instead. Index 0 is PaymentForm's own
     // "Payment Date" field (it renders above the filter panel); the filter
     // panel's From/To are indexes 1 and 2.
-    const [, fromInput] = container.querySelectorAll('input[type="date"]');
+    const [, fromInput] = container.querySelectorAll('input[type="date"]:not([aria-label="Accountant access date"])');
     fireEvent.change(fromInput, { target: { value: '2026-08-05' } });
     expect(screen.queryByText('₹1,000.00')).toBeNull();
     expect(screen.getByText('₹2,000.00')).toBeInTheDocument();
@@ -205,7 +205,7 @@ describe('DairyPayments — payment history', () => {
     const { container } = await renderPage();
     fireEvent.click(screen.getByText('Filter'));
     // date inputs: [0] PaymentForm's own date, [1] From, [2] To
-    const [, , toInput] = container.querySelectorAll('input[type="date"]');
+    const [, , toInput] = container.querySelectorAll('input[type="date"]:not([aria-label="Accountant access date"])');
     fireEvent.change(toInput, { target: { value: '2026-08-05' } });
     expect(screen.getByText('₹1,000.00')).toBeInTheDocument();
     expect(screen.queryByText('₹2,000.00')).toBeNull();
@@ -365,5 +365,64 @@ describe('DairyPayments — route breakdown & Pay Today\'s Bill', () => {
 
     const amountInputs = screen.getAllByDisplayValue('300.00');
     expect(amountInputs.length).toBeGreaterThan(0);
+  });
+});
+
+describe('DairyPayments — accountant lock', () => {
+  it('shows edit/delete to the accountant only on payments the API says they can modify', async () => {
+    mockRole = 'accountant';
+    mockApi({ payments: [payment({ id: 1, canModify: true }), payment({ id: 2, amount: 2000, canModify: false })] });
+    render(<DairyPayments />);
+    expect(await screen.findAllByTitle('Edit')).toHaveLength(1);
+    expect(screen.getAllByTitle('Delete')).toHaveLength(1);
+    expect(screen.queryByText(/Accountant access/)).not.toBeInTheDocument();
+  });
+
+  it('lets the accountant edit and delete without a PIN', async () => {
+    mockRole = 'accountant';
+    mockApi({ payments: [payment({ id: 1, canModify: true })] });
+    render(<DairyPayments />);
+    fireEvent.click(await screen.findByTitle('Edit'));
+    expect(screen.getByText('Edit Payment')).toBeInTheDocument();
+    fireEvent.click(screen.getByTitle('Delete'));
+    expect(screen.getByText('Delete Payment?')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Confirm PIN' })).not.toBeInTheDocument();
+  });
+
+  it('stops the accountant recording a payment on a locked date, but not on an unlocked one', async () => {
+    mockRole = 'accountant';
+    mockApi();
+    const base = vi.mocked(api.get).getMockImplementation();
+    vi.mocked(api.get).mockImplementation((url) => (
+      url.startsWith('/dairy-payments/lock')
+        ? Promise.resolve({ data: { data: { locked: url.endsWith('2026-08-09') } } })
+        : base(url)
+    ));
+    render(<DairyPayments />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('locked');
+    expect(screen.getByRole('button', { name: /Record Payment/ })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Payment date'), { target: { value: '2026-08-05' } });
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+  });
+
+  it('does not record a payment without a date', async () => {
+    mockApi();
+    render(<DairyPayments />);
+    fireEvent.change(await screen.findByLabelText('Payment date'), { target: { value: '' } });
+    expect(screen.getByRole('alert')).toHaveTextContent('Payment date is required');
+    expect(screen.getByRole('button', { name: /Record Payment/ })).toBeDisabled();
+  });
+
+  it('lets an admin unlock the selected date for the accountant', async () => {
+    mockApi();
+    const base = vi.mocked(api.get).getMockImplementation();
+    vi.mocked(api.get).mockImplementation((url) => (
+      url.startsWith('/dairy-payments/lock') ? Promise.resolve({ data: { data: { locked: true } } }) : base(url)
+    ));
+    vi.mocked(api.put).mockResolvedValue({ data: {} });
+    render(<DairyPayments />);
+    fireEvent.click(await screen.findByRole('button', { name: /Unlock for accountant/ }));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith('/dairy-payments/lock', { brandId: 1, date: '2026-08-09', locked: false }));
+    expect(await screen.findByRole('button', { name: /Lock for accountant/ })).toBeInTheDocument();
   });
 });

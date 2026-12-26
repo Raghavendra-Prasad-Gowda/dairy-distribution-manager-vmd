@@ -378,7 +378,7 @@ paths:
     put:
       tags: [Stock Receipts]
       summary: Lock or unlock a stock receipt for the accountant (admin, superadmin)
-      description: An unlock that is not locked again expires at the next 3 AM IST.
+      description: An unlock that is not locked again expires at the next 12 AM (midnight) IST.
       requestBody:
         required: true
         content:
@@ -484,7 +484,7 @@ paths:
         '200': { $ref: '#/components/responses/SuccessListOrPaginated' }
     post:
       tags: [Dairy Payments]
-      summary: Record a payment to a brand (admin)
+      summary: Record a payment to a brand (admin; accountant only on an unlocked date)
       requestBody:
         required: true
         content:
@@ -492,6 +492,36 @@ paths:
             schema: { $ref: '#/components/schemas/CreateDairyPaymentInput' }
       responses:
         '201': { $ref: '#/components/responses/Success' }
+  /dairy-payments/lock:
+    get:
+      tags: [Dairy Payments]
+      summary: Whether a brand's payments of a date are locked for the accountant (admin)
+      parameters:
+        - { name: brandId, in: query, required: true, schema: { type: integer } }
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200': { description: '`data.locked` boolean' }
+        '400': { description: 'Missing or invalid brandId/date' }
+        '403': { description: 'Not signed in or not an admin-tier role' }
+    put:
+      tags: [Dairy Payments]
+      summary: Lock or unlock a brand's payments of a date for the accountant (admin, superadmin)
+      description: An unlock that is not locked again expires at the next 12 AM (midnight) IST.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [brandId, date, locked]
+              properties:
+                brandId: { type: integer }
+                date: { type: string, format: date }
+                locked: { type: boolean }
+      responses:
+        '200': { description: 'Saved' }
+        '400': { description: 'Invalid body or a future date' }
+        '403': { description: 'Not an admin or superadmin' }
   /dairy-payments/bulk-topup:
     post:
       tags: [Dairy Payments]
@@ -506,7 +536,7 @@ paths:
   /dairy-payments/{id}:
     put:
       tags: [Dairy Payments]
-      summary: Update a payment (admin)
+      summary: Update a payment (admin; accountant only their own on an unlocked date, moving it only to an unlocked date)
       parameters: [{ $ref: '#/components/parameters/IdPath' }]
       requestBody:
         required: true
@@ -519,7 +549,7 @@ paths:
         '200': { $ref: '#/components/responses/Success' }
     delete:
       tags: [Dairy Payments]
-      summary: Delete a payment (admin)
+      summary: Delete a payment (admin; accountant only their own on an unlocked date)
       parameters: [{ $ref: '#/components/parameters/IdPath' }]
       responses:
         '200': { $ref: '#/components/responses/Success' }
@@ -925,6 +955,54 @@ paths:
             schema: { $ref: '#/components/schemas/CreateSalespersonPaymentInput' }
       responses:
         '201': { $ref: '#/components/responses/Success' }
+  /salesperson-payments/lock:
+    get:
+      tags: [Salesperson Payments]
+      summary: Whether a salesperson's collections of a date are locked for the accountant (admin)
+      parameters:
+        - { name: salespersonId, in: query, required: true, schema: { type: integer } }
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200': { description: '`data.locked` boolean' }
+        '400': { description: 'Missing or invalid salespersonId/date' }
+        '403': { description: 'Not signed in or not an admin-tier role' }
+    put:
+      tags: [Salesperson Payments]
+      summary: Lock or unlock a salesperson's collections of a date for the accountant (admin, superadmin)
+      description: An unlock that is not locked again expires at the next 12 AM (midnight) IST.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [salespersonId, date, locked]
+              properties:
+                salespersonId: { type: integer }
+                date: { type: string, format: date }
+                locked: { type: boolean }
+      responses:
+        '200': { description: 'Saved' }
+        '400': { description: 'Invalid body or a future date' }
+        '403': { description: 'Not an admin or superadmin' }
+  /salesperson-payments/lock-all:
+    put:
+      tags: [Salesperson Payments]
+      summary: Lock or unlock a date of collections for every salesperson (admin, superadmin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [date, locked]
+              properties:
+                date: { type: string, format: date }
+                locked: { type: boolean }
+      responses:
+        '200': { description: '`data.locked` and `data.count`' }
+        '400': { description: 'Invalid body or a future date' }
+        '403': { description: 'Not an admin or superadmin' }
   /salesperson-payments/bulk-topup:
     post:
       tags: [Salesperson Payments]
@@ -939,7 +1017,7 @@ paths:
   /salesperson-payments/{id}:
     put:
       tags: [Salesperson Payments]
-      summary: Update a payment (admin)
+      summary: Update a payment (admin; accountant only their own, on unlocked dates)
       parameters: [{ $ref: '#/components/parameters/IdPath' }]
       requestBody:
         required: true

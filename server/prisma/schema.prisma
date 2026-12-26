@@ -29,6 +29,7 @@ model Brand {
   dairyPayments      DairyPayment[]
   dairyDepositTopUps DairyDepositTopUp[]
   stockReceiptLocks   StockReceiptLock[]
+  dairyPaymentLocks   DairyPaymentLock[]
 
   @@map("brands")
 }
@@ -164,13 +165,29 @@ model StockReceiptLock {
   receiptDate DateTime @db.Date @map("receipt_date")
   isLocked    Boolean  @default(false) @map("is_locked")
   changedBy   String   @map("unlocked_by")
-  changedAt   DateTime @default(now()) @map("changed_at") // an unlock expires at the next 3 AM IST after this
+  changedAt   DateTime @default(now()) @map("changed_at") // an unlock expires at the next 12 AM (midnight) IST after this
   createdAt   DateTime @default(now()) @map("created_at")
 
   brand Brand @relation(fields: [brandId], references: [id], onDelete: Cascade)
 
   @@unique([brandId, receiptDate])
   @@map("stock_receipt_unlocks")
+}
+
+// The accountant's lock on editing/deleting a brand's dairy payments of one date. With no row, past days are locked.
+model DairyPaymentLock {
+  id          Int      @id @default(autoincrement())
+  brandId     Int      @map("brand_id")
+  paymentDate DateTime @db.Date @map("payment_date")
+  isLocked    Boolean  @map("is_locked")
+  changedBy   String   @map("changed_by")
+  changedAt   DateTime @default(now()) @map("changed_at") // an unlock expires at the next 12 AM (midnight) IST after this
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  brand Brand @relation(fields: [brandId], references: [id], onDelete: Cascade)
+
+  @@unique([brandId, paymentDate])
+  @@map("dairy_payment_locks")
 }
 
 // ─── Dairy Balance ────────────────────────────────────────────────────────────
@@ -256,6 +273,7 @@ model Salesperson {
   dispatches StockDispatch[]
   balances   SalespersonBalance[]
   payments   SalespersonPayment[]
+  paymentLocks SalespersonPaymentLock[]
   bills      Bill[]
 
   @@map("salespeople")
@@ -304,7 +322,7 @@ model StockDispatch {
   notes           String?
   isSubmitted     Boolean  @default(false) @map("is_submitted")
   isAdminUnlocked Boolean  @default(false) @map("is_admin_unlocked")
-  adminUnlockedAt DateTime? @map("admin_unlocked_at") // the unlock expires at the next 3 AM IST after this
+  adminUnlockedAt DateTime? @map("admin_unlocked_at") // the unlock expires at the next 12 AM (midnight) IST after this
   createdAt       DateTime @default(now()) @map("created_at")
 
   salesperson Salesperson         @relation(fields: [salespersonId], references: [id])
@@ -488,4 +506,20 @@ model Bill {
   @@index([salespersonId, fromDate])
   @@index([createdAt])
   @@map("bills")
+}
+
+// The accountant's lock on a salesperson's collections of one date. With no row, past days are locked.
+model SalespersonPaymentLock {
+  id            Int      @id @default(autoincrement())
+  salespersonId Int      @map("salesperson_id")
+  paymentDate   DateTime @db.Date @map("payment_date")
+  isLocked      Boolean  @map("is_locked")
+  changedBy     String   @map("changed_by")
+  changedAt     DateTime @default(now()) @map("changed_at") // an unlock expires at the next 12 AM (midnight) IST
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  salesperson Salesperson @relation(fields: [salespersonId], references: [id], onDelete: Cascade)
+
+  @@unique([salespersonId, paymentDate])
+  @@map("salesperson_payment_locks")
 }

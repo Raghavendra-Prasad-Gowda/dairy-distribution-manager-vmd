@@ -63,6 +63,14 @@ function createMockPrisma() {
       upsert:     mockFn(),
       deleteMany: mockFn(),
     },
+    dairyPaymentLock: {
+      findUnique: mockFn(),
+      upsert:     mockFn(),
+    },
+    salespersonPaymentLock: {
+      findUnique: mockFn(),
+      upsert:     mockFn(),
+    },
     dairyBalance: {
       findMany:   mockFn(),
       findUnique: mockFn(),

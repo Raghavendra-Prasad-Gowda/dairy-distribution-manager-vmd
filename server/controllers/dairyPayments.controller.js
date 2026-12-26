@@ -6,18 +6,22 @@ const { recalculateDairyBalance } = require('../services/balanceService');
 const { cascadeAroundDateChange, validateBulkEntities } = require('../services/paymentLedger');
 const { getActingUsername } = require('../utils/actor');
 const { getPaginationParams, buildPaginationMeta } = require('../utils/pagination');
+const { dairyPaymentLock: lock, dateOf } = require('../services/paymentLock');
+const { getIndiaDateStr } = require('../utils/dateUtils');
 const logger = require('../config/logger');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
-const { assertRole, assertFullAdmin, assertAccountantToday } = require('../utils/authz');
+const { assertRole, assertFullAdmin } = require('../utils/authz');
 
 const create = asyncHandler(async (req, res) => {
   const data = validate(schemas.createDairyPayment, req, res);
   if (!data) return;
-  assertAccountantToday(req, data.paymentDate, 'payments');
+
+  const createdBy = await getActingUsername(req, null);
 
   const payment = await prisma.$transaction(async (tx) => {
+    await lock.assertDateOpen(tx, req, data.brandId, data.paymentDate);
     const created = await tx.dairyPayment.create({
-      data: { ...data, paymentDate: new Date(data.paymentDate) },
+      data: { ...data, paymentDate: new Date(data.paymentDate), createdBy },
     });
     await recalculateDairyBalance(data.brandId, data.paymentDate, tx);
     return created;
@@ -109,16 +113,39 @@ const getAll = asyncHandler(async (req, res) => {
       prisma.dairyPayment.findMany({ where, include, orderBy, skip: paging.skip, take: paging.limit }),
       prisma.dairyPayment.count({ where }),
     ]);
-    return res.json({ success: true, data: { items, pagination: buildPaginationMeta(total, paging.page, paging.limit) } });
+    return res.json({ success: true, data: { items: await lock.withCanModify(prisma, req, items), pagination: buildPaginationMeta(total, paging.page, paging.limit) } });
   }
 
   const payments = await prisma.dairyPayment.findMany({ where, include, orderBy });
-  res.json({ success: true, data: payments });
+  res.json({ success: true, data: await lock.withCanModify(prisma, req, payments) });
 });
 
-// Admin/superadmin only — the accountant can record payments but not change them.
-const update = asyncHandler(async (req, res) => {
+const getLock = asyncHandler(async (req, res) => {
+  const { date, brandId } = req.query;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? '')) throw new AppError('date query param (YYYY-MM-DD) is required', 400);
+
+  const locked = await lock.isLocked(prisma, parseId(brandId, 'Brand ID'), date);
+  res.json({ success: true, data: { locked } });
+});
+
+// Admin/superadmin lock or unlock one brand + date of payments for the accountant.
+const setLock = asyncHandler(async (req, res) => {
   assertFullAdmin(req);
+  const data = validate(schemas.setDairyPaymentLock, req, res);
+  if (!data) return;
+  if (data.date > getIndiaDateStr()) throw new AppError('Future dates cannot be locked or unlocked', 400);
+
+  const by = await getActingUsername(req);
+  await lock.write(prisma, data.brandId, data.date, data.locked, by);
+
+  void notifySlack(SLACK_EVENTS.DAIRY_PAYMENT_LOCK_CHANGED, {
+    brandId: data.brandId, date: data.date, locked: data.locked, by,
+  });
+  res.json({ success: true, data: { locked: data.locked } });
+});
+
+// The accountant is limited to their own payments on unlocked dates, and can move one only to an unlocked date.
+const update = asyncHandler(async (req, res) => {
   const id = parseId(req.params.id, 'Payment ID');
   const data = validate(schemas.updateDairyPayment, req, res);
   if (!data) return;
@@ -126,9 +153,13 @@ const update = asyncHandler(async (req, res) => {
   const existing = await prisma.dairyPayment.findUnique({ where: { id } });
   if (!existing) throw new AppError('Payment not found', 404);
 
-  const oldDate = existing.paymentDate.toISOString().slice(0, 10);
+  const oldDate = dateOf(existing);
   const newDate = data.paymentDate;
+  const username = await lock.accountantUsername(req);
   const updated = await prisma.$transaction(async (tx) => {
+    // Checked inside the transaction so a concurrent lock can't be slipped past.
+    await lock.assertMayChange(tx, req, existing, username);
+    if (newDate !== oldDate) await lock.assertDateOpen(tx, req, existing.brandId, newDate);
     const u = await tx.dairyPayment.update({
       where: { id },
       data: { ...data, paymentDate: new Date(data.paymentDate) },
@@ -148,15 +179,16 @@ const update = asyncHandler(async (req, res) => {
   res.json({ success: true, data: updated });
 });
 
-// Admin/superadmin only — the accountant can record payments but not delete them.
+// The accountant is limited to their own payments on unlocked dates.
 const remove = asyncHandler(async (req, res) => {
-  assertFullAdmin(req);
   const id = parseId(req.params.id, 'Payment ID');
   const payment = await prisma.dairyPayment.findUnique({ where: { id } });
   if (!payment) throw new AppError('Payment not found', 404);
 
-  const dateStr = payment.paymentDate.toISOString().slice(0, 10);
+  const dateStr = dateOf(payment);
+  const username = await lock.accountantUsername(req);
   await prisma.$transaction(async (tx) => {
+    await lock.assertMayChange(tx, req, payment, username);
     await tx.dairyPayment.delete({ where: { id } });
     await recalculateDairyBalance(payment.brandId, dateStr, tx);
   }, { isolationLevel: 'Serializable' });
@@ -169,4 +201,4 @@ const remove = asyncHandler(async (req, res) => {
   res.json({ success: true, data: { message: 'Payment deleted' } });
 });
 
-module.exports = { create, bulkTopUp, getAll, update, remove };
+module.exports = { create, bulkTopUp, getAll, getLock, setLock, update, remove };

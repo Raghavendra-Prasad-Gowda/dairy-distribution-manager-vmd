@@ -5,6 +5,8 @@ import { TumblerSpinner } from '../../components/ui/BrandedLoader';
 import BrandTabs from '../../components/BrandTabs';
 import PaymentForm from '../../components/PaymentForm';
 import PinModal from '../../components/PinModal';
+import AccountantAccessBar from '../../components/AccountantAccessBar';
+import { useAccountantPaymentLock } from '../../hooks/useAccountantPaymentLock';
 import BulkTopUpModal from '../../components/BulkTopUpModal';
 import LoadingOverlay from '../../components/ui/LoadingOverlay';
 import BrandedLoader from '../../components/ui/BrandedLoader';
@@ -97,8 +99,6 @@ function BrandBalanceCard({ brandName, opening, stockValue, depositValue, paid, 
 export default function DairyPayments() {
   const { notify } = useNotification();
   const { user } = useAuth();
-  // The accountant can record payments but not edit or delete them (mirrors requireFullAdmin on the API).
-  const canModifyPayments = user?.role !== 'accountant';
   // Loading pre-existing dues rewrites brand balances irreversibly — superadmin
   // only, mirroring the requireSuperAdmin guard on the API route.
   const isSuperAdmin = user?.role === 'superadmin';
@@ -191,6 +191,11 @@ export default function DairyPayments() {
     fetchBreakdown();
   }, [activeBrandId, fetchBreakdown]);
 
+  // The accountant records on unlocked dates, and edits/deletes only rows the API flags `canModify`.
+  const { isAccountant, isFullAdmin, blockedMessage, setFormDate, bar } = useAccountantPaymentLock({
+    endpoint: '/dairy-payments', idField: 'brandId', id: activeBrandId, role: user?.role, today,
+  });
+
   const { mutate: recordPayment, loading: saving } = useMutation(
     (formData) => api.post('/dairy-payments', { ...formData, brandId: activeBrandId }),
     { successMessage: 'Payment recorded successfully', onSuccess: fetchAll }
@@ -201,23 +206,7 @@ export default function DairyPayments() {
     { successMessage: 'Payment deleted', onSuccess: () => { setDeleteId(null); fetchAll(); } }
   );
 
-  const openEdit = (p) => {
-    setPendingAction({ type: 'edit', payment: p });
-    pinModal.open();
-  };
-
-  const openDelete = (p) => {
-    setPendingAction({ type: 'delete', payment: p });
-    pinModal.open();
-  };
-
-  const onPinSuccess = () => {
-    // PinModal deliberately never closes itself on success (see its own
-    // comment) — the caller owns that. Forgetting this call left the PIN
-    // dialog sitting on top of the Edit Payment form after a correct PIN.
-    pinModal.close();
-    if (!pendingAction) return;
-    const { type, payment: p } = pendingAction;
+  const startAction = ({ type, payment: p }) => {
     if (type === 'edit') {
       setEditPayment(p);
       setEditForm({
@@ -229,6 +218,25 @@ export default function DairyPayments() {
     } else if (type === 'delete') {
       setDeleteId(p.id);
     }
+  };
+
+  // Admins confirm with the edit PIN; the accountant is limited by the lock instead, so is never asked.
+  const requestAction = (action) => {
+    if (isAccountant) return startAction(action);
+    setPendingAction(action);
+    pinModal.open();
+  };
+
+  const openEdit = (p) => requestAction({ type: 'edit', payment: p });
+  const openDelete = (p) => requestAction({ type: 'delete', payment: p });
+
+  const onPinSuccess = () => {
+    // PinModal deliberately never closes itself on success (see its own
+    // comment) — the caller owns that. Forgetting this call left the PIN
+    // dialog sitting on top of the Edit Payment form after a correct PIN.
+    pinModal.close();
+    if (!pendingAction) return;
+    startAction(pendingAction);
     setPendingAction(null);
   };
 
@@ -306,6 +314,9 @@ export default function DairyPayments() {
           <BrandTabs brands={brands} activeBrandId={activeBrandId} onChange={setActive} />
         </div>
       )}
+
+      {/* ── Accountant access (admin/superadmin) ── */}
+      {isFullAdmin && activeBrandId && <AccountantAccessBar {...bar} />}
 
       {(loading || brandsLoading) ? (
         <div className="flex-1"><BrandedLoader /></div>
@@ -412,7 +423,9 @@ export default function DairyPayments() {
                     onSubmit={recordPayment}
                     closingBalance={balance?.closingBalance ?? 0}
                     loading={saving}
-                    dateLocked={!canModifyPayments}
+                    onDateChange={setFormDate}
+                    maxDate={isAccountant ? today : undefined}
+                    blockedMessage={blockedMessage}
                     prefill={paymentPrefill}
                     onClearPrefill={() => setPaymentPrefill(null)}
                     defaultMode="RTGS"
@@ -555,7 +568,7 @@ export default function DairyPayments() {
                                   <div className="max-w-[8rem] truncate">{p.reference || <span className="text-slate-300">—</span>}</div>
                                 </td>
                                 <td className="px-4 py-3 whitespace-nowrap" style={{ verticalAlign: 'top' }}>
-                                  {canModifyPayments && (
+                                  {(!isAccountant || p.canModify) && (
 <div className="flex items-center justify-center gap-1">
                                     <button onClick={() => openEdit(p)} className="p-1.5 text-emerald-600 hover:text-white hover:bg-emerald-600 rounded-lg transition" title="Edit">
                                       <Pencil size={12} />
@@ -684,6 +697,8 @@ export default function DairyPayments() {
               <div>
                 <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Date</label>
                 <input type="date"
+                  aria-label="New payment date"
+                  max={isAccountant ? today : undefined}
                   value={editForm.paymentDate}
                   onChange={e => setEditForm(f => ({ ...f, paymentDate: e.target.value }))}
                   className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-white appearance-none"
@@ -708,7 +723,7 @@ export default function DairyPayments() {
               </button>
               <button
                 onClick={updatePayment}
-                disabled={editSaving || !editForm.amount}
+                disabled={editSaving || !editForm.amount || !editForm.paymentDate}
                 className="flex-1 bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-200 disabled:text-slate-400 text-white font-semibold py-2.5 rounded-xl transition text-sm flex items-center justify-center gap-2">
                 {editSaving ? <TumblerSpinner size={14} /> : <Pencil size={14} />}
                 {editSaving ? 'Saving…' : 'Save Changes'}
