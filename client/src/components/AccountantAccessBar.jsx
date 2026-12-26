@@ -65,10 +65,10 @@ export function AccountantAllButtons({ date, today, onToggleAll, savingAll, clas
   const disabled = savingAll || !date || date > today;
   return (
     <div className={`items-center gap-2 ${className}`}>
-      <Button size="sm" variant="secondary" icon={LockOpen} disabled={disabled} onClick={() => onToggleAll(false)}>
+      <Button size="sm" variant="success" icon={LockOpen} disabled={disabled} onClick={() => onToggleAll(false)}>
         Allow for all
       </Button>
-      <Button size="sm" variant="secondary" icon={Lock} disabled={disabled} onClick={() => onToggleAll(true)}>
+      <Button size="sm" variant="danger" icon={Lock} disabled={disabled} onClick={() => onToggleAll(true)}>
         Stop for all
       </Button>
     </div>
