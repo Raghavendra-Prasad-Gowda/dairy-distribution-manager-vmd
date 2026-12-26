@@ -225,7 +225,7 @@ export default function DairyPriceSetup() {
                   <React.Fragment key={category}>
                     <tr className="cat-row bg-slate-100 border-l-4 border-emerald-500">
                       <td colSpan={5} className="px-6 py-2 text-xs font-bold text-slate-600 uppercase tracking-widest">
-                        {category}
+                        <span className="sticky left-6 inline-block">{category}</span>
                       </td>
                     </tr>
                     {items.map(p => (

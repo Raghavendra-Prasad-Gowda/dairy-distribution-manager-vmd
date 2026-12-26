@@ -276,7 +276,7 @@ function BillsTab({ salespersonId, salespersonName, from, to }) {
                 {preview.lines.map((brand, brandIndex) => (
                   <React.Fragment key={brand.brandName}>
                     <tr className={getBrandColors(brand.brandName, brandIndex).header}>
-                      <td colSpan={4} className="px-4 py-2 text-xs font-bold text-white uppercase tracking-wide">{brand.brandName}</td>
+                      <td colSpan={4} className="px-4 py-2 text-xs font-bold text-white uppercase tracking-wide"><span className="sticky left-4 inline-block">{brand.brandName}</span></td>
                     </tr>
                     {brand.products.map((product) => (
                       <tr key={product.productName} className="border-b border-slate-100">

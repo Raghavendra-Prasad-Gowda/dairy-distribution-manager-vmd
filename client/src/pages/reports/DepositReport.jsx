@@ -309,7 +309,7 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
                         {data.openingDeposit > 0 && (
                           <tr className="border-b border-slate-100 bg-slate-50">
                             <td colSpan={5} className="px-3 py-2 text-xs font-semibold text-slate-500 border-r border-slate-100">
-                              Opening deposit carried forward (before {new Date(from).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })})
+                              <span className="sticky left-3 inline-block">Opening deposit carried forward (before {new Date(from).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })})</span>
                             </td>
                             <td className="px-3 py-2 text-right">
                               <span className="text-xs tabular-nums font-bold text-slate-600">{formatCurrency(data.openingDeposit)}</span>
@@ -465,7 +465,7 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
                       <tfoot>
                         <tr>
                           <td colSpan={4} className="bg-emerald-800 px-3 py-3 text-xs font-bold text-white border-r border-emerald-700">
-                            TOTAL — {daysWithDeposit} days with deposit
+                            <span className="sticky left-3 inline-block">TOTAL — {daysWithDeposit} days with deposit</span>
                           </td>
                           <td className="bg-emerald-800 px-3 py-3 text-right border-r border-emerald-700">
                             <span className="text-sm font-bold text-amber-300 tabular-nums">{formatCurrency(data.totalDeposit)}</span>

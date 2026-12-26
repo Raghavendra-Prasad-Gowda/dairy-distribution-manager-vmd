@@ -322,7 +322,7 @@ export default function SalespersonBalance() {
                               {topUps.map((t, ti) => (
                                 <tr key={`${idx}-topup-${ti}`} className="bg-amber-50">
                                   <td colSpan={5} className="px-4 py-2">
-                                    <span className="inline-flex items-center gap-1.5 text-xs text-amber-800">
+                                    <span className="sticky left-4 inline-flex items-center gap-1.5 text-xs text-amber-800">
                                       <Wallet size={12} className="text-amber-600 flex-shrink-0" />
                                       <span className="font-bold tabular-nums">
                                         Old balance added: {formatCurrency(t.amount)}

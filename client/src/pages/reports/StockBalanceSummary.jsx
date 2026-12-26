@@ -328,7 +328,7 @@ export default function StockBalanceSummary() {
                           colSpan={g.count}
                           className={`bg-emerald-800 px-2 py-1.5 text-center text-[10px] font-bold text-emerald-300 uppercase tracking-widest border-r border-emerald-700 border-b border-emerald-600 ${!g.category ? 'opacity-0' : ''}`}
                         >
-                          {g.category ?? ''}
+                          <span className="sticky left-[11rem] inline-block">{g.category ?? ''}</span>
                         </th>
                       ))}
                       <th
