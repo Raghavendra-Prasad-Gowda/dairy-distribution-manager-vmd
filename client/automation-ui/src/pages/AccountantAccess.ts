@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-/** The admin's "Accountant editing" bar, and what the accountant sees on the payment form, on both payment pages. */
+/** The admin's "Accountant entries" bar, and what the accountant sees on the payment form, on both payment pages. */
 export class AccountantAccess {
   readonly date: Locator;
   readonly unlockButton: Locator;
@@ -11,12 +11,12 @@ export class AccountantAccess {
   readonly blockedNotice: Locator;
 
   constructor(private readonly page: Page) {
-    this.date = page.getByLabel('Accountant editing date');
-    this.unlockButton = page.getByRole('button', { name: 'Allow editing' });
-    this.lockButton = page.getByRole('button', { name: 'Stop editing' });
-    this.lockAllButton = page.getByRole('button', { name: 'Stop for all', exact: true });
-    this.unlockAllButton = page.getByRole('button', { name: 'Allow for all', exact: true });
-    this.blockedNotice = page.getByRole('alert').filter({ hasText: 'You cannot edit payments for this date' });
+    this.date = page.getByLabel('Accountant entries date');
+    this.unlockButton = page.getByRole('button', { name: 'Unlock entries', exact: true });
+    this.lockButton = page.getByRole('button', { name: 'Lock entries', exact: true });
+    this.lockAllButton = page.getByRole('button', { name: 'Lock all entries', exact: true });
+    this.unlockAllButton = page.getByRole('button', { name: 'Unlock all entries', exact: true });
+    this.blockedNotice = page.getByRole('alert').filter({ hasText: 'Entries for this date are locked' });
   }
 
   /** Clicks a lock or unlock button and waits for the save and its notice. */

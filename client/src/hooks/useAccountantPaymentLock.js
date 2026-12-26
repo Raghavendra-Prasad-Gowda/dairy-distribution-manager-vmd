@@ -32,7 +32,7 @@ export function useAccountantPaymentLock({ endpoint, idField, id, role, today, a
   const { mutate: toggle, loading: saving } = useMutation(
     () => api.put(`${endpoint}/lock`, { [idField]: id, date: lockDate, locked: !locked }),
     {
-      successMessage: locked ? 'The accountant can now edit.' : 'The accountant can no longer edit.',
+      successMessage: locked ? 'Unlocked for the accountant.' : 'Locked for the accountant.',
       onSuccess: () => setLock({ key, locked: !locked }),
     }
   );
@@ -47,7 +47,7 @@ export function useAccountantPaymentLock({ endpoint, idField, id, role, today, a
 
   let blockedMessage = null;
   if (isAccountant && formDate > today) blockedMessage = 'Future dates cannot be entered.';
-  else if (isAccountant && locked) blockedMessage = 'You cannot edit payments for this date. Ask an admin to allow editing.';
+  else if (isAccountant && locked) blockedMessage = 'Entries for this date are locked. Ask an admin to unlock them.';
 
   return {
     isAccountant, isFullAdmin, blockedMessage, setFormDate,

@@ -158,7 +158,7 @@ export default function StockReceipt() {
     try {
       await api.put('/stock-receipts/lock', { brandId: activeBrand.id, date, locked: !locked });
       setLock({ key: lockKey, locked: !locked, submitted: !locked, reopened: locked });
-      notify(locked ? 'The accountant can now edit.' : 'The accountant can no longer edit.', 'success');
+      notify(locked ? 'Unlocked for the accountant.' : 'Locked for the accountant.', 'success');
     } catch (e) {
       notify(e.response?.data?.error ?? 'Could not change the lock.', 'error');
     } finally {
@@ -419,7 +419,7 @@ export default function StockReceipt() {
         onClose={() => setConfirmSubmit(false)}
         onConfirm={handleSubmit}
         title="Finalise and submit?"
-        message={`${emptyRoutes.length ? `No stock entered for ${emptyRoutes.join(', ')}. Submit anyway? ` : ''}This locks all routes of this brand for this date, and editing this brand's payments of this date. Only an admin can allow editing again.`}
+        message={`${emptyRoutes.length ? `No stock entered for ${emptyRoutes.join(', ')}. Submit anyway? ` : ''}This locks all routes of this brand for this date, and editing this brand's payments of this date. Only an admin can unlock it.`}
         confirmText="Yes, Submit"
         tone="warning"
         icon={Lock}

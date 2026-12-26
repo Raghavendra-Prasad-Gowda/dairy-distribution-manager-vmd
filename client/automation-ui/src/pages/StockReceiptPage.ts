@@ -60,11 +60,11 @@ export class StockReceiptPage extends BasePage {
   }
 
   get unlockForAccountantButton(): Locator {
-    return this.page.getByRole('button', { name: 'Allow editing' });
+    return this.page.getByRole('button', { name: 'Unlock entries', exact: true });
   }
 
   get lockAgainButton(): Locator {
-    return this.page.getByRole('button', { name: 'Stop editing' });
+    return this.page.getByRole('button', { name: 'Lock entries', exact: true });
   }
 
   get submitButton(): Locator {

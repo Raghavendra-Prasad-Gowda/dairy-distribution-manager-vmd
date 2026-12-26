@@ -17,12 +17,12 @@ export default function AccountantAccessBar({
       <div className="rounded-xl border border-slate-200 bg-white shadow-sm px-4 py-3 flex items-center gap-x-4 gap-y-2.5 flex-wrap">
         <div className="flex items-center justify-between gap-3 w-full sm:w-auto">
           <p className="text-xs font-bold text-slate-800">
-            Accountant editing{mobileView === 'list' && <span className="md:hidden"> · everyone</span>}
+            Accountant entries{mobileView === 'list' && <span className="md:hidden"> · everyone</span>}
           </p>
           {onDateChange && (
             <input
               type="date"
-              aria-label="Accountant editing date"
+              aria-label="Accountant entries date"
               value={date}
               max={today}
               onChange={(e) => onDateChange(e.target.value)}
@@ -39,7 +39,7 @@ export default function AccountantAccessBar({
             }`}
           >
             {loaded && <StateIcon size={13} />}
-            {!loaded ? '…' : locked ? 'Not allowed' : 'Allowed until 12 AM tonight'}
+            {!loaded ? '…' : locked ? 'Locked' : 'Open until 12 AM tonight'}
             {loaded && note}
           </span>
           <Button
@@ -51,7 +51,7 @@ export default function AccountantAccessBar({
             onClick={onToggle}
             className="w-full sm:w-auto"
           >
-            {locked ? 'Allow editing' : 'Stop editing'}
+            {locked ? 'Unlock entries' : 'Lock entries'}
           </Button>
         </div>
 
@@ -60,16 +60,16 @@ export default function AccountantAccessBar({
   );
 }
 
-/** "Allow for all" / "Stop for all" for the date picked in the bar. Sits in the page's dark header. */
+/** "Unlock all entries" / "Lock all entries" for the date picked in the bar. Sits in the page's dark header. */
 export function AccountantAllButtons({ date, today, onToggleAll, savingAll, className }) {
   const disabled = savingAll || !date || date > today;
   return (
     <div className={`items-center gap-2 ${className}`}>
       <Button size="sm" variant="success" icon={LockOpen} disabled={disabled} onClick={() => onToggleAll(false)}>
-        Allow for all
+        Unlock all entries
       </Button>
       <Button size="sm" variant="danger" icon={Lock} disabled={disabled} onClick={() => onToggleAll(true)}>
-        Stop for all
+        Lock all entries
       </Button>
     </div>
   );
