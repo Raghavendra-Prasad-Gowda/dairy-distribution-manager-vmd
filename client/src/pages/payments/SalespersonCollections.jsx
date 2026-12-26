@@ -3,7 +3,7 @@ import { Trash2, Search, Pencil, Filter, X, CalendarDays, Users, Wallet, Eraser,
 import { TumblerSpinner } from '../../components/ui/BrandedLoader';
 import PaymentForm from '../../components/PaymentForm';
 import PinModal from '../../components/PinModal';
-import AccountantAccessBar from '../../components/AccountantAccessBar';
+import AccountantAccessBar, { AccountantAllButtons } from '../../components/AccountantAccessBar';
 import { useAccountantPaymentLock } from '../../hooks/useAccountantPaymentLock';
 import BulkTopUpModal from '../../components/BulkTopUpModal';
 import ResetLedgerModal from '../../components/ResetLedgerModal';
@@ -280,7 +280,7 @@ export default function SalespersonCollections() {
     <div className="flex flex-col h-full">
 
       {/* Page header */}
-      <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
+      <div className="flex items-center justify-between gap-3 flex-wrap px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
         <div className="flex items-center gap-2.5">
           <Users size={17} className="text-emerald-300 flex-shrink-0" />
           <div>
@@ -288,7 +288,10 @@ export default function SalespersonCollections() {
             <p className="text-emerald-300 text-xs">Record cash / UPI collected from salespeople</p>
           </div>
         </div>
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="flex items-center gap-2 flex-wrap">
+          {isFullAdmin && selectedSpId && (
+            <AccountantAllButtons {...bar} className={mobileDetail ? 'hidden md:flex' : 'flex'} />
+          )}
           {pendingCount > 0 && (
             <span className="text-xs font-semibold text-red-300 bg-red-900/50 px-2.5 py-1 rounded-full whitespace-nowrap">
               {pendingCount} pending

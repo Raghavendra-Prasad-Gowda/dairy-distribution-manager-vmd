@@ -518,7 +518,9 @@ describe('SalespersonCollections — accountant lock', () => {
     withLock(false);
     vi.mocked(api.put).mockResolvedValue({ data: {} });
     render(<SalespersonCollections />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Stop for all' }));
+    // Wait for the lock to be read, so its answer cannot land after the click and overwrite the result.
+    await waitFor(() => expect(screen.getByRole('button', { name: /Stop editing/ })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Stop for all' }));
     await waitFor(() => expect(api.put).toHaveBeenCalledWith('/salesperson-payments/lock-all', { date: '2026-08-09', locked: true }));
     expect(await screen.findByRole('button', { name: /Allow editing/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Allow for all' }));

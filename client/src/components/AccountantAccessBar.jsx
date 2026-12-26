@@ -3,16 +3,14 @@ import Button from './ui/Button';
 
 /**
  * Admin/superadmin control for whether the accountant can edit one date. `onDateChange` adds a date picker (pages
- * with their own date leave it out); `onToggleAll` adds the every-salesperson buttons. On a phone, `mobileView`
- * shows only the everyone buttons ('list') or only the selected person's controls ('detail').
+ * with their own date leave it out). On a phone, `mobileView` 'list' leaves only the date (for the buttons in
+ * AccountantAllButtons) and 'detail' adds the selected person's controls.
  */
 export default function AccountantAccessBar({
-  date, onDateChange, today, loaded, locked, note, saving, onToggle, onToggleAll, savingAll, mobileView,
+  date, onDateChange, today, loaded, locked, note, saving, onToggle, mobileView,
 }) {
   const StateIcon = locked ? Lock : LockOpen;
   const personOnly = mobileView === 'list' ? 'hidden md:flex' : 'flex';
-  const everyoneOnly = mobileView === 'detail' ? 'hidden md:flex' : 'flex';
-  const everyoneDisabled = savingAll || !date || date > today;
 
   return (
     <div className="px-4 pt-3 pb-1 flex-shrink-0">
@@ -57,17 +55,22 @@ export default function AccountantAccessBar({
           </Button>
         </div>
 
-        {onToggleAll && (
-          <div className={`${everyoneOnly} items-center gap-2 w-full sm:w-auto sm:ml-auto`}>
-            <Button size="sm" variant="secondary" icon={LockOpen} disabled={everyoneDisabled} onClick={() => onToggleAll(false)} className="flex-1 sm:flex-none">
-              Allow for all
-            </Button>
-            <Button size="sm" variant="secondary" icon={Lock} disabled={everyoneDisabled} onClick={() => onToggleAll(true)} className="flex-1 sm:flex-none">
-              Stop for all
-            </Button>
-          </div>
-        )}
       </div>
+    </div>
+  );
+}
+
+/** "Allow for all" / "Stop for all" for the date picked in the bar. Sits in the page's dark header. */
+export function AccountantAllButtons({ date, today, onToggleAll, savingAll, className }) {
+  const disabled = savingAll || !date || date > today;
+  return (
+    <div className={`items-center gap-2 ${className}`}>
+      <Button size="sm" variant="secondary" icon={LockOpen} disabled={disabled} onClick={() => onToggleAll(false)}>
+        Allow for all
+      </Button>
+      <Button size="sm" variant="secondary" icon={Lock} disabled={disabled} onClick={() => onToggleAll(true)}>
+        Stop for all
+      </Button>
     </div>
   );
 }
