@@ -14,9 +14,9 @@ export default function AccountantAccessBar({
 
   return (
     <div className="px-4 pt-3 pb-1 flex-shrink-0">
-      <div className="rounded-xl border border-slate-200 bg-white shadow-sm px-4 py-3 flex items-center gap-x-4 gap-y-2.5 flex-wrap">
+      <div className="rounded-xl border border-amber-200 bg-amber-50 shadow-sm px-4 py-3 flex items-center gap-x-4 gap-y-2.5 flex-wrap">
         <div className="flex items-center justify-between gap-3 w-full sm:w-auto">
-          <p className="text-xs font-bold text-slate-800">
+          <p className="text-xs font-bold text-amber-900">
             Accountant entries{mobileView === 'list' && <span className="md:hidden"> · everyone</span>}
           </p>
           {onDateChange && (
@@ -26,7 +26,7 @@ export default function AccountantAccessBar({
               value={date}
               max={today}
               onChange={(e) => onDateChange(e.target.value)}
-              className="px-2 py-1 border border-slate-200 rounded-lg text-xs bg-white focus:outline-none focus:ring-2 focus:ring-emerald-400"
+              className="px-2 py-1 border border-amber-200 rounded-lg text-xs bg-white focus:outline-none focus:ring-2 focus:ring-amber-500"
             />
           )}
         </div>
@@ -35,7 +35,7 @@ export default function AccountantAccessBar({
           <span
             role="status"
             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${
-              loaded && !locked ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'
+              !loaded ? 'bg-amber-100 text-amber-900' : locked ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-800'
             }`}
           >
             {loaded && <StateIcon size={13} />}
@@ -45,7 +45,7 @@ export default function AccountantAccessBar({
           <Button
             size="sm"
             disabled={!loaded}
-            variant={locked ? 'primary' : 'secondary'}
+            variant="solid-amber"
             icon={locked ? LockOpen : Lock}
             loading={saving}
             onClick={onToggle}
