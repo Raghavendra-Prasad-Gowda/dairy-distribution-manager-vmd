@@ -443,7 +443,7 @@ function SalespersonPanel({ sp }) {
                   <tr className="bg-slate-100 border-l-4 border-emerald-500">
                     <td colSpan={6} className="px-3 py-2">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-slate-600 uppercase tracking-widest">{brandName}</span>
+                        <span className="sticky left-3 text-xs font-bold text-slate-600 uppercase tracking-widest">{brandName}</span>
                         <span className={`text-xs font-bold tabular-nums px-2 py-0.5 rounded-full border ${brandTone.bg} ${brandTone.text}`}>
                           {formatCurrency(brandProfit)}
                         </span>

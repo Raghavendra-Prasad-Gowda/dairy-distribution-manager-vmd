@@ -47,7 +47,7 @@ flowchart TD
 | Dairy › Stock receipt | `/dairy/stock/:brandName` | StockReceipt |
 | Dairy › Payments | `/dairy/payments` | DairyPayments |
 | Dairy › Setup | `/dairy/setup`, `/dairy/setup/{categories,products,layout,routes,brands}` | DairySettings, CategorySetup, ProductsSetup, LayoutSettings, RouteSetup, BrandsSetup (brands menu: superadmin) |
-| Dairy › Reports | `/dairy/reports`, `/reports/dairy`, `/reports/stock`, `/reports/deposit` | DairyReports, DairyStatement, StockSummary, DepositReport |
+| Dairy › Reports | `/dairy/reports`, `/reports/dairy`, `/reports/stock`, `/reports/deposit` | DairyReports, DairyStatement, StockSummary, DepositReport (not accountant) |
 | Salesman › Management | `/reports/stock-balance`, `/salesman/dispatch-sheet`, `/salesman/day-balance`, `/salesman/payments` | StockBalanceSummary, DailyDispatchSummary, SalesmanDayBalance, SalespersonCollections |
 | Salesman › Setup | `/salesman/setup/users`, `/salesman/setup/prices` | SalesmanUsersSetup, SalesmanPricesSetup |
 | Salesman › Reports | `/reports/salespeople`, `/salesman/profit-loss`, `/salesperson-outstanding` | SalespersonStatement (+ Bills tab), SalesmanProfitLoss, SalespersonOutstanding |

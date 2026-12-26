@@ -115,13 +115,14 @@ describe('Layout — accountant nav', () => {
     expect(within(desktopSidebar).queryByText('SETUP')).toBeNull();
   });
 
-  it('hides Users, Products, Pricing, Settings and Profit & Loss', async () => {
+  it('hides Users, Products, Pricing, Settings, Dairy Reports and Profit & Loss', async () => {
     const { desktopSidebar } = renderLayout();
     await within(desktopSidebar).findByText('Dashboard');
     expect(within(desktopSidebar).queryByText('Users')).toBeNull();
     expect(within(desktopSidebar).queryByText('Products')).toBeNull();
     expect(within(desktopSidebar).queryByText('Pricing')).toBeNull();
     expect(within(desktopSidebar).queryByText('Settings')).toBeNull();
+    expect(within(desktopSidebar).queryByText('Dairy Reports')).toBeNull();
     expect(within(desktopSidebar).queryByText('Profit & Loss')).toBeNull();
   });
 });

@@ -45,7 +45,7 @@ const ADMIN_NAV_STATIC = [
       {
         label: 'REPORTS',
         items: [
-          { to: '/dairy/reports', icon: FileText, label: 'Dairy Reports' },
+          { to: '/dairy/reports', icon: FileText, label: 'Dairy Reports', fullAdminOnly: true },
         ],
       },
     ],

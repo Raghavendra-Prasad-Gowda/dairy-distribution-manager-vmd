@@ -391,7 +391,7 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
                                 <tr key={`${dateKey}-cat-${category}`} className="border-b border-slate-50">
                                   <td className="px-3 py-1 border-r border-slate-100 whitespace-nowrap" />
                                   <td colSpan={5} className="px-3 py-1 bg-slate-50">
-                                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{category}</span>
+                                    <span className="sticky left-3 inline-block text-[10px] font-bold text-slate-400 uppercase tracking-widest">{category}</span>
                                   </td>
                                 </tr>,
                                 ...catItems.map((it) => {

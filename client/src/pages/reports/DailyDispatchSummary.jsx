@@ -488,10 +488,13 @@ export default function DailyDispatchSummary() {
                                 >
                                   <td colSpan={5} className="bg-slate-100 border-t border-slate-200 px-3 py-2">
                                     <div className="flex items-center gap-1.5">
-                                      {isCollapsed
-                                        ? <ChevronRight size={13} className="text-slate-400 flex-shrink-0" />
-                                        : <ChevronDown size={13} className="text-slate-400 flex-shrink-0" />}
-                                      <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">{brand.brandName}</span>
+                                      {/* Stays put while the table scrolls sideways */}
+                                      <span className="sticky left-3 flex items-center gap-1.5">
+                                        {isCollapsed
+                                          ? <ChevronRight size={13} className="text-slate-400 flex-shrink-0" />
+                                          : <ChevronDown size={13} className="text-slate-400 flex-shrink-0" />}
+                                        <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">{brand.brandName}</span>
+                                      </span>
                                       {isCollapsed && brand.brandQtyTotal > 0 && (
                                         <>
                                           <span className="text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-semibold tabular-nums ml-1">

@@ -169,11 +169,11 @@ flowchart LR
 
 | Path | Auth | Query |
 |---|---|---|
-| `/dairy-statement` | 🧑‍💼 | `brandId, from, to` |
+| `/dairy-statement` | 🧑‍💼 not accountant | `brandId, from, to` |
 | `/salesperson-statement` | 🧑‍💼 | `salespersonId, from, to` |
-| `/stock-summary` | 🧑‍💼 | `from, to, brandId, date, routeId` |
+| `/stock-summary` | 🧑‍💼 not accountant | `from, to, brandId, date, routeId` |
 | `/outstanding` | 🧑‍💼 | — |
-| `/deposit-summary` | 🧑‍💼 | `brandId, from, to` |
+| `/deposit-summary` | 🧑‍💼 not accountant | `brandId, from, to` |
 | `/daily-dispatch` | 🧑‍💼 📋 | `date`; columns follow the date (anything dispatched that day stays, even if disabled since) |
 | `/profit-loss` | 🧑‍💼 | `from, to` (UI gates with P&L PIN) |
 

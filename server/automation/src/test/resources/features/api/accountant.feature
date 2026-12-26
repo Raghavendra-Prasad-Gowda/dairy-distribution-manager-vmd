@@ -40,6 +40,9 @@ Feature: Accountant role
       | request |
       | GET /api/v1/reports/profit-loss?from=2026-04-01&to=2026-04-30 |
       | GET /api/v1/admin-users |
+      | GET /api/v1/reports/dairy-statement?brandId=1&from=2026-04-01&to=2026-04-30 |
+      | GET /api/v1/reports/stock-summary?date=2026-04-30 |
+      | GET /api/v1/reports/deposit-summary?brandId=1&from=2026-04-01&to=2026-04-30 |
       | DELETE /api/v1/products/1 |
       | DELETE /api/v1/products/1/salesperson-prices |
       | DELETE /api/v1/categories/1 |
