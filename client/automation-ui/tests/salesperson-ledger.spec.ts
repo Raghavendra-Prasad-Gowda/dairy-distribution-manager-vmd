@@ -115,3 +115,34 @@ test.describe('Salesperson ledger', () => {
     await expect(outstanding.card(salesperson.name)).not.toContainText('Outstanding');
   });
 });
+
+test.describe('Salesperson screens on a phone-sized window', () => {
+  test.use({ viewport: { width: 412, height: 839 } });
+
+  test('collections shows the list or one salesperson, with Back between them', async ({ page, seed }) => {
+    const salesperson = await seed.salesperson();
+
+    const collections = new CollectionsPage(page);
+    await collections.open();
+    await collections.select(salesperson.name);
+    await expect(collections.backButton).toBeVisible();
+    await expect(collections.listEntry(salesperson.name)).toBeHidden();
+    await expect(collections.recordButton).toBeVisible();
+
+    await collections.backButton.click();
+    await expect(collections.listEntry(salesperson.name)).toBeVisible();
+    await expect(collections.recordButton).toBeHidden();
+  });
+
+  test('the dispatch sheet keeps the brand name in view when the table scrolls sideways', async ({ page, superSeed }) => {
+    const { brand, salesperson } = await world(superSeed);
+
+    const sheet = new DispatchSheetPage(page);
+    await sheet.open();
+    await sheet.select(salesperson.name);
+    await expect(sheet.brandBand(brand.name)).toBeInViewport();
+
+    expect(await sheet.scrollTableRight()).toBeGreaterThan(100);
+    await expect(sheet.brandBand(brand.name)).toBeInViewport({ ratio: 1 });
+  });
+});
