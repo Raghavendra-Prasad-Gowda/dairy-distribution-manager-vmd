@@ -145,15 +145,15 @@ function AppRoutes() {
             <Route path="salesman/setup"           element={<Navigate to="/salesman/setup/users" replace />} />
 
             {/* REPORTS */}
-            <Route path="dairy/reports"           element={<ProtectedRoute fullAdminOnly>S(DairyReports)</ProtectedRoute>} />
-            <Route path="reports/dairy"           element={<ProtectedRoute fullAdminOnly>S(DairyStatement)</ProtectedRoute>} />
+            <Route path="dairy/reports"           element={<ProtectedRoute fullAdminOnly>{S(DairyReports)}</ProtectedRoute>} />
+            <Route path="reports/dairy"           element={<ProtectedRoute fullAdminOnly>{S(DairyStatement)}</ProtectedRoute>} />
             <Route path="reports/salespeople"       element={S(SalespersonStatement)} />
             <Route path="salesman/dispatch-sheet"   element={S(DailyDispatchSummary)} />
             <Route path="salesman/day-balance"      element={S(SalesmanDayBalance)} />
             <Route path="salesman/profit-loss"      element={<ProtectedRoute fullAdminOnly>{S(SalesmanProfitLoss)}</ProtectedRoute>} />
-            <Route path="reports/stock"           element={<ProtectedRoute fullAdminOnly>S(StockSummary)</ProtectedRoute>} />
+            <Route path="reports/stock"           element={<ProtectedRoute fullAdminOnly>{S(StockSummary)}</ProtectedRoute>} />
             <Route path="reports/stock-balance"   element={S(StockBalanceSummary)} />
-            <Route path="reports/deposit"         element={<ProtectedRoute fullAdminOnly>S(DepositReport)</ProtectedRoute>} />
+            <Route path="reports/deposit"         element={<ProtectedRoute fullAdminOnly>{S(DepositReport)}</ProtectedRoute>} />
             <Route path="salesperson-outstanding" element={S(SalespersonOutstanding)} />
 
             {/* SUPER ADMIN */}
