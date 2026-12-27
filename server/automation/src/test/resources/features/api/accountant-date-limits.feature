@@ -228,10 +228,43 @@ Feature: Accountant limits on past data
     When anonymous calls "GET /api/v1/stock-receipts/lock?brandId=${brand.id}&date=${today-1}"
     Then the response status is 403
 
-  Scenario: Lock and submit requests are validated, and future dates are refused
+  Scenario: An accountant finalises tomorrow ahead of time, and an admin can unlock it
+    When accountant calls "POST /api/v1/stock-receipts/bulk" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today+1}", "items": [ { "productId": ${milk.id}, "quantity": 5, "unitPrice": 10 } ] }
+      """
+    Then the call succeeds
+    When accountant calls "POST /api/v1/stock-receipts/submit" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today+1}" }
+      """
+    Then the call succeeds
+    When accountant calls "GET /api/v1/stock-receipts/lock?brandId=${brand.id}&date=${today+1}"
+    Then the JSON field "data.locked" equals "true"
+    And the JSON field "data.submitted" equals "true"
+    When accountant calls "POST /api/v1/stock-receipts/bulk" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today+1}", "items": [ { "productId": ${milk.id}, "quantity": 6, "unitPrice": 10 } ] }
+      """
+    Then the response status is 403
     When admin calls "PUT /api/v1/stock-receipts/lock" with:
       """
       { "brandId": ${brand.id}, "date": "${today+1}", "locked": false }
+      """
+    Then the call succeeds
+    When accountant calls "GET /api/v1/stock-receipts/lock?brandId=${brand.id}&date=${today+1}"
+    Then the JSON field "data.locked" equals "false"
+    And the JSON field "data.submitted" equals "false"
+    When accountant calls "POST /api/v1/stock-receipts/bulk" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today+1}", "items": [ { "productId": ${milk.id}, "quantity": 0, "unitPrice": 10 } ] }
+      """
+    Then the call succeeds
+
+  Scenario: Lock and submit requests are validated, and future dates are refused
+    When admin calls "PUT /api/v1/stock-receipts/lock" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today+2}", "locked": false }
       """
     Then the response status is 400
     When admin calls "PUT /api/v1/stock-receipts/lock" with:
@@ -256,7 +289,7 @@ Feature: Accountant limits on past data
     Then the response status is 400
     When accountant calls "POST /api/v1/stock-receipts/submit" with:
       """
-      { "brandId": ${brand.id}, "date": "${today+1}" }
+      { "brandId": ${brand.id}, "date": "${today+2}" }
       """
     Then the response status is 400
     When accountant calls "POST /api/v1/stock-receipts/submit" with:

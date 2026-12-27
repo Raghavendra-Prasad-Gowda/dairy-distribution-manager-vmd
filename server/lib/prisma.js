@@ -22,6 +22,8 @@ const prisma =
       connectionString: dbUrl,
       ssl: pgSsl,
     }),
+    // Prisma's default is 5 s. A balance cascade on a slow database can take longer, and the write then fails.
+    transactionOptions: { maxWait: 10000, timeout: 30000 },
     log: env.isDev ? ['query', 'error', 'warn'] : ['error', 'warn'],
   });
 

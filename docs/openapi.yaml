@@ -388,11 +388,11 @@ paths:
               required: [brandId, date, locked]
               properties:
                 brandId: { type: integer }
-                date: { type: string, format: date, description: 'Today or earlier' }
+                date: { type: string, format: date, description: 'Tomorrow or earlier' }
                 locked: { type: boolean }
       responses:
         '200': { description: 'Saved' }
-        '400': { description: 'Invalid input, unknown brand, or future date' }
+        '400': { description: 'Invalid input, unknown brand, or a date after tomorrow' }
         '403': { description: 'Not signed in or not admin/superadmin' }
   /stock-receipts/submit:
     post:
@@ -407,10 +407,10 @@ paths:
               required: [brandId, date]
               properties:
                 brandId: { type: integer }
-                date: { type: string, format: date, description: 'Today, or an unlocked past date' }
+                date: { type: string, format: date, description: 'Tomorrow, today, or an unlocked past date' }
       responses:
         '200': { description: 'Locked' }
-        '400': { description: 'Invalid input, future date, or nothing saved for the date' }
+        '400': { description: 'Invalid input, a date after tomorrow, or nothing saved for the date' }
         '403': { description: 'Not an accountant, or the date is already locked' }
   /stock-receipts/bulk:
     post:
