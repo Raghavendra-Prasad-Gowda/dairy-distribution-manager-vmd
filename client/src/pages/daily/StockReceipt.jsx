@@ -12,6 +12,7 @@ import { getIndiaDate, formatCurrency } from '../../utils/dateUtils';
 import { depositActiveOn, depositRateOn } from '../../utils/deposit';
 import api from '../../api/axios';
 import LoadingOverlay from '../../components/ui/LoadingOverlay';
+import AccountantAccessBar from '../../components/AccountantAccessBar';
 import BrandedLoader from '../../components/ui/BrandedLoader';
 
 // Colour palette cycling across route pills
@@ -404,21 +405,13 @@ export default function StockReceipt() {
 
       {/* ── Accountant access (admin/superadmin) ── */}
       {showAccessBanner && (
-        <div className={`flex items-center justify-between gap-3 border-b px-4 py-2.5 ${locked ? 'bg-amber-200 border-amber-400' : 'bg-emerald-50 border-emerald-200'}`}>
-          <p className={`text-xs font-bold ${locked ? 'text-amber-950' : 'text-emerald-900'}`}>
-            Accountant access: {locked ? 'Locked' : 'Unlocked'}{submitted && ' · submitted'}{!locked && ' · locks again at 12 AM'}
-          </p>
-          <Button
-            size="sm"
-            disabled={!lockLoaded}
-            variant={locked ? 'solid-amber' : 'soft-success'}
-            icon={locked ? LockOpen : Lock}
-            loading={lockSaving}
-            onClick={toggleLock}
-          >
-            {locked ? 'Unlock for accountant' : 'Lock again'}
-          </Button>
-        </div>
+        <AccountantAccessBar
+          loaded={lockLoaded}
+          locked={locked}
+          note={submitted ? ' · submitted' : null}
+          saving={lockSaving}
+          onToggle={toggleLock}
+        />
       )}
 
       <ConfirmationModal
@@ -685,8 +678,10 @@ export default function StockReceipt() {
                         >
                           <td colSpan={COL_COUNT} className="border-l-4 border-emerald-500 bg-gray-50 border-b border-gray-200 px-4 py-2.5">
                             <div className="flex items-center gap-2 flex-wrap">
-                              {isCollapsed ? <ChevronRight size={13} className="text-slate-400 flex-shrink-0" /> : <ChevronDown size={13} className="text-slate-400 flex-shrink-0" />}
-                              <span className="text-xs font-bold uppercase tracking-wide text-gray-800">{category}</span>
+                              <span className="sticky left-4 flex items-center gap-2">
+                                {isCollapsed ? <ChevronRight size={13} className="text-slate-400 flex-shrink-0" /> : <ChevronDown size={13} className="text-slate-400 flex-shrink-0" />}
+                                <span className="text-xs font-bold uppercase tracking-wide text-gray-800">{category}</span>
+                              </span>
                               <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-normal">{items.length} items</span>
                               {catUnits > 0 && (
                                 <>

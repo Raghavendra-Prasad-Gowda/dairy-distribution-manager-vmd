@@ -382,7 +382,7 @@ function OverallPanel({ daily, totals }) {
           </tbody>
           <tfoot>
             <tr>
-              <td className="bg-emerald-800 px-3 py-2.5 text-center text-xs font-bold text-white">TOTAL</td>
+              <td className="bg-emerald-800 px-3 py-2.5 text-center text-xs font-bold text-white"><span className="sticky left-3 inline-block">TOTAL</span></td>
               <td className="bg-emerald-800 px-3 py-2.5 text-center text-xs font-bold text-white tabular-nums">{formatCurrency(totals.cost)}</td>
               <td className="bg-emerald-800 px-3 py-2.5 text-center text-xs font-bold text-white tabular-nums">{formatCurrency(totals.revenue)}</td>
               <td className="bg-emerald-800 px-3 py-2.5 text-center text-sm font-bold text-amber-300 tabular-nums">{formatCurrency(totals.profit)}</td>
@@ -443,7 +443,7 @@ function SalespersonPanel({ sp }) {
                   <tr className="bg-slate-100 border-l-4 border-emerald-500">
                     <td colSpan={6} className="px-3 py-2">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-slate-600 uppercase tracking-widest">{brandName}</span>
+                        <span className="sticky left-3 text-xs font-bold text-slate-600 uppercase tracking-widest">{brandName}</span>
                         <span className={`text-xs font-bold tabular-nums px-2 py-0.5 rounded-full border ${brandTone.bg} ${brandTone.text}`}>
                           {formatCurrency(brandProfit)}
                         </span>
@@ -471,7 +471,7 @@ function SalespersonPanel({ sp }) {
           </tbody>
           <tfoot>
             <tr>
-              <td colSpan={4} className="bg-emerald-800 px-3 py-2.5 text-center text-xs font-bold text-white">TOTAL</td>
+              <td colSpan={4} className="bg-emerald-800 px-3 py-2.5 text-center text-xs font-bold text-white"><span className="sticky left-3 inline-block">TOTAL</span></td>
               <td className="bg-emerald-800 px-3 py-2.5 text-center text-xs font-bold text-white tabular-nums">{formatCurrency(sp.revenue)}</td>
               <td className="bg-emerald-800 px-3 py-2.5 text-center text-sm font-bold text-amber-300 tabular-nums">{formatCurrency(sp.profit)}</td>
             </tr>

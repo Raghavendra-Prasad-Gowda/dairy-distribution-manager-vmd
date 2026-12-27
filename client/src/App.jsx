@@ -73,13 +73,13 @@ function AppRoutes() {
       {/* Print / PDF routes — full-page, no Layout */}
       {/* Admin print routes: require admin/superadmin — salesman and dispatcher are excluded */}
       <Route path="/print/stock-summary" element={
-        <ProtectedRoute adminOnly>{S(StockSummaryPrint)}</ProtectedRoute>
+        <ProtectedRoute fullAdminOnly>{S(StockSummaryPrint)}</ProtectedRoute>
       } />
       <Route path="/print/deposit" element={
-        <ProtectedRoute adminOnly>{S(DepositPrint)}</ProtectedRoute>
+        <ProtectedRoute fullAdminOnly>{S(DepositPrint)}</ProtectedRoute>
       } />
       <Route path="/print/dairy-statement" element={
-        <ProtectedRoute adminOnly>{S(DairyStatementPrint)}</ProtectedRoute>
+        <ProtectedRoute fullAdminOnly>{S(DairyStatementPrint)}</ProtectedRoute>
       } />
       <Route path="/print/salesperson-statement" element={
         <ProtectedRoute adminOnly>{S(SalespersonStatementPrint)}</ProtectedRoute>
@@ -145,15 +145,15 @@ function AppRoutes() {
             <Route path="salesman/setup"           element={<Navigate to="/salesman/setup/users" replace />} />
 
             {/* REPORTS */}
-            <Route path="dairy/reports"           element={S(DairyReports)} />
-            <Route path="reports/dairy"           element={S(DairyStatement)} />
+            <Route path="dairy/reports"           element={<ProtectedRoute fullAdminOnly>S(DairyReports)</ProtectedRoute>} />
+            <Route path="reports/dairy"           element={<ProtectedRoute fullAdminOnly>S(DairyStatement)</ProtectedRoute>} />
             <Route path="reports/salespeople"       element={S(SalespersonStatement)} />
             <Route path="salesman/dispatch-sheet"   element={S(DailyDispatchSummary)} />
             <Route path="salesman/day-balance"      element={S(SalesmanDayBalance)} />
             <Route path="salesman/profit-loss"      element={<ProtectedRoute fullAdminOnly>{S(SalesmanProfitLoss)}</ProtectedRoute>} />
-            <Route path="reports/stock"           element={S(StockSummary)} />
+            <Route path="reports/stock"           element={<ProtectedRoute fullAdminOnly>S(StockSummary)</ProtectedRoute>} />
             <Route path="reports/stock-balance"   element={S(StockBalanceSummary)} />
-            <Route path="reports/deposit"         element={S(DepositReport)} />
+            <Route path="reports/deposit"         element={<ProtectedRoute fullAdminOnly>S(DepositReport)</ProtectedRoute>} />
             <Route path="salesperson-outstanding" element={S(SalespersonOutstanding)} />
 
             {/* SUPER ADMIN */}

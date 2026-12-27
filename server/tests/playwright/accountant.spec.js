@@ -16,6 +16,9 @@ const as = (token) => ({ headers: { Authorization: `Bearer ${token}` }, data: {}
 const REFUSED = [
   ['get',    '/api/v1/reports/profit-loss'],
   ['post',   '/api/v1/pin/verify-pl'],
+  ['get',    '/api/v1/reports/dairy-statement'],
+  ['get',    '/api/v1/reports/stock-summary'],
+  ['get',    '/api/v1/reports/deposit-summary'],
   ['post',   '/api/v1/products'],
   ['put',    '/api/v1/products/1'],
   ['delete', '/api/v1/products/1'],

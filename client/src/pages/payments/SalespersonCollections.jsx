@@ -1,9 +1,9 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Trash2, Search, Pencil, Filter, X, CalendarDays, Users, Wallet, Eraser } from 'lucide-react';
+import { Trash2, Search, Pencil, Filter, X, CalendarDays, Users, Wallet, Eraser, ChevronLeft } from 'lucide-react';
 import { TumblerSpinner } from '../../components/ui/BrandedLoader';
 import PaymentForm from '../../components/PaymentForm';
 import PinModal from '../../components/PinModal';
-import AccountantAccessBar from '../../components/AccountantAccessBar';
+import AccountantAccessBar, { AccountantAllButtons } from '../../components/AccountantAccessBar';
 import { useAccountantPaymentLock } from '../../hooks/useAccountantPaymentLock';
 import BulkTopUpModal from '../../components/BulkTopUpModal';
 import ResetLedgerModal from '../../components/ResetLedgerModal';
@@ -107,6 +107,8 @@ export default function SalespersonCollections() {
   const [salespeople, setSalespeople] = useState([]);
   const [allBalances, setAllBalances] = useState({});
   const [selectedSpId, setSelectedSp] = useState(null);
+  // Phones show the list or one salesperson, never both side by side.
+  const [mobileDetail, setMobileDetail] = useState(false);
   const [spLoading, setSpLoading]     = useState(true);
   const [search, setSearch]           = useState('');
   const [filter, setFilter]           = useState('all');
@@ -278,7 +280,7 @@ export default function SalespersonCollections() {
     <div className="flex flex-col h-full">
 
       {/* Page header */}
-      <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
+      <div className="flex items-center justify-between gap-3 flex-wrap px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
         <div className="flex items-center gap-2.5">
           <Users size={17} className="text-emerald-300 flex-shrink-0" />
           <div>
@@ -286,7 +288,10 @@ export default function SalespersonCollections() {
             <p className="text-emerald-300 text-xs">Record cash / UPI collected from salespeople</p>
           </div>
         </div>
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="flex items-center gap-2 flex-wrap">
+          {isFullAdmin && selectedSpId && (
+            <AccountantAllButtons {...bar} className={mobileDetail ? 'hidden md:flex' : 'flex'} />
+          )}
           {pendingCount > 0 && (
             <span className="text-xs font-semibold text-red-300 bg-red-900/50 px-2.5 py-1 rounded-full whitespace-nowrap">
               {pendingCount} pending
@@ -301,7 +306,7 @@ export default function SalespersonCollections() {
           Update Prices on the salesman pricing page). Bulk Top-up is
           admin-accessible; Reset Ledger stays superadmin-only. */}
       {isAdmin && (
-        <div className="flex items-center justify-end gap-2 px-4 md:px-6 py-2.5 bg-white border-b border-slate-200 flex-shrink-0 flex-wrap">
+        <div className={`${mobileDetail ? 'hidden md:flex' : 'flex'} items-center justify-end gap-2 px-4 md:px-6 py-2.5 bg-white border-b border-slate-200 flex-shrink-0 flex-wrap`}>
           {!isAccountant && (
             <Button variant="soft-warning" size="sm" icon={Wallet} onClick={topUpModal.open}>
               Bulk Top-up
@@ -316,13 +321,19 @@ export default function SalespersonCollections() {
       )}
 
       {/* ── Accountant access (admin/superadmin) ── */}
-      {isFullAdmin && selectedSpId && <AccountantAccessBar {...bar} />}
+      {mobileDetail && selectedSp && (
+        <div className="md:hidden flex items-center gap-2 px-4 py-2 bg-white border-b border-slate-200 flex-shrink-0">
+          <Button variant="ghost" size="sm" icon={ChevronLeft} onClick={() => setMobileDetail(false)}>Back</Button>
+          <span className="text-sm font-bold text-slate-800 truncate">{selectedSp.name}</span>
+        </div>
+      )}
+      {isFullAdmin && selectedSpId && <AccountantAccessBar {...bar} mobileView={mobileDetail ? 'detail' : 'list'} />}
 
       {/* Split panel */}
       <div className="flex flex-1 overflow-hidden">
 
         {/* ── Left panel: always visible ──────────────────────── */}
-        <div className="flex flex-col w-64 flex-shrink-0 border-r border-slate-200 bg-white">
+        <div className={`${mobileDetail ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-64 flex-shrink-0 border-r border-slate-200 bg-white`}>
           {/* Search + filter */}
           <div className="p-3 border-b border-slate-100 space-y-2">
             <div className="relative">
@@ -371,7 +382,7 @@ export default function SalespersonCollections() {
               return (
                 <button
                   key={sp.id}
-                  onClick={() => { setSelectedSp(sp.id); }}
+                  onClick={() => { setSelectedSp(sp.id); setMobileDetail(true); }}
                   className={`w-full text-left px-4 py-3 border-b border-slate-100 transition-colors ${
                     isSelected
                       ? 'bg-emerald-50 border-l-4 border-l-emerald-600'
@@ -407,7 +418,7 @@ export default function SalespersonCollections() {
         </div>
 
         {/* ── Right panel ─────────────────────────────────────── */}
-        <div className="flex-1 flex flex-col overflow-y-auto bg-slate-50">
+        <div className={`${mobileDetail ? 'flex' : 'hidden md:flex'} flex-1 flex-col overflow-y-auto bg-slate-50`}>
           {selectedSp ? (
             loading ? (
               <div className="flex-1"><BrandedLoader /></div>
@@ -547,10 +558,10 @@ export default function SalespersonCollections() {
                                   <td className="px-4 py-3">
                                     {(!isAccountant || p.canModify) && (
 <div className="flex items-center justify-center gap-1">
-                                      <button onClick={() => openEdit(p)} className="p-1.5 text-slate-300 hover:text-emerald-500 hover:bg-emerald-50 rounded-lg transition" title="Edit">
+                                      <button onClick={() => openEdit(p)} className="p-1.5 text-emerald-600 hover:text-white hover:bg-emerald-600 rounded-lg transition" title="Edit">
                                         <Pencil size={12} />
                                       </button>
-                                      <button onClick={() => openDelete(p)} className="p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition" title="Delete">
+                                      <button onClick={() => openDelete(p)} className="p-1.5 text-red-400 hover:text-white hover:bg-red-500 rounded-lg transition" title="Delete">
                                         <Trash2 size={12} />
                                       </button>
                                     </div>

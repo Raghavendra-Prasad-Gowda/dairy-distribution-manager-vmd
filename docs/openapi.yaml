@@ -22,7 +22,7 @@ info:
       and `POST /errors/client`. Send it as an httpOnly cookie (`token`, set
       automatically on login) or `Authorization: Bearer <token>`. Tokens expire
       after 2 hours.
-    - Roles: `superadmin` > `admin` > `accountant` (admin minus Profit & Loss, product edit, price edit) > `dispatcher` / `salesman`. Endpoints below
+    - Roles: `superadmin` > `admin` > `accountant` (admin minus Profit & Loss, Dairy Reports, product edit, price edit) > `dispatcher` / `salesman`. Endpoints below
       document the minimum role required; superadmin can always do what admin can.
   contact:
     name: Vikas Milk Dairy Engineering
@@ -1048,7 +1048,7 @@ paths:
   /reports/dairy-statement:
     get:
       tags: [Reports]
-      summary: Dairy ledger statement for a brand + date range
+      summary: Dairy ledger statement for a brand + date range (admin, superadmin)
       parameters:
         - { name: brandId, in: query, required: true, schema: { type: integer } }
         - { name: from, in: query, required: true, schema: { type: string, format: date } }
@@ -1068,7 +1068,7 @@ paths:
   /reports/stock-summary:
     get:
       tags: [Reports]
-      summary: Daily stock received vs. dispatched, across brands or one brand/route
+      summary: Daily stock received vs. dispatched, across brands or one brand/route (admin, superadmin)
       parameters:
         - { name: from, in: query, schema: { type: string, format: date } }
         - { name: to, in: query, schema: { type: string, format: date } }
@@ -1086,7 +1086,7 @@ paths:
   /reports/deposit-summary:
     get:
       tags: [Reports]
-      summary: Crate/container deposit ledger for a brand + date range (receipts + manual top-ups merged)
+      summary: Crate/container deposit ledger for a brand + date range (receipts + manual top-ups merged) (admin, superadmin)
       parameters:
         - { name: brandId, in: query, required: true, schema: { type: integer } }
         - { name: from, in: query, required: true, schema: { type: string, format: date } }
