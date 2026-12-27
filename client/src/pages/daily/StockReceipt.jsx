@@ -8,7 +8,7 @@ import DateSelector from '../../components/DateSelector';
 import { useNotification } from '../../context/NotificationContext';
 import { useAuth } from '../../context/AuthContext';
 import { useApiResources } from '../../hooks/useApiResources';
-import { getIndiaDate, formatCurrency } from '../../utils/dateUtils';
+import { getIndiaDate, formatCurrency, getNextDate } from '../../utils/dateUtils';
 import { depositActiveOn, depositRateOn } from '../../utils/deposit';
 import api from '../../api/axios';
 import LoadingOverlay from '../../components/ui/LoadingOverlay';
@@ -46,6 +46,8 @@ export default function StockReceipt() {
   const [confirmSubmit, setConfirmSubmit]       = useState(false);
   const isPast       = date < getIndiaDate();
   const isFuture     = date > getIndiaDate();
+  // Stock is entered and submitted up to tomorrow.
+  const isTooFar     = date > getNextDate(getIndiaDate());
   const lockKey      = `${activeBrand?.id}|${date}`;
   const lockLoaded   = lock.key === lockKey;
   const locked       = lockLoaded ? lock.locked : isPast;
@@ -55,7 +57,7 @@ export default function StockReceipt() {
   const dateLocked   = isAccountant && locked;
   // Admins see the banner for past dates, and for today while it is locked or reopened.
   const showAccessBanner = (user?.role === 'admin' || user?.role === 'superadmin')
-    && !isFuture && (isPast || locked || reopened);
+    && !isTooFar && (isPast || locked || reopened);
   const [categories, setCategories]             = useState([]);
   const [routes, setRoutes]                     = useState([]);
   // The brand whose route list has arrived (or failed) — until then the page shows the loader, not "no routes".
@@ -141,7 +143,7 @@ export default function StockReceipt() {
 
   // ─── Accountant lock ──────────────────────────────────────────────────────
   useEffect(() => {
-    if (!activeBrand || isFuture) return;
+    if (!activeBrand || isTooFar) return;
     let cancelled = false;
     api.get(`/stock-receipts/lock?brandId=${activeBrand.id}&date=${date}`)
       .then(r => {
@@ -151,13 +153,13 @@ export default function StockReceipt() {
       })
       .catch(() => {});
     return () => { cancelled = true; };
-  }, [activeBrand, date, isFuture]);
+  }, [activeBrand, date, isTooFar]);
 
   const toggleLock = async () => {
     setLockSaving(true);
     try {
       await api.put('/stock-receipts/lock', { brandId: activeBrand.id, date, locked: !locked });
-      setLock({ key: lockKey, locked: !locked, submitted: !locked, reopened: locked });
+      setLock({ key: lockKey, locked: !locked, submitted: !locked, reopened: locked && !isFuture });
       notify(locked ? 'Unlocked for the accountant.' : 'Locked for the accountant.', 'success');
     } catch (e) {
       notify(e.response?.data?.error ?? 'Could not change the lock.', 'error');
@@ -223,7 +225,7 @@ export default function StockReceipt() {
   const routesPending = Boolean(activeBrand) && routesFor !== activeBrand.id;
   // Nothing but the header and balance to show yet (e.g. the server is still waking up).
   const waiting = brandsLoading || routesPending || (hasRoutes && loading && products.length === 0);
-  const canSubmit = !isFuture && lockLoaded && !locked && savedRouteIds.size > 0;
+  const canSubmit = !isTooFar && lockLoaded && !locked && savedRouteIds.size > 0;
   // Submitting locks every route, so the confirmation names the ones with nothing saved.
   const emptyRoutes = routes.filter(r => !savedRouteIds.has(r.id)).map(r => `Route ${r.routeNumber}`);
   // Drop-in replacement for the old `setRouteQty` useState setter — updates
@@ -419,7 +421,7 @@ export default function StockReceipt() {
         onClose={() => setConfirmSubmit(false)}
         onConfirm={handleSubmit}
         title="Finalise and submit?"
-        message={`${emptyRoutes.length ? `No stock entered for ${emptyRoutes.join(', ')}. Submit anyway? ` : ''}This locks all routes of this brand for this date, and editing this brand's payments of this date. Only an admin can unlock it.`}
+        message={`${emptyRoutes.length ? `No stock entered for ${emptyRoutes.join(', ')}. Submit anyway? ` : ''}This locks all routes of this brand for this date${isFuture ? '' : ", and editing this brand's payments of this date"}. Only an admin can unlock it.`}
         confirmText="Yes, Submit"
         tone="warning"
         icon={Lock}

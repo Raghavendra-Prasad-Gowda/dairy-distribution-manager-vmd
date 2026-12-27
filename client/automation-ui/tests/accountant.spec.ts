@@ -53,10 +53,13 @@ test.describe('Accountant', () => {
       await expect(stock.quantity(product.name)).toHaveValue('4');
 
       await stock.goToNextDay();
-      await expect(stock.submitButton).toBeDisabled();
+      await expect(stock.submitButton).toBeDisabled(); // nothing saved for tomorrow yet
       await expect(stock.lockedNotice).toHaveCount(0);
       await expect(stock.quantity(product.name)).toHaveValue('');
-      await expect(stock.quantity(product.name)).toBeEnabled();
+      await stock.fill(product.name, 2);
+      await stock.save(route.routeNumber);
+      await stock.finaliseAndSubmit();
+      await expect(stock.quantity(product.name)).toBeDisabled();
       await stock.goToPreviousDay();
       await expect(stock.quantity(product.name)).toHaveValue('4');
 

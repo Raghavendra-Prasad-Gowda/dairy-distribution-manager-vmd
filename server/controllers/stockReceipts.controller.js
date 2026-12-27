@@ -6,7 +6,7 @@ const { getActingUsername } = require('../utils/actor');
 const prisma = require('../lib/prisma');
 const { recalculateDairyBalance } = require('../services/balanceService');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
-const { getIndiaDayEnd, getIndiaDateStr } = require('../utils/dateUtils');
+const { getIndiaDayEnd, getIndiaDateStr, getIndiaTomorrowStr } = require('../utils/dateUtils');
 const { isLockedForAccountant } = require('../services/accountantLock');
 const { dairyPaymentLock } = require('../services/paymentLock');
 
@@ -111,11 +111,16 @@ const setLock = asyncHandler(async (req, res) => {
   assertFullAdmin(req);
   const data = validate(schemas.setStockReceiptLock, req, res);
   if (!data) return;
-  const today = getIndiaDateStr();
-  if (data.date > today) throw new AppError('Future dates cannot be locked or unlocked', 400);
+  if (data.date > getIndiaTomorrowStr()) throw new AppError('Dates after tomorrow cannot be locked or unlocked', 400);
 
   const by = await getActingUsername(req);
-  await writeLock(data.brandId, data.date, data.locked, by);
+  // Tomorrow is open by default. Unlocking it removes the row: an unlock row would expire at midnight and lock
+  // the accountant out of that day just as it begins.
+  if (!data.locked && data.date > getIndiaDateStr()) {
+    await prisma.stockReceiptLock.deleteMany({ where: lockKey(data.brandId, data.date) });
+  } else {
+    await writeLock(data.brandId, data.date, data.locked, by);
+  }
 
   void notifySlack(SLACK_EVENTS.STOCK_RECEIPT_LOCK_CHANGED, {
     brandId: data.brandId, date: data.date, locked: data.locked, by,
@@ -124,14 +129,15 @@ const setLock = asyncHandler(async (req, res) => {
 });
 
 /**
- * The accountant's "Finalise & Submit": locks this brand + date for them, both the stock receipt and the brand's
- * dairy payments of that date, until an admin unlocks each.
+ * The accountant's "Finalise & Submit" of today, tomorrow or an unlocked past date: locks this brand + date for
+ * them until an admin unlocks it. The brand's dairy payments of the date are locked too, except for tomorrow,
+ * whose payments have not been made yet.
  */
 const submit = asyncHandler(async (req, res) => {
   assertRole(req, 'accountant');
   const data = validate(schemas.submitStockReceipt, req, res);
   if (!data) return;
-  if (data.date > getIndiaDateStr()) throw new AppError('A future date cannot be submitted', 400);
+  if (data.date > getIndiaTomorrowStr()) throw new AppError('Dates after tomorrow cannot be submitted', 400);
   if ((await readLock(prisma, data.brandId, data.date)).locked) {
     throw new AppError('This date is already locked. Ask an admin to unlock it.', 403);
   }
@@ -143,7 +149,7 @@ const submit = asyncHandler(async (req, res) => {
   const by = await getActingUsername(req);
   await prisma.$transaction(async (tx) => {
     await writeLock(data.brandId, data.date, true, by, tx);
-    await dairyPaymentLock.write(tx, data.brandId, data.date, true, by);
+    if (data.date <= getIndiaDateStr()) await dairyPaymentLock.write(tx, data.brandId, data.date, true, by);
   });
 
   void notifySlack(SLACK_EVENTS.STOCK_RECEIPT_LOCK_CHANGED, {
