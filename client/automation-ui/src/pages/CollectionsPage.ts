@@ -28,6 +28,16 @@ export class CollectionsPage extends BasePage {
     await expect(this.page.getByRole('paragraph').filter({ hasText: new RegExp(`^${name}$`) })).toBeVisible();
   }
 
+  /** The salesperson's row in the list; on a phone the list is hidden while one of them is open. */
+  listEntry(name: string): Locator {
+    return this.page.getByRole('button', { name: new RegExp(name) }).first();
+  }
+
+  /** Phone only: returns from a salesperson to the list. */
+  get backButton(): Locator {
+    return this.page.getByRole('button', { name: 'Back', exact: true });
+  }
+
   /** The account card of the selected salesperson (opening, dispatched, collected, balance). */
   get account(): Locator {
     return this.page.getByRole('main');

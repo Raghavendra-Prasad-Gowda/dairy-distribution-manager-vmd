@@ -42,6 +42,20 @@ export class DispatchSheetPage extends BasePage {
     return this.page.getByText(`${name} · `);
   }
 
+  /** The brand's name on its band in the selected salesperson's table. */
+  brandBand(name: string): Locator {
+    return this.detail.getByRole('table').getByText(name, { exact: true });
+  }
+
+  /** Scrolls the table as far right as it goes and says how far it moved. */
+  async scrollTableRight(): Promise<number> {
+    return this.detail.getByRole('table').evaluate((table) => {
+      const box = table.parentElement as HTMLElement;
+      box.scrollLeft = box.scrollWidth;
+      return box.scrollLeft;
+    });
+  }
+
   get lockedBadge(): Locator {
     return this.detail.getByText('Locked', { exact: true });
   }

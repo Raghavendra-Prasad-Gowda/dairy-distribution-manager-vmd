@@ -31,6 +31,7 @@ Status: ✅ covered by a UI journey · 🟡 partly · ⏭️ left to another sui
 | Admin unlocks and locks a past date of collections for every salesperson at once | ✅ | `accountant` |
 | Accountant edits their own dairy payment until the stock is submitted; blocked until an admin unlocks | ✅ | `accountant` |
 | Submitted stock figures are shown bolder | ✅ | `accountant` |
+| No Dairy Reports in the accountant's menu; the report addresses send them to the dashboard | ✅ | `accountant` |
 | The refusals themselves (past dates, bill delete, bulk top-up, un-finalize) and admin being unaffected | ⏭️ | API suite `accountant-date-limits.feature` |
 
 ## Money path - salesperson side
@@ -51,6 +52,7 @@ Status: ✅ covered by a UI journey · 🟡 partly · ⏭️ left to another sui
 | Exception Manager: grant a globally-off product to one salesperson at their price, then remove it | ✅ | `exception-manager` |
 | Stock Balance: supply, dispatched, shortage and the per-salesperson row; empty day | ✅ | `deposit-and-stock-balance` |
 | Salesman's own statement narrowed by date range | ✅ | `salesman/statement` |
+| Phone-sized window: Collections shows the list or one salesperson with Back; Dispatch Sheet brand name stays in view on sideways scroll | ✅ | `salesperson-ledger` |
 | Bill preview, issue, delete | ✅ | `pricing-and-bills` |
 | Profit & Loss figures (cost, rate, qty, revenue, profit) behind the P&L PIN | ✅ | `reports` |
 | P&L PIN gate: the right PIN opens the report | ✅ | `access-roles` |
