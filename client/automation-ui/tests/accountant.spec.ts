@@ -5,6 +5,7 @@ import { CollectionsPage } from '../src/pages/CollectionsPage';
 import { DairyPaymentsPage } from '../src/pages/DairyPaymentsPage';
 import { DispatchSheetPage } from '../src/pages/DispatchSheetPage';
 import { LoginPage } from '../src/pages/LoginPage';
+import { ShellPage } from '../src/pages/ShellPage';
 import { newIpad } from '../src/pages/SalesmanPages';
 import type { Browser, Page } from '@playwright/test';
 import { StockReceiptPage } from '../src/pages/StockReceiptPage';
@@ -52,10 +53,13 @@ test.describe('Accountant', () => {
       await expect(stock.quantity(product.name)).toHaveValue('4');
 
       await stock.goToNextDay();
-      await expect(stock.submitButton).toBeDisabled();
+      await expect(stock.submitButton).toBeDisabled(); // nothing saved for tomorrow yet
       await expect(stock.lockedNotice).toHaveCount(0);
       await expect(stock.quantity(product.name)).toHaveValue('');
-      await expect(stock.quantity(product.name)).toBeEnabled();
+      await stock.fill(product.name, 2);
+      await stock.save(route.routeNumber);
+      await stock.finaliseAndSubmit();
+      await expect(stock.quantity(product.name)).toBeDisabled();
       await stock.goToPreviousDay();
       await expect(stock.quantity(product.name)).toHaveValue('4');
 
@@ -150,6 +154,28 @@ test.describe('Accountant', () => {
       await ipad.reload();
       await expect(stock.quantity(product.name)).toHaveValue('7');
       await expect(stock.quantity(product.name)).toBeDisabled();
+    } finally {
+      await ipad.context().close();
+    }
+  });
+
+  test('has no Dairy Reports, in the menu or by their address', async ({ browser, superSeed }) => {
+    const accountant = await superSeed.adminUser('accountant');
+
+    const ipad = await signInAsAccountant(browser, accountant);
+    try {
+      const shell = new ShellPage(ipad);
+      await shell.goTo('Dashboard');
+      await shell.reveal();
+      await expect(shell.link('Dashboard')).toBeVisible();
+      await expect(shell.link('Dairy Reports')).toHaveCount(0);
+
+      const dashboard = new DashboardPage(ipad);
+      for (const path of ['/dairy/reports', '/reports/dairy', '/reports/stock', '/reports/deposit']) {
+        await ipad.goto(path);
+        await expect(dashboard.heading).toBeVisible();
+        await expect(ipad).not.toHaveURL(new RegExp(path));
+      }
     } finally {
       await ipad.context().close();
     }

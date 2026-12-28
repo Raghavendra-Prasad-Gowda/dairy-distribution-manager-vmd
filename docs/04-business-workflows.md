@@ -213,9 +213,11 @@ flowchart LR
 | Payment / collection | `false` | ➖ subtracts | Real money moved today |
 | Top-up | `true` | ➕ adds | Dues that existed before the app (opening balance) |
 
-**Accountant lock (dairy payments):** the accountant can record a payment only on a brand and date unlocked for them, and can edit, delete or re-date (to another unlocked date) only one they recorded. Past dates are locked, "Finalise & Submit" of the brand's stock receipt locks that date, and an admin unlocks it on the Dairy Payments page (the unlock ends at 12 AM (midnight) IST).
+**Accountant lock (dairy payments):** the accountant can record a payment only on a brand and date unlocked for them, and can edit, delete or re-date (to another unlocked date) only one they recorded. Past dates are locked, "Finalise & Submit" of the brand's stock receipt locks that date, and an admin unlocks it ("Unlock entries") on the Dairy Payments page (the unlock ends at 12 AM (midnight) IST).
 
-**Collections** follow the same accountant rules per salesperson and date; with no finalise step, today stays open until an admin locks it on the Collections page. **Lock all** / **Unlock all** there apply a date to every salesperson at once.
+The accountant can also finalise **tomorrow's** stock receipt. That locks the stock entry only, so its payments can still be recorded on the day; an admin can unlock it ahead of time.
+
+**Collections** follow the same accountant rules per salesperson and date; with no finalise step, today stays open until an admin presses **Lock entries** on the Collections page. **Lock all entries** / **Unlock all entries** there apply a date to every salesperson at once.
 
 Changing a payment's **date** recalculates both the old and the new date (`paymentLedger.cascadeAroundDateChange`).
 

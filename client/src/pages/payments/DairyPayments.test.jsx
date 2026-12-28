@@ -189,7 +189,7 @@ describe('DairyPayments — payment history', () => {
     // query date inputs by position instead. Index 0 is PaymentForm's own
     // "Payment Date" field (it renders above the filter panel); the filter
     // panel's From/To are indexes 1 and 2.
-    const [, fromInput] = container.querySelectorAll('input[type="date"]:not([aria-label="Accountant access date"])');
+    const [, fromInput] = container.querySelectorAll('input[type="date"]:not([aria-label="Accountant entries date"])');
     fireEvent.change(fromInput, { target: { value: '2026-08-05' } });
     expect(screen.queryByText('₹1,000.00')).toBeNull();
     expect(screen.getByText('₹2,000.00')).toBeInTheDocument();
@@ -205,7 +205,7 @@ describe('DairyPayments — payment history', () => {
     const { container } = await renderPage();
     fireEvent.click(screen.getByText('Filter'));
     // date inputs: [0] PaymentForm's own date, [1] From, [2] To
-    const [, , toInput] = container.querySelectorAll('input[type="date"]:not([aria-label="Accountant access date"])');
+    const [, , toInput] = container.querySelectorAll('input[type="date"]:not([aria-label="Accountant entries date"])');
     fireEvent.change(toInput, { target: { value: '2026-08-05' } });
     expect(screen.getByText('₹1,000.00')).toBeInTheDocument();
     expect(screen.queryByText('₹2,000.00')).toBeNull();
@@ -375,7 +375,7 @@ describe('DairyPayments — accountant lock', () => {
     render(<DairyPayments />);
     expect(await screen.findAllByTitle('Edit')).toHaveLength(1);
     expect(screen.getAllByTitle('Delete')).toHaveLength(1);
-    expect(screen.queryByText(/Accountant access/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Accountant entries/)).not.toBeInTheDocument();
   });
 
   it('lets the accountant edit and delete without a PIN', async () => {
@@ -421,8 +421,8 @@ describe('DairyPayments — accountant lock', () => {
     ));
     vi.mocked(api.put).mockResolvedValue({ data: {} });
     render(<DairyPayments />);
-    fireEvent.click(await screen.findByRole('button', { name: /Unlock for accountant/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Unlock entries' }));
     await waitFor(() => expect(api.put).toHaveBeenCalledWith('/dairy-payments/lock', { brandId: 1, date: '2026-08-09', locked: false }));
-    expect(await screen.findByRole('button', { name: /Lock for accountant/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Lock entries' })).toBeInTheDocument();
   });
 });

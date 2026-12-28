@@ -106,7 +106,7 @@ flowchart LR
 | GET | `/stock-receipts/availability` | 🧑‍💼 📋 | `?date` — received vs dispatched; lists products that existed by then plus any received/dispatched that day |
 | GET | `/stock-receipts/lock` | 🧑‍💼 | `?date&brandId` — accountant's lock state |
 | PUT | `/stock-receipts/lock` | 🧑‍💼 not accountant | Lock/unlock today or a past date |
-| POST | `/stock-receipts/submit` | accountant only | Finalise & Submit: lock the day, stock receipt and dairy payments |
+| POST | `/stock-receipts/submit` | accountant only | Finalise & Submit (up to tomorrow): lock the day, stock receipt and dairy payments (tomorrow: stock receipt only) |
 | POST | `/stock-receipts/bulk` | 🧑‍💼 (30/min) | Upsert + dairy cascade |
 | GET | `/dairy-balance` | 🧑‍💼 | `?date` |
 | GET | `/dairy-balance/route-breakdown` | 🧑‍💼 | `?date` |
@@ -169,11 +169,11 @@ flowchart LR
 
 | Path | Auth | Query |
 |---|---|---|
-| `/dairy-statement` | 🧑‍💼 | `brandId, from, to` |
+| `/dairy-statement` | 🧑‍💼 not accountant | `brandId, from, to` |
 | `/salesperson-statement` | 🧑‍💼 | `salespersonId, from, to` |
-| `/stock-summary` | 🧑‍💼 | `from, to, brandId, date, routeId` |
+| `/stock-summary` | 🧑‍💼 not accountant | `from, to, brandId, date, routeId` |
 | `/outstanding` | 🧑‍💼 | — |
-| `/deposit-summary` | 🧑‍💼 | `brandId, from, to` |
+| `/deposit-summary` | 🧑‍💼 not accountant | `brandId, from, to` |
 | `/daily-dispatch` | 🧑‍💼 📋 | `date`; columns follow the date (anything dispatched that day stays, even if disabled since) |
 | `/profit-loss` | 🧑‍💼 | `from, to` (UI gates with P&L PIN) |
 

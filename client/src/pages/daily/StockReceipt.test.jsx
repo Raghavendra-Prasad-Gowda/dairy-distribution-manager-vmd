@@ -35,6 +35,7 @@ vi.mock('../../context/AuthContext', () => ({
 
 vi.mock('../../utils/dateUtils', () => ({
   getIndiaDate:   () => '2026-05-03',
+  getNextDate:    (d) => new Date(Date.parse(d) + 86400000).toISOString().slice(0, 10),
   formatCurrency: (v) => `₹${Number(v).toFixed(2)}`,
 }));
 
@@ -794,24 +795,24 @@ describe('StockReceipt — accountant lock and submit', () => {
 
   it('lets an admin unlock a past date and lock it again', async () => {
     setup('admin', { locked: true, submitted: false }, 'yesterday');
-    const unlock = await screen.findByRole('button', { name: /unlock for accountant/i });
+    const unlock = await screen.findByRole('button', { name: 'Unlock entries' });
     await waitFor(() => expect(unlock).toBeEnabled()); // shown at once for a past date, usable once the lock is known
     fireEvent.click(unlock);
     expect(api.put).toHaveBeenCalledWith('/stock-receipts/lock', { brandId: 1, date: '2026-05-02', locked: false });
-    fireEvent.click(await screen.findByRole('button', { name: /lock again/i }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Lock entries' }));
     expect(api.put).toHaveBeenLastCalledWith('/stock-receipts/lock', { brandId: 1, date: '2026-05-02', locked: true });
   });
 
-  it('keeps Lock again on today after an admin unlocks it', async () => {
+  it('keeps Lock entries on today after an admin unlocks it', async () => {
     setup('admin', { locked: true, submitted: true });
-    fireEvent.click(await screen.findByRole('button', { name: /unlock for accountant/i }));
-    expect(await screen.findByRole('button', { name: /lock again/i })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Unlock entries' }));
+    expect(await screen.findByRole('button', { name: 'Lock entries' })).toBeInTheDocument();
   });
 
   it('opens an unlocked past date to the accountant, without the admin button', async () => {
     setup('accountant', { locked: false, submitted: false }, 'yesterday');
     await waitFor(() => expect(screen.getByRole('spinbutton')).toBeEnabled());
-    expect(screen.queryByRole('button', { name: /unlock for accountant/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Unlock entries' })).not.toBeInTheDocument();
   });
 
   it('submits today after confirmation and locks the page', async () => {
@@ -856,10 +857,21 @@ describe('StockReceipt — accountant lock and submit', () => {
     expect(screen.queryByRole('button', { name: 'Yes, Submit' })).not.toBeInTheDocument();
   });
 
-  it('keeps the submit button in place but disabled on a future date', async () => {
+  it('submits tomorrow, without mentioning payments', async () => {
     setup('accountant', { locked: false, submitted: false }, 'tomorrow');
-    await waitFor(() => expect(screen.getByRole('spinbutton')).toBeEnabled());
-    expect(submitButton()).toBeDisabled();
+    await waitFor(() => expect(submitButton()).toBeEnabled());
+    fireEvent.click(submitButton());
+    expect(screen.queryByText(/brand's payments/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, Submit' }));
+    await waitFor(() => expect(screen.getByRole('spinbutton')).toBeDisabled());
+    expect(api.post).toHaveBeenCalledWith('/stock-receipts/submit', { brandId: 1, date: '2026-05-04' });
+  });
+
+  it('lets an admin unlock a submitted tomorrow', async () => {
+    setup('admin', { locked: true, submitted: true }, 'tomorrow');
+    fireEvent.click(await screen.findByRole('button', { name: 'Unlock entries' }));
+    expect(api.put).toHaveBeenCalledWith('/stock-receipts/lock', { brandId: 1, date: '2026-05-04', locked: false });
+    await waitFor(() => expect(screen.queryByRole('button', { name: /entries/ })).not.toBeInTheDocument());
   });
 
   it('has no submit button for an admin', async () => {

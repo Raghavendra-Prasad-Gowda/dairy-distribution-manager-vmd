@@ -40,12 +40,26 @@ Feature: Accountant role
       | request |
       | GET /api/v1/reports/profit-loss?from=2026-04-01&to=2026-04-30 |
       | GET /api/v1/admin-users |
+      | GET /api/v1/reports/dairy-statement?brandId=1&from=2026-04-01&to=2026-04-30 |
+      | GET /api/v1/reports/stock-summary?date=2026-04-30 |
+      | GET /api/v1/reports/deposit-summary?brandId=1&from=2026-04-01&to=2026-04-30 |
       | DELETE /api/v1/products/1 |
       | DELETE /api/v1/products/1/salesperson-prices |
       | DELETE /api/v1/categories/1 |
       | DELETE /api/v1/routes/1 |
       | DELETE /api/v1/salespeople/1 |
       | POST /api/v1/salespeople/1/prices/copy-from/2?brandId=1 |
+
+  Scenario Outline: A superadmin still opens the Dairy Reports the accountant is refused
+    Given a throwaway brand "brand"
+    When superadmin calls "<request>"
+    Then the response status is 200
+
+    Examples:
+      | request |
+      | GET /api/v1/reports/dairy-statement?brandId=${brand.id}&from=${today-1}&to=${today} |
+      | GET /api/v1/reports/stock-summary?date=${today} |
+      | GET /api/v1/reports/deposit-summary?brandId=${brand.id}&from=${today-1}&to=${today} |
 
   Scenario Outline: An accountant cannot edit products, prices or dairy setup
     When accountant calls "<request>" with:

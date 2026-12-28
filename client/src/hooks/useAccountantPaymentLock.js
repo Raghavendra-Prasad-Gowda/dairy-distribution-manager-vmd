@@ -47,7 +47,7 @@ export function useAccountantPaymentLock({ endpoint, idField, id, role, today, a
 
   let blockedMessage = null;
   if (isAccountant && formDate > today) blockedMessage = 'Future dates cannot be entered.';
-  else if (isAccountant && locked) blockedMessage = 'Payments for this date are locked. Ask an admin to unlock it.';
+  else if (isAccountant && locked) blockedMessage = 'Entries for this date are locked. Ask an admin to unlock them.';
 
   return {
     isAccountant, isFullAdmin, blockedMessage, setFormDate,
