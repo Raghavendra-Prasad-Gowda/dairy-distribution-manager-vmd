@@ -39,9 +39,10 @@ flowchart LR
 | 🧯 Crash reports | ErrorBoundary → `POST /errors/client` → `CLIENT_ERROR` | Frontend failures with build version |
 | 📊 Pipeline | API/UI result cards per staging run | Release health |
 
-**Grafana dashboard:** import [`grafana/api-traffic-dashboard.json`](grafana/api-traffic-dashboard.json)
-(Dashboards → New → Import) and pick the Loki data source. It charts auth traffic, API traffic by path, 4xx and
-5xx over the last 24 hours from the `request` lines.
+**Grafana dashboard:** import [`grafana/dairy-distribution-manager-vmd.json`](grafana/dairy-distribution-manager-vmd.json)
+(Dashboards → New → Import) and pick the Loki data source. Line graphs over the last 24 hours for traffic, errors,
+latency, sign-in failures and the server process's CPU and memory, built from the `request`, `runtime`, warning and
+error lines.
 
 ## 2. 💬 Slack event families
 

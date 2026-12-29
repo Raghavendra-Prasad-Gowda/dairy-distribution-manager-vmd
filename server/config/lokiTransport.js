@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Optional Grafana Loki transport. Ships request lines, warnings and errors only: other `info` logs carry
+ * Optional Grafana Loki transport. Ships request lines, runtime stats, warnings and errors only: other `info` logs carry
  * business figures (payment amounts, stock totals) that stay on the host.
  */
 
@@ -9,9 +9,11 @@ const { format } = require('winston');
 const LokiTransport = require('winston-loki');
 
 const REQUEST_MESSAGE = 'request';
+const RUNTIME_MESSAGE = 'runtime';
 
 const onlyShippable = format((info) =>
-  info.level === 'error' || info.level === 'warn' || info.message === REQUEST_MESSAGE ? info : false
+  info.level === 'error' || info.level === 'warn' || info.message === REQUEST_MESSAGE || info.message === RUNTIME_MESSAGE
+    ? info : false
 );
 
 /** Returns the transport, or null when Loki is not (fully or validly) configured. */
@@ -39,4 +41,4 @@ function buildLokiTransport({ LOKI_URL, LOKI_USER, LOKI_TOKEN, LOKI_ENV, NODE_EN
   });
 }
 
-module.exports = { buildLokiTransport, REQUEST_MESSAGE };
+module.exports = { buildLokiTransport, REQUEST_MESSAGE, RUNTIME_MESSAGE };
