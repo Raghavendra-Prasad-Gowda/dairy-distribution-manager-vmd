@@ -1,8 +1,8 @@
 'use strict';
 
 /**
- * Optional Grafana Loki transport. Ships request lines, runtime stats, warnings and errors only: other `info` logs carry
- * business figures (payment amounts, stock totals) that stay on the host.
+ * Optional Grafana Loki transport. Ships request lines (which include masked request and response bodies),
+ * runtime stats, warnings and errors only, not other `info` logs.
  */
 
 const { format } = require('winston');

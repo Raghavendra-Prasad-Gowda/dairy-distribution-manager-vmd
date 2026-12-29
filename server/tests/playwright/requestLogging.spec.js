@@ -9,6 +9,7 @@ const { test, expect } = require('@playwright/test');
 const express = require('express');
 const logger = require('../../config/logger');
 const requestLog = require('../../config/requestLog');
+const { maskBody, MASK, MAX_LENGTH } = require('../../utils/maskBody');
 const { buildLokiTransport } = require('../../config/lokiTransport');
 
 const CONFIG = { LOKI_URL: 'http://127.0.0.1:1', LOKI_USER: '1', LOKI_TOKEN: 't', NODE_ENV: 'test' };
@@ -39,6 +40,91 @@ test.describe('request log', () => {
       status: 201,
     });
     expect(JSON.stringify(lines[0])).not.toContain('secret');
+  });
+});
+
+test.describe('request log user fields', () => {
+  const logged = async (setUp) => {
+    const lines = [];
+    const original = logger.info;
+    logger.info = (message, meta) => lines.push(meta);
+    const app = express();
+    app.use(requestLog);
+    app.use((req, res) => {
+      setUp(req, res);
+      res.end();
+    });
+    const server = app.listen(0);
+    try {
+      await fetch(`http://127.0.0.1:${server.address().port}/api/v1/brands`);
+      await expect.poll(() => lines.length).toBe(1);
+    } finally {
+      logger.info = original;
+      server.close();
+    }
+    return lines[0];
+  };
+
+  test('adds no user fields for an anonymous request', async () => {
+    const line = await logged(() => {});
+    expect(line).not.toHaveProperty('role');
+    expect(line).not.toHaveProperty('userId');
+    expect(line).not.toHaveProperty('signIn');
+  });
+
+  test('adds role and id of the signed-in user', async () => {
+    const line = await logged((req) => { req.user = { id: 7, role: 'accountant' }; });
+    expect(line).toMatchObject({ role: 'accountant', userId: 7 });
+    expect(line).not.toHaveProperty('signIn');
+  });
+
+  test('marks the request that issued a session', async () => {
+    const line = await logged((req, res) => { res.locals.signedIn = { id: 3, role: 'salesman' }; });
+    expect(line).toMatchObject({ role: 'salesman', userId: 3, signIn: true });
+  });
+});
+
+test.describe('request log bodies', () => {
+  test('masks secrets, including nested ones, and keeps the rest', () => {
+    const text = maskBody(
+      { username: 'a', password: 'p', data: [{ newPin: '1', accessToken: 't', phone: '9', amount: 5 }] },
+      ['code']
+    );
+    expect(JSON.parse(text)).toEqual({
+      username: 'a', password: MASK, data: [{ newPin: MASK, accessToken: MASK, phone: MASK, amount: 5 }],
+    });
+    expect(maskBody({ code: '123456' }, ['code'])).toBe('{"code":"***"}');
+    expect(maskBody({ code: 'DUPLICATE' })).toBe('{"code":"DUPLICATE"}');
+  });
+
+  test('omits empty bodies and cuts long ones', () => {
+    expect(maskBody(undefined)).toBeUndefined();
+    expect(maskBody({})).toBeUndefined();
+    expect(maskBody({ note: 'x'.repeat(MAX_LENGTH * 2) })).toHaveLength(MAX_LENGTH + '…[cut]'.length);
+  });
+
+  test('logs both bodies of a request', async () => {
+    const lines = [];
+    const original = logger.info;
+    logger.info = (message, meta) => lines.push(meta);
+    const app = express();
+    app.use(requestLog);
+    app.use(express.json());
+    app.post('/api/v1/auth/login', (req, res) => res.json({ data: { accessToken: 'secret-token' } }));
+    const server = app.listen(0);
+    try {
+      await fetch(`http://127.0.0.1:${server.address().port}/api/v1/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'a', password: 'secret-password' }),
+      });
+      await expect.poll(() => lines.length).toBe(1);
+    } finally {
+      logger.info = original;
+      server.close();
+    }
+    expect(lines[0].reqBody).toBe('{"username":"a","password":"***"}');
+    expect(lines[0].resBody).toBe('{"data":{"accessToken":"***"}}');
   });
 });
 

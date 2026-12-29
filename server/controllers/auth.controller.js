@@ -68,6 +68,7 @@ function respondWithAdminSession(res, adminUser, ip, extraData = {}) {
     { expiresIn: JWT_EXPIRES_IN }
   );
   setCookie(res, token);
+  res.locals.signedIn = { id: adminUser.id, role: adminUser.role };
 
   const adminRoleLabel =
     labelForRole(adminUser.role);
@@ -227,6 +228,7 @@ const login = asyncHandler(async (req, res) => {
     { expiresIn: JWT_EXPIRES_IN }
   );
   setCookie(res, token);
+  res.locals.signedIn = { id: salesperson.id, role: 'salesman' };
 
   void notifySlack(SLACK_EVENTS.LOGIN, { username: salesperson.username, role: 'Salesman', ip });
   res.json({

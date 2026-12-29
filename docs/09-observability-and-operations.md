@@ -41,7 +41,7 @@ flowchart LR
 
 **Grafana dashboard:** import [`grafana/dairy-distribution-manager-vmd.json`](grafana/dairy-distribution-manager-vmd.json)
 (Dashboards → New → Import) and pick the Loki data source. Bar graphs over the last 24 hours for traffic, errors,
-latency, sign-in failures and the server process's CPU and memory, built from the `request`, `runtime`, warning and
+latency, sign-ins and active users by role, sign-in failures and the server process's CPU and memory, built from the `request`, `runtime`, warning and
 error lines.
 
 ## 2. 💬 Slack event families
