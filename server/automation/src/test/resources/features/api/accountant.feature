@@ -29,6 +29,7 @@ Feature: Accountant role
       | GET /api/v1/salespeople |
       | GET /api/v1/bills |
       | GET /api/v1/reports/outstanding |
+      | GET /api/v1/stock-receipts/availability?date=2026-04-30 |
       | GET /api/v1/products/salesperson-global |
 
   Scenario Outline: An accountant cannot open Profit & Loss or read-protected admin-only areas
@@ -40,6 +41,9 @@ Feature: Accountant role
       | GET /api/v1/reports/profit-loss?from=2026-04-01&to=2026-04-30 |
       | GET /api/v1/admin-users |
       | GET /api/v1/dairy-balance?date=2026-04-30 |
+      | GET /api/v1/dairy-balance/1 |
+      | GET /api/v1/dairy-balance/route-breakdown?brandId=1&from=2026-04-01&to=2026-04-30 |
+      | DELETE /api/v1/dairy-deposit-topups/1 |
       | GET /api/v1/dairy-payments |
       | DELETE /api/v1/dairy-payments/1 |
       | GET /api/v1/dairy-payments/lock?brandId=1&date=2026-04-30 |
@@ -79,6 +83,9 @@ Feature: Accountant role
       | POST /api/v1/stock-receipts/bulk | {"brandId": 1, "items": []} |
       | POST /api/v1/stock-receipts/submit | {"brandId": 1} |
       | POST /api/v1/dairy-payments | {"brandId": 1, "amount": 10} |
+      | POST /api/v1/dairy-payments/bulk-topup | {"entries": []} |
+      | POST /api/v1/dairy-deposit-topups/bulk | {"entries": []} |
+      | PUT /api/v1/stock-receipts/lock | {"brandId": 1, "locked": false} |
       | PUT /api/v1/dairy-payments/1 | {"amount": 10} |
       | PUT /api/v1/dairy-payments/lock | {"brandId": 1} |
       | POST /api/v1/products | {"brandId": 1, "name": "X"} |
