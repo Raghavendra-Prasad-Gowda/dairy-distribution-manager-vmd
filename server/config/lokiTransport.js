@@ -27,7 +27,7 @@ function buildLokiTransport({ LOKI_URL, LOKI_USER, LOKI_TOKEN, LOKI_ENV, NODE_EN
   return new LokiTransport({
     host,
     basicAuth: `${LOKI_USER}:${LOKI_TOKEN}`,
-    labels: { app: 'vmd-server', env: LOKI_ENV || NODE_ENV },
+    labels: { app: 'dairy-distribution-vmd-server', env: LOKI_ENV || NODE_ENV },
     format: format.combine(onlyShippable(), format.json()),
     json: true,
     // Drop a failed batch so an outage cannot grow memory without limit.

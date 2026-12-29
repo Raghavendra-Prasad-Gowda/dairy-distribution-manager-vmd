@@ -57,7 +57,7 @@ test.describe('Loki transport', () => {
     const transport = buildLokiTransport({
       ...CONFIG, LOKI_URL: 'http://127.0.0.1:1/loki/api/v1/push', LOKI_ENV: 'production',
     });
-    expect(transport.labels).toEqual({ app: 'vmd-server', env: 'production' });
+    expect(transport.labels).toEqual({ app: 'dairy-distribution-vmd-server', env: 'production' });
     expect(transport.batcher.url.pathname).toBe('/loki/api/v1/push');
     await transport.close();
   });
