@@ -4,6 +4,7 @@ const { execSync } = require('child_process');
 const app = require('./app');
 const env = require('./config/env');
 const logger = require('./config/logger');
+const { startRuntimeStats } = require('./config/runtimeStats');
 const { notifySlack, SLACK_EVENTS } = require('./utils/slack');
 const { versionLabel } = require('./utils/version');
 const { stripSslParams, buildProdSsl } = require('./utils/dbUrl');
@@ -77,6 +78,7 @@ async function boot() {
   const server = app.listen(PORT, () => {
     logger.info(`Server listening on port ${PORT} — running startup tasks…`);
   });
+  startRuntimeStats();
 
   try {
     await runMigrations();
