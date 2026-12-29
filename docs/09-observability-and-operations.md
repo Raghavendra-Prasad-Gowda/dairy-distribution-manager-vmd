@@ -39,6 +39,10 @@ flowchart LR
 | 🧯 Crash reports | ErrorBoundary → `POST /errors/client` → `CLIENT_ERROR` | Frontend failures with build version |
 | 📊 Pipeline | API/UI result cards per staging run | Release health |
 
+**Grafana dashboard:** import [`grafana/api-traffic-dashboard.json`](grafana/api-traffic-dashboard.json)
+(Dashboards → New → Import) and pick the Loki data source. It charts auth traffic, API traffic by path, 4xx and
+5xx over the last 24 hours from the `request` lines.
+
 ## 2. 💬 Slack event families
 
 | Colour | Meaning | Examples |
