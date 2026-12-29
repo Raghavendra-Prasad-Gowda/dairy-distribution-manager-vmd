@@ -22,7 +22,7 @@ info:
       and `POST /errors/client`. Send it as an httpOnly cookie (`token`, set
       automatically on login) or `Authorization: Bearer <token>`. Tokens expire
       after 2 hours.
-    - Roles: `superadmin` > `admin` > `accountant` (admin minus Profit & Loss, Dairy Reports, product edit, price edit) > `dispatcher` / `salesman`. Endpoints below
+    - Roles: `superadmin` > `admin` > `accountant` (admin minus, for now, the Dairy module (stock receipts except availability, dairy balance, dairy payments), Profit & Loss, Dairy Reports, product edit, price edit) > `dispatcher` / `salesman`. Endpoints below
       document the minimum role required; superadmin can always do what admin can.
   contact:
     name: Vikas Milk Dairy Engineering

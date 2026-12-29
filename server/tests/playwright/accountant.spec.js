@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Accountant role — admin-tier access EXCEPT Profit & Loss, product edit and price edit.
+ * Accountant role — admin-tier access EXCEPT the Dairy module, Profit & Loss, product edit and price edit.
  * Role gating is checked with a mocked Prisma (the route guard refuses before any DB call), so the
  * refusals need no data; the "still allowed" cases mock just what their handler reads.
  */
@@ -12,8 +12,24 @@ const { test, ctx, makeAuthToken, makeAccountantToken } = setupSuite();
 
 const as = (token) => ({ headers: { Authorization: `Bearer ${token}` }, data: {} });
 
-// [method, path] — every product edit / price edit / P&L endpoint.
+// [method, path] — every Dairy module / product edit / price edit / P&L endpoint.
 const REFUSED = [
+  ['get',    '/api/v1/dairy-balance'],
+  ['get',    '/api/v1/dairy-balance/1'],
+  ['get',    '/api/v1/dairy-balance/route-breakdown'],
+  ['get',    '/api/v1/dairy-payments'],
+  ['post',   '/api/v1/dairy-payments'],
+  ['put',    '/api/v1/dairy-payments/1'],
+  ['delete', '/api/v1/dairy-payments/1'],
+  ['get',    '/api/v1/dairy-payments/lock'],
+  ['put',    '/api/v1/dairy-payments/lock'],
+  ['post',   '/api/v1/dairy-payments/bulk-topup'],
+  ['post',   '/api/v1/dairy-deposit-topups/bulk'],
+  ['get',    '/api/v1/stock-receipts'],
+  ['get',    '/api/v1/stock-receipts/lock'],
+  ['put',    '/api/v1/stock-receipts/lock'],
+  ['post',   '/api/v1/stock-receipts/submit'],
+  ['post',   '/api/v1/stock-receipts/bulk'],
   ['get',    '/api/v1/reports/profit-loss'],
   ['post',   '/api/v1/pin/verify-pl'],
   ['get',    '/api/v1/reports/dairy-statement'],
@@ -90,7 +106,7 @@ test.describe('accountant — admin user management', () => {
   });
 });
 
-// ─── Collections are record-only, lock/unlock and stock receipts are today-only ───
+// ─── Collections are record-only and lock/unlock is today-only ───
 
 const { getIndiaDateStr, getIndiaTomorrowStr, isUnlockActive } = require('../../utils/dateUtils');
 const { mockDairyCascade } = require('../helpers/mock-cascade');
@@ -129,72 +145,13 @@ test.describe('accountant — dispatch lock/unlock only for today', () => {
   });
 });
 
-test.describe('accountant — stock receipts for today and tomorrow', () => {
+test.describe('admin — stock receipt lock and past dates', () => {
   const body = (date) => ({ brandId: 1, date, items: [{ productId: 1, quantity: 5, unitPrice: 10 }] });
   test.beforeEach(() => {
     mockDairyCascade(ctx.mockPrisma);
     ctx.mockPrisma.product.findMany.mockResolvedValue([{ id: 1, unitsPerContainer: null }]);
   });
 
-  test('saving a past date → 403', async ({ request }) => {
-    const res = await request.post('/api/v1/stock-receipts/bulk', {
-      headers: { Authorization: `Bearer ${makeAccountantToken()}` }, data: body(PAST),
-    });
-    expect(res.status()).toBe(403);
-  });
-  test('saving today → 200', async ({ request }) => {
-    const res = await request.post('/api/v1/stock-receipts/bulk', {
-      headers: { Authorization: `Bearer ${makeAccountantToken()}` }, data: body(TODAY),
-    });
-    expect(res.status()).toBe(200);
-  });
-  test('saving tomorrow → 200', async ({ request }) => {
-    const res = await request.post('/api/v1/stock-receipts/bulk', {
-      headers: { Authorization: `Bearer ${makeAccountantToken()}` }, data: body(getIndiaTomorrowStr()),
-    });
-    expect(res.status()).toBe(200);
-  });
-  test('saving a past date an admin unlocked → 200', async ({ request }) => {
-    ctx.mockPrisma.stockReceiptLock.findUnique.mockResolvedValue({ isLocked: false, changedAt: new Date() });
-    const res = await request.post('/api/v1/stock-receipts/bulk', {
-      headers: { Authorization: `Bearer ${makeAccountantToken()}` }, data: body(PAST),
-    });
-    expect(res.status()).toBe(200);
-  });
-  test('saving after the unlock expired → 403', async ({ request }) => {
-    ctx.mockPrisma.stockReceiptLock.findUnique.mockResolvedValue({ isLocked: false, changedAt: new Date(Date.now() - 86400000) });
-    const res = await request.post('/api/v1/stock-receipts/bulk', {
-      headers: { Authorization: `Bearer ${makeAccountantToken()}` }, data: body(TODAY),
-    });
-    expect(res.status()).toBe(403);
-  });
-  test('saving a submitted day → 403', async ({ request }) => {
-    ctx.mockPrisma.stockReceiptLock.findUnique.mockResolvedValue({ isLocked: true });
-    const res = await request.post('/api/v1/stock-receipts/bulk', {
-      headers: { Authorization: `Bearer ${makeAccountantToken()}` }, data: body(TODAY),
-    });
-    expect(res.status()).toBe(403);
-  });
-  test('submitting today locks it', async ({ request }) => {
-    const writes = [];
-    ctx.mockPrisma.stockReceipt.findMany.mockResolvedValue([{ id: 1 }]);
-    ctx.mockPrisma.stockReceiptLock.upsert.mockImplementation(async (args) => { writes.push(args.create.isLocked); });
-    const res = await request.post('/api/v1/stock-receipts/submit', {
-      headers: { Authorization: `Bearer ${makeAccountantToken()}` }, data: { brandId: 1, date: TODAY },
-    });
-    expect(res.status()).toBe(200);
-    expect(writes).toEqual([true]);
-  });
-  test('submitting tomorrow locks the stock entry but not the payments', async ({ request }) => {
-    const paymentLocks = [];
-    ctx.mockPrisma.stockReceipt.findMany.mockResolvedValue([{ id: 1 }]);
-    ctx.mockPrisma.dairyPaymentLock.upsert.mockImplementation(async () => { paymentLocks.push(1); });
-    const res = await request.post('/api/v1/stock-receipts/submit', {
-      headers: { Authorization: `Bearer ${makeAccountantToken()}` }, data: { brandId: 1, date: getIndiaTomorrowStr() },
-    });
-    expect(res.status()).toBe(200);
-    expect(paymentLocks).toEqual([]);
-  });
   test('unlocking tomorrow removes the row, so it does not expire at midnight', async ({ request }) => {
     const writes = [];
     ctx.mockPrisma.stockReceiptLock.upsert.mockImplementation(async () => { writes.push('upsert'); });
@@ -204,12 +161,6 @@ test.describe('accountant — stock receipts for today and tomorrow', () => {
     });
     expect(res.status()).toBe(200);
     expect(writes).toEqual(['delete']);
-  });
-  test('locking or unlocking → 403 for accountant', async ({ request }) => {
-    const res = await request.put('/api/v1/stock-receipts/lock', {
-      headers: { Authorization: `Bearer ${makeAccountantToken()}` }, data: { brandId: 1, date: PAST, locked: false },
-    });
-    expect(res.status()).toBe(403);
   });
   test('admin unlock writes a row for today and for a past date', async ({ request }) => {
     const writes = [];
@@ -249,12 +200,6 @@ test.describe('accountant — remaining past-data controls', () => {
     });
   }
 
-  test('backdated dairy payment → 403 for accountant', async ({ request }) => {
-    const res = await request.post('/api/v1/dairy-payments', {
-      headers: tok(), data: { brandId: 1, paymentDate: PAST, amount: 10, paymentMode: 'Cash' },
-    });
-    expect(res.status()).toBe(403);
-  });
   test('backdated salesperson collection → 403 for accountant', async ({ request }) => {
     const res = await request.post('/api/v1/salesperson-payments', {
       headers: tok(), data: { salespersonId: 1, paymentDate: PAST, amount: 10, paymentMode: 'Cash' },
@@ -310,86 +255,6 @@ test.describe('accountant after the day is finalized', () => {
   });
 });
 
-
-// ─── Dairy payments: own entries only, while the brand + date is unlocked ───
-
-test.describe('accountant — dairy payment lock', () => {
-  const headers = () => ({ Authorization: `Bearer ${makeAccountantToken()}` });
-  const row = (date = TODAY, createdBy = 'acct') => ({
-    id: 1, brandId: 1, paymentDate: new Date(date), amount: 100, createdBy,
-  });
-  const edit = (date = TODAY) => ({ amount: 120, paymentDate: date, paymentMode: 'Cash' });
-
-  test.beforeEach(() => {
-    mockDairyCascade(ctx.mockPrisma);
-    ctx.mockPrisma.adminUser.findUnique.mockResolvedValue({ username: 'acct' });
-    ctx.mockPrisma.dairyPayment.findUnique.mockResolvedValue(row());
-  });
-
-  const both = async (request, payment) => {
-    ctx.mockPrisma.dairyPayment.findUnique.mockResolvedValue(payment);
-    const put = await request.put('/api/v1/dairy-payments/1', {
-      headers: headers(), data: edit(payment.paymentDate.toISOString().slice(0, 10)),
-    });
-    const del = await request.delete('/api/v1/dairy-payments/1', { headers: headers() });
-    return [put.status(), del.status()];
-  };
-
-  test('own payment today can be edited and deleted', async ({ request }) => {
-    expect(await both(request, row())).toEqual([200, 200]);
-  });
-  test('someone else\'s payment → 403', async ({ request }) => {
-    expect(await both(request, row(TODAY, 'boss'))).toEqual([403, 403]);
-  });
-  test('a payment with no recorded author → 403', async ({ request }) => {
-    ctx.mockPrisma.adminUser.findUnique.mockResolvedValue(null);
-    expect(await both(request, row(TODAY, null))).toEqual([403, 403]);
-  });
-  test('own payment on a locked (finalised) day → 403', async ({ request }) => {
-    ctx.mockPrisma.dairyPaymentLock.findUnique.mockResolvedValue({ isLocked: true, changedAt: new Date() });
-    expect(await both(request, row())).toEqual([403, 403]);
-  });
-  test('own past payment → 403, until an admin unlocks the date', async ({ request }) => {
-    expect(await both(request, row(PAST))).toEqual([403, 403]);
-    ctx.mockPrisma.dairyPaymentLock.findUnique.mockResolvedValue({ isLocked: false, changedAt: new Date() });
-    expect(await both(request, row(PAST))).toEqual([200, 200]);
-  });
-  test('an expired unlock is locked again', async ({ request }) => {
-    ctx.mockPrisma.dairyPaymentLock.findUnique.mockResolvedValue({ isLocked: false, changedAt: new Date(Date.now() - 86400000) });
-    expect(await both(request, row())).toEqual([403, 403]);
-  });
-  test('a payment moves only to an unlocked date', async ({ request }) => {
-    const move = () => request.put('/api/v1/dairy-payments/1', { headers: headers(), data: edit(PAST) });
-    expect((await move()).status()).toBe(403);
-    ctx.mockPrisma.dairyPaymentLock.findUnique.mockResolvedValue({ isLocked: false, changedAt: new Date() });
-    expect((await move()).status()).toBe(200);
-  });
-  test('recording follows the lock, and never a future date', async ({ request }) => {
-    const record = async (paymentDate) => (await request.post('/api/v1/dairy-payments', {
-      headers: headers(), data: { brandId: 1, paymentDate, amount: 10, paymentMode: 'Cash' },
-    })).status();
-    ctx.mockPrisma.dairyPayment.create.mockResolvedValue({ id: 9 });
-    expect(await record(PAST)).toBe(403);
-    ctx.mockPrisma.dairyPaymentLock.findUnique.mockResolvedValue({ isLocked: false, changedAt: new Date() });
-    expect(await record(PAST)).toBe(201);
-    expect(await record(getIndiaTomorrowStr())).toBe(403);
-    ctx.mockPrisma.dairyPaymentLock.findUnique.mockResolvedValue({ isLocked: true, changedAt: new Date() });
-    expect(await record(TODAY)).toBe(403);
-  });
-  test('the list flags which payments can still be changed', async ({ request }) => {
-    ctx.mockPrisma.dairyPayment.findMany.mockResolvedValue([row(), { ...row(TODAY, 'boss'), id: 2 }, { ...row(PAST), id: 3 }]);
-    const res = await request.get('/api/v1/dairy-payments', { headers: headers() });
-    expect((await res.json()).data.map((p) => p.canModify)).toEqual([true, false, false]);
-  });
-  test('submitting a stock receipt locks the payments of that brand and date', async ({ request }) => {
-    const writes = [];
-    ctx.mockPrisma.stockReceipt.findMany.mockResolvedValue([{ id: 1 }]);
-    ctx.mockPrisma.dairyPaymentLock.upsert.mockImplementation(async (args) => { writes.push(args.create); });
-    const res = await request.post('/api/v1/stock-receipts/submit', { headers: headers(), data: { brandId: 1, date: TODAY } });
-    expect(res.status()).toBe(200);
-    expect(writes).toEqual([{ brandId: 1, paymentDate: new Date(TODAY), isLocked: true, changedBy: 'acct' }]);
-  });
-});
 
 test.describe('accountant — collection lock', () => {
   const headers = () => ({ Authorization: `Bearer ${makeAccountantToken()}` });
