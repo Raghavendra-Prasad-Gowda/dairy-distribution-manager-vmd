@@ -272,12 +272,12 @@
     {
       "id": 7,
       "type": "timeseries",
-      "title": "4xx responses",
+      "title": "4xx responses (per 30 min)",
       "datasource": {
         "type": "loki",
         "uid": "${datasource}"
       },
-      "interval": "5m",
+      "interval": "30m",
       "gridPos": {
         "h": 9,
         "w": 12,
@@ -289,11 +289,16 @@
           "unit": "short",
           "min": 0,
           "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 5,
-            "insertNulls": false
-          }
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "barWidthFactor": 0.9,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -323,12 +328,12 @@
     {
       "id": 8,
       "type": "timeseries",
-      "title": "5xx responses",
+      "title": "5xx responses (per 30 min)",
       "datasource": {
         "type": "loki",
         "uid": "${datasource}"
       },
-      "interval": "5m",
+      "interval": "30m",
       "gridPos": {
         "h": 9,
         "w": 12,
@@ -340,11 +345,16 @@
           "unit": "short",
           "min": 0,
           "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 5,
-            "insertNulls": false
-          }
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "barWidthFactor": 0.9,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -425,12 +435,12 @@
     {
       "id": 10,
       "type": "timeseries",
-      "title": "Server warnings and errors",
+      "title": "Server warnings and errors (per 30 min)",
       "datasource": {
         "type": "loki",
         "uid": "${datasource}"
       },
-      "interval": "5m",
+      "interval": "30m",
       "gridPos": {
         "h": 9,
         "w": 12,
@@ -442,11 +452,16 @@
           "unit": "short",
           "min": 0,
           "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 5,
-            "insertNulls": false
-          }
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "barWidthFactor": 0.9,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -622,12 +637,12 @@
     {
       "id": 15,
       "type": "timeseries",
-      "title": "Failed sign-ins",
+      "title": "Failed sign-ins (per 30 min)",
       "datasource": {
         "type": "loki",
         "uid": "${datasource}"
       },
-      "interval": "5m",
+      "interval": "30m",
       "gridPos": {
         "h": 9,
         "w": 12,
@@ -639,11 +654,16 @@
           "unit": "short",
           "min": 0,
           "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 5,
-            "insertNulls": false
-          }
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "barWidthFactor": 0.9,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -673,12 +693,12 @@
     {
       "id": 16,
       "type": "timeseries",
-      "title": "Rate limited (429)",
+      "title": "Rate limited (429) (per 30 min)",
       "datasource": {
         "type": "loki",
         "uid": "${datasource}"
       },
-      "interval": "5m",
+      "interval": "30m",
       "gridPos": {
         "h": 9,
         "w": 12,
@@ -690,11 +710,16 @@
           "unit": "short",
           "min": 0,
           "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 5,
-            "insertNulls": false
-          }
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "barWidthFactor": 0.9,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
