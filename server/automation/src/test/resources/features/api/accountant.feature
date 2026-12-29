@@ -1,7 +1,7 @@
 @api @access @accountant @superadmin
 Feature: Accountant role
-  An accountant works in the admin tier (stock, payments, reports, bills) but may not see Profit & Loss
-  or edit products, prices, categories, routes or brand settings. Every refusal happens before validation,
+  An accountant works in the salesman side of the admin tier (dispatch, collections, reports, bills) but has no
+  Dairy module, and may not see Profit & Loss or edit products, prices, categories, routes or brand settings. Every refusal happens before validation,
   so the bodies below only need to be well-formed. The run-scoped accountant needs a superadmin session.
 
   Scenario: A superadmin can create an accountant, who signs in with the accountant role
@@ -27,9 +27,9 @@ Feature: Accountant role
       | GET /api/v1/categories |
       | GET /api/v1/routes |
       | GET /api/v1/salespeople |
-      | GET /api/v1/dairy-payments |
       | GET /api/v1/bills |
       | GET /api/v1/reports/outstanding |
+      | GET /api/v1/stock-receipts/availability?date=2026-04-30 |
       | GET /api/v1/products/salesperson-global |
 
   Scenario Outline: An accountant cannot open Profit & Loss or read-protected admin-only areas
@@ -40,6 +40,15 @@ Feature: Accountant role
       | request |
       | GET /api/v1/reports/profit-loss?from=2026-04-01&to=2026-04-30 |
       | GET /api/v1/admin-users |
+      | GET /api/v1/dairy-balance?date=2026-04-30 |
+      | GET /api/v1/dairy-balance/1 |
+      | GET /api/v1/dairy-balance/route-breakdown?brandId=1&from=2026-04-01&to=2026-04-30 |
+      | DELETE /api/v1/dairy-deposit-topups/1 |
+      | GET /api/v1/dairy-payments |
+      | DELETE /api/v1/dairy-payments/1 |
+      | GET /api/v1/dairy-payments/lock?brandId=1&date=2026-04-30 |
+      | GET /api/v1/stock-receipts?date=2026-04-30 |
+      | GET /api/v1/stock-receipts/lock?brandId=1&date=2026-04-30 |
       | GET /api/v1/reports/dairy-statement?brandId=1&from=2026-04-01&to=2026-04-30 |
       | GET /api/v1/reports/stock-summary?date=2026-04-30 |
       | GET /api/v1/reports/deposit-summary?brandId=1&from=2026-04-01&to=2026-04-30 |
@@ -71,6 +80,14 @@ Feature: Accountant role
     Examples:
       | request | body |
       | POST /api/v1/pin/verify-pl | {"pin": "123456"} |
+      | POST /api/v1/stock-receipts/bulk | {"brandId": 1, "items": []} |
+      | POST /api/v1/stock-receipts/submit | {"brandId": 1} |
+      | POST /api/v1/dairy-payments | {"brandId": 1, "amount": 10} |
+      | POST /api/v1/dairy-payments/bulk-topup | {"entries": []} |
+      | POST /api/v1/dairy-deposit-topups/bulk | {"entries": []} |
+      | PUT /api/v1/stock-receipts/lock | {"brandId": 1, "locked": false} |
+      | PUT /api/v1/dairy-payments/1 | {"amount": 10} |
+      | PUT /api/v1/dairy-payments/lock | {"brandId": 1} |
       | POST /api/v1/products | {"brandId": 1, "name": "X"} |
       | PUT /api/v1/products/1 | {"name": "X"} |
       | PATCH /api/v1/products/reorder | [{"id": 1, "displayOrder": 1}] |

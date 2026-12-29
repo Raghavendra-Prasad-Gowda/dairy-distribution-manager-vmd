@@ -33,7 +33,7 @@ const routesRoutes              = require('./routes/routes');
 const clientErrorsRoutes        = require('./routes/clientErrors');
 const adminUsersRoutes              = require('./routes/adminUsers');
 const salespersonStatementRoutes    = require('./routes/salespersonStatement');
-const { authenticate, requireAdmin, requireSuperAdmin } = require('./middleware/auth');
+const { authenticate, requireAdmin, requireFullAdmin, requireSuperAdmin } = require('./middleware/auth');
 
 const app = express();
 
@@ -138,9 +138,9 @@ app.use('/api/v1/categories',           requireAdmin, categoriesRoutes);
 // inside the router file instead of blanket-admin at the mount, so dispatcher
 // never gets the write endpoints that live on the same router.
 app.use('/api/v1/stock-receipts',       bulkWriteLimiter, stockReceiptsRoutes);
-app.use('/api/v1/dairy-balance',        requireAdmin, dairyBalanceRoutes);
-app.use('/api/v1/dairy-payments',       requireAdmin, dairyPaymentsRoutes);
-app.use('/api/v1/dairy-deposit-topups', requireAdmin, dairyDepositTopUpsRoutes);
+app.use('/api/v1/dairy-balance',        requireFullAdmin, dairyBalanceRoutes);
+app.use('/api/v1/dairy-payments',       requireFullAdmin, dairyPaymentsRoutes);
+app.use('/api/v1/dairy-deposit-topups', requireFullAdmin, dairyDepositTopUpsRoutes);
 app.use('/api/v1/salespeople',          requireAdmin, salespeopleRoutes);
 app.use('/api/v1/reports',              reportsRoutes);
 app.use('/api/v1/bills',                requireAdmin, billsRoutes);
