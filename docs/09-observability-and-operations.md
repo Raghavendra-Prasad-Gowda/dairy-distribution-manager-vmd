@@ -40,7 +40,7 @@ flowchart LR
 | 📊 Pipeline | API/UI result cards per staging run | Release health |
 
 **Grafana dashboard:** import [`grafana/dairy-distribution-manager-vmd.json`](grafana/dairy-distribution-manager-vmd.json)
-(Dashboards → New → Import) and pick the Loki data source. Line and bar graphs over the last 24 hours for traffic, errors,
+(Dashboards → New → Import) and pick the Loki data source. Bar graphs over the last 24 hours for traffic, errors,
 latency, sign-in failures and the server process's CPU and memory, built from the `request`, `runtime`, warning and
 error lines.
 

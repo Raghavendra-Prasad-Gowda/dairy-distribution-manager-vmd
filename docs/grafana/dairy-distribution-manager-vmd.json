@@ -56,12 +56,12 @@
     {
       "id": 2,
       "type": "timeseries",
-      "title": "Total requests",
+      "title": "Total requests (per 30 min)",
       "datasource": {
         "type": "loki",
         "uid": "${datasource}"
       },
-      "interval": "5m",
+      "interval": "30m",
       "gridPos": {
         "h": 9,
         "w": 12,
@@ -73,10 +73,14 @@
           "unit": "short",
           "min": 0,
           "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 5,
-            "insertNulls": false
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "barWidthFactor": 0.9,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
           }
         },
         "overrides": []
@@ -163,12 +167,12 @@
     {
       "id": 4,
       "type": "timeseries",
-      "title": "API traffic by path",
+      "title": "API traffic by path (per 30 min)",
       "datasource": {
         "type": "loki",
         "uid": "${datasource}"
       },
-      "interval": "5m",
+      "interval": "30m",
       "gridPos": {
         "h": 9,
         "w": 12,
@@ -180,10 +184,14 @@
           "unit": "short",
           "min": 0,
           "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 5,
-            "insertNulls": false
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "barWidthFactor": 0.9,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
           }
         },
         "overrides": []
@@ -214,7 +222,7 @@
     {
       "id": 5,
       "type": "timeseries",
-      "title": "Changes made (successful writes)",
+      "title": "Changes made (successful writes) (per 1 h)",
       "datasource": {
         "type": "loki",
         "uid": "${datasource}"
@@ -231,10 +239,14 @@
           "unit": "short",
           "min": 0,
           "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 5,
-            "insertNulls": false
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "barWidthFactor": 0.9,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
           }
         },
         "overrides": []
@@ -389,12 +401,12 @@
     {
       "id": 9,
       "type": "timeseries",
-      "title": "5xx error rate",
+      "title": "5xx error rate (per 30 min)",
       "datasource": {
         "type": "loki",
         "uid": "${datasource}"
       },
-      "interval": "5m",
+      "interval": "30m",
       "gridPos": {
         "h": 9,
         "w": 12,
@@ -406,10 +418,14 @@
           "unit": "percent",
           "min": 0,
           "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 5,
-            "insertNulls": false
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "barWidthFactor": 0.9,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
           }
         },
         "overrides": []
@@ -508,12 +524,12 @@
     {
       "id": 12,
       "type": "timeseries",
-      "title": "Response time p50 / p95 / p99",
+      "title": "Response time p50 / p95 / p99 (per 30 min)",
       "datasource": {
         "type": "loki",
         "uid": "${datasource}"
       },
-      "interval": "5m",
+      "interval": "30m",
       "gridPos": {
         "h": 9,
         "w": 12,
@@ -525,10 +541,14 @@
           "unit": "ms",
           "min": 0,
           "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 5,
-            "insertNulls": false
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "barWidthFactor": 0.9,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
           }
         },
         "overrides": []
@@ -579,12 +599,12 @@
     {
       "id": 13,
       "type": "timeseries",
-      "title": "Slowest paths (p95, top 10)",
+      "title": "Slowest paths (p95, top 10) (per 30 min)",
       "datasource": {
         "type": "loki",
         "uid": "${datasource}"
       },
-      "interval": "5m",
+      "interval": "30m",
       "gridPos": {
         "h": 9,
         "w": 12,
@@ -596,10 +616,14 @@
           "unit": "ms",
           "min": 0,
           "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 5,
-            "insertNulls": false
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "barWidthFactor": 0.9,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
           }
         },
         "overrides": []
@@ -766,12 +790,12 @@
     {
       "id": 18,
       "type": "timeseries",
-      "title": "CPU (% of one core)",
+      "title": "CPU (% of one core) (per 30 min)",
       "datasource": {
         "type": "loki",
         "uid": "${datasource}"
       },
-      "interval": "5m",
+      "interval": "30m",
       "gridPos": {
         "h": 9,
         "w": 12,
@@ -783,10 +807,14 @@
           "unit": "percent",
           "min": 0,
           "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 5,
-            "insertNulls": 300000
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "barWidthFactor": 0.9,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
           }
         },
         "overrides": []
@@ -817,12 +845,12 @@
     {
       "id": 19,
       "type": "timeseries",
-      "title": "Memory",
+      "title": "Memory (per 30 min)",
       "datasource": {
         "type": "loki",
         "uid": "${datasource}"
       },
-      "interval": "5m",
+      "interval": "30m",
       "gridPos": {
         "h": 9,
         "w": 12,
@@ -834,10 +862,14 @@
           "unit": "decmbytes",
           "min": 0,
           "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 5,
-            "insertNulls": 300000
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "barWidthFactor": 0.9,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
           }
         },
         "overrides": []
