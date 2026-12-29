@@ -176,7 +176,7 @@ function Sidebar({ compact = false, setMobileOpen, onLogoutRequest, user }) {
   const [sidebarBrands, setSidebarBrands] = useState([]);
 
   useEffect(() => {
-    if (user?.role === 'salesman' || user?.role === 'dispatcher') return;
+    if (['salesman', 'dispatcher', 'accountant'].includes(user?.role)) return;
     api.get('/brands')
       .then(r => setSidebarBrands(r.data.data ?? []))
       .catch(() => {});
@@ -199,8 +199,9 @@ function Sidebar({ compact = false, setMobileOpen, onLogoutRequest, user }) {
 
   const navTree = user?.role === 'salesman' ? SALESMAN_NAV
                  : user?.role === 'dispatcher' ? DISPATCHER_NAV
+                 : user?.role === 'accountant' ? adminNavTree.filter(module => module.moduleLabel !== 'DAIRY')
                  : adminNavTree;
-  const showDashboard = user?.role !== 'salesman' && user?.role !== 'dispatcher';
+  const showDashboard = !['salesman', 'dispatcher', 'accountant'].includes(user?.role);
 
   return (
     <div className="flex flex-col h-full ddm-gradient">

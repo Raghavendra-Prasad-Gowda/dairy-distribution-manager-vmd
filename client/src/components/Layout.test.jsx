@@ -100,24 +100,27 @@ describe('Layout — superadmin nav', () => {
 describe('Layout — accountant nav', () => {
   beforeEach(() => { mockUser = { role: 'accountant', businessName: 'Vikas Milk Dairy' }; });
 
-  it('shows the admin tree and the "Accountant" label', async () => {
+  it('shows only the SALESMAN module and the "Accountant" label', async () => {
     const { desktopSidebar } = renderLayout();
-    await within(desktopSidebar).findByText('Dashboard');
+    await within(desktopSidebar).findByText('SALESMAN');
     expect(within(desktopSidebar).getByText('Accountant')).toBeInTheDocument();
-    expect(within(desktopSidebar).getByText('Payments')).toBeInTheDocument();
     expect(within(desktopSidebar).getByText('Statements')).toBeInTheDocument();
+    for (const text of ['DAIRY', 'Dashboard', 'Nandini']) {
+      expect(within(desktopSidebar).queryByText(text)).toBeNull();
+    }
+    expect(api.get).not.toHaveBeenCalledWith('/brands');
   });
 
-  it('does not leave a bare SETUP heading in the DAIRY module', async () => {
+  it('does not leave a bare SETUP heading', async () => {
     const { desktopSidebar } = renderLayout();
-    await within(desktopSidebar).findByText('Dashboard');
-    // Both SETUP sections (Dairy: Brands/Products/Settings; Salesman: Users/Pricing) are fully hidden.
+    await within(desktopSidebar).findByText('SALESMAN');
+    // The SETUP section is fully hidden.
     expect(within(desktopSidebar).queryByText('SETUP')).toBeNull();
   });
 
   it('hides Users, Products, Pricing, Settings, Dairy Reports and Profit & Loss', async () => {
     const { desktopSidebar } = renderLayout();
-    await within(desktopSidebar).findByText('Dashboard');
+    await within(desktopSidebar).findByText('SALESMAN');
     expect(within(desktopSidebar).queryByText('Users')).toBeNull();
     expect(within(desktopSidebar).queryByText('Products')).toBeNull();
     expect(within(desktopSidebar).queryByText('Pricing')).toBeNull();
