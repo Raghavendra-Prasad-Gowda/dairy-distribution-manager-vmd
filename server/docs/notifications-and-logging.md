@@ -65,10 +65,11 @@ Exact list: `SLACK_EVENTS` in `utils/slack.js` and [CLAUDE.md § 10](../../CLAUD
 | Level | `info` | `debug` |
 | Console | JSON with timestamp | colourised simple |
 | Files | `logs/error.log`, `logs/combined.log` (5 MB × 5) | same |
-| HTTP access | morgan → `logger.info('request', {method, path, route, status, ms})`; `/health*` skipped | same |
+| Runtime stats | `config/runtimeStats.js` → `logger.info('runtime', {cpuPercent, rssMb, heapUsedMb})` every minute | same |
+| HTTP access | morgan → `logger.info('request', {method, path, route, status, ms})`, plus `role` and `userId` when signed in and `signIn` on the request that issued the session, and `reqBody` / `resBody` (JSON strings cut at 2000 characters; passwords, PINs, tokens, MFA codes and secrets, and phone numbers are masked by `utils/maskBody.js`). Bodies hold business data such as names and amounts, and go wherever the logs go, Loki included; `/health*` skipped | same |
 
 **Grafana Loki (optional)** — set `LOKI_URL`, `LOKI_USER` and `LOKI_TOKEN` (a token with `logs:write`) and
-`config/lokiTransport.js` also sends request lines, warnings and errors (not other `info` logs) with the labels
+`config/lokiTransport.js` also sends request lines, runtime stats, warnings and errors (not other `info` logs) with the labels
 `app="dairy-distribution-vmd-server"` and `env` (`LOKI_ENV`, else `NODE_ENV`). A failed batch is dropped, and the last few seconds
 before a shutdown or crash may not arrive; the host log stream still has them.
 

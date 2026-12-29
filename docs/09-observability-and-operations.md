@@ -39,6 +39,11 @@ flowchart LR
 | 🧯 Crash reports | ErrorBoundary → `POST /errors/client` → `CLIENT_ERROR` | Frontend failures with build version |
 | 📊 Pipeline | API/UI result cards per staging run | Release health |
 
+**Grafana dashboard:** import [`grafana/dairy-distribution-manager-vmd.json`](grafana/dairy-distribution-manager-vmd.json)
+(Dashboards → New → Import) and pick the Loki data source. Bar graphs over the last 24 hours for traffic, errors,
+latency, sign-ins and active users by role, sign-in failures and the server process's CPU and memory, built from the `request`, `runtime`, warning and
+error lines.
+
 ## 2. 💬 Slack event families
 
 | Colour | Meaning | Examples |
