@@ -49,7 +49,7 @@ flowchart TB
 | 1 | `trust proxy = 1` | app | Correct `req.ip` behind Render |
 | 2 | `helmet()` | all | Security headers |
 | 3 | `cors()` | all | Allow-list from `CLIENT_ORIGIN`, credentials on |
-| 4 | `morgan('combined')` → Winston `http` | all | Access log |
+| 4 | `config/requestLog.js` (morgan) → Winston `info` | all | Access log |
 | 5 | Global limiter | `/api` | 5 000 / 15 min |
 | 6 | Login limiter | `/api/v1/auth/login` | `LOGIN_RATE_LIMIT_MAX` / hour |
 | 7 | `cookieParser()` | all | Used only by the crash beacon for attribution |

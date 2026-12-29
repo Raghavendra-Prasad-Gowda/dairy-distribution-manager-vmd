@@ -31,7 +31,7 @@ flowchart LR
 
 | Signal | Where | Use |
 |---|---|---|
-| 📜 Logs | Render log stream (stdout); `server/logs/*.log` locally (5 MB × 5 rotation) | Debugging, request trace (morgan → `http` level) |
+| 📜 Logs | Render log stream (stdout); `server/logs/*.log` locally (5 MB × 5 rotation) | Debugging, request trace (`request` lines); optionally Grafana Loki |
 | 💓 Liveness | `GET /health` → `{ status, uptime, version, commit, builtAt }` | Is the process up, which build |
 | 💓 Readiness | `GET /health/ready` → `200` or `503` when DB unreachable | Can it serve traffic |
 | 💬 Audit | One Slack card per write action | Who did what, when |

@@ -80,6 +80,7 @@ To avoid testing the same behaviour twice, the mocked suite was cut from 1,450 t
 | `health` | 4 | `health` | "Readiness is 503 when the database is down": cannot be provoked on a healthy deployment. |
 | `salespeoplePasswordRules` | 5 | `salespeople` | none |
 | `authProductionCookie` | 2 | `authentication` | none |
+| `requestLogging` | 5 | none | Access-log line and Loki shipping: neither is observable through the API. |
 
 ## Findings recorded as known defects (`known-defects.feature`)
 

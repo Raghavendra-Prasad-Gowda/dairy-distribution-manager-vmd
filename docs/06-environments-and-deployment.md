@@ -99,6 +99,8 @@ answers.
 | `LOGIN_RATE_LIMIT_MAX` | — | Default 20; raise only on testing |
 | `BULK_WRITE_RATE_LIMIT_MAX` | — | Default 30 requests/min on bulk-write routes; raise only on testing (UI automation) |
 | `SLACK_WEBHOOK_URL` | — | Unset = silent |
+| `LOKI_URL` / `LOKI_USER` / `LOKI_TOKEN` | — | All three set = logs also go to Grafana Loki |
+| `LOKI_ENV` | — | `env` label in Loki; defaults to `NODE_ENV` |
 | `APP_URL` | — | "Open App" link in Slack cards |
 | `APP_VERSION` | — | Override build tag |
 

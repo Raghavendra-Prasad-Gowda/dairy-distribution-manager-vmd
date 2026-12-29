@@ -1,0 +1,42 @@
+'use strict';
+
+/**
+ * Optional Grafana Loki transport. Ships request lines, warnings and errors only: other `info` logs carry
+ * business figures (payment amounts, stock totals) that stay on the host.
+ */
+
+const { format } = require('winston');
+const LokiTransport = require('winston-loki');
+
+const REQUEST_MESSAGE = 'request';
+
+const onlyShippable = format((info) =>
+  info.level === 'error' || info.level === 'warn' || info.message === REQUEST_MESSAGE ? info : false
+);
+
+/** Returns the transport, or null when Loki is not (fully or validly) configured. */
+function buildLokiTransport({ LOKI_URL, LOKI_USER, LOKI_TOKEN, LOKI_ENV, NODE_ENV }) {
+  if (!LOKI_URL || !LOKI_USER || !LOKI_TOKEN) return null;
+  // The transport appends the push path itself; accept the URL with or without it.
+  const host = LOKI_URL.trim().replace(/\/+$/, '').replace(/\/loki\/api\/v1\/push$/, '');
+  if (!/^https?:\/\//.test(host) || !URL.canParse(host)) {
+    process.stderr.write('[loki] LOKI_URL is not a valid http(s) URL; log shipping is off.\n');
+    return null;
+  }
+
+  return new LokiTransport({
+    host,
+    basicAuth: `${LOKI_USER}:${LOKI_TOKEN}`,
+    labels: { app: 'vmd-server', env: LOKI_ENV || NODE_ENV },
+    format: format.combine(onlyShippable(), format.json()),
+    json: true,
+    // Drop a failed batch so an outage cannot grow memory without limit.
+    clearOnError: true,
+    // index.js owns shutdown; the library's exit hook would compete with it.
+    gracefulShutdown: false,
+    // Not the logger: that would feed the failure back into this transport.
+    onConnectionError: (err) => process.stderr.write(`[loki] ${err.message || 'push failed'}\n`),
+  });
+}
+
+module.exports = { buildLokiTransport, REQUEST_MESSAGE };

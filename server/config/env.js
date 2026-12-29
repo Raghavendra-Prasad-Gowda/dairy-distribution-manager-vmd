@@ -94,6 +94,13 @@ const schema = z.object({
 
   // Optional integrations
   SLACK_WEBHOOK_URL: z.string().url().optional(),
+
+  // Grafana Loki log shipping (config/lokiTransport.js). Off unless all of URL, user and token are set.
+  // Deliberately not validated as a URL: a typo here must not stop the server booting.
+  LOKI_URL: z.string().optional(),
+  LOKI_USER: z.string().optional(),
+  LOKI_TOKEN: z.string().optional(),
+  LOKI_ENV: z.string().optional(), // `env` label, to tell testing from production; defaults to NODE_ENV
 });
 
 const parsed = schema.safeParse(process.env);

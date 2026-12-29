@@ -1,13 +1,13 @@
 const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
-const morgan = require('morgan');
 const rateLimit = require('express-rate-limit');
 const cookieParser = require('cookie-parser');
 
 const env = require('./config/env'); // validates & freezes config at boot (fail-fast)
 const prisma = require('./lib/prisma');
 const logger = require('./config/logger');
+const requestLog = require('./config/requestLog');
 const { notifySlack, SLACK_EVENTS } = require('./utils/slack');
 const { appVersion } = require('./utils/version');
 
@@ -55,9 +55,7 @@ app.use(cors({
 }));
 
 // ─── 3. HTTP logging ─────────────────────────────────────────────────────────
-app.use(morgan('combined', {
-  stream: { write: (msg) => logger.http(msg.trim()) },
-}));
+app.use(requestLog);
 
 // ─── 4. Global rate limiter ──────────────────────────────────────────────────
 app.use('/api', rateLimit({
