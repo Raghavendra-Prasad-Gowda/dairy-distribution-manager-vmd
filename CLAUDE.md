@@ -159,7 +159,7 @@ pipeline will wait for a deploy that never comes.
 |------|--------|
 | `superadmin` | Everything — including Admin Users setup, brand creation, PIN changes, P&L PIN toggle, bulk dairy/deposit top-ups, salesperson ledger reset, MFA policy and account unlock |
 | `admin` | Full access except the superadmin-only items above |
-| `accountant` | Admin-tier access (stock, payments, reports, bills, salespeople) **except** Profit & Loss (and its PIN), Dairy Reports (dairy statement, stock summary, deposit), product edit, price edit and dairy setup edits (product writes, salesperson prices, per-salesman product exceptions, brand update/reorder/copy-products, category and route writes, salesman user create/edit/delete/reorder; the Settings, Products, Pricing and Users pages). Salesperson collections follow the same rules per salesperson + date (`SalespersonPaymentLock`; past dates locked, today open until an admin locks it on the Collections page). Can record a dairy payment only on a brand + date unlocked for them, and edit/delete (including moving it to another unlocked date) only one they recorded (`DairyPaymentLock`: past dates locked by default, "Finalise & Submit" locks it, an admin/superadmin locks/unlocks it on the Dairy Payments page). Also cannot delete bills, bulk top-up salesperson dues or un-finalize a day. It cannot create, edit or delete dispatches; it may lock/unlock them (until the day is finalized) for **today (IST) only**, and save stock receipts for **today and tomorrow only** — past days need admin/superadmin ("Finalise & Submit" locks a stock receipt, per brand and date, for the accountant at once, including tomorrow's, which leaves that date's payments open; an admin/superadmin can unlock it, or a past one). Any admin/dispatcher unlock not locked again (stock receipt or dispatch) expires at the next **12 AM (midnight) IST** (`isUnlockActive`, checked on read — no scheduled job). Guards: `requireFullAdmin` / `assertFullAdmin` |
+| `accountant` | **Salesman modules only, for now** (collections, dispatch sheet, statements, bills, outstanding, day and stock balance). No Dairy module: no Dashboard, stock receipts (bar the `/stock-receipts/availability` read), dairy balance or dairy payments, in the UI or the API, so the dairy rules below are dormant. Also **no** Profit & Loss (and its PIN), Dairy Reports (dairy statement, stock summary, deposit), product edit, price edit and dairy setup edits (product writes, salesperson prices, per-salesman product exceptions, brand update/reorder/copy-products, category and route writes, salesman user create/edit/delete/reorder; the Settings, Products, Pricing and Users pages). Salesperson collections follow the same rules per salesperson + date (`SalespersonPaymentLock`; past dates locked, today open until an admin locks it on the Collections page). Can record a dairy payment only on a brand + date unlocked for them, and edit/delete (including moving it to another unlocked date) only one they recorded (`DairyPaymentLock`: past dates locked by default, "Finalise & Submit" locks it, an admin/superadmin locks/unlocks it on the Dairy Payments page). Also cannot delete bills, bulk top-up salesperson dues or un-finalize a day. It cannot create, edit or delete dispatches; it may lock/unlock them (until the day is finalized) for **today (IST) only**, and save stock receipts for **today and tomorrow only** — past days need admin/superadmin ("Finalise & Submit" locks a stock receipt, per brand and date, for the accountant at once, including tomorrow's, which leaves that date's payments open; an admin/superadmin can unlock it, or a past one). Any admin/dispatcher unlock not locked again (stock receipt or dispatch) expires at the next **12 AM (midnight) IST** (`isUnlockActive`, checked on read — no scheduled job). Guards: `requireFullAdmin` / `assertFullAdmin` |
 | `dispatcher` | Dispatch sheet + Stock Balance report + change password |
 | `salesman` | Stock entry (own), own balance/statement, change password |
 
@@ -296,15 +296,15 @@ await prisma.$transaction(async (tx) => {
 | `GET /products/salesperson-global`, `PATCH /products/salesperson-global` | admin | products |
 | `DELETE /products/:id/salesperson-prices` | admin | products |
 | `GET /routes`, `POST /routes`, `PUT /routes/:id`, `DELETE /routes/:id` | admin | routes |
-| `GET /stock-receipts` | admin | stockReceipts |
+| `GET /stock-receipts` | admin/superadmin | stockReceipts |
 | `GET /stock-receipts/availability` | admin or dispatcher | stockReceipts |
-| `GET /stock-receipts/lock` | admin | stockReceipts |
+| `GET /stock-receipts/lock` | admin/superadmin | stockReceipts |
 | `PUT /stock-receipts/lock` | admin/superadmin | stockReceipts |
-| `POST /stock-receipts/submit` | accountant | stockReceipts |
-| `POST /stock-receipts/bulk` | admin + bulkLimiter | stockReceipts |
-| `GET /dairy-balance`, `GET /dairy-balance/route-breakdown`, `GET /dairy-balance/:brandId` | admin | dairyBalance |
-| `GET /dairy-payments`, `POST /dairy-payments`, `PUT /dairy-payments/:id`, `DELETE /dairy-payments/:id` | admin (accountant: unlocked dates; edit/delete own only) | dairyPayments |
-| `GET /dairy-payments/lock` | admin | dairyPayments |
+| `POST /stock-receipts/submit` | none for now (accountant-only controller behind an admin/superadmin guard) | stockReceipts |
+| `POST /stock-receipts/bulk` | admin/superadmin + bulkLimiter | stockReceipts |
+| `GET /dairy-balance`, `GET /dairy-balance/route-breakdown`, `GET /dairy-balance/:brandId` | admin/superadmin | dairyBalance |
+| `GET /dairy-payments`, `POST /dairy-payments`, `PUT /dairy-payments/:id`, `DELETE /dairy-payments/:id` | admin/superadmin | dairyPayments |
+| `GET /dairy-payments/lock` | admin/superadmin | dairyPayments |
 | `PUT /dairy-payments/lock` | admin/superadmin | dairyPayments |
 | `POST /dairy-payments/bulk-topup` | superadmin | dairyPayments |
 | `POST /dairy-deposit-topups/bulk`, `DELETE /dairy-deposit-topups/:id` | superadmin | dairyDepositTopUps |

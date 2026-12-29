@@ -51,7 +51,7 @@ function PageLoader() {
 }
 
 // adminOnly: admin, superadmin, accountant. fullAdminOnly: admin + superadmin (not the accountant) —
-// Profit & Loss, product edit and price edit.
+// the Dairy module, Profit & Loss, product edit and price edit.
 function ProtectedRoute({ children, adminOnly = false, fullAdminOnly = false, superAdminOnly = false }) {
   const { user } = useAuth();
   if (!user) return <Navigate to="/login" replace />;
@@ -126,11 +126,12 @@ function AppRoutes() {
         {/* ── ADMIN ROUTES ── */}
         {user?.role !== 'salesman' && user?.role !== 'dispatcher' && (
           <>
-            <Route index element={S(Dashboard)} />
+            {/* The accountant has no Dairy module (the Dashboard is dairy-only), so they land on Collections */}
+            <Route index element={user?.role === 'accountant' ? <Navigate to="/salesman/payments" replace /> : S(Dashboard)} />
 
             {/* DAIRY MODULE */}
-            <Route path="dairy/stock/:brandName" element={S(StockReceipt)} />
-            <Route path="dairy/payments"         element={S(DairyPayments)} />
+            <Route path="dairy/stock/:brandName" element={<ProtectedRoute fullAdminOnly>{S(StockReceipt)}</ProtectedRoute>} />
+            <Route path="dairy/payments"         element={<ProtectedRoute fullAdminOnly>{S(DairyPayments)}</ProtectedRoute>} />
             <Route path="dairy/setup"            element={<ProtectedRoute fullAdminOnly>{S(DairySettings)}</ProtectedRoute>} />
             <Route path="dairy/setup/categories" element={<ProtectedRoute fullAdminOnly>{S(CategorySetup)}</ProtectedRoute>} />
             <Route path="dairy/setup/products"   element={<ProtectedRoute fullAdminOnly>{S(ProductsSetup)}</ProtectedRoute>} />
