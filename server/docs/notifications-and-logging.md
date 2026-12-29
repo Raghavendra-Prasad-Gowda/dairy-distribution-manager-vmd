@@ -65,7 +65,17 @@ Exact list: `SLACK_EVENTS` in `utils/slack.js` and [CLAUDE.md § 10](../../CLAUD
 | Level | `info` | `debug` |
 | Console | JSON with timestamp | colourised simple |
 | Files | `logs/error.log`, `logs/combined.log` (5 MB × 5) | same |
-| HTTP access | morgan `combined` → `logger.http` | same |
+| HTTP access | morgan → `logger.info('request', {method, path, route, status, ms})`; `/health*` skipped | same |
+
+**Grafana Loki (optional)** — set `LOKI_URL`, `LOKI_USER` and `LOKI_TOKEN` (a token with `logs:write`) and
+`config/lokiTransport.js` also sends request lines, warnings and errors (not other `info` logs) with the labels
+`app="dairy-distribution-vmd-server"` and `env` (`LOKI_ENV`, else `NODE_ENV`). A failed batch is dropped, and the last few seconds
+before a shutdown or crash may not arrive; the host log stream still has them.
+
+```logql
+{app="dairy-distribution-vmd-server", env="production"} | json | message="request"
+sum by (method, route) (count_over_time({app="dairy-distribution-vmd-server"} | json | message="request" [1h]))
+```
 
 ```js
 const logger = require('../config/logger');

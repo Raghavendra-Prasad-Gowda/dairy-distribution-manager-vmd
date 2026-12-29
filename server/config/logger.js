@@ -1,6 +1,8 @@
 const { createLogger, format, transports } = require('winston');
 const path = require('path');
 const fs = require('fs');
+const env = require('./env');
+const { buildLokiTransport } = require('./lokiTransport');
 
 const logsDir = path.join(__dirname, '..', 'logs');
 if (!fs.existsSync(logsDir)) fs.mkdirSync(logsDir, { recursive: true });
@@ -32,5 +34,8 @@ const logger = createLogger({
     }),
   ],
 });
+
+const lokiTransport = buildLokiTransport(env);
+if (lokiTransport) logger.add(lokiTransport);
 
 module.exports = logger;

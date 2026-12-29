@@ -957,6 +957,8 @@ All server config is validated in `server/config/env.js` (Zod) at boot. "Prod" m
 | `LOGIN_RATE_LIMIT_MAX` | No | Login attempts per IP per hour (default `20`). Raise only on a test environment — never in production |
 | `BULK_WRITE_RATE_LIMIT_MAX` | No | Requests per IP per minute on the bulk-write routes (default `30`). Raise only on a test environment (the UI automation drives these routes quickly) — never in production |
 | `SLACK_WEBHOOK_URL` | No | Slack incoming webhook — unset = silent |
+| `LOKI_URL` / `LOKI_USER` / `LOKI_TOKEN` | No | All three set = request logs, warnings and errors also go to Grafana Loki (`config/lokiTransport.js`) |
+| `LOKI_ENV` | No | `env` label on Loki logs (default `NODE_ENV`) |
 | `APP_URL` | No | Added as "Open App" link in Slack card footers |
 | `APP_VERSION` | No | Overrides the build tag shown in `/health` (Section 18a) |
 
