@@ -49,7 +49,8 @@ add up the logged changes; the app's reports remain the correct figures. It link
 **Grafana detailed dashboard:** import [`grafana/dairy-distribution-manager-vmd.json`](grafana/dairy-distribution-manager-vmd.json)
 (Dashboards → New → Import) and pick the Loki data source. The **Logs** section comes first: requests by status,
 top error messages, a per-route table, the request lines with their masked bodies, and server error stack traces. The
-`Log …` filters (role, user ID, route, status, search) apply to that section only, except the stack traces. Below it, graphs over the last 24 hours for traffic, errors,
+`Log …` filters (role, user ID, route, status, search) apply to that section only, except the stack traces. The route list
+fills itself from the `route` label, so an endpoint appears after its first call. Below it, graphs over the last 24 hours for traffic, errors,
 latency, sign-ins and active users by role, sign-in failures and the server process's CPU and memory, built from the `request`, `runtime`, warning and
 error lines.
 

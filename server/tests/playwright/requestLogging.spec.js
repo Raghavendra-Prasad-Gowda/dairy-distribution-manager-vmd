@@ -10,7 +10,7 @@ const express = require('express');
 const logger = require('../../config/logger');
 const requestLog = require('../../config/requestLog');
 const { maskBody, MASK, MAX_LENGTH } = require('../../utils/maskBody');
-const { buildLokiTransport, closeLokiTransport } = require('../../config/lokiTransport');
+const { buildLokiTransport, closeLokiTransport, ROUTE_LABEL } = require('../../config/lokiTransport');
 
 const CONFIG = { LOKI_URL: 'http://127.0.0.1:1', LOKI_USER: '1', LOKI_TOKEN: 't', NODE_ENV: 'test' };
 
@@ -128,7 +128,68 @@ test.describe('request log bodies', () => {
   });
 });
 
+test.describe('route label', () => {
+  /** Serves one request from a small app mounted like app.js and returns the logged fields. */
+  const logged = async (path) => {
+    const lines = [];
+    const original = logger.info;
+    logger.info = (message, meta) => lines.push(meta);
+    const router = express.Router();
+    router.get('/', (req, res) => res.end());
+    router.get('/:id/prices/copy-from/:sourceId', (req, res) => res.end());
+    router.get('/:id', (req, res, next) => next(new Error('boom')));
+    const app = express();
+    app.use(requestLog);
+    app.use('/api/v1/salespeople', router);
+    app.use((req, res) => res.status(404).end());
+    app.use((err, req, res, _next) => res.status(500).end());
+    const server = app.listen(0);
+    try {
+      await fetch(`http://127.0.0.1:${server.address().port}${path}`);
+      await expect.poll(() => lines.length).toBe(1);
+    } finally {
+      logger.info = original;
+      server.close();
+    }
+    return lines[0];
+  };
+
+  for (const [path, route] of [
+    ['/api/v1/salespeople', '/api/v1/salespeople'],
+    ['/API/v1/Salespeople/?page=2', '/api/v1/salespeople'],
+    ['/api/v1/salespeople/4/prices/copy-from/9', '/api/v1/salespeople/:id/prices/copy-from/:id'],
+    ['/api/v1/salespeople/not-a-number', '/api/v1/salespeople/:id'], // the handler fails: still labelled
+  ]) {
+    test(`${path} is labelled ${route}`, async () => {
+      const line = await logged(path);
+      expect(line.route).toBe(route);
+      expect(line[ROUTE_LABEL]).toBe(route);
+      expect(line).not.toHaveProperty('routeLabel');
+    });
+  }
+
+  test('a URL that no route handles gets no label', async () => {
+    const line = await logged('/api/v1/wp-admin/12');
+    expect(line.route).toBe('/api/v1/wp-admin/:id');
+    expect(line[ROUTE_LABEL]).toBeUndefined();
+  });
+});
+
 test.describe('Loki transport', () => {
+  test('sends the route as a stream label, only where one is set', async () => {
+    const pushed = [];
+    const transport = buildLokiTransport(CONFIG);
+    transport.batcher.pushLogEntry = async (entry) => { pushed.push(entry); };
+    const log = require('winston').createLogger({ transports: [transport] });
+    log.info('request', { route: '/api/v1/brands', [ROUTE_LABEL]: '/api/v1/brands' });
+    log.info('request', { route: '/api/v1/nope' });
+    await expect.poll(() => pushed.length).toBe(2);
+    expect(pushed[0].labels).toMatchObject({ app: 'dairy-distribution-vmd-server', route: '/api/v1/brands' });
+    expect(pushed[0].entries[0].line).not.toContain('labels');
+    expect(pushed[1].labels).not.toHaveProperty('route');
+    await transport.close();
+  });
+
   test('is off unless URL, user and token are all set', () => {
     for (const key of ['LOKI_URL', 'LOKI_USER', 'LOKI_TOKEN']) {
       expect(buildLokiTransport({ ...CONFIG, [key]: '' })).toBeNull();

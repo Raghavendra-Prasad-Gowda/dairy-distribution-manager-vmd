@@ -61,11 +61,29 @@
       {
         "name": "route",
         "label": "Log route",
-        "type": "textbox",
-        "query": ".*",
+        "type": "query",
+        "datasource": {
+          "type": "loki",
+          "uid": "${datasource}"
+        },
+        "query": {
+          "type": 1,
+          "label": "route",
+          "stream": "{app=\"dairy-distribution-vmd-server\", env=~\"$env\"}",
+          "refId": "route"
+        },
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "sort": 1,
+        "refresh": 2,
         "current": {
-          "text": ".*",
-          "value": ".*"
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
         }
       },
       {
@@ -124,7 +142,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `$search` | json | message=\"request\" | role=~\"$role\" | userId=~\"$userid\" | route=~\"$route\" | status=~\"$status\" | status=~\"[23]..\" [$__interval]))",
+          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `$search` | json | message=\"request\" | role=~\"$role\" | userId=~\"$userid\" | route=~\"^($route)$\" | status=~\"$status\" | status=~\"[23]..\" [$__interval]))",
           "queryType": "range",
           "legendFormat": "2xx/3xx"
         },
@@ -134,7 +152,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `$search` | json | message=\"request\" | role=~\"$role\" | userId=~\"$userid\" | route=~\"$route\" | status=~\"$status\" | status=~\"4..\" [$__interval]))",
+          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `$search` | json | message=\"request\" | role=~\"$role\" | userId=~\"$userid\" | route=~\"^($route)$\" | status=~\"$status\" | status=~\"4..\" [$__interval]))",
           "queryType": "range",
           "legendFormat": "4xx"
         },
@@ -144,7 +162,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `$search` | json | message=\"request\" | role=~\"$role\" | userId=~\"$userid\" | route=~\"$route\" | status=~\"$status\" | status=~\"5..\" [$__interval]))",
+          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `$search` | json | message=\"request\" | role=~\"$role\" | userId=~\"$userid\" | route=~\"^($route)$\" | status=~\"$status\" | status=~\"5..\" [$__interval]))",
           "queryType": "range",
           "legendFormat": "5xx"
         }
@@ -244,7 +262,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "topk(10, sum by (reason) (count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `$search` | json | message=\"request\" | role=~\"$role\" | userId=~\"$userid\" | route=~\"$route\" | status=~\"$status\" | status=~\"[45]..\" | line_format \"{{.resBody}}\" | regexp `error\\\\*\":\\\\*\"(?P<reason>[^\"\\\\]+)` | reason!=\"\" [$__range])))",
+          "expr": "topk(10, sum by (reason) (count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `$search` | json | message=\"request\" | role=~\"$role\" | userId=~\"$userid\" | route=~\"^($route)$\" | status=~\"$status\" | status=~\"[45]..\" | line_format \"{{.resBody}}\" | regexp `error\\\\*\":\\\\*\"(?P<reason>[^\"\\\\]+)` | reason!=\"\" [$__range])))",
           "queryType": "instant"
         }
       ],
@@ -287,7 +305,7 @@
                 "value": [
                   {
                     "title": "Show these requests",
-                    "url": "/d/${__dashboard.uid}?${__url_time_range}&var-env=${env:percentencode}&var-role=${role:percentencode}&var-userid=${userid:percentencode}&var-route=${route:percentencode}&var-status=${status:percentencode}&var-search=${__data.fields.reason:percentencode}"
+                    "url": "/d/${__dashboard.uid}?${__url_time_range}&var-env=${env:percentencode}&var-role=${role:percentencode}&var-userid=${userid:percentencode}&${route:queryparam}&var-status=${status:percentencode}&var-search=${__data.fields.reason:percentencode}"
                   }
                 ]
               }
@@ -329,7 +347,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "sum by (route) (count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `$search` | json | message=\"request\" | role=~\"$role\" | userId=~\"$userid\" | route=~\"$route\" | status=~\"$status\" [$__range]))",
+          "expr": "sum by (route) (count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `$search` | json | message=\"request\" | role=~\"$role\" | userId=~\"$userid\" | route=~\"^($route)$\" | status=~\"$status\" [$__range]))",
           "queryType": "instant"
         },
         {
@@ -338,7 +356,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "sum by (route) (count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `$search` | json | message=\"request\" | role=~\"$role\" | userId=~\"$userid\" | route=~\"$route\" | status=~\"$status\" | status=~\"[45]..\" [$__range]))",
+          "expr": "sum by (route) (count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `$search` | json | message=\"request\" | role=~\"$role\" | userId=~\"$userid\" | route=~\"^($route)$\" | status=~\"$status\" | status=~\"[45]..\" [$__range]))",
           "queryType": "instant"
         },
         {
@@ -347,7 +365,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "quantile_over_time(0.95, {app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `$search` | json | message=\"request\" | role=~\"$role\" | userId=~\"$userid\" | route=~\"$route\" | status=~\"$status\" | unwrap ms | __error__=\"\" [$__range]) by (route)",
+          "expr": "quantile_over_time(0.95, {app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `$search` | json | message=\"request\" | role=~\"$role\" | userId=~\"$userid\" | route=~\"^($route)$\" | status=~\"$status\" | unwrap ms | __error__=\"\" [$__range]) by (route)",
           "queryType": "instant"
         }
       ],
@@ -441,7 +459,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "{app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `$search` | json | message=\"request\" | role=~\"$role\" | userId=~\"$userid\" | route=~\"$route\" | status=~\"$status\" | label_format level=`{{if hasPrefix \"5\" .status}}error{{else if hasPrefix \"4\" .status}}warn{{else}}info{{end}}` | line_format `{{.status}} {{.method}} {{.path}} {{.ms}}ms{{if .userId}} {{.role}}#{{.userId}}{{end}}`",
+          "expr": "{app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `$search` | json | message=\"request\" | role=~\"$role\" | userId=~\"$userid\" | route=~\"^($route)$\" | status=~\"$status\" | label_format level=`{{if hasPrefix \"5\" .status}}error{{else if hasPrefix \"4\" .status}}warn{{else}}info{{end}}` | line_format `{{.status}} {{.method}} {{.path}} {{.ms}}ms{{if .userId}} {{.role}}#{{.userId}}{{end}}`",
           "queryType": "range",
           "maxLines": 200
         }

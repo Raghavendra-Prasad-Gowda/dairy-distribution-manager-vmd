@@ -11,11 +11,19 @@ const LokiTransport = require('winston-loki');
 const REQUEST_MESSAGE = 'request';
 const RUNTIME_MESSAGE = 'runtime';
 const AUDIT_MESSAGE = 'audit';
+// Symbol, so the label never shows up inside a log line: `logger.info(message, { [ROUTE_LABEL]: '/api/v1/x' })`.
+const ROUTE_LABEL = Symbol('lokiRouteLabel');
 const SHIPPED_MESSAGES = new Set([REQUEST_MESSAGE, RUNTIME_MESSAGE, AUDIT_MESSAGE]);
 
 const onlyShippable = format((info) =>
   info.level === 'error' || info.level === 'warn' || SHIPPED_MESSAGES.has(info.message) ? info : false
 );
+
+// Runs after json(): winston-loki sends `info.labels` as stream labels.
+const withRouteLabel = format((info) => {
+  if (info[ROUTE_LABEL]) info.labels = { route: info[ROUTE_LABEL] };
+  return info;
+});
 
 /** Returns the transport, or null when Loki is not (fully or validly) configured. */
 function buildLokiTransport({ LOKI_URL, LOKI_USER, LOKI_TOKEN, LOKI_ENV, NODE_ENV }) {
@@ -31,7 +39,7 @@ function buildLokiTransport({ LOKI_URL, LOKI_USER, LOKI_TOKEN, LOKI_ENV, NODE_EN
     host,
     basicAuth: `${LOKI_USER}:${LOKI_TOKEN}`,
     labels: { app: 'dairy-distribution-vmd-server', env: LOKI_ENV || NODE_ENV },
-    format: format.combine(onlyShippable(), format.json()),
+    format: format.combine(onlyShippable(), format.json(), withRouteLabel()),
     json: true,
     // Drop a failed batch so an outage cannot grow memory without limit.
     clearOnError: true,
@@ -54,4 +62,4 @@ async function closeLokiTransport(transport, timeoutMs = 3000) {
   clearTimeout(timer);
 }
 
-module.exports = { buildLokiTransport, closeLokiTransport, REQUEST_MESSAGE, RUNTIME_MESSAGE, AUDIT_MESSAGE };
+module.exports = { buildLokiTransport, closeLokiTransport, REQUEST_MESSAGE, RUNTIME_MESSAGE, AUDIT_MESSAGE, ROUTE_LABEL };

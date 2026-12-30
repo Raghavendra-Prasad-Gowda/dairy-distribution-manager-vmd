@@ -12,7 +12,7 @@
 | Console | JSON with timestamp | colourised simple |
 | Files | `logs/error.log`, `logs/combined.log` (5 MB × 5) | same |
 | Runtime stats | `config/runtimeStats.js` → `logger.info('runtime', {cpuPercent, rssMb, heapUsedMb})` every minute | same |
-| HTTP access | morgan → `logger.info('request', {method, path, route, status, ms})`, plus `role` and `userId` when signed in and `signIn` on the request that issued the session, and `reqBody` / `resBody` (JSON strings cut at 2000 characters; passwords, PINs, tokens, MFA codes and secrets, and phone numbers are masked by `utils/maskBody.js`). Bodies hold business data such as names and amounts, and go wherever the logs go, Loki included; `/health*` skipped | same |
+| HTTP access | morgan → `logger.info('request', {method, path, route, status, ms})`, plus `role` and `userId` when signed in and `signIn` on the request that issued the session, and `reqBody` / `resBody` (JSON strings cut at 2000 characters; passwords, PINs, tokens, MFA codes and secrets, and phone numbers are masked by `utils/maskBody.js`). Bodies hold business data such as names and amounts, and go wherever the logs go, Loki included; `/health*` skipped. `route` has ids as `:id`, and is also a Loki label when an API route handled the request (not on unknown URLs or calls refused before the route) | same |
 
 **Audit lines** (`utils/audit.js`) — `logger.info('audit', {...})`, one per business change once it is saved. Refused
 requests write none.
