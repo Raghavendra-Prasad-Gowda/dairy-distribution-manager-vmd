@@ -79,6 +79,7 @@ dairy-distribution-manager-vmd/
 │   │   ├── AppError.js                # Operational error class
 │   │   ├── authz.js                   # assertRole / assertAdmin — in-controller defence in depth
 │   │   ├── actor.js                   # Acting admin's username for Slack/audit
+│   │   ├── audit.js                   # One audit log line per business change, for Grafana
 │   │   ├── slack.js                   # notifySlack, SLACK_EVENTS, buildCard, escapeSlack
 │   │   ├── dateUtils.js               # getIndiaDateStr, getIndiaTomorrowStr (IST helpers)
 │   │   ├── productLayout.js           # Canonical product sort (catOrder map, `::` key) — use it
@@ -598,6 +599,12 @@ Untrusted text in a card (the public client-error beacon, anything a user typed)
 3. Add a `case` to `buildCard()` using the Block Kit helpers (`headerBlock`, `fieldsBlock`, `textBlock`, `dividerBlock`, `footerBlock`, `card`)
 4. Fire with `void notifySlack(SLACK_EVENTS.YOUR_EVENT, { ...data })`
 
+### Audit line
+Slack cards are for people; Grafana reads audit log lines. A write that changes stock, dispatches, payments, locks,
+prices, bills or user accounts also calls `void audit(req, '<record>.<verb>', {...})` (`utils/audit.js`) after it is
+saved, with `businessDate`, `oldAmount` / `newAmount` and `brandId` / `salespersonId` where they apply.
+Never pass passwords, PINs or phone numbers.
+
 ### Data enrichment
 `notifySlack` auto-fetches `brandName` if you pass `brandId`, and `salespersonName` if you pass `salespersonId`. You don't need to look them up yourself when those IDs are available.
 
@@ -957,7 +964,7 @@ All server config is validated in `server/config/env.js` (Zod) at boot. "Prod" m
 | `LOGIN_RATE_LIMIT_MAX` | No | Login attempts per IP per hour (default `20`). Raise only on a test environment — never in production |
 | `BULK_WRITE_RATE_LIMIT_MAX` | No | Requests per IP per minute on the bulk-write routes (default `30`). Raise only on a test environment (the UI automation drives these routes quickly) — never in production |
 | `SLACK_WEBHOOK_URL` | No | Slack incoming webhook — unset = silent |
-| `LOKI_URL` / `LOKI_USER` / `LOKI_TOKEN` | No | All three set = request logs, warnings and errors also go to Grafana Loki (`config/lokiTransport.js`) |
+| `LOKI_URL` / `LOKI_USER` / `LOKI_TOKEN` | No | All three set = request logs, audit lines, warnings and errors also go to Grafana Loki (`config/lokiTransport.js`) |
 | `LOKI_ENV` | No | `env` label on Loki logs (default `NODE_ENV`) |
 | `APP_URL` | No | Added as "Open App" link in Slack card footers |
 | `APP_VERSION` | No | Overrides the build tag shown in `/health` (Section 18a) |

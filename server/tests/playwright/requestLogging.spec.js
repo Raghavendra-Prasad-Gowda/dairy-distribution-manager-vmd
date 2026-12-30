@@ -148,10 +148,11 @@ test.describe('Loki transport', () => {
     await transport.close();
   });
 
-  test('ships request lines, warnings and errors, not other info logs', async () => {
+  test('ships request and audit lines, warnings and errors, not other info logs', async () => {
     const transport = buildLokiTransport(CONFIG);
     const passes = (level, message) => Boolean(transport.format.transform({ level, message }, {}));
     expect(passes('info', 'request')).toBe(true);
+    expect(passes('info', 'audit')).toBe(true);
     expect(passes('warn', 'anything')).toBe(true);
     expect(passes('error', 'anything')).toBe(true);
     expect(passes('info', 'Dairy payment created')).toBe(false);

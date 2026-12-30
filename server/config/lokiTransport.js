@@ -2,7 +2,7 @@
 
 /**
  * Optional Grafana Loki transport. Ships request lines (which include masked request and response bodies),
- * runtime stats, warnings and errors only, not other `info` logs.
+ * runtime stats, audit lines, warnings and errors only, not other `info` logs.
  */
 
 const { format } = require('winston');
@@ -10,10 +10,11 @@ const LokiTransport = require('winston-loki');
 
 const REQUEST_MESSAGE = 'request';
 const RUNTIME_MESSAGE = 'runtime';
+const AUDIT_MESSAGE = 'audit';
+const SHIPPED_MESSAGES = new Set([REQUEST_MESSAGE, RUNTIME_MESSAGE, AUDIT_MESSAGE]);
 
 const onlyShippable = format((info) =>
-  info.level === 'error' || info.level === 'warn' || info.message === REQUEST_MESSAGE || info.message === RUNTIME_MESSAGE
-    ? info : false
+  info.level === 'error' || info.level === 'warn' || SHIPPED_MESSAGES.has(info.message) ? info : false
 );
 
 /** Returns the transport, or null when Loki is not (fully or validly) configured. */
@@ -41,4 +42,4 @@ function buildLokiTransport({ LOKI_URL, LOKI_USER, LOKI_TOKEN, LOKI_ENV, NODE_EN
   });
 }
 
-module.exports = { buildLokiTransport, REQUEST_MESSAGE, RUNTIME_MESSAGE };
+module.exports = { buildLokiTransport, REQUEST_MESSAGE, RUNTIME_MESSAGE, AUDIT_MESSAGE };

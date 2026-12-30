@@ -5,6 +5,7 @@ const { validate, parseId, schemas } = require('../utils/validate');
 const AppError = require('../utils/AppError');
 const prisma = require('../lib/prisma');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
+const { audit } = require('../utils/audit');
 const { buildBillLines } = require('../utils/billFormat');
 const { getActingUsername } = require('../utils/actor');
 const { assertFullAdmin } = require('../utils/authz');
@@ -210,6 +211,13 @@ const create = asyncHandler(async (req, res) => {
     });
   }, { isolationLevel: 'Serializable' });
 
+  void audit(req, 'bill.created', {
+    salespersonId: bill.salespersonId,
+    billNumber: bill.billNumber,
+    from: data.from,
+    to: data.to,
+    newAmount: Number(bill.totalAmount),
+  });
   void notifySlack(SLACK_EVENTS.BILL_GENERATED, {
     billNumber:    bill.billNumber,
     salespersonId: bill.salespersonId,
@@ -232,6 +240,12 @@ const remove = asyncHandler(async (req, res) => {
 
   await prisma.bill.delete({ where: { id } });
 
+  void audit(req, 'bill.deleted', {
+    salespersonId: bill.salespersonId,
+    billNumber: bill.billNumber,
+    oldAmount: Number(bill.totalAmount),
+    recordedBy: bill.createdBy,
+  });
   void notifySlack(SLACK_EVENTS.BILL_DELETED, {
     billNumber:    bill.billNumber,
     salespersonId: bill.salespersonId,

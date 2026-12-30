@@ -4,6 +4,7 @@ const { depositHistory } = require('../services/depositRules');
 const AppError = require('../utils/AppError');
 const prisma = require('../lib/prisma');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
+const { audit } = require('../utils/audit');
 const { getIndiaDateStr, getIndiaDayEnd } = require('../utils/dateUtils');
 const { getActingUsername } = require('../utils/actor');
 const { assertAdmin, assertFullAdmin } = require('../utils/authz');
@@ -164,6 +165,9 @@ const create = asyncHandler(async (req, res) => {
     }
     return created;
   });
+  void audit(req, 'product.created', {
+    brandId: product.brandId, product: product.name, newCostPrice: data.costPrice, newSellingPrice: data.sellingPrice,
+  });
   void notifySlack(SLACK_EVENTS.PRODUCT_CREATED, { brandId: product.brandId, name: product.name, category: product.category, costPrice: Number(product.costPrice), sellingPrice: Number(product.sellingPrice) });
   res.status(201).json({ success: true, data: product });
 });
@@ -291,6 +295,9 @@ const updateSalespersonGlobal = asyncHandler(async (req, res) => {
   const productMap = Object.fromEntries((changedProducts ?? []).map(p => [p.id, p]));
   for (const p of products) {
     const info = productMap[p.productId];
+    void audit(req, 'product.salespersonAccessUpdated', {
+      brand: info?.brand?.name, product: info?.name, isEnabled: p.isEnabled, newPrice: p.defaultPrice,
+    });
     void notifySlack(SLACK_EVENTS.PRODUCT_GLOBAL_ACCESS_UPDATED, {
       name:      info?.name || `Product #${p.productId}`,
       brandName: info?.brand?.name || null,
@@ -327,6 +334,9 @@ const clearSalespersonPrices = asyncHandler(async (req, res) => {
   });
 
   const by = await getActingUsername(req);
+  void audit(req, 'product.salespersonPricesCleared', {
+    brandId: product.brandId, product: product.name, count: result.count,
+  });
   void notifySlack(SLACK_EVENTS.PRODUCT_PRICES_CLEARED, {
     productName: product.name,
     brandId:     product.brandId,
@@ -362,6 +372,11 @@ const update = asyncHandler(async (req, res) => {
   const denormSelling = productData.sellingPrice;
   delete productData.costPrice;
   delete productData.sellingPrice;
+
+  // Read first so the audit line can show the old prices.
+  const before = denormCost !== undefined || denormSelling !== undefined
+    ? await prisma.product.findUnique({ where: { id }, select: { costPrice: true, sellingPrice: true } })
+    : null;
 
   const product = await prisma.$transaction(async (tx) => {
     if (productData.depositEnabled !== undefined) {
@@ -408,6 +423,17 @@ const update = asyncHandler(async (req, res) => {
 
     return updated;
   });
+  void audit(req, 'product.updated', {
+    brandId: product.brandId,
+    product: product.name,
+    isActive: product.isActive,
+    ...(denormCost !== undefined && {
+      oldCostPrice: before && Number(before.costPrice), newCostPrice: denormCost, costFrom: effectiveFromStr,
+    }),
+    ...(denormSelling !== undefined && {
+      oldSellingPrice: before && Number(before.sellingPrice), newSellingPrice: denormSelling, sellingFrom: spEffectiveFromStr,
+    }),
+  });
   void notifySlack(SLACK_EVENTS.PRODUCT_UPDATED, { brandId: product.brandId, name: product.name, category: product.category, costPrice: Number(product.costPrice), sellingPrice: Number(product.sellingPrice), isActive: product.isActive });
   res.json({ success: true, data: product });
 });
@@ -417,6 +443,7 @@ const remove = asyncHandler(async (req, res) => {
   assertFullAdmin(req);
   const id = parseId(req.params.id, 'Product ID');
   const product = await prisma.product.update({ where: { id }, data: { isActive: false }, include: { brand: { select: { name: true } } } });
+  void audit(req, 'product.deactivated', { brandId: product.brandId, product: product.name });
   void notifySlack(SLACK_EVENTS.PRODUCT_DELETED, { brandId: product.brandId, brandName: product.brand.name, name: product.name, category: product.category });
   res.json({ success: true, data: { message: 'Product deactivated' } });
 });

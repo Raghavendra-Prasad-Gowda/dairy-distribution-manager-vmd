@@ -81,6 +81,7 @@ To avoid testing the same behaviour twice, the mocked suite was cut from 1,450 t
 | `salespeoplePasswordRules` | 5 | `salespeople` | none |
 | `authProductionCookie` | 2 | `authentication` | none |
 | `requestLogging` | 11 | none | Access-log line (user fields, masked bodies) and Loki shipping: not observable through the API. |
+| `audit` | 40 | none | The audit line each business change logs: not observable through the API. |
 | `runtimeStats` | 2 | none | CPU and memory log line: not observable through the API. |
 | `signInLogging` | 2 | none | The `signIn` fields a session adds to the access log: not observable through the API. |
 

@@ -68,13 +68,30 @@ Exact list: `SLACK_EVENTS` in `utils/slack.js` and [CLAUDE.md § 10](../../CLAUD
 | Runtime stats | `config/runtimeStats.js` → `logger.info('runtime', {cpuPercent, rssMb, heapUsedMb})` every minute | same |
 | HTTP access | morgan → `logger.info('request', {method, path, route, status, ms})`, plus `role` and `userId` when signed in and `signIn` on the request that issued the session, and `reqBody` / `resBody` (JSON strings cut at 2000 characters; passwords, PINs, tokens, MFA codes and secrets, and phone numbers are masked by `utils/maskBody.js`). Bodies hold business data such as names and amounts, and go wherever the logs go, Loki included; `/health*` skipped | same |
 
+**Audit lines** (`utils/audit.js`) — `logger.info('audit', {...})`, one per business change once it is saved. Refused
+requests write none.
+
+| Field | Meaning |
+|---|---|
+| `action` | `<record>.<verb>`: `stockReceipt`, `dispatch`, `dispatchDay`, `collection`, `dairyPayment`, `depositTopUp`, `ledger`, `bill`, `salespersonPrices`, `product`, `salesperson`, `adminUser` |
+| `user`, `role`, `userId` | Who made the change |
+| `brand`, `salesperson` (and their ids) | What it was for |
+| `businessDate`, `previousDate` | The day the record belongs to, and the day it was moved from |
+| `pastDay` | `true` when either day is before today (IST) |
+| `oldAmount`, `newAmount` | Value before and after |
+| `recordedBy` | Who first recorded an edited or deleted payment, bill or top-up |
+
+Prices use `oldCostPrice` / `newCostPrice` and `oldSellingPrice` / `newSellingPrice`. Per-salesperson price saves log the
+number of prices, not the old ones. A name that cannot be looked up is left out; the ids are still logged.
+
 **Grafana Loki (optional)** — set `LOKI_URL`, `LOKI_USER` and `LOKI_TOKEN` (a token with `logs:write`) and
-`config/lokiTransport.js` also sends request lines, runtime stats, warnings and errors (not other `info` logs) with the labels
+`config/lokiTransport.js` also sends request lines, runtime stats, audit lines, warnings and errors (not other `info` logs) with the labels
 `app="dairy-distribution-vmd-server"` and `env` (`LOKI_ENV`, else `NODE_ENV`). A failed batch is dropped, and the last few seconds
 before a shutdown or crash may not arrive; the host log stream still has them.
 
 ```logql
 {app="dairy-distribution-vmd-server", env="production"} | json | message="request"
+{app="dairy-distribution-vmd-server", env="production"} | json | message="audit" | pastDay="true"
 sum by (method, route) (count_over_time({app="dairy-distribution-vmd-server"} | json | message="request" [1h]))
 ```
 
