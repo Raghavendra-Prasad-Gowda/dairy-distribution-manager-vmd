@@ -37,10 +37,455 @@
           "text": "All",
           "value": "$__all"
         }
+      },
+      {
+        "name": "role",
+        "label": "Log role",
+        "type": "custom",
+        "query": "All : .*, superadmin, admin, accountant, dispatcher, salesman",
+        "current": {
+          "text": "All",
+          "value": ".*"
+        }
+      },
+      {
+        "name": "userid",
+        "label": "Log user ID",
+        "type": "textbox",
+        "query": ".*",
+        "current": {
+          "text": ".*",
+          "value": ".*"
+        }
+      },
+      {
+        "name": "route",
+        "label": "Log route",
+        "type": "textbox",
+        "query": ".*",
+        "current": {
+          "text": ".*",
+          "value": ".*"
+        }
+      },
+      {
+        "name": "status",
+        "label": "Log status",
+        "type": "custom",
+        "query": "All : .*, 2xx : 2.., 4xx : 4.., 5xx : 5.., errors : [45]..",
+        "current": {
+          "text": "All",
+          "value": ".*"
+        }
+      },
+      {
+        "name": "search",
+        "label": "Log search",
+        "type": "textbox",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        }
       }
     ]
   },
   "panels": [
+    {
+      "id": 205,
+      "type": "row",
+      "title": "Logs",
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "collapsed": false
+    },
+    {
+      "id": 207,
+      "type": "timeseries",
+      "title": "Requests by status (drag to zoom the logs)",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `$search` | json | message=\"request\" | role=~\"$role\" | userId=~\"$userid\" | route=~\"$route\" | status=~\"$status\" | status=~\"[23]..\" [$__interval]))",
+          "queryType": "range",
+          "legendFormat": "2xx/3xx"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `$search` | json | message=\"request\" | role=~\"$role\" | userId=~\"$userid\" | route=~\"$route\" | status=~\"$status\" | status=~\"4..\" [$__interval]))",
+          "queryType": "range",
+          "legendFormat": "4xx"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `$search` | json | message=\"request\" | role=~\"$role\" | userId=~\"$userid\" | route=~\"$route\" | status=~\"$status\" | status=~\"5..\" [$__interval]))",
+          "queryType": "range",
+          "legendFormat": "5xx"
+        }
+      ],
+      "maxDataPoints": 60,
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 1,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2xx/3xx"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "4xx"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "5xx"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 208,
+      "type": "table",
+      "title": "Top error messages (click to filter)",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 10,
+        "x": 0,
+        "y": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "topk(10, sum by (reason) (count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `$search` | json | message=\"request\" | role=~\"$role\" | userId=~\"$userid\" | route=~\"$route\" | status=~\"$status\" | status=~\"[45]..\" | line_format \"{{.resBody}}\" | regexp `error\\\\*\":\\\\*\"(?P<reason>[^\"\\\\]+)` | reason!=\"\" [$__range])))",
+          "queryType": "instant"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value #A": "Count",
+              "Value": "Count"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Count",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "reason"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Show these requests",
+                    "url": "/d/${__dashboard.uid}?${__url_time_range}&var-env=${env:percentencode}&var-role=${role:percentencode}&var-userid=${userid:percentencode}&var-route=${route:percentencode}&var-status=${status:percentencode}&var-search=${__data.fields.reason:percentencode}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Count"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 209,
+      "type": "table",
+      "title": "Routes (click to filter)",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 14,
+        "x": 10,
+        "y": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (route) (count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `$search` | json | message=\"request\" | role=~\"$role\" | userId=~\"$userid\" | route=~\"$route\" | status=~\"$status\" [$__range]))",
+          "queryType": "instant"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (route) (count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `$search` | json | message=\"request\" | role=~\"$role\" | userId=~\"$userid\" | route=~\"$route\" | status=~\"$status\" | status=~\"[45]..\" [$__range]))",
+          "queryType": "instant"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "quantile_over_time(0.95, {app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `$search` | json | message=\"request\" | role=~\"$role\" | userId=~\"$userid\" | route=~\"$route\" | status=~\"$status\" | unwrap ms | __error__=\"\" [$__range]) by (route)",
+          "queryType": "instant"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value #A": "Calls",
+              "Value #B": "Errors",
+              "Value #C": "p95"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Calls",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "route"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Show this route",
+                    "url": "/d/${__dashboard.uid}?${__url_time_range}&var-env=${env:percentencode}&var-role=${role:percentencode}&var-userid=${userid:percentencode}&var-status=${status:percentencode}&var-search=${search:percentencode}&var-route=${__data.fields.route:percentencode}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p95"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 206,
+      "type": "logs",
+      "title": "Requests with bodies (click a line to expand)",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 14,
+        "w": 24,
+        "x": 0,
+        "y": 18
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "{app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `$search` | json | message=\"request\" | role=~\"$role\" | userId=~\"$userid\" | route=~\"$route\" | status=~\"$status\" | label_format level=`{{if hasPrefix \"5\" .status}}error{{else if hasPrefix \"4\" .status}}warn{{else}}info{{end}}` | line_format `{{.status}} {{.method}} {{.path}} {{.ms}}ms{{if .userId}} {{.role}}#{{.userId}}{{end}}`",
+          "queryType": "range",
+          "maxLines": 200
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "enableLogDetails": true,
+        "sortOrder": "Descending"
+      }
+    },
+    {
+      "id": 210,
+      "type": "logs",
+      "title": "Server error causes and stack traces (match a 500 by time)",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 32
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "{app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | level_extracted=\"error\" | message!=\"request\"",
+          "queryType": "range",
+          "maxLines": 100
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "enableLogDetails": true,
+        "sortOrder": "Descending"
+      }
+    },
     {
       "id": 200,
       "type": "row",
@@ -49,7 +494,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 0
+        "y": 40
       },
       "collapsed": false
     },
@@ -65,7 +510,7 @@
         "h": 5,
         "w": 12,
         "x": 0,
-        "y": 1
+        "y": 41
       },
       "fieldConfig": {
         "defaults": {
@@ -110,7 +555,7 @@
         "h": 5,
         "w": 12,
         "x": 12,
-        "y": 1
+        "y": 41
       },
       "fieldConfig": {
         "defaults": {
@@ -156,7 +601,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 6
+        "y": 46
       },
       "fieldConfig": {
         "defaults": {
@@ -212,7 +657,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 6
+        "y": 46
       },
       "fieldConfig": {
         "defaults": {
@@ -263,7 +708,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 15
+        "y": 55
       },
       "collapsed": false
     },
@@ -280,7 +725,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 16
+        "y": 56
       },
       "fieldConfig": {
         "defaults": {
@@ -335,7 +780,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 16
+        "y": 56
       },
       "fieldConfig": {
         "defaults": {
@@ -391,7 +836,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 25
+        "y": 65
       },
       "fieldConfig": {
         "defaults": {
@@ -446,7 +891,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 25
+        "y": 65
       },
       "fieldConfig": {
         "defaults": {
@@ -496,7 +941,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 34
+        "y": 74
       },
       "collapsed": false
     },
@@ -513,7 +958,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 35
+        "y": 75
       },
       "fieldConfig": {
         "defaults": {
@@ -569,7 +1014,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 35
+        "y": 75
       },
       "fieldConfig": {
         "defaults": {
@@ -625,7 +1070,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 44
+        "y": 84
       },
       "fieldConfig": {
         "defaults": {
@@ -680,7 +1125,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 44
+        "y": 84
       },
       "fieldConfig": {
         "defaults": {
@@ -731,7 +1176,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 53
+        "y": 93
       },
       "collapsed": false
     },
@@ -748,21 +1193,21 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 54
+        "y": 94
       },
       "fieldConfig": {
         "defaults": {
           "unit": "ms",
           "min": 0,
           "custom": {
-            "drawStyle": "bars",
-            "lineWidth": 1,
-            "fillOpacity": 80,
-            "barWidthFactor": 0.9,
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
             "stacking": {
               "mode": "none",
               "group": "A"
-            }
+            },
+            "showPoints": "auto"
           }
         },
         "overrides": []
@@ -823,7 +1268,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 54
+        "y": 94
       },
       "fieldConfig": {
         "defaults": {
@@ -873,7 +1318,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 63
+        "y": 103
       },
       "collapsed": false
     },
@@ -890,7 +1335,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 64
+        "y": 104
       },
       "fieldConfig": {
         "defaults": {
@@ -946,7 +1391,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 64
+        "y": 104
       },
       "fieldConfig": {
         "defaults": {
@@ -997,7 +1442,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 73
+        "y": 113
       },
       "collapsed": false
     },
@@ -1014,7 +1459,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 74
+        "y": 114
       },
       "fieldConfig": {
         "defaults": {
@@ -1069,21 +1514,21 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 74
+        "y": 114
       },
       "fieldConfig": {
         "defaults": {
           "unit": "decmbytes",
           "min": 0,
           "custom": {
-            "drawStyle": "bars",
-            "lineWidth": 1,
-            "fillOpacity": 80,
-            "barWidthFactor": 0.9,
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
             "stacking": {
               "mode": "none",
               "group": "A"
-            }
+            },
+            "showPoints": "auto"
           }
         },
         "overrides": []
@@ -1118,51 +1563,6 @@
           "queryType": "range",
           "legendFormat": "JS heap",
           "expr": "max_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"runtime\" | unwrap heapUsedMb | __error__=\"\" [$__interval]) by ()"
-        }
-      ]
-    },
-    {
-      "id": 205,
-      "type": "row",
-      "title": "Logs",
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 83
-      },
-      "collapsed": false
-    },
-    {
-      "id": 206,
-      "type": "logs",
-      "title": "Requests with bodies (click a line to expand)",
-      "datasource": {
-        "type": "loki",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "h": 14,
-        "w": 24,
-        "x": 0,
-        "y": 84
-      },
-      "options": {
-        "showTime": true,
-        "wrapLogMessage": true,
-        "enableLogDetails": true,
-        "sortOrder": "Descending"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "loki",
-            "uid": "${datasource}"
-          },
-          "queryType": "range",
-          "maxLines": 200,
-          "expr": "{app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\""
         }
       ]
     }
