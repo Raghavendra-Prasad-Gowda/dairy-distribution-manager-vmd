@@ -39,7 +39,13 @@ flowchart LR
 | 🧯 Crash reports | ErrorBoundary → `POST /errors/client` → `CLIENT_ERROR` | Frontend failures with build version |
 | 📊 Pipeline | API/UI result cards per staging run | Release health |
 
-**Grafana dashboard:** import [`grafana/dairy-distribution-manager-vmd.json`](grafana/dairy-distribution-manager-vmd.json)
+**Grafana daily control dashboard:** import [`grafana/dairy-daily-control.json`](grafana/dairy-daily-control.json) for
+the one-page view of today (IST): is the app OK, is today's work done, who opened locks and who was stopped by one, which
+money or records were changed, and sign-ins. It is built mostly from the `audit` lines
+([fields](../server/docs/notifications-and-logging.md)), so it shows nothing from before they were deployed. Rupee totals
+add up the logged changes; the app's reports remain the correct figures. It links to the detailed dashboard below.
+
+**Grafana detailed dashboard:** import [`grafana/dairy-distribution-manager-vmd.json`](grafana/dairy-distribution-manager-vmd.json)
 (Dashboards → New → Import) and pick the Loki data source. The **Logs** section comes first: requests by status,
 top error messages, a per-route table, the request lines with their masked bodies, and server error stack traces. The
 `Log …` filters (role, user ID, route, status, search) apply to that section only, except the stack traces. Below it, graphs over the last 24 hours for traffic, errors,
