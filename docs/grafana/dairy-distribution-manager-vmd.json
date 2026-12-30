@@ -487,6 +487,138 @@
       }
     },
     {
+      "id": 158,
+      "type": "row",
+      "title": "Server resources",
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 40
+      },
+      "collapsed": false
+    },
+    {
+      "id": 18,
+      "type": "timeseries",
+      "title": "CPU (% of one core) (per 30 min)",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "interval": "30m",
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 41
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "barWidthFactor": 0.9,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "queryType": "range",
+          "legendFormat": "CPU",
+          "expr": "max_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"runtime\" | unwrap cpuPercent | __error__=\"\" [$__interval]) by ()"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "type": "timeseries",
+      "title": "Memory (per 30 min)",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "interval": "30m",
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 41
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decmbytes",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "queryType": "range",
+          "legendFormat": "Total (RSS)",
+          "expr": "max_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"runtime\" | unwrap rssMb | __error__=\"\" [$__interval]) by ()"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "queryType": "range",
+          "legendFormat": "JS heap",
+          "expr": "max_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"runtime\" | unwrap heapUsedMb | __error__=\"\" [$__interval]) by ()"
+        }
+      ]
+    },
+    {
       "id": 119,
       "type": "row",
       "title": "Errors",
@@ -494,7 +626,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 40
+        "y": 50
       },
       "collapsed": false
     },
@@ -511,7 +643,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 41
+        "y": 51
       },
       "fieldConfig": {
         "defaults": {
@@ -567,7 +699,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 41
+        "y": 51
       },
       "fieldConfig": {
         "defaults": {
@@ -622,7 +754,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 50
+        "y": 60
       },
       "fieldConfig": {
         "defaults": {
@@ -678,7 +810,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 50
+        "y": 60
       },
       "fieldConfig": {
         "defaults": {
@@ -729,7 +861,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 59
+        "y": 69
       },
       "collapsed": false
     },
@@ -746,7 +878,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 60
+        "y": 70
       },
       "fieldConfig": {
         "defaults": {
@@ -821,7 +953,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 60
+        "y": 70
       },
       "fieldConfig": {
         "defaults": {
@@ -871,7 +1003,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 69
+        "y": 79
       },
       "collapsed": false
     },
@@ -888,7 +1020,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 70
+        "y": 80
       },
       "fieldConfig": {
         "defaults": {
@@ -944,7 +1076,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 70
+        "y": 80
       },
       "fieldConfig": {
         "defaults": {
@@ -995,7 +1127,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 79
+        "y": 89
       },
       "collapsed": false
     },
@@ -1012,7 +1144,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 80
+        "y": 90
       },
       "fieldConfig": {
         "defaults": {
@@ -1067,7 +1199,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 80
+        "y": 90
       },
       "fieldConfig": {
         "defaults": {
@@ -1122,7 +1254,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 89
+        "y": 99
       },
       "fieldConfig": {
         "defaults": {
@@ -1177,7 +1309,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 89
+        "y": 99
       },
       "fieldConfig": {
         "defaults": {
@@ -1228,7 +1360,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 98
+        "y": 108
       },
       "collapsed": false
     },
@@ -1244,7 +1376,7 @@
         "h": 5,
         "w": 12,
         "x": 0,
-        "y": 99
+        "y": 109
       },
       "fieldConfig": {
         "defaults": {
@@ -1289,7 +1421,7 @@
         "h": 5,
         "w": 12,
         "x": 12,
-        "y": 99
+        "y": 109
       },
       "fieldConfig": {
         "defaults": {
@@ -1335,7 +1467,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 104
+        "y": 114
       },
       "fieldConfig": {
         "defaults": {
@@ -1391,7 +1523,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 104
+        "y": 114
       },
       "fieldConfig": {
         "defaults": {
@@ -1431,138 +1563,6 @@
           "queryType": "range",
           "legendFormat": "{{role}}",
           "expr": "sum by (role) (count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | signIn=\"true\" [$__interval]))"
-        }
-      ]
-    },
-    {
-      "id": 158,
-      "type": "row",
-      "title": "Server resources",
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 113
-      },
-      "collapsed": false
-    },
-    {
-      "id": 18,
-      "type": "timeseries",
-      "title": "CPU (% of one core) (per 30 min)",
-      "datasource": {
-        "type": "loki",
-        "uid": "${datasource}"
-      },
-      "interval": "30m",
-      "gridPos": {
-        "h": 9,
-        "w": 12,
-        "x": 0,
-        "y": 114
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "min": 0,
-          "custom": {
-            "drawStyle": "bars",
-            "lineWidth": 1,
-            "fillOpacity": 80,
-            "barWidthFactor": 0.9,
-            "stacking": {
-              "mode": "normal",
-              "group": "A"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "loki",
-            "uid": "${datasource}"
-          },
-          "queryType": "range",
-          "legendFormat": "CPU",
-          "expr": "max_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"runtime\" | unwrap cpuPercent | __error__=\"\" [$__interval]) by ()"
-        }
-      ]
-    },
-    {
-      "id": 19,
-      "type": "timeseries",
-      "title": "Memory (per 30 min)",
-      "datasource": {
-        "type": "loki",
-        "uid": "${datasource}"
-      },
-      "interval": "30m",
-      "gridPos": {
-        "h": 9,
-        "w": 12,
-        "x": 12,
-        "y": 114
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "decmbytes",
-          "min": 0,
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 10,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            },
-            "showPoints": "auto"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "loki",
-            "uid": "${datasource}"
-          },
-          "queryType": "range",
-          "legendFormat": "Total (RSS)",
-          "expr": "max_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"runtime\" | unwrap rssMb | __error__=\"\" [$__interval]) by ()"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "loki",
-            "uid": "${datasource}"
-          },
-          "queryType": "range",
-          "legendFormat": "JS heap",
-          "expr": "max_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"runtime\" | unwrap heapUsedMb | __error__=\"\" [$__interval]) by ()"
         }
       ]
     }
