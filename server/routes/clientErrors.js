@@ -2,6 +2,7 @@ const express = require('express');
 const jwt     = require('jsonwebtoken');
 const rateLimit = require('express-rate-limit');
 const prisma  = require('../lib/prisma');
+const logger  = require('../config/logger');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
 const { validate, schemas } = require('../utils/validate');
 const env = require('../config/env');
@@ -26,7 +27,7 @@ const clientErrorLimiter = rateLimit({
 });
 
 // POST /api/v1/errors/client — public, no auth required
-// Receives frontend crash reports from the ErrorBoundary and forwards to Slack.
+// Receives frontend crash reports from the ErrorBoundary and logs them (plus a Slack card).
 // If a valid session cookie is present, username is included in the alert.
 router.post('/', clientErrorLimiter, async (req, res) => {
   const data = validate(schemas.reportClientError, req, res);
@@ -48,6 +49,7 @@ router.post('/', clientErrorLimiter, async (req, res) => {
     }
   } catch (_) { /* no valid session — report anonymously */ }
 
+  logger.warn('Client error', { error: message, stack, page, clientVersion: version, username });
   void notifySlack(SLACK_EVENTS.CLIENT_ERROR, { message, stack, page, version, username });
   res.json({ success: true });
 });

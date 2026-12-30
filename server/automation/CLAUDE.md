@@ -18,7 +18,7 @@ Detailed documentation: `docs/` (architecture, writing scenarios, tags, configur
 |---|---|---|
 | Proves | code logic with a mocked Prisma | the deployed backend + real DB |
 | Runs | every PR | after merge to `develop` (gate); `@smoke` after merge to `main` |
-| Owns | unit logic, rate-limit exhaustion, lock-out / full MFA, Slack card shape, forged-token internals, finalisation | **endpoint behaviour** — status codes, validation, role matrix, ledger cascades, reports |
+| Owns | unit logic, rate-limit exhaustion, lock-out / full MFA, log lines, forged-token internals, finalisation | **endpoint behaviour** — status codes, validation, role matrix, ledger cascades, reports |
 
 New endpoint behaviour gets a scenario **here**; the root `CLAUDE.md` §12 minimum (no token, bad token, bad
 input, wrong role, happy path, business rule) applies. When a mocked spec file is added, removed or its tests

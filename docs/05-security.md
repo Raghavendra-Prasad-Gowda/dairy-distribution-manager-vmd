@@ -16,7 +16,7 @@ flowchart TB
     L6["✅ Input validation<br/>Zod schemas · parseId · IST date bounds"]
     L7["🧮 Server-side authority<br/>prices · locks · dates · ledger maths"]
     L8["🗄️ Data protection<br/>bcrypt hashes · AES-256-GCM MFA secrets · no stack traces in prod"]
-    L9["👁️ Audit<br/>Slack card per write · failed login / PIN / MFA alerts"]
+    L9["👁️ Audit<br/>log line per change · refused sign-ins, PINs and MFA codes"]
     L1 --> L2 --> L3 --> L4 --> L5 --> L6 --> L7 --> L8 --> L9
 ```
 
@@ -140,7 +140,7 @@ Client IP is `req.ip` with `trust proxy = 1`; `X-Forwarded-For` is never read di
 | TOTP secrets | AES-256-GCM, never returned after enrolment |
 | Database link | TLS; CA certificate pinned when `DATABASE_CA_CERT` is set (warning at boot otherwise) |
 | Error responses | Production hides stacks and Prisma internals (`{ success:false, error }`) |
-| Slack cards | Untrusted text passes through `escapeSlack` |
+| Crash reports | Public endpoint: length-capped, rate-limited, logged as data only |
 | Secrets in config | Only via `config/env.js`; production refuses to boot without `JWT_SECRET`, `DATABASE_URL`, `ADMIN_PASSWORD` |
 | Repository | `.env` files are git-ignored; CI secrets live in GitHub Environments |
 

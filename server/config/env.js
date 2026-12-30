@@ -93,6 +93,8 @@ const schema = z.object({
   APP_URL: z.string().optional().default(''),
 
   // Optional integrations
+  // Slack cards are off unless this is exactly 'true', even when a webhook is set.
+  SLACK_CARDS_ENABLED: z.string().optional().transform((val) => val === 'true'),
   SLACK_WEBHOOK_URL: z.string().url().optional(),
 
   // Grafana Loki log shipping (config/lokiTransport.js). Off unless all of URL, user and token are set.

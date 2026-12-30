@@ -7,6 +7,7 @@ const AppError = require('../utils/AppError');
 const { labelForRole } = require('../utils/labelForRole');
 const prisma = require('../lib/prisma');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
+const { audit } = require('../utils/audit');
 const mfaService = require('../services/mfaService');
 const mfaCrypto = require('../utils/mfaCrypto');
 const accountLockService = require('../services/accountLockService');
@@ -363,6 +364,10 @@ const mfaConfirmRequired = asyncHandler(async (req, res) => {
 
   const roleLabel =
     labelForRole(adminUser.role);
+  // Not signed in yet, so the account is named here.
+  void audit(req, 'adminUser.mfaEnabled', {
+    user: adminUser.username, role: adminUser.role, userId: adminUser.id, target: adminUser.username, targetRole: adminUser.role,
+  });
   void notifySlack(SLACK_EVENTS.MFA_ENABLED, {
     username: adminUser.username,
     role: roleLabel,
@@ -390,6 +395,7 @@ const changePassword = asyncHandler(async (req, res) => {
     const passwordHash = await bcrypt.hash(data.newPassword, BCRYPT_ROUNDS);
     await prisma.adminUser.update({ where: { id: adminUserId }, data: { passwordHash } });
 
+    void audit(req, 'adminUser.passwordChanged', { target: adminUser.username, targetRole: role });
     void notifySlack(SLACK_EVENTS.PASSWORD_CHANGED, {
       username: adminUser.username,
       role:
@@ -408,6 +414,7 @@ const changePassword = asyncHandler(async (req, res) => {
     const passwordHash = await bcrypt.hash(data.newPassword, BCRYPT_ROUNDS);
     await prisma.salesperson.update({ where: { id: salespersonId }, data: { passwordHash } });
 
+    void audit(req, 'salesperson.passwordChanged', { salespersonId, salesperson: salesperson.name });
     void notifySlack(SLACK_EVENTS.PASSWORD_CHANGED, {
       username: salesperson.username ?? salesperson.name,
       role: 'Salesman',

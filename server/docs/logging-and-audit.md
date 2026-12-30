@@ -1,0 +1,78 @@
+# 📜 Logging & Audit
+
+[⬅️ Server README](../README.md) · System view: [docs/09-observability-and-operations.md](../../docs/09-observability-and-operations.md)
+
+---
+
+## 1. 📜 Logging (`config/logger.js`)
+
+| Setting | Production | Development |
+|---|---|---|
+| Level | `info` | `debug` |
+| Console | JSON with timestamp | colourised simple |
+| Files | `logs/error.log`, `logs/combined.log` (5 MB × 5) | same |
+| Runtime stats | `config/runtimeStats.js` → `logger.info('runtime', {cpuPercent, rssMb, heapUsedMb})` every minute | same |
+| HTTP access | morgan → `logger.info('request', {method, path, route, status, ms})`, plus `role` and `userId` when signed in and `signIn` on the request that issued the session, and `reqBody` / `resBody` (JSON strings cut at 2000 characters; passwords, PINs, tokens, MFA codes and secrets, and phone numbers are masked by `utils/maskBody.js`). Bodies hold business data such as names and amounts, and go wherever the logs go, Loki included; `/health*` skipped. `route` has ids as `:id`, and is also a Loki label when an API route handled the request (not on unknown URLs or calls refused before the route) | same |
+
+**Audit lines** (`utils/audit.js`) — `logger.info('audit', {...})`, one per business change once it is saved. Refused
+requests write none.
+
+| Field | Meaning |
+|---|---|
+| `action` | `<record>.<verb>`: `stockReceipt`, `dispatch`, `dispatchDay`, `collection`, `dairyPayment`, `depositTopUp`, `ledger`, `bill`, `salespersonPrices`, `product`, `brand`, `category`, `route`, `salesperson`, `adminUser`, `pin` |
+| `target` | The brand, category, route or account that was changed |
+| `user`, `role`, `userId` | Who made the change |
+| `brand`, `salesperson` (and their ids) | What it was for |
+| `businessDate`, `previousDate` | The day the record belongs to, and the day it was moved from |
+| `pastDay` | `true` when either day is before today (IST) |
+| `oldAmount`, `newAmount` | Value before and after |
+| `recordedBy` | Who first recorded an edited or deleted payment, bill or top-up |
+
+Prices use `oldCostPrice` / `newCostPrice` and `oldSellingPrice` / `newSellingPrice`. Per-salesperson price saves log the
+number of prices, not the old ones. A name that cannot be looked up is left out; the ids are still logged.
+
+**Grafana Loki (optional)** — set `LOKI_URL`, `LOKI_USER` and `LOKI_TOKEN` (a token with `logs:write`) and
+`config/lokiTransport.js` also sends request lines, runtime stats, audit lines, warnings and errors (not other `info` logs) with the labels
+`app="dairy-distribution-vmd-server"` and `env` (`LOKI_ENV`, else `NODE_ENV`). A failed batch is dropped. Lines go out
+every few seconds, so `index.js` calls `logger.flushBeforeExit()` (3 s limit) before it exits on a crash, failed boot or shutdown.
+
+```logql
+{app="dairy-distribution-vmd-server", env="production"} | json | message="request"
+{app="dairy-distribution-vmd-server", env="production"} | json | message="audit" | pastDay="true"
+sum by (method, route) (count_over_time({app="dairy-distribution-vmd-server"} | json | message="request" [1h]))
+```
+
+```js
+const logger = require('../config/logger');
+logger.info('Stock receipts saved', { brandId, date, count });
+logger.error('Readiness check failed', { message: err.message });
+```
+
+Rules: never `console.*` (ESLint `no-console`), never log secrets/tokens/PINs, log context as an object.
+
+## 2. 💓 Health probes
+
+| Probe | Checks | Use |
+|---|---|---|
+| `GET /health` | process alive; returns `version`, `commit`, `builtAt` | liveness, deploy verification (`wait-for-backend.sh`) |
+| `GET /health/ready` | `SELECT 1` against PostgreSQL | readiness |
+
+## 3. 🚨 Errors
+
+```mermaid
+flowchart LR
+    T[thrown error] --> H{global handler}
+    H -- Prisma P2002/P2025/P2003 --> R4[4xx, request line only]
+    H -- AppError --> R5[status + message, request line only]
+    H -- anything else --> R6[500 · logger.error 'Unexpected error']
+    P[process-level crash] --> PC[logger.error · flush to Loki · exit]
+```
+
+Warnings that matter: `Account locked` (5 wrong passwords or MFA codes) and `Client error` (a page crashed in someone's
+browser, with its build and page). The app sends no alerts itself; add a Grafana alert rule on these lines for that.
+
+## 4. 💬 Slack cards (switched off)
+
+`utils/slack.js` can post one card per write, sign-in and server error. It is **off by default**: `notifySlack` returns
+straight away unless `SLACK_CARDS_ENABLED=true` and `SLACK_WEBHOOK_URL` are both set. To turn cards back on, set both on
+the host and redeploy; no code change is needed. Events are listed in `SLACK_EVENTS`, card layouts in `buildCard`.

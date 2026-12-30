@@ -20,12 +20,12 @@ flowchart TB
 
     VMD[[🥛 VMD Distribution Manager]]
 
-    SLACK[💬 Slack<br/>audit + alerts]
+    LOKI[📊 Grafana Loki<br/>logs + dashboards]
     GH[🐙 GitHub<br/>source, CI/CD]
     AUTH[📱 Authenticator app<br/>TOTP]
 
     OWN & ADM & DSP & SAL -->|use via browser| VMD
-    VMD -->|incoming webhook| SLACK
+    VMD -->|log lines| LOKI
     OWN & ADM -.->|6-digit codes| AUTH
     GH -->|auto-deploy on push| VMD
 ```
@@ -54,12 +54,12 @@ flowchart LR
         PG[(🐘 PostgreSQL<br/>21 models · Prisma migrations)]
     end
 
-    SLACK[💬 Slack]
+    LOKI[📊 Grafana Loki]
 
     STATIC -->|HTML/JS/CSS| SPA
     SPA -->|"HTTPS JSON · /api/v1 · Bearer JWT"| API
     PRISMA -->|TLS · CA-pinned when DATABASE_CA_CERT set| PG
-    API -.->|POST webhook, not awaited| SLACK
+    API -.->|log batches, optional| LOKI
 ```
 
 | Container | Technology | Responsibility | Docs |
@@ -67,7 +67,7 @@ flowchart LR
 | ⚛️ SPA | React 19, Vite 8, React Router 7, Tailwind 3 | UI, role-based routing, print/PDF | [client/README.md](../client/README.md) |
 | 🟩 REST API | Express 5, Node 22, Zod 4, jsonwebtoken, otplib | Validation, authorization, business rules, ledgers | [server/README.md](../server/README.md) |
 | 🐘 Database | PostgreSQL 16 via Prisma 7 | System of record | [03-domain-model.md](03-domain-model.md) |
-| 💬 Slack | Incoming webhook | Audit trail for every write, operational alerts | [09-observability-and-operations.md](09-observability-and-operations.md) |
+| 📊 Grafana Loki | Hosted log store (optional) | Request, audit and error lines; dashboards | [09-observability-and-operations.md](09-observability-and-operations.md) |
 
 ## 3. 🧱 Components (C4 level 3)
 
@@ -84,9 +84,9 @@ flowchart TB
     GUARD --> ROUTES[📍 routes/*.js<br/>thin]
     ROUTES --> CTRL[🧠 controllers/*<br/>validate → authorize → act]
     CTRL --> SVC[⚙️ services/<br/>balanceService · paymentLedger ·<br/>depositRules · mfaService ·<br/>accountLockService · dispatchDayFinalization]
-    CTRL --> UTIL[🧰 utils/<br/>validate · productLayout · billFormat ·<br/>pagination · authz · slack]
+    CTRL --> UTIL[🧰 utils/<br/>validate · productLayout · billFormat ·<br/>pagination · authz · audit]
     SVC & CTRL --> DB[(Prisma → PostgreSQL)]
-    CTRL -. void .-> SLACK[💬 notifySlack]
+    CTRL -. void .-> AUDIT[📝 audit line]
     CTRL -- throw AppError --> ERR[🚨 global error handler]
 ```
 
@@ -123,7 +123,7 @@ sequenceDiagram
     participant V as ✅ Zod validate
     participant C as 🧠 Controller
     participant DB as 🐘 PostgreSQL
-    participant S as 💬 Slack
+    participant S as 📝 Audit log
 
     UI->>AX: mutate(payload)
     AX->>API: POST /api/v1/... + Bearer JWT
@@ -138,9 +138,9 @@ sequenceDiagram
     C->>C: assertRole / ownership check
     C->>DB: $transaction (Serializable)
     DB-->>C: rows
-    C-)S: void notifySlack(EVENT, data)
+    C-)S: void audit(req, 'record.verb', data)
     C-->>UI: 200/201 { success:true, data }
-    Note over C,API: Any thrown error → global handler<br/>(AppError → status · Prisma code → 400/404 · else 500 + Slack)
+    Note over C,API: Any thrown error → global handler<br/>(AppError → status · Prisma code → 400/404 · else 500 + error log)
 ```
 
 ### 4.2 Ledger write with cascade

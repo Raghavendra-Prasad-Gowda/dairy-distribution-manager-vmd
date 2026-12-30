@@ -2,7 +2,7 @@ const { createLogger, format, transports } = require('winston');
 const path = require('path');
 const fs = require('fs');
 const env = require('./env');
-const { buildLokiTransport } = require('./lokiTransport');
+const { buildLokiTransport, closeLokiTransport } = require('./lokiTransport');
 
 const logsDir = path.join(__dirname, '..', 'logs');
 if (!fs.existsSync(logsDir)) fs.mkdirSync(logsDir, { recursive: true });
@@ -37,5 +37,8 @@ const logger = createLogger({
 
 const lokiTransport = buildLokiTransport(env);
 if (lokiTransport) logger.add(lokiTransport);
+
+/** Call only right before process.exit(): sends the lines still waiting to go to Loki. */
+logger.flushBeforeExit = () => closeLokiTransport(lokiTransport);
 
 module.exports = logger;

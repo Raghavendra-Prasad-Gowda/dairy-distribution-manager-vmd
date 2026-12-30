@@ -28,7 +28,7 @@ To avoid testing the same behaviour twice, the mocked suite was cut from 1,450 t
   controllers in that measurement (measured now: 73.8% statements, 85.2% branches, 91.5% functions). The
   reports code in particular is now covered only by the API suite, after merge.
 
-## Whole files that are not ported (277 tests)
+## Whole files that are not ported (285 tests)
 
 | Spec file | Tests | Why it cannot or should not run against a deployed backend |
 |---|---:|---|
@@ -36,7 +36,7 @@ To avoid testing the same behaviour twice, the mocked suite was cut from 1,450 t
 | `seed` | 6 | Superadmin sync at boot (`prisma/seed.js`): runs before the server accepts requests, so there is no HTTP surface. The "two superadmins" case that crashed a deploy cannot be created on a live environment without breaking it. Covered: create, password-only sync, either of two superadmins named by the env, deterministic rename, refusal to take over an admin/dispatcher username. |
 | `version` (6 of its 7) | 6 | Unit tests of version detection and Slack card text. The 7th (oversized `version` field is refused) is covered in `client-errors.feature`. |
 | `mfa`, `mfaService`, `accountLock` | 104 | Every sign-in attempt counts toward the 20-an-hour limit, and a lock-out locks a real account. Only the token-level behaviour is covered (`authentication.feature`). |
-| `slack`, `securityHardening` | 50 | Test the Slack card builder and escaping, which has no HTTP output. (Every write that fires a card is exercised by the other features.) |
+| `slack`, `securityHardening` | 52 | Test the Slack card builder and escaping, which has no HTTP output. (Every write that fires a card is exercised by the other features.) |
 
 ## Files ported, with the exceptions inside them
 
@@ -74,13 +74,14 @@ To avoid testing the same behaviour twice, the mocked suite was cut from 1,450 t
 | `dairyDepositTopUps` | 15 | `dairy-ledger`, `deposit-summary`, matrix | none |
 | `statementTopUps` | 14 | `reports`, `dairy-ledger`, `salesperson-ledger` | none |
 | `salespersonResetLedger` | 13 | `salesperson-ledger`, `salespeople`, matrix | none |
-| `clientErrors` | 9 | `client-errors` | The per-address rate limit. |
+| `clientErrors` | 10 | `client-errors` | The per-address rate limit. |
 | `errorHandler` | 6 | `security`, `dairy-ledger`, `health` | "Unexpected error is a generic 500 with no stack" is a unit test of the handler; the only way to trigger it through the API is a bug (see `known-defects`). |
 | `dispatchDayFinalization` | 5 | `dispatch-day-finalization` (@shared-state), `reports-detail` | none |
 | `health` | 4 | `health` | "Readiness is 503 when the database is down": cannot be provoked on a healthy deployment. |
 | `salespeoplePasswordRules` | 5 | `salespeople` | none |
 | `authProductionCookie` | 2 | `authentication` | none |
-| `requestLogging` | 11 | none | Access-log line (user fields, masked bodies) and Loki shipping: not observable through the API. |
+| `requestLogging` | 19 | none | Access-log line (user fields, masked bodies) and Loki shipping: not observable through the API. |
+| `audit` | 57 | none | The audit line each business change logs: not observable through the API. |
 | `runtimeStats` | 2 | none | CPU and memory log line: not observable through the API. |
 | `signInLogging` | 2 | none | The `signIn` fields a session adds to the access log: not observable through the API. |
 

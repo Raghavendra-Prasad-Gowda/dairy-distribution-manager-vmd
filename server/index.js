@@ -58,6 +58,7 @@ process.on('uncaughtException', async (err) => {
   await notifySlack(SLACK_EVENTS.PROCESS_CRASH, {
     env: process.env.NODE_ENV, type: 'uncaughtException', message: err.message, stack: err.stack,
   });
+  await logger.flushBeforeExit();
   process.exit(1);
 });
 
@@ -83,10 +84,11 @@ async function boot() {
   try {
     await runMigrations();
   } catch (err) {
-    logger.error('Migrations failed.', { message: err.message });
+    logger.error('Migrations failed.', { message: err.message, stack: err.stack });
     await notifySlack(SLACK_EVENTS.SERVER_BOOT_FAILED, {
       env: process.env.NODE_ENV, stage: 'migrations', message: err.message, stack: err.stack,
     });
+    await logger.flushBeforeExit();
     process.exit(1);
   }
 
@@ -94,10 +96,11 @@ async function boot() {
     const { seedFoundationData } = require('./prisma/seed');
     await seedFoundationData();
   } catch (err) {
-    logger.error('Failed to seed admin user — shutting down.', { message: err.message });
+    logger.error('Failed to seed admin user — shutting down.', { message: err.message, stack: err.stack });
     await notifySlack(SLACK_EVENTS.SERVER_BOOT_FAILED, {
       env: process.env.NODE_ENV, stage: 'seed', message: err.message, stack: err.stack,
     });
+    await logger.flushBeforeExit();
     process.exit(1);
   }
 
@@ -107,7 +110,11 @@ async function boot() {
   const shutdown = async (signal) => {
     logger.info(`Received ${signal}. Gracefully shutting down...`);
     await notifySlack(SLACK_EVENTS.SERVER_SHUTDOWN, { env: process.env.NODE_ENV, signal });
-    server.close(() => { logger.info('HTTP server closed.'); process.exit(0); });
+    server.close(async () => {
+      logger.info('HTTP server closed.');
+      await logger.flushBeforeExit();
+      process.exit(0);
+    });
   };
   process.on('SIGTERM', () => shutdown('SIGTERM'));
   process.on('SIGINT',  () => shutdown('SIGINT'));
@@ -118,5 +125,6 @@ boot().catch(async (err) => {
   await notifySlack(SLACK_EVENTS.SERVER_BOOT_FAILED, {
     env: process.env.NODE_ENV, stage: 'boot', message: err.message, stack: err.stack,
   });
+  await logger.flushBeforeExit();
   process.exit(1);
 });

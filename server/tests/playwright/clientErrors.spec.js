@@ -5,7 +5,7 @@
  * Covers: POST /api/v1/errors/client
  *
  * Public endpoint (no auth required) — receives frontend crash reports
- * from the ErrorBoundary and forwards them to Slack.
+ * from the ErrorBoundary and logs them as warnings.
  */
 
 const { expect } = require('@playwright/test');
@@ -41,6 +41,25 @@ test.describe('POST /api/v1/errors/client', () => {
     expect(res.status()).toBe(200);
     const body = await res.json();
     expect(body.success).toBe(true);
+  });
+
+  test('logs the crash as a warning, with the page, build and signed-in user', async ({ request }) => {
+    ctx.mockPrisma.adminUser.findUnique.mockResolvedValue({ username: 'testadmin' });
+    const logger = require('../../config/logger');
+    const lines = [];
+    const original = logger.warn;
+    logger.warn = (message, meta) => { lines.push([message, meta]); };
+    try {
+      await request.post('/api/v1/errors/client', {
+        headers: { Cookie: `token=${makeAuthToken()}` },
+        data: { message: 'boom', stack: 'at Page.jsx:1', page: '/stock', version: 'v1.4.0' },
+      });
+    } finally {
+      logger.warn = original;
+    }
+    expect(lines).toEqual([
+      ['Client error', { error: 'boom', stack: 'at Page.jsx:1', page: '/stock', clientVersion: 'v1.4.0', username: 'testadmin' }],
+    ]);
   });
 
   test('returns 200 even when all fields are missing (graceful)', async ({ request }) => {

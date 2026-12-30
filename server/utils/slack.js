@@ -1389,11 +1389,11 @@ async function postToSlack(payload) {
 
 /**
  * Fire-and-forget Slack notification. Never throws.
- * Set SLACK_WEBHOOK_URL env var to enable; unset = silent no-op.
+ * Off by default: needs SLACK_CARDS_ENABLED=true and SLACK_WEBHOOK_URL; otherwise a silent no-op.
  * Set APP_URL env var to add an "Open App" link in every card footer.
  */
 const notifySlack = async (event, rawData = {}) => {
-  if (!WEBHOOK_URL) return;
+  if (!env.SLACK_CARDS_ENABLED || !WEBHOOK_URL) return;
   try {
     const data = await enrichData(event, rawData);
     const payload = buildCard(event, data);

@@ -68,9 +68,13 @@ test.describe('POST /api/v1/auth/login — password lockout', () => {
     let updateArgs = null;
     ctx.mockPrisma.adminUser.update.mockImplementation(async (args) => { updateArgs = args; return {}; });
 
+    const logger = require('../../config/logger');
+    const warnings = [];
+    const original = logger.warn;
+    logger.warn = (message, meta) => { warnings.push([message, meta]); };
     const res = await request.post('/api/v1/auth/login', {
       data: { username: 'manager', password: 'wrong' },
-    });
+    }).finally(() => { logger.warn = original; });
 
     expect(res.status()).toBe(423);
     const body = await res.json();
@@ -78,6 +82,7 @@ test.describe('POST /api/v1/auth/login — password lockout', () => {
     expect(updateArgs.data.failedPasswordAttempts).toBe(5);
     expect(updateArgs.data.lockedAt).toBeInstanceOf(Date);
     expect(updateArgs.data.lockedReason).toBe('password');
+    expect(warnings).toEqual([['Account locked', { username: 'manager', role: 'admin', reason: 'password' }]]);
   });
 
   test('an already-locked account rejects login with 423 even with the correct password', async ({ request }) => {

@@ -15,7 +15,7 @@ one **Superseded**.
 | [004](#adr-004--india-standard-time-is-the-business-clock) | IST is the business clock | ✅ Accepted |
 | [005](#adr-005--jwt-in-the-authorization-header-not-a-cookie) | JWT in the Authorization header, not a cookie | ✅ Accepted |
 | [006](#adr-006--server-side-pricing-for-dispatch-lines) | Server-side pricing for dispatch lines | ✅ Accepted |
-| [007](#adr-007--fire-and-forget-slack-audit-trail) | Fire-and-forget Slack audit trail | ✅ Accepted |
+| [007](#adr-007--fire-and-forget-audit-trail) | Fire-and-forget audit trail | ✅ Accepted (revised: Slack cards switched off, log lines instead) |
 | [008](#adr-008--bills-store-a-frozen-snapshot) | Bills store a frozen snapshot | ✅ Accepted |
 | [009](#adr-009--no-oversell-guard-on-dispatch) | No oversell guard on dispatch | ✅ Accepted (business) |
 | [010](#adr-010--no-global-state-library-on-the-client) | No global state library on the client | ✅ Accepted |
@@ -29,7 +29,7 @@ timeline
     Foundations : ADR-001 monolith : ADR-002 ledgers : ADR-003 category string : ADR-010 client state
     Correctness : ADR-004 IST clock : ADR-006 server pricing : ADR-008 frozen bills
     Security : ADR-005 header JWT : ADR-013 PINs in DB
-    Operations : ADR-007 Slack audit : ADR-009 no oversell guard
+    Operations : ADR-007 audit trail : ADR-009 no oversell guard
     Delivery : ADR-011 two-tier tests : ADR-012 suites in tiers
 ```
 
@@ -84,11 +84,14 @@ timeline
 - **Consequences:** ✅ a modified client cannot change what a salesperson is billed. ⚠️ price changes must be entered
   before the day they apply (effective today or later).
 
-## ADR-007 — Fire-and-forget Slack audit trail
+## ADR-007 — Fire-and-forget audit trail
 
 - **Context:** The owner wants visibility of every change without building an audit UI.
-- **Decision:** Every write calls `void notifySlack(EVENT, data)`; failures are logged, never surfaced.
-- **Consequences:** ✅ zero latency cost, instant visibility. ⚠️ Slack is not a durable audit store; it is best-effort.
+- **Decision:** Every business change calls `void audit(req, '<record>.<verb>', data)`, which writes one log line that
+  ships to Grafana Loki. The original channel,
+  one Slack card per write (`notifySlack`), is kept in the code but switched off (`SLACK_CARDS_ENABLED`).
+- **Consequences:** ✅ zero latency cost; changes can be filtered, totalled and graphed. ⚠️ best-effort, and kept only as
+  long as Loki retains logs. ⚠️ nothing is pushed to anyone: crashes are seen only by looking, or through a Grafana alert.
 
 ## ADR-008 — Bills store a frozen snapshot
 

@@ -4,6 +4,7 @@ const { validate, schemas } = require('../utils/validate');
 const { BCRYPT_ROUNDS } = require('../utils/constants');
 const prisma = require('../lib/prisma');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
+const { audit } = require('../utils/audit');
 const { getActingUsername } = require('../utils/actor');
 const { assertFullAdmin } = require('../utils/authz');
 
@@ -65,6 +66,7 @@ const update = asyncHandler(async (req, res) => {
     create: { key: 'edit_pin', value: newHash },
   });
 
+  void audit(req, 'pin.editPinChanged');
   void notifySlack(SLACK_EVENTS.PIN_UPDATED, { username: await getActingUsername(req) });
   res.json({ success: true });
 });
@@ -92,6 +94,7 @@ const updateSettings = asyncHandler(async (req, res) => {
     create: { key: 'pl_pin_enabled', value: String(data.plPinEnabled) },
   });
 
+  void audit(req, 'pin.settingsChanged', { plPinEnabled: data.plPinEnabled });
   void notifySlack(SLACK_EVENTS.PIN_SETTINGS_UPDATED, {
     username:      await getActingUsername(req),
     plPinEnabled:  data.plPinEnabled,
@@ -157,6 +160,7 @@ const updatePl = asyncHandler(async (req, res) => {
     create: { key: 'pl_pin', value: newHash },
   });
 
+  void audit(req, 'pin.plPinChanged');
   void notifySlack(SLACK_EVENTS.PL_PIN_UPDATED, { username: await getActingUsername(req) });
   res.json({ success: true });
 });
