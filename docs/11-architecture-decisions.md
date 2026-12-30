@@ -15,7 +15,7 @@ one **Superseded**.
 | [004](#adr-004--india-standard-time-is-the-business-clock) | IST is the business clock | ✅ Accepted |
 | [005](#adr-005--jwt-in-the-authorization-header-not-a-cookie) | JWT in the Authorization header, not a cookie | ✅ Accepted |
 | [006](#adr-006--server-side-pricing-for-dispatch-lines) | Server-side pricing for dispatch lines | ✅ Accepted |
-| [007](#adr-007--fire-and-forget-audit-trail) | Fire-and-forget audit trail | ✅ Accepted (revised: Slack cards replaced by log lines) |
+| [007](#adr-007--fire-and-forget-audit-trail) | Fire-and-forget audit trail | ✅ Accepted (revised: Slack cards switched off, log lines instead) |
 | [008](#adr-008--bills-store-a-frozen-snapshot) | Bills store a frozen snapshot | ✅ Accepted |
 | [009](#adr-009--no-oversell-guard-on-dispatch) | No oversell guard on dispatch | ✅ Accepted (business) |
 | [010](#adr-010--no-global-state-library-on-the-client) | No global state library on the client | ✅ Accepted |
@@ -88,8 +88,8 @@ timeline
 
 - **Context:** The owner wants visibility of every change without building an audit UI.
 - **Decision:** Every business change calls `void audit(req, '<record>.<verb>', data)`, which writes one log line that
-  ships to Grafana Loki. This replaced one Slack card per write (`notifySlack`), which
-  the owner no longer wanted; log lines can also be searched and graphed.
+  ships to Grafana Loki. The original channel,
+  one Slack card per write (`notifySlack`), is kept in the code but switched off (`SLACK_CARDS_ENABLED`).
 - **Consequences:** ✅ zero latency cost; changes can be filtered, totalled and graphed. ⚠️ best-effort, and kept only as
   long as Loki retains logs. ⚠️ nothing is pushed to anyone: crashes are seen only by looking, or through a Grafana alert.
 

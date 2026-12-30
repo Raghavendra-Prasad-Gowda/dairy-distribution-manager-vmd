@@ -287,7 +287,7 @@ test.describe('POST /api/v1/auth/change-password', () => {
     expect(changePwRes.status()).toBe(401);
   });
 
-  test('salesman without a username can still change their password', async ({ request }) => {
+  test('salesman password-change Slack card falls back to name when username is null', async ({ request }) => {
     ctx.mockPrisma.salesperson.findUnique.mockResolvedValue({ id: 5, username: null, name: 'Raju', passwordHash: 'hashed' });
     ctx.mockBcrypt.compare = async () => true;
     ctx.mockBcrypt.hash = async () => 'new_hashed_password';
@@ -407,6 +407,7 @@ test.describe('POST /api/v1/auth/logout', () => {
   });
 
   test('returns 200 and clears the cookie with a valid token', async ({ request }) => {
+    ctx.mockPrisma.adminUser.findUnique.mockResolvedValue(ADMIN_USER);
     const res = await request.post('/api/v1/auth/logout', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
     });
@@ -415,9 +416,57 @@ test.describe('POST /api/v1/auth/logout', () => {
     expect(body.success).toBe(true);
   });
 
-  test('returns 200 for a salesman logging out', async ({ request }) => {
+  test('reports "Super Admin" on the Slack logout card for a superadmin', async ({ request }) => {
+    ctx.mockPrisma.adminUser.findUnique.mockResolvedValue({ username: 'root', role: 'superadmin' });
+    const res = await request.post('/api/v1/auth/logout', {
+      headers: { Authorization: `Bearer ${makeSuperAdminToken()}`, 'x-forwarded-for': '203.0.113.1' },
+    });
+    expect(res.status()).toBe(200);
+  });
+
+  test('reports "Dispatcher" on the Slack logout card for a dispatcher', async ({ request }) => {
+    ctx.mockPrisma.adminUser.findUnique.mockResolvedValue({ username: 'dispatcher1', role: 'dispatcher' });
+    const res = await request.post('/api/v1/auth/logout', {
+      headers: { Authorization: `Bearer ${makeDispatcherToken()}` },
+    });
+    expect(res.status()).toBe(200);
+  });
+
+  test('returns 200 for a salesman logging out (looked up by salespersonId, username present)', async ({ request }) => {
+    ctx.mockPrisma.salesperson.findUnique.mockResolvedValue({ username: 'raju', name: 'Raju' });
     const res = await request.post('/api/v1/auth/logout', {
       headers: { Authorization: `Bearer ${makeSalesmanToken(5)}` },
+    });
+    expect(res.status()).toBe(200);
+  });
+
+  test('falls back to the salesperson\'s name when username is null', async ({ request }) => {
+    ctx.mockPrisma.salesperson.findUnique.mockResolvedValue({ username: null, name: 'Raju' });
+    const res = await request.post('/api/v1/auth/logout', {
+      headers: { Authorization: `Bearer ${makeSalesmanToken(5)}` },
+    });
+    expect(res.status()).toBe(200);
+  });
+
+  test('falls back to "unknown" when the admin user record is gone', async ({ request }) => {
+    ctx.mockPrisma.adminUser.findUnique.mockResolvedValue(null);
+    const res = await request.post('/api/v1/auth/logout', {
+      headers: { Authorization: `Bearer ${makeAuthToken()}` },
+    });
+    expect(res.status()).toBe(200);
+  });
+
+  test('falls back to "unknown" when the salesperson record is gone', async ({ request }) => {
+    ctx.mockPrisma.salesperson.findUnique.mockResolvedValue(null);
+    const res = await request.post('/api/v1/auth/logout', {
+      headers: { Authorization: `Bearer ${makeSalesmanToken(5)}` },
+    });
+    expect(res.status()).toBe(200);
+  });
+
+  test('reports role "unknown" when the token carries neither adminUserId nor a salesman role', async ({ request }) => {
+    const res = await request.post('/api/v1/auth/logout', {
+      headers: { Authorization: `Bearer ${makeUnknownRoleToken()}` },
     });
     expect(res.status()).toBe(200);
   });

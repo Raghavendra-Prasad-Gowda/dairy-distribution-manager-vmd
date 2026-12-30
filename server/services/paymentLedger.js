@@ -6,7 +6,7 @@ const AppError = require('../utils/AppError');
  * Shared payment-ledger logic used by both the dairy and salesperson payment
  * controllers, which are otherwise near-identical. Only the genuinely shared
  * ALGORITHMIC core lives here (the date-change cascade and bulk-entity
- * validation); per-entity wiring (audit action names, log lines)
+ * validation); per-entity wiring (Slack event names, payload keys, log lines)
  * stays explicit in each controller where it reads clearly.
  */
 
@@ -34,7 +34,7 @@ async function cascadeAroundDateChange(recalc, entityId, oldDate, newDate, tx) {
  * Validate the entity ids for a bulk top-up:
  *   - each entity may appear at most once
  *   - every id must exist
- * Returns the found rows (id + name) for callers that need the names.
+ * Returns the found rows (id + name) for downstream Slack naming.
  *
  * @param {object}   opts
  * @param {number[]} opts.ids

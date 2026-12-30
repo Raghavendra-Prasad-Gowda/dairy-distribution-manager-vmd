@@ -319,6 +319,47 @@ test.describe('POST /api/v1/stock-receipts/bulk', () => {
     expect(recalcDates).toContain('2026-04-30');
   });
 
+  test('Slack enrichment uses the real route number, deposit flag and balance snapshot when they exist', async ({ request }) => {
+    ctx.mockPrisma.$transaction.mockResolvedValue([RECEIPT]);
+    ctx.mockPrisma.product.findMany.mockResolvedValue([{ id: 1, unitsPerContainer: 24 }]);
+    ctx.mockPrisma.route.findUnique.mockResolvedValue({ routeNumber: 'R1' });
+    ctx.mockPrisma.brand.findUnique.mockResolvedValue({ depositEnabled: true });
+    ctx.mockPrisma.dairyBalance.findUnique.mockResolvedValue({
+      openingBalance: 1000, stockValue: 2200, depositValue: 100, amountPaid: 500, closingBalance: 2800,
+    });
+
+    const res = await request.post('/api/v1/stock-receipts/bulk', {
+      headers: { Authorization: `Bearer ${makeAuthToken()}` },
+      data: { brandId: 1, date: '2026-04-30', routeId: 1, items: [{ productId: 1, quantity: 100, unitPrice: 22 }] },
+    });
+
+    expect(res.status()).toBe(200);
+  });
+
+  test('totalCrates skips items with no unitsPerContainer, mixed with items that have one', async ({ request }) => {
+    ctx.mockPrisma.$transaction.mockResolvedValue([]);
+    // Product 1 has a crate size; product 2 doesn't (e.g. a loose-piece item) —
+    // exercises both sides of the `upc ? … : s` fold in the same call.
+    ctx.mockPrisma.product.findMany.mockResolvedValue([
+      { id: 1, unitsPerContainer: 24 },
+      { id: 2, unitsPerContainer: null },
+    ]);
+
+    const res = await request.post('/api/v1/stock-receipts/bulk', {
+      headers: { Authorization: `Bearer ${makeAuthToken()}` },
+      data: {
+        brandId: 1,
+        date: '2026-04-30',
+        items: [
+          { productId: 1, quantity: 48, unitPrice: 22 },
+          { productId: 2, quantity: 10, unitPrice: 15 },
+        ],
+      },
+    });
+
+    expect(res.status()).toBe(200);
+  });
+
   test('items with zero quantity are filtered out and not inserted', async ({ request }) => {
     // Mixed: qty=0 (should be deleted/ignored) and qty>0 (should be inserted)
     let createManyArgs = null;

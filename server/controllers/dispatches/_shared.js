@@ -1,6 +1,7 @@
 'use strict';
 
 const AppError = require('../../utils/AppError');
+const { labelForRole } = require('../../utils/labelForRole');
 const prisma = require('../../lib/prisma');
 const { getIndiaDateStr, isUnlockActive } = require('../../utils/dateUtils');
 const { isDayFinalizedForDispatcher } = require('../../services/dispatchDayFinalization');
@@ -9,6 +10,19 @@ const { isDayFinalizedForDispatcher } = require('../../services/dispatchDayFinal
 // is further restricted to today + not-yet-finalized by
 // assertDispatcherCanToggleLock below.
 const ADMIN_TIER = new Set(['admin', 'superadmin', 'accountant', 'dispatcher']);
+
+// createOrUpdate/remove/lock/unlock/etc are shared by an admin dispatching stock
+// to a salesperson and the salesperson self-entering their own day's stock —
+// the Slack card needs to say which one actually happened.
+async function resolveActor(req) {
+  if (req.user.role === 'salesman') return 'Salesperson (self)';
+  const admin = await prisma.adminUser.findUnique({
+    where:  { id: req.user.adminUserId },
+    select: { username: true, role: true },
+  });
+  const roleLabel = labelForRole(admin?.role);
+  return `${roleLabel} (${admin?.username ?? 'admin'})`;
+}
 
 // Dispatcher's lock/unlock is scoped to today, and only before today has been
 // finalized — admin/superadmin bypass this entirely (unchanged, unrestricted).
@@ -102,6 +116,7 @@ module.exports = {
   ADMIN_TIER,
   assertAccountantTodayOnly,
   assertAccountantDayOpen,
+  resolveActor,
   assertDispatcherCanToggleLock,
   isEffectivelyLocked,
   resolveSalespersonItemPricing,

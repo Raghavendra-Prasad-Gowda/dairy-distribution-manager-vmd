@@ -364,6 +364,12 @@ const schemas = {
       )
       .default([]),
     notes: shortText,
+    // Set by StockEntry.jsx's Save-and-Submit flow, which re-saves
+    // unconditionally right before locking the entry — the Submitted card
+    // that follows already reports the same item count and total, so this
+    // save's own Slack notification would be a redundant middle card. A
+    // plain Save (this flag omitted) still notifies as always.
+    submitting: z.boolean().optional().default(false),
   }),
 
   // Admin opens a blank past-date entry for a salesperson (no existing dispatch yet)
@@ -484,7 +490,7 @@ const schemas = {
   // Client error reporting (public, unauthenticated — see routes/clientErrors.js).
   // All fields optional (a crash report with nothing useful should still be
   // accepted, not rejected), but capped so an unauthenticated caller can't
-  // flood the logs with an oversized payload.
+  // stuff an oversized/malicious payload into the Slack card built from it.
   reportClientError: z.object({
     message: z.string().max(2000, 'message is too long').optional(),
     stack: z.string().max(5000, 'stack is too long').optional(),

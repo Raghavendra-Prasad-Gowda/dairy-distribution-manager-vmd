@@ -8,6 +8,7 @@ const env = require('./config/env'); // validates & freezes config at boot (fail
 const prisma = require('./lib/prisma');
 const logger = require('./config/logger');
 const requestLog = require('./config/requestLog');
+const { notifySlack, SLACK_EVENTS } = require('./utils/slack');
 const { appVersion } = require('./utils/version');
 
 // ─── Route imports ────────────────────────────────────────────────────────────
@@ -177,6 +178,7 @@ app.use((err, req, res, _next) => {
 
   // Unexpected errors — log internally, return generic message
   logger.error('Unexpected error', { method: req.method, path: req.path, error: err.message, stack: err.stack });
+  void notifySlack(SLACK_EVENTS.SERVER_ERROR, { method: req.method, path: req.path, message: err.message });
   res.status(500).json({
     success: false,
     error: 'An unexpected error occurred. Please try again.',

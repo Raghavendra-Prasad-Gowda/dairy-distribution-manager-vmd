@@ -28,37 +28,38 @@ To avoid testing the same behaviour twice, the mocked suite was cut from 1,450 t
   controllers in that measurement (measured now: 73.8% statements, 85.2% branches, 91.5% functions). The
   reports code in particular is now covered only by the API suite, after merge.
 
-## Whole files that are not ported (225 tests)
+## Whole files that are not ported (279 tests)
 
 | Spec file | Tests | Why it cannot or should not run against a deployed backend |
 |---|---:|---|
 | `validate`, `billFormat`, `depositRules`, `paymentLedger`, `pagination`, `authz`, `productLayout`, `logger`, `env` (incl. the rate-limit settings), `dbUrl`, `balanceServiceStandalone` | 117 | Unit tests that call a function directly. There is no HTTP surface to reach them through. Their behaviour is exercised indirectly: validation rules, bill lines, deposit maths, ledger cascades, paging and category ordering all have scenarios. |
 | `seed` | 6 | Superadmin sync at boot (`prisma/seed.js`): runs before the server accepts requests, so there is no HTTP surface. The "two superadmins" case that crashed a deploy cannot be created on a live environment without breaking it. Covered: create, password-only sync, either of two superadmins named by the env, deterministic rename, refusal to take over an admin/dispatcher username. |
-| `version` (all but one) | 4 | Unit tests of version detection. The 7th (oversized `version` field is refused) is covered in `client-errors.feature`. |
+| `version` (6 of its 7) | 6 | Unit tests of version detection and Slack card text. The 7th (oversized `version` field is refused) is covered in `client-errors.feature`. |
 | `mfa`, `mfaService`, `accountLock` | 104 | Every sign-in attempt counts toward the 20-an-hour limit, and a lock-out locks a real account. Only the token-level behaviour is covered (`authentication.feature`). |
+| `slack`, `securityHardening` | 52 | Test the Slack card builder and escaping, which has no HTTP output. (Every write that fires a card is exercised by the other features.) |
 
 ## Files ported, with the exceptions inside them
 
 | Spec file | Tests | Covered in | Not ported inside this file, and why |
 |---|---:|---|---|
 | `rbac` | 185 | `access-control-matrix` (generated from the spec's endpoint list: 361 rows for no token, malformed token, salesman, dispatcher, admin), `access-control`, `security`, `dispatches`, `salesperson-ledger`, `salesman-self-service` | *Expired* token and *token with no role claim*: a validly signed token is needed and the secret is not known. Unsigned, wrongly signed and not-yet-valid tokens are tested instead. |
-| `dispatches` | 100 | `dispatches`, `dispatch-day-finalization` (@shared-state), `salesperson-ledger`, matrix | The "insufficient stock" test is `skip`ped in the mocked suite itself (the guard is switched off in the controller). "Dispatcher blocked once today is finalised" runs in the @shared-state feature. |
+| `dispatches` | 103 | `dispatches`, `dispatch-day-finalization` (@shared-state), `salesperson-ledger`, matrix | The "insufficient stock" test is `skip`ped in the mocked suite itself (the guard is switched off in the controller). "Dispatcher blocked once today is finalised" runs in the @shared-state feature. |
 | `reports` | 66 | `reports`, `reports-detail`, `deposit-summary` | none |
 | `salespersonPayments` | 51 | `salesperson-ledger`, matrix | none |
 | `dairyPayments` | 48 | `dairy-ledger`, matrix | none |
 | `products` | 46 | `products`, `salesperson-pricing` | none |
 | `adminUsers` | 46 | `admin-users`, `admin-account-security`, `authentication`, matrix | Demoting an MFA-enabled account clears MFA fields, and "cannot delete the last superadmin": both need MFA enrolment or removing the only superadmin. Also not run for real: a successful unlock (needs a real 5-wrong-password lock-out; covered in the UI `admin-users` journey) and a successful MFA setup/confirm/disable (would enrol the shared superadmin); their refusals and validation are in `admin-account-security`. |
 | `routes` | 40 | `routes`, `route-management`, matrix | none |
-| `pin` | 39 | `pin`, matrix | Correct-PIN success paths, changing a PIN and the PIN rate limit: the real PIN is a secret and exhausting the limiter (20 wrong PINs) would block PIN checks for 15 minutes. Correct PINs are not counted (mocked spec `pin`). |
+| `pin` | 40 | `pin`, matrix | Correct-PIN success paths, changing a PIN and the PIN rate limit: the real PIN is a secret and exhausting the limiter (20 wrong PINs) would block PIN checks for 15 minutes. Correct PINs are not counted (mocked spec `pin`). |
 | `salespersonPrices` | 45 | `salesperson-pricing`, `salesperson-ledger`, `dispatches` | none |
 | `bills` | 39 | `bills`, matrix | Bill-number series start taken from an app setting (changing it would renumber real bills). |
 | `brands` | 38 | `brands`, matrix | none |
-| `auth` | 31 | `authentication`, `salespeople`, sign-in checks inside `AuthManager` | "Forwarded IP header", "user record no longer exists" 404s and "token with a role the app never issues": need a forged valid token. |
+| `auth` | 37 | `authentication`, `salespeople`, sign-in checks inside `AuthManager` | "Forwarded IP header", "user record no longer exists" 404s and "token with a role the app never issues": need a forged valid token. |
 | `salespeople` | 34 | `salespeople`, `salesperson-ledger`, matrix | none |
 | `profitLoss` | 34 | `profit-loss`, `reports` | none |
 | `dairyBalance` | 30 | `dairy-ledger`, `deposit-summary` | "Computed fallback adds top-ups": the fallback only runs for a day with no saved balance, and any top-up creates one, so it is unreachable through the API. |
-| `stockReceipts` | 25 | `dairy-ledger`, `deposit-summary` | none |
-| `salespersonGlobalSettings` + `-e2e` | 30 | `products`, `salesperson-pricing`, `dispatches` | none |
+| `stockReceipts` | 27 | `dairy-ledger`, `deposit-summary` | Slack-card enrichment details. |
+| `salespersonGlobalSettings` + `-e2e` | 30 | `products`, `salesperson-pricing`, `dispatches` | Slack-card enrichment details. |
 | `categories` | 24 | `categories`, matrix | none |
 | `salespersonPricesBulk` | 23 | `salesperson-pricing`, matrix | none |
 | `edgeCases` | 37 | `dairy-ledger`, `dispatches`, `salespeople`, `products` | The 3 time-zone helper tests (unit). |
@@ -73,7 +74,7 @@ To avoid testing the same behaviour twice, the mocked suite was cut from 1,450 t
 | `dairyDepositTopUps` | 15 | `dairy-ledger`, `deposit-summary`, matrix | none |
 | `statementTopUps` | 14 | `reports`, `dairy-ledger`, `salesperson-ledger` | none |
 | `salespersonResetLedger` | 13 | `salesperson-ledger`, `salespeople`, matrix | none |
-| `clientErrors` | 10 | `client-errors` | The per-address rate limit, and the log line itself. |
+| `clientErrors` | 10 | `client-errors` | The per-address rate limit. |
 | `errorHandler` | 6 | `security`, `dairy-ledger`, `health` | "Unexpected error is a generic 500 with no stack" is a unit test of the handler; the only way to trigger it through the API is a bug (see `known-defects`). |
 | `dispatchDayFinalization` | 5 | `dispatch-day-finalization` (@shared-state), `reports-detail` | none |
 | `health` | 4 | `health` | "Readiness is 503 when the database is down": cannot be provoked on a healthy deployment. |

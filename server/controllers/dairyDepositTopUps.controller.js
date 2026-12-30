@@ -5,6 +5,7 @@ const prisma = require('../lib/prisma');
 const { validateBulkEntities } = require('../services/paymentLedger');
 const { getActingUsername } = require('../utils/actor');
 const logger = require('../config/logger');
+const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
 const { audit } = require('../utils/audit');
 const { assertRole } = require('../utils/authz');
 
@@ -64,6 +65,14 @@ const bulkCreate = asyncHandler(async (req, res) => {
       brandId: entry.brandId, businessDate: data.topUpDate, newAmount: entry.amount,
     });
   }
+  void notifySlack(SLACK_EVENTS.DAIRY_DEPOSIT_TOPUP_RECORDED, {
+    date:       data.topUpDate,
+    count:      created.length,
+    total,
+    createdBy,
+    notes:      data.notes,
+    brandNames: found.map(b => b.name),
+  });
 
   res.status(201).json({
     success: true,

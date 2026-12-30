@@ -3,7 +3,9 @@ const asyncHandler = require('../middleware/asyncHandler');
 const { validate, schemas } = require('../utils/validate');
 const { BCRYPT_ROUNDS } = require('../utils/constants');
 const prisma = require('../lib/prisma');
+const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
 const { audit } = require('../utils/audit');
+const { getActingUsername } = require('../utils/actor');
 const { assertFullAdmin } = require('../utils/authz');
 
 /**
@@ -19,7 +21,19 @@ const verify = asyncHandler(async (req, res) => {
   const row = await prisma.appSettings.findUnique({ where: { key: 'edit_pin' } });
   const ok  = row ? await bcrypt.compare(String(pin), row.value) : false;
 
-  if (!ok) return res.status(400).json({ success: false, error: 'Incorrect PIN' });
+  if (!ok) {
+    const ip = req.ip;
+    const admin = await prisma.adminUser.findUnique({
+      where:  { id: req.user.adminUserId },
+      select: { username: true, role: true },
+    });
+    void notifySlack(SLACK_EVENTS.PIN_FAILED, {
+      username: admin?.username ?? 'unknown',
+      role:     admin?.role === 'superadmin' ? 'Super Admin' : 'Admin',
+      ip,
+    });
+    return res.status(400).json({ success: false, error: 'Incorrect PIN' });
+  }
   res.json({ success: true });
 });
 
@@ -36,7 +50,14 @@ const update = asyncHandler(async (req, res) => {
   const row = await prisma.appSettings.findUnique({ where: { key: 'edit_pin' } });
   const ok  = row ? await bcrypt.compare(String(currentPin), row.value) : false;
 
-  if (!ok) return res.status(400).json({ success: false, error: 'Incorrect current PIN' });
+  if (!ok) {
+    void notifySlack(SLACK_EVENTS.PIN_FAILED, {
+      username: await getActingUsername(req),
+      role:     req.user?.role === 'superadmin' ? 'Super Admin' : 'Admin',
+      ip:       req.ip,
+    });
+    return res.status(400).json({ success: false, error: 'Incorrect current PIN' });
+  }
 
   const newHash = await bcrypt.hash(String(newPin), BCRYPT_ROUNDS);
   await prisma.appSettings.upsert({
@@ -44,7 +65,9 @@ const update = asyncHandler(async (req, res) => {
     update: { value: newHash },
     create: { key: 'edit_pin', value: newHash },
   });
+
   void audit(req, 'pin.editPinChanged');
+  void notifySlack(SLACK_EVENTS.PIN_UPDATED, { username: await getActingUsername(req) });
   res.json({ success: true });
 });
 
@@ -70,7 +93,12 @@ const updateSettings = asyncHandler(async (req, res) => {
     update: { value: String(data.plPinEnabled) },
     create: { key: 'pl_pin_enabled', value: String(data.plPinEnabled) },
   });
+
   void audit(req, 'pin.settingsChanged', { plPinEnabled: data.plPinEnabled });
+  void notifySlack(SLACK_EVENTS.PIN_SETTINGS_UPDATED, {
+    username:      await getActingUsername(req),
+    plPinEnabled:  data.plPinEnabled,
+  });
   res.json({ success: true });
 });
 
@@ -87,7 +115,19 @@ const verifyPl = asyncHandler(async (req, res) => {
   const row = await prisma.appSettings.findUnique({ where: { key: 'pl_pin' } });
   const ok  = row ? await bcrypt.compare(String(data.pin), row.value) : false;
 
-  if (!ok) return res.status(400).json({ success: false, error: 'Incorrect PIN' });
+  if (!ok) {
+    const ip = req.ip;
+    const admin = await prisma.adminUser.findUnique({
+      where:  { id: req.user.adminUserId },
+      select: { username: true, role: true },
+    });
+    void notifySlack(SLACK_EVENTS.PIN_FAILED, {
+      username: admin?.username ?? 'unknown',
+      role:     admin?.role === 'superadmin' ? 'Super Admin' : 'Admin',
+      ip,
+    });
+    return res.status(400).json({ success: false, error: 'Incorrect PIN' });
+  }
   res.json({ success: true });
 });
 
@@ -104,7 +144,14 @@ const updatePl = asyncHandler(async (req, res) => {
   const row = await prisma.appSettings.findUnique({ where: { key: 'pl_pin' } });
   const ok  = row ? await bcrypt.compare(String(currentPin), row.value) : false;
 
-  if (!ok) return res.status(400).json({ success: false, error: 'Incorrect current PIN' });
+  if (!ok) {
+    void notifySlack(SLACK_EVENTS.PIN_FAILED, {
+      username: await getActingUsername(req),
+      role:     req.user?.role === 'superadmin' ? 'Super Admin' : 'Admin',
+      ip:       req.ip,
+    });
+    return res.status(400).json({ success: false, error: 'Incorrect current PIN' });
+  }
 
   const newHash = await bcrypt.hash(String(newPin), BCRYPT_ROUNDS);
   await prisma.appSettings.upsert({
@@ -112,7 +159,9 @@ const updatePl = asyncHandler(async (req, res) => {
     update: { value: newHash },
     create: { key: 'pl_pin', value: newHash },
   });
+
   void audit(req, 'pin.plPinChanged');
+  void notifySlack(SLACK_EVENTS.PL_PIN_UPDATED, { username: await getActingUsername(req) });
   res.json({ success: true });
 });
 
