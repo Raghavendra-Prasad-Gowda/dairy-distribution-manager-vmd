@@ -101,5 +101,5 @@ Fix the server, delete the `@known-defect` tag, and the scenario joins the gate.
 
 ## ⚠️ Side effects
 
-Every write fires the normal Slack card. A full run performs several hundred writes — point the testing backend's
-`SLACK_WEBHOOK_URL` at a quiet channel (or leave it unset).
+A full run performs several hundred writes, each with a request line and an audit line in the testing backend's logs. If
+Slack cards are switched on there (`SLACK_CARDS_ENABLED`), use a quiet channel.

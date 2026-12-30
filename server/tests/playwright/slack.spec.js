@@ -16,6 +16,10 @@
  * output directly rather than through notifySlack.
  */
 
+const http = require('http');
+const path = require('path');
+const { execFile } = require('child_process');
+const { promisify } = require('util');
 const { test, expect } = require('@playwright/test');
 const { buildCard, SLACK_EVENTS } = require('../../utils/slack');
 
@@ -487,5 +491,37 @@ test.describe('Bill cards', () => {
     expect(text).toContain('799');
     expect(text).toContain('A.T & S');
     expect(text).toContain('raghav');
+  });
+});
+
+test.describe('SLACK_CARDS_ENABLED switch', () => {
+  /** Sends one card from a separate process and returns how many reached the webhook. */
+  async function cardsSent(setting) {
+    let received = 0;
+    const webhook = http.createServer((req, res) => { received += 1; req.resume(); res.end('ok'); });
+    await new Promise((resolve) => { webhook.listen(0, '127.0.0.1', resolve); });
+    try {
+      await promisify(execFile)(process.execPath, ['-e', `
+        const { notifySlack, SLACK_EVENTS } = require('./utils/slack');
+        notifySlack(SLACK_EVENTS.SERVER_STARTED, { env: 'test' }).then(() => process.exit(0));
+      `], {
+        cwd: path.join(__dirname, '../..'),
+        env: {
+          ...process.env, NODE_ENV: 'test', SLACK_CARDS_ENABLED: setting,
+          SLACK_WEBHOOK_URL: `http://127.0.0.1:${webhook.address().port}/hook`,
+        },
+      });
+    } finally {
+      webhook.close();
+    }
+    return received;
+  }
+
+  test('sends nothing by default, even with a webhook set', async () => {
+    expect(await cardsSent('')).toBe(0);
+  });
+
+  test('sends cards again once switched on', async () => {
+    expect(await cardsSent('true')).toBe(1);
   });
 });

@@ -10,6 +10,7 @@ const { dairyPaymentLock: lock, dateOf } = require('../services/paymentLock');
 const { getIndiaDateStr } = require('../utils/dateUtils');
 const logger = require('../config/logger');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
+const { audit } = require('../utils/audit');
 const { assertRole, assertFullAdmin } = require('../utils/authz');
 
 const create = asyncHandler(async (req, res) => {
@@ -27,6 +28,9 @@ const create = asyncHandler(async (req, res) => {
     return created;
   }, { isolationLevel: 'Serializable' });
   logger.info('Dairy payment created', { id: payment.id, brandId: data.brandId, amount: data.amount, date: data.paymentDate });
+  void audit(req, 'dairyPayment.created', {
+    brandId: data.brandId, businessDate: data.paymentDate, newAmount: data.amount,
+  });
   void notifySlack(SLACK_EVENTS.DAIRY_PAYMENT_RECORDED, {
     brandId:     data.brandId,
     date:        data.paymentDate,
@@ -78,6 +82,11 @@ const bulkTopUp = asyncHandler(async (req, res) => {
   logger.info('Dairy bulk top-up recorded', {
     count: created.length, total, date: data.paymentDate, createdBy,
   });
+  for (const entry of data.entries) {
+    void audit(req, 'dairyPayment.toppedUp', {
+      brandId: entry.brandId, businessDate: data.paymentDate, newAmount: entry.amount,
+    });
+  }
   void notifySlack(SLACK_EVENTS.DAIRY_TOPUP_RECORDED, {
     date:        data.paymentDate,
     count:       created.length,
@@ -138,6 +147,9 @@ const setLock = asyncHandler(async (req, res) => {
   const by = await getActingUsername(req);
   await lock.write(prisma, data.brandId, data.date, data.locked, by);
 
+  void audit(req, data.locked ? 'dairyPayment.locked' : 'dairyPayment.unlocked', {
+    brandId: data.brandId, businessDate: data.date,
+  });
   void notifySlack(SLACK_EVENTS.DAIRY_PAYMENT_LOCK_CHANGED, {
     brandId: data.brandId, date: data.date, locked: data.locked, by,
   });
@@ -169,6 +181,15 @@ const update = asyncHandler(async (req, res) => {
     return u;
   }, { isolationLevel: 'Serializable' });
   logger.info('Dairy payment updated', { id, brandId: existing.brandId, amount: data.amount, date: newDate });
+  void audit(req, 'dairyPayment.updated', {
+    brandId: existing.brandId,
+    businessDate: newDate,
+    previousDate: oldDate,
+    oldAmount: Number(existing.amount),
+    newAmount: data.amount,
+    recordedBy: existing.createdBy,
+    isTopUp: existing.isTopUp || undefined,
+  });
   void notifySlack(SLACK_EVENTS.DAIRY_PAYMENT_UPDATED, {
     brandId:     existing.brandId,
     date:        newDate,
@@ -193,6 +214,13 @@ const remove = asyncHandler(async (req, res) => {
     await recalculateDairyBalance(payment.brandId, dateStr, tx);
   }, { isolationLevel: 'Serializable' });
   logger.info('Dairy payment deleted', { id, brandId: payment.brandId, amount: Number(payment.amount), date: dateStr });
+  void audit(req, 'dairyPayment.deleted', {
+    brandId: payment.brandId,
+    businessDate: dateStr,
+    oldAmount: Number(payment.amount),
+    recordedBy: payment.createdBy,
+    isTopUp: payment.isTopUp || undefined,
+  });
   void notifySlack(SLACK_EVENTS.DAIRY_PAYMENT_DELETED, {
     brandId: payment.brandId,
     date:    dateStr,

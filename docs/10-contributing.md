@@ -53,7 +53,7 @@ check compared UTC dates. Compare IST dates instead.
 | Area | Check |
 |---|---|
 | 🧪 Tests | Right layer chosen ([07](07-quality-and-testing.md#2--which-layer-should-my-test-go-in)); all suites green locally |
-| 💬 Slack | Every new write fires `void notifySlack(...)`; new events added to the catalogue |
+| 📝 Audit | Every new business change writes `void audit(req, '<record>.<verb>', {...})` |
 | 🔢 Ordering | Product lists use `productLayout` helpers |
 | ⏳ Loading | `BrandedLoader` / `TumblerSpinner`, never `Loader2` |
 | 🕰️ Dates | IST helpers; no `new Date()` for business dates |

@@ -4,6 +4,7 @@ const AppError = require('../utils/AppError');
 const prisma = require('../lib/prisma');
 const { getIndiaDateStr, getIndiaDayEnd } = require('../utils/dateUtils');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
+const { audit } = require('../utils/audit');
 const { getActingUsername } = require('../utils/actor');
 const { assertFullAdmin } = require('../utils/authz');
 const { buildCategoryOrderMap, getCategoryOrder } = require('../utils/productLayout');
@@ -195,6 +196,9 @@ const bulkSave = asyncHandler(async (req, res) => {
 
   await prisma.$transaction(ops);
   const by = await getActingUsername(req);
+  void audit(req, 'salespersonPrices.updated', {
+    salespersonId, count: data.prices.length, effectiveFrom: data.effectiveFrom,
+  });
   void notifySlack(SLACK_EVENTS.SALESPERSON_PRICES_UPDATED, {
     salespersonId,
     count: data.prices.length,
@@ -266,6 +270,9 @@ const copyFromSalesman = asyncHandler(async (req, res) => {
     prisma.salesperson.findUnique({ where: { id: targetSpId }, select: { name: true } }),
     getActingUsername(req),
   ]);
+  void audit(req, 'salespersonPrices.copied', {
+    salespersonId: targetSpId, brandId, copiedFrom: sourceSp?.name, count: sourcePrices.length,
+  });
   void notifySlack(SLACK_EVENTS.SALESPERSON_PRICES_COPIED, {
     fromName: sourceSp?.name ?? `Salesperson #${sourceSpId}`,
     toName:   targetSp?.name ?? `Salesperson #${targetSpId}`,
@@ -323,6 +330,9 @@ const bulkUpdateMultipleSalesmen = asyncHandler(async (req, res) => {
   } else {
     productName = `${productPrices.length} products`;
   }
+  void audit(req, 'salespersonPrices.bulkUpdated', {
+    count: salespersonIds.length, product: productName, newPrice: price ?? undefined, effectiveFrom,
+  });
   void notifySlack(SLACK_EVENTS.SALESPERSON_PRICES_BULK_UPDATED, {
     count: salespersonIds.length,
     productName,

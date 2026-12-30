@@ -69,6 +69,7 @@ dairy-distribution-manager-vmd/
 │   │   ├── balanceService.js          # Cascading balance recalculation (serializable tx)
 │   │   ├── paymentLedger.js           # Shared dairy/salesperson payment cascade + bulk validation
 │   │   ├── accountantLock.js, paymentLock.js  # accountant's per date locks
+│   │   ├── dailyTotals.js             # Logs today's totals from the database for the Grafana dashboard
 │   │   ├── depositRules.js            # qualifiesForDeposit, calculateLineDeposit
 │   │   ├── stockGuard.js              # Dispatch stock availability check
 │   │   ├── dispatchDayFinalization.js # isDayFinalizedForDispatcher (past days auto-finalized)
@@ -78,15 +79,16 @@ dairy-distribution-manager-vmd/
 │   │   ├── validate.js                # All Zod schemas + validate() + parseId()
 │   │   ├── AppError.js                # Operational error class
 │   │   ├── authz.js                   # assertRole / assertAdmin — in-controller defence in depth
-│   │   ├── actor.js                   # Acting admin's username for Slack/audit
-│   │   ├── slack.js                   # notifySlack, SLACK_EVENTS, buildCard, escapeSlack
+│   │   ├── actor.js                   # Acting admin's username for createdBy/updatedBy
+│   │   ├── audit.js                   # One audit log line per business change, for Grafana
+│   │   ├── slack.js                   # Slack cards — kept but switched off (SLACK_CARDS_ENABLED)
 │   │   ├── dateUtils.js               # getIndiaDateStr, getIndiaTomorrowStr (IST helpers)
 │   │   ├── productLayout.js           # Canonical product sort (catOrder map, `::` key) — use it
 │   │   ├── billFormat.js              # Bill Brand → Product aggregation + rate derivation
 │   │   ├── pagination.js              # Opt-in ?page/&limit envelope
 │   │   ├── mfaCrypto.js               # AES-256-GCM for TOTP secrets (key derived from JWT_SECRET)
 │   │   ├── dbUrl.js                   # DATABASE_URL + CA-cert TLS handling
-│   │   ├── version.js                 # Build identity for /health and Slack
+│   │   ├── version.js                 # Build identity for /health and boot logs
 │   │   └── constants.js               # JWT_EXPIRES_IN, BCRYPT_ROUNDS, MFA + lock-out constants
 │   ├── config/
 │   │   ├── env.js                     # Zod-validated env — the ONLY place process.env secrets are read
@@ -217,7 +219,7 @@ Both sign in through `POST /auth/login`.
 | `AppSettings` | Key/value app config: `edit_pin`, `pl_pin` (bcrypt hashes), `pl_pin_enabled` | `key` is the id |
 | `Bill` | Cash/credit bill issued to a salesperson | unique `billNumber`; `lines` is a frozen JSON snapshot — an array of brands, each with the individual products actually dispatched (not a generalized bucket, and not further split by category) |
 
-There is no client-error table: crash reports from `POST /errors/client` go to Slack only.
+There is no client-error table: crash reports from `POST /errors/client` are only logged (`Client error` warning), plus a Slack card if cards are on.
 
 ### Critical: `category` is a String on `Product`
 
@@ -287,7 +289,7 @@ await prisma.$transaction(async (tx) => {
 | `POST /auth/mfa/setup-required`, `POST /auth/mfa/confirm-required` | public, `mfaToken` | auth |
 | `POST /auth/logout` | JWT | auth |
 | `POST /auth/change-password` | JWT | auth |
-| `POST /errors/client` | public (30/h) | `routes/clientErrors.js` (Slack only) |
+| `POST /errors/client` | public (30/h) | `routes/clientErrors.js` (log only) |
 | `GET /brands` | admin | brands |
 | `POST /brands` | superadmin | brands |
 | `PUT /brands/:id`, `PATCH /brands/reorder`, `POST /brands/:id/copy-products` | admin | brands |
@@ -397,7 +399,7 @@ const asyncHandler = require('../middleware/asyncHandler');
 const { validate, parseId, schemas } = require('../utils/validate');
 const AppError = require('../utils/AppError');
 const prisma = require('../lib/prisma');
-const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
+const { audit } = require('../utils/audit');
 
 const getAll = asyncHandler(async (req, res) => {
   const products = await prisma.product.findMany({ where: { isActive: true } });
@@ -408,7 +410,7 @@ const create = asyncHandler(async (req, res) => {
   const data = validate(schemas.createProduct, req, res);
   if (!data) return;                              // ← always return after failed validate
   const product = await prisma.product.create({ data });
-  void notifySlack(SLACK_EVENTS.PRODUCT_CREATED, { name: product.name }); // fire-and-forget
+  void audit(req, 'product.created', { product: product.name, brandId: product.brandId }); // fire-and-forget
   res.status(201).json({ success: true, data: product });
 });
 
@@ -533,73 +535,43 @@ const sortedGroups = Object.entries(grouped).sort(([a], [b]) => {
 
 ---
 
-## 10. Slack Notifications
+## 10. Audit Log Lines
 
-Every **write action** must fire a Slack card. The call is fire-and-forget — never `await` it for the HTTP response.
+Every **business change** must write one audit line. Grafana reads these lines (`config/lokiTransport.js`), and they are
+the record of who changed what.
+
+**Slack cards are switched off for now.** The code is kept (`utils/slack.js`, the `notifySlack` calls and their tests):
+leave the existing calls in place, but new writes do not need a card. `SLACK_CARDS_ENABLED=true` plus
+`SLACK_WEBHOOK_URL` turns them back on. The test-suite result cards from GitHub Actions are separate and stay on.
 
 ```js
-// ✅ Correct — non-blocking
-void notifySlack(SLACK_EVENTS.PRODUCT_CREATED, {
-  name: product.name,
-  brandName: brand.name,
-  costPrice: product.costPrice,
-  sellingPrice: product.sellingPrice,
+// ✅ Correct — fire-and-forget, after the change is saved (and after any $transaction)
+void audit(req, 'collection.updated', {
+  salespersonId, businessDate, oldAmount: Number(existing.amount), newAmount: data.amount,
 });
 
-// ❌ Wrong — blocks response
-await notifySlack(...);
+// ❌ Wrong — blocks the response
+await audit(...);
 ```
 
-### Full SLACK_EVENTS catalogue
+- Action name: `<record>.<pastVerb>`. Records in use: `stockReceipt`, `dispatch`, `dispatchDay`, `collection`,
+  `dairyPayment`, `depositTopUp`, `ledger`, `bill`, `salespersonPrices`, `product`, `brand`, `category`, `route`,
+  `salesperson`, `adminUser`, `pin`.
+- Pass `businessDate`, `previousDate`, `oldAmount` / `newAmount`, `recordedBy` and `brandId` / `salespersonId` where they
+  apply; names are looked up from the ids. `target` names a changed setup record or account.
+- Who did it comes from `req.user`; pass `user`, `role` and `userId` only where there is no session yet.
+- Never pass passwords, PINs, MFA codes or phone numbers.
+- Reordering and other display-only changes, and refused requests, need no audit line (the request line shows them).
+- A new action also gets a case in `server/tests/playwright/audit.spec.js`, and a readable name in
+  `docs/grafana/dairy-distribution-overview.json` if a panel there shows it.
 
-**System:** `SERVER_STARTED`, `SERVER_SHUTDOWN`, `SERVER_BOOT_FAILED`, `SERVER_ERROR`, `PROCESS_CRASH`, `CLIENT_ERROR`
+Not a business change but worth seeing → `logger.warn` (e.g. `Account locked`, `Client error`) or `logger.error`; both
+ship to Grafana. Before any `process.exit()`, `await logger.flushBeforeExit()` or the last lines are lost.
 
-**Auth:** `LOGIN`, `LOGOUT`, `FAILED_LOGIN`, `PASSWORD_CHANGED`, `PIN_FAILED`
+`audit()` also refreshes the `dailyTotals` lines (`services/dailyTotals.js`) behind the dashboard's rupee totals, so those come
+from the database: never rebuild a total in Grafana by adding up audit lines.
 
-**PIN settings:** `PIN_UPDATED`, `PL_PIN_UPDATED`, `PIN_SETTINGS_UPDATED`
-
-**MFA & lock-out:** `MFA_ENABLED`, `MFA_DISABLED`, `MFA_FAILED`, `MFA_REQUIRED_SET`, `MFA_REQUIRED_UNSET`, `ACCOUNT_LOCKED`, `ACCOUNT_UNLOCKED`
-
-**Salesman self-service (info only):** `SALESPERSON_BALANCE_VIEWED`, `SALESPERSON_STATEMENT_VIEWED`
-
-**Stock Receipts:** `STOCK_RECEIPT_SAVED`, `STOCK_RECEIPT_LOCK_CHANGED`
-
-**Dairy Payments:** `DAIRY_PAYMENT_RECORDED`, `DAIRY_PAYMENT_UPDATED`, `DAIRY_PAYMENT_DELETED`, `DAIRY_PAYMENT_LOCK_CHANGED`
-
-**Dispatch:** `DISPATCH_SAVED`, `DISPATCH_DELETED`, `DISPATCH_SUBMITTED`, `DISPATCH_LOCK_CHANGED`, `DISPATCH_DAY_FINALIZED`, `DISPATCH_DAY_UNFINALIZED`
-
-**Salesperson Payments:** `SALESPERSON_PAYMENT_RECORDED`, `SALESPERSON_PAYMENT_UPDATED`, `SALESPERSON_PAYMENT_DELETED`, `SALESPERSON_PAYMENT_LOCK_CHANGED`
-
-**Bulk/Ledger:** `SALESPERSON_TOPUP_RECORDED`, `DAIRY_TOPUP_RECORDED`, `DAIRY_DEPOSIT_TOPUP_RECORDED`, `SALESPERSON_LEDGER_RESET`
-
-**Setup — Salespeople:** `SALESPERSON_CREATED`, `SALESPERSON_UPDATED`
-
-**Setup — Pricing:** `SALESPERSON_PRICES_UPDATED`, `SALESPERSON_PRICES_COPIED`, `SALESPERSON_PRICES_BULK_UPDATED`, `PRODUCT_PRICES_CLEARED`
-
-**Setup — Products:** `PRODUCT_CREATED`, `PRODUCT_UPDATED`, `PRODUCT_DELETED`, `PRODUCT_GLOBAL_ACCESS_UPDATED`
-
-**Setup — Categories:** `CATEGORY_CREATED`, `CATEGORY_UPDATED`, `CATEGORY_DELETED`
-
-**Setup — Routes:** `ROUTE_CREATED`, `ROUTE_UPDATED`, `ROUTE_DELETED`
-
-**Setup — Brands:** `BRAND_CREATED`, `BRAND_UPDATED`
-
-**Bills:** `BILL_GENERATED`, `BILL_DELETED`
-
-**Superadmin:** `ADMIN_USER_CREATED`, `ADMIN_USER_UPDATED`, `ADMIN_USER_DELETED`
-
-EVENT_COLOR palette: `GREEN` (create), `AMBER` (update), `RED` (delete), plus `BLUE` and `TEAL` for informational cards.
-
-Untrusted text in a card (the public client-error beacon, anything a user typed) must go through `escapeSlack`.
-
-### Adding a new event
-1. Add a key to `SLACK_EVENTS` in `server/utils/slack.js`
-2. Add a color to `EVENT_COLOR` (GREEN=create, AMBER=update, RED=delete)
-3. Add a `case` to `buildCard()` using the Block Kit helpers (`headerBlock`, `fieldsBlock`, `textBlock`, `dividerBlock`, `footerBlock`, `card`)
-4. Fire with `void notifySlack(SLACK_EVENTS.YOUR_EVENT, { ...data })`
-
-### Data enrichment
-`notifySlack` auto-fetches `brandName` if you pass `brandId`, and `salespersonName` if you pass `salespersonId`. You don't need to look them up yourself when those IDs are available.
+Field reference: `server/docs/logging-and-audit.md`.
 
 ---
 
@@ -701,7 +673,7 @@ API cannot reach):
 ### Backend — API automation against the deployed environment (`server/automation/`)
 
 `server/tests/playwright` (above) proves the code with a **mocked** Prisma, and now holds only what the API suite
-cannot test (unit-level logic, MFA/lock-out, rate limits, Slack cards, forged-token cases, finalisation) plus a few
+cannot test (unit-level logic, MFA/lock-out, rate limits, log lines, forged-token cases, finalisation) plus a few
 mixed files; endpoint behaviour is tested in `server/automation/`. That suite proves the
 **deployed backend with its real database**, and runs after every merge to `develop`
 (`staging-pipeline.yml`: `@api and not @known-defect and not @shared-state`) and, read-only, after a merge to `main`
@@ -838,7 +810,7 @@ const isEnabled = enabledMap[item.productId] ?? product.salespersonEnabled;
 - **Today**: Requires an explicit `DispatchDayFinalization` row created when the dispatcher explicitly finalizes the day (`POST /dispatches/finalize-day` — dispatcher role only)
 - Logic lives in `services/dispatchDayFinalization.js` and `controllers/dispatches/dayFinalization.js` / `lockLifecycle.js`
 - After finalization: Only admin/superadmin can unlock individual dispatches; dispatchers lose the unlock ability, and accountants can no longer lock, unlock or open that day's entries (they can never edit or delete them)
-- Reverting finalization: admin-only (`DELETE /dispatches/finalize-day`), emits `DISPATCH_DAY_UNFINALIZED` Slack event
+- Reverting finalization: admin-only (`DELETE /dispatches/finalize-day`), writes a `dispatchDay.unfinalized` audit line
 - API scenarios for this are `@shared-state` (finalising locks everyone's entries) — they run on demand, not in the staging gate
 
 ---
@@ -908,21 +880,19 @@ Whenever you **add or change** an endpoint, controller, service, validation sche
 | Input | each Zod rule (missing, wrong type, empty, too long, out of range, bad enum, bad date/IST bound, bad id) and the value just inside each limit |
 | Every `if`/`else`, early `return`, `throw AppError`, `??`/`||` default and `switch` case in the changed code | one scenario per outcome |
 | Data states | not found, already exists/duplicate (`P2002`), FK in use (`P2003`), empty list, one vs many rows, archived/inactive, locked/finalised/submitted |
-| Side effects | ledger cascade (before/after, past + future dates), row written/not written, Slack-only effects stay in the mocked specs |
+| Side effects | ledger cascade (before/after, past + future dates), row written/not written, log-only effects stay in the mocked specs |
 | Reads | filters, sorting (product layout), pagination on/off, role-scoped results |
 | Regression | the bug being fixed gets a scenario that fails without the fix |
 
 - Put the matrix in the PR description (`branch → scenario`). A branch that the API genuinely cannot reach (needs a
-  forced DB/Slack failure, rate-limit exhaustion, MFA/lock-out) goes in a mocked spec in `server/tests/playwright/`
+  forced DB failure, rate-limit exhaustion, MFA/lock-out) goes in a mocked spec in `server/tests/playwright/`
   and is listed in `server/automation/COVERAGE.md`; a branch that is dead code gets removed instead of tested.
 - Behaviour the API gets wrong today is captured as a `@known-defect` scenario, never left uncovered.
 - A change with no new scenarios must say in the PR which existing scenarios already cover each branch.
 
-### 17.2 Slack notification
-- Every write action needs a Slack card
-- Use `void notifySlack(SLACK_EVENTS.XXX, {...})` — never await
-- If the operation doesn't have an event yet, add one to the catalogue (Section 10)
-- Auto-enrichment: pass `brandId` or `salespersonId` and the name is fetched automatically
+### 17.2 Audit line
+- Every business change writes `void audit(req, '<record>.<pastVerb>', {...})` once it is saved — never await
+- See Section 10 for the fields, and what must never be logged. Slack cards are switched off; new writes need none
 
 ### 17.3 Product display order
 - Any new endpoint that returns products must fetch `category.findMany` and apply the catOrder Map sort
@@ -956,10 +926,11 @@ All server config is validated in `server/config/env.js` (Zod) at boot. "Prod" m
 | `PORT` | No | Default `3001` |
 | `LOGIN_RATE_LIMIT_MAX` | No | Login attempts per IP per hour (default `20`). Raise only on a test environment — never in production |
 | `BULK_WRITE_RATE_LIMIT_MAX` | No | Requests per IP per minute on the bulk-write routes (default `30`). Raise only on a test environment (the UI automation drives these routes quickly) — never in production |
-| `SLACK_WEBHOOK_URL` | No | Slack incoming webhook — unset = silent |
-| `LOKI_URL` / `LOKI_USER` / `LOKI_TOKEN` | No | All three set = request logs, warnings and errors also go to Grafana Loki (`config/lokiTransport.js`) |
+| `LOKI_URL` / `LOKI_USER` / `LOKI_TOKEN` | No | All three set = request logs, audit lines, warnings and errors also go to Grafana Loki (`config/lokiTransport.js`) |
 | `LOKI_ENV` | No | `env` label on Loki logs (default `NODE_ENV`) |
-| `APP_URL` | No | Added as "Open App" link in Slack card footers |
+| `SLACK_CARDS_ENABLED` | No | Slack cards are off unless this is `true` (Section 10) |
+| `SLACK_WEBHOOK_URL` | No | Slack incoming webhook, used only when cards are on |
+| `APP_URL` | No | "Open App" link in Slack card footers |
 | `APP_VERSION` | No | Overrides the build tag shown in `/health` (Section 18a) |
 
 ### Client
@@ -987,7 +958,7 @@ Read by the suites, never by the app. Full tables in `server/automation/CLAUDE.m
 
 ## 18a. Build Version
 
-The running build (git tag + short commit, plus the build time in the **viewer's own time zone** — display only; business dates stay IST) is shown in the sidebar footer (`components/VersionTag.jsx`), on the login page, in `GET /health` (`version`, `commit`, `builtAt`), in the "Server Online" Slack card and on frontend crash cards.
+The running build (git tag + short commit, plus the build time in the **viewer's own time zone** — display only; business dates stay IST) is shown in the sidebar footer (`components/VersionTag.jsx`), on the login page, in `GET /health` (`version`, `commit`, `builtAt`), in the boot log line and on browser crash log lines.
 - **Server:** `utils/version.js` (tag → `package.json` version if untagged) reads `server/version.json` (written by `npm run build` via `scripts/write-version.js`, gitignored), else detects live from `RENDER_GIT_COMMIT` / git. `APP_VERSION` env overrides the tag. At build time `write-version.js` also takes the higher of that and the latest published GitHub release, so the testing build shows the same version as production (production already carries the bump in `package.json`; `RELEASE_REPO` / `GITHUB_TOKEN` are optional).
 - **Client:** `vite.config.js` injects `__APP_VERSION__`, `__APP_COMMIT__`, `__APP_BUILT_AT__`; read them only through `utils/appVersion.js`. `VITE_APP_VERSION` overrides the tag.
 - To release: create a git tag (`git tag v1.4.0 && git push origin v1.4.0`) on `main` before deploying. If a host's clone has no tags, only the commit is shown.
@@ -1033,6 +1004,6 @@ The error handler in `app.js` (last middleware) automatically handles:
 - `P2025` (Prisma not found) → 404 `NOT_FOUND`
 - `P2003` (Prisma FK constraint) → 400 `FK_CONSTRAINT`
 - `err.isOperational` (AppError) → `err.statusCode` + `err.message`
-- All other errors → 500 + `void notifySlack(SERVER_ERROR, ...)`
+- All other errors → 500 + `logger.error('Unexpected error', …)`
 
 Never try/catch in controllers — let `asyncHandler` propagate to this handler.

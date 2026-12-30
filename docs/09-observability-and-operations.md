@@ -16,9 +16,9 @@ flowchart LR
     subgraph Signals
         LOG[📜 Winston logs<br/>stdout JSON + files]
         HL[💓 /health · /health/ready]
-        AUD[💬 Slack audit cards]
-        ALR[🚨 Slack alerts<br/>SERVER_ERROR · PROCESS_CRASH · BOOT_FAILED]
-        CR[🧯 CLIENT_ERROR crash reports]
+        AUD[📝 Audit lines]
+        ALR[🚨 Warnings and errors]
+        CR[🧯 Browser crash reports]
         TR[📊 Suite result cards]
     end
     API --> LOG & HL & AUD & ALR
@@ -26,7 +26,8 @@ flowchart LR
     CI --> TR
     LOG --> RD[Render log stream]
     HL --> PROBE[Platform probes · pipeline wait scripts]
-    AUD & ALR & CR & TR --> SL[💬 Slack channel]
+    LOG & AUD & ALR & CR --> LK[📊 Grafana Loki]
+    TR --> SL[💬 Slack channel]
 ```
 
 | Signal | Where | Use |
@@ -34,41 +35,38 @@ flowchart LR
 | 📜 Logs | Render log stream (stdout); `server/logs/*.log` locally (5 MB × 5 rotation) | Debugging, request trace (`request` lines); optionally Grafana Loki |
 | 💓 Liveness | `GET /health` → `{ status, uptime, version, commit, builtAt }` | Is the process up, which build |
 | 💓 Readiness | `GET /health/ready` → `200` or `503` when DB unreachable | Can it serve traffic |
-| 💬 Audit | One Slack card per write action | Who did what, when |
-| 🚨 Alerts | `SERVER_ERROR`, `PROCESS_CRASH`, `SERVER_BOOT_FAILED`, `FAILED_LOGIN`, `PIN_FAILED`, `MFA_FAILED`, `ACCOUNT_LOCKED` | Incident trigger |
-| 🧯 Crash reports | ErrorBoundary → `POST /errors/client` → `CLIENT_ERROR` | Frontend failures with build version |
-| 📊 Pipeline | API/UI result cards per staging run | Release health |
+| 📝 Audit | One `audit` line per business change | Who did what, when |
+| 🧮 Daily totals | `dailyTotals` lines | Today's money, routes, submissions and locks on the Grafana dashboard |
+| 🚨 Errors | `error` lines (unexpected errors, process crash, failed boot) and `warn` lines (`Account locked`, `Client error`) | Incident investigation. The app pushes no alerts; use a Grafana alert rule for that |
+| 🧯 Crash reports | ErrorBoundary → `POST /errors/client` → `Client error` warning | Frontend failures with build version |
+| 📊 Pipeline | Slack API/UI result cards per staging run (sent by GitHub Actions, not the app) | Release health |
 
-**Grafana dashboard:** import [`grafana/dairy-distribution-manager-vmd.json`](grafana/dairy-distribution-manager-vmd.json)
-(Dashboards → New → Import) and pick the Loki data source. Bar graphs over the last 24 hours for traffic, errors,
-latency, sign-ins and active users by role, sign-in failures and the server process's CPU and memory, built from the `request`, `runtime`, warning and
-error lines.
+**Grafana dashboard:** import [`grafana/dairy-distribution-overview.json`](grafana/dairy-distribution-overview.json)
+(Dashboards → New → Import) and pick the Loki data source. One page for today (IST): is the app OK, is today's work done,
+who opened locks and who was stopped by one, which money or records were changed, sign-ins, and app trend graphs
+(requests, failures, response time, CPU, memory, active users). Every graph covers the last 24 hours; everything else follows the time picker. The **API path** filter applies to the request, failure and
+response time graphs; an endpoint appears in it after its first call.
 
-## 2. 💬 Slack event families
+- **Today's work** shows the latest `dailyTotals` lines, which `server/services/dailyTotals.js` reads from the database
+  after every change and every 10 minutes, with the same rules as the app's own screens. It shows "No data" until the
+  server has run once that day. For an earlier day it shows the last total logged on that day, so later corrections to
+  that day are only in the app's reports.
+- **Locks, changes and sign-ins** count `audit` and `request` lines ([fields](../server/docs/logging-and-audit.md)), so
+  they show nothing from before those lines were deployed.
+- **Request and error details** (bodies, stack traces) are not on the dashboard: use Grafana → Explore with the queries in
+  [logging-and-audit.md](../server/docs/logging-and-audit.md).
 
-| Colour | Meaning | Examples |
-|---|---|---|
-| 🟢 GREEN | Create | `PRODUCT_CREATED`, `DISPATCH_SAVED`, `BILL_GENERATED` |
-| 🟠 AMBER | Update | `PRODUCT_UPDATED`, `DISPATCH_LOCK_CHANGED`, `PIN_UPDATED` |
-| 🔴 RED | Delete / failure | `DISPATCH_DELETED`, `BILL_DELETED`, `SERVER_ERROR` |
-| 🔵 BLUE / 🩵 TEAL | Informational | `LOGIN`, `SALESPERSON_STATEMENT_VIEWED` |
-
-Full catalogue: [CLAUDE.md § 10](../CLAUDE.md) · implementation: [server/docs/notifications-and-logging.md](../server/docs/notifications-and-logging.md)
-
-> Slack is best-effort: `notifySlack` is never awaited, so an outage never fails a user request. Unset
-> `SLACK_WEBHOOK_URL` to silence an environment.
-
-## 3. 🚨 Incident response
+## 2. 🚨 Incident response
 
 ```mermaid
 flowchart TD
     A[🚨 Alert or user report] --> B{/health answers?}
-    B -- no --> C[Render dashboard: deploy failed? instance sleeping?<br/>check SERVER_BOOT_FAILED card]
+    B -- no --> C[Render dashboard: deploy failed? instance sleeping?<br/>check 'Migrations failed' / 'Fatal error during startup' lines]
     B -- yes --> D{/health/ready 200?}
     D -- no --> E[Aiven: DB up? connections exhausted?<br/>DATABASE_URL / CA cert valid?]
     D -- yes --> F{Recent deploy?<br/>compare /health commit}
     F -- yes --> G[Roll back — see 08 § Rollback]
-    F -- no --> H[Read Render logs around the time<br/>+ SERVER_ERROR card path]
+    F -- no --> H[Read Render logs around the time<br/>+ 'Unexpected error' lines]
     G & H --> I[Fix forward via hotfix/*]
     I --> J[📝 Post-incident note]
 ```
@@ -82,7 +80,7 @@ flowchart TD
 | 🟡 S3 | Minor / workaround exists | Cosmetic print issue | Next release |
 | 🟢 S4 | Cosmetic | Typo | Backlog |
 
-## 4. 📘 Runbooks
+## 3. 📘 Runbooks
 
 | Symptom | Likely cause | Action |
 |---|---|---|
@@ -97,11 +95,11 @@ flowchart TD
 | 🚫 CORS error in browser | Origin not in `CLIENT_ORIGIN` | Add the origin on Render, redeploy |
 | 🧪 Staging pipeline hangs on wait | Render deploy failed | See [release-pipeline.md § Troubleshooting](release-pipeline.md#troubleshooting) |
 
-## 5. 🔁 Routine operations
+## 4. 🔁 Routine operations
 
 | Cadence | Task |
 |---|---|
 | Weekly | Review and merge Dependabot PRs |
 | Per release | Review release PR, merge, verify tag |
-| Monthly | Review Slack for repeated `FAILED_LOGIN` / `PIN_FAILED`; rotate testing credentials if shared |
+| Monthly | Review the Grafana sign-in panels for repeated failures; rotate testing credentials if shared |
 | Quarterly | Verify Aiven backups restore; review admin accounts and MFA coverage |

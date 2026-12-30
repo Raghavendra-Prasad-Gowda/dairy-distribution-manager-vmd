@@ -27,7 +27,7 @@ flowchart TB
 | Layer | Tool | Location | Runs on | Proves |
 |---|---|---|---|---|
 | 🔍 Static | ESLint, `check-timezone-safety.js`, Redocly, `tsc`, `mvn test-compile`, `npm audit`, CodeQL, gitleaks, dependency-review | all | every PR | style, IST-safety, contract syntax, compile, CVEs, code vulnerabilities, leaked secrets |
-| 🧩 Server | Playwright test runner + mocked Prisma, c8 | `server/tests/playwright` | every PR | unit logic, MFA, lock-out, rate limits, Slack cards, forged tokens |
+| 🧩 Server | Playwright test runner + mocked Prisma, c8 | `server/tests/playwright` | every PR | unit logic, MFA, lock-out, rate limits, audit lines, forged tokens |
 | 🧩 Client | Vitest + React Testing Library, v8 | `client/src/**/*.test.jsx` | every PR | pages and components with a mocked API |
 | 🧪 API | Cucumber 7 + REST Assured 5 (Java 21) | `server/automation` | merge to `develop`; `@smoke` on `main` | real endpoints, roles, ledgers, reports |
 | 🎭 UI | Playwright Test + TypeScript | `client/automation-ui` | merge to `develop` | real user journeys on real devices |
@@ -37,7 +37,7 @@ flowchart TB
 ```mermaid
 flowchart TD
     Q1{Is it pure logic with no HTTP surface?<br/>e.g. depositRules, billFormat, env parsing} -- yes --> SP[🧩 server/tests/playwright]
-    Q1 -- no --> Q2{Does it need to exhaust a rate limit,<br/>lock an account, inspect a Slack card<br/>or forge a token with the secret?}
+    Q1 -- no --> Q2{Does it need to exhaust a rate limit,<br/>lock an account, inspect a log line<br/>or forge a token with the secret?}
     Q2 -- yes --> SP
     Q2 -- no --> Q3{Is it endpoint behaviour?<br/>status, validation, role, ledger}
     Q3 -- yes --> API[🧪 server/automation scenario]

@@ -63,18 +63,18 @@ sequenceDiagram
     participant I as index.js
     participant E as config/env.js
     participant DB as PostgreSQL
-    participant S as Slack
+    participant S as Logs
     P->>I: node index.js
     I->>E: load + Zod-validate env (fail closed in prod)
     I->>I: app.listen(PORT) — port open immediately
     I->>DB: prisma migrate deploy
     alt migration fails
-        I-)S: SERVER_BOOT_FAILED
+        I->>S: error line, then flush to Loki
         I->>P: exit 1
     end
     I->>DB: seedFoundationData() — superadmin, PIN settings
-    I-)S: SERVER_STARTED (build tag + commit)
-    Note over I: SIGTERM/SIGINT → SERVER_SHUTDOWN card<br/>uncaughtException / unhandledRejection → PROCESS_CRASH
+    I->>S: ready line (build tag + commit)
+    Note over I: SIGTERM/SIGINT → finish requests, flush logs, exit<br/>uncaughtException → error line, flush logs, exit 1
 ```
 
 Listening before migrating lets Render's port check pass quickly; `/health/ready` reports `503` until the database
@@ -98,10 +98,11 @@ answers.
 | `PORT` | — | Default `3001` |
 | `LOGIN_RATE_LIMIT_MAX` | — | Default 20; raise only on testing |
 | `BULK_WRITE_RATE_LIMIT_MAX` | — | Default 30 requests/min on bulk-write routes; raise only on testing (UI automation) |
-| `SLACK_WEBHOOK_URL` | — | Unset = silent |
 | `LOKI_URL` / `LOKI_USER` / `LOKI_TOKEN` | — | All three set = logs also go to Grafana Loki |
 | `LOKI_ENV` | — | `env` label in Loki; defaults to `NODE_ENV` |
-| `APP_URL` | — | "Open App" link in Slack cards |
+| `SLACK_CARDS_ENABLED` | — | App Slack cards are off unless `true` |
+| `SLACK_WEBHOOK_URL` | — | Webhook for the app's cards; ignored while they are off |
+| `APP_URL` | — | "Open App" link in the app's Slack cards |
 | `APP_VERSION` | — | Override build tag |
 
 ### 4.2 Client

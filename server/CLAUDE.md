@@ -1,6 +1,6 @@
 # Server — Engineering Contract
 
-Backend sub-contract. The root `CLAUDE.md` still applies in full (route map, Slack catalogue, balance rules,
+Backend sub-contract. The root `CLAUDE.md` still applies in full (route map, audit lines, balance rules,
 product display order, change checklist); this file adds the server-only rules. The API automation suite in
 `automation/` has its own contract: `automation/CLAUDE.md`.
 
@@ -13,7 +13,7 @@ security, notifications, testing, coding standards, runbook). Keep them in sync 
 ```
 server/
 ├── app.js                  # Express app: helmet, CORS, morgan, rate limits, routes, global error handler
-├── index.js                # Boot sequence: listen → migrate → seed → ready (+ crash/shutdown Slack cards)
+├── index.js                # Boot sequence: listen → migrate → seed → ready (+ log flush on crash/shutdown)
 ├── config/
 │   ├── env.js              # Zod-validated process.env — fails closed in production
 │   └── logger.js           # Winston logger (always stdout, JSON in prod)
@@ -32,7 +32,7 @@ server/
 │   ├── dispatchDayFinalization.js
 │   ├── mfaService.js       # TOTP + backup codes
 │   └── accountLockService.js
-├── utils/                  # validate, AppError, authz, actor, slack, dateUtils, productLayout, billFormat,
+├── utils/                  # validate, AppError, authz, actor, audit, dateUtils, productLayout, billFormat,
 │                           # pagination, mfaCrypto, dbUrl, version, constants
 ├── lib/
 │   └── prisma.js           # Singleton Prisma client (PrismaPg adapter)
@@ -64,7 +64,7 @@ server/
 - Inside controllers, re-check with `assertRole(req, ...roles)` / `assertAdmin(req)` from `utils/authz.js` —
   never hand-roll `role !== 'admin' && role !== 'superadmin'`.
 - A salesman may only touch their own rows: compare `req.user.salespersonId` and return 403 otherwise.
-- Use `utils/actor.js` to resolve the acting admin's username for Slack/audit fields.
+- Use `utils/actor.js` to resolve the acting admin's username for `createdBy` / `updatedBy` fields.
 
 ### Error Handling
 - **Never** wrap controller bodies in try/catch. Wrap every handler in `asyncHandler`
@@ -121,8 +121,8 @@ server/
   bcrypt-hashed and consumed on use. Never log or return a secret after enrolment.
 - Lock-out: `services/accountLockService.js` — 5 wrong passwords or MFA codes (`ACCOUNT_LOCK_THRESHOLD`) lock
   an AdminUser for 30 min (`ACCOUNT_LOCK_COOLDOWN_MS`); expiry is checked on login, no background job.
-- Client IP for logs/Slack is `req.ip` (trust proxy = 1). Never read `X-Forwarded-For` directly; it is client-spoofable.
 - Untrusted text going into Slack cards (public client-error beacon) must pass through `escapeSlack`.
+- Client IP for logs is `req.ip` (trust proxy = 1). Never read `X-Forwarded-For` directly; it is client-spoofable.
 - Payload limit: `express.json({ limit: '10kb' })`.
 - JWT expiry: 2 hours (`JWT_EXPIRES_IN: 7200`). Client session timeout must match (`SESSION_MS = 2 * 60 * 60 * 1000`).
 - Auth is the `Authorization: Bearer` header only. Login also sets a cookie, but `authenticate` does not honour it — do not start.
@@ -144,7 +144,7 @@ server/
 | Mocked Playwright specs | `tests/playwright/*.spec.js` | every PR (`npm run test:coverage`, c8 gate 70/80/85/70) | code logic with a mocked Prisma |
 | API automation | `automation/` (see `automation/CLAUDE.md`) | after merge to `develop`; `@smoke` after merge to `main` | the deployed backend + real DB |
 
-- Endpoint behaviour → a scenario in `automation/`. Unit logic, rate-limit exhaustion, lock-out/MFA, Slack card
+- Endpoint behaviour → a scenario in `automation/`. Unit logic, rate-limit exhaustion, lock-out/MFA, log lines
   shape, forged tokens → a mocked spec in `tests/playwright/`. `automation/COVERAGE.md` maps one to the other —
   update it when you add or remove a mocked spec file.
 - **Every path and branch you add or change must be covered by the API automation** (root `CLAUDE.md` §17.1a): all roles, every validation rule, every `if`/`throw`/default, every data state and side effect. Branches the API cannot reach go in a mocked spec and in `COVERAGE.md`.

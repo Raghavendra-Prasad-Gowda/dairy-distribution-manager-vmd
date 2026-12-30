@@ -10,6 +10,7 @@ const { collectionLock: lock, dateOf } = require('../services/paymentLock');
 const { getIndiaDateStr } = require('../utils/dateUtils');
 const logger = require('../config/logger');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
+const { audit } = require('../utils/audit');
 const { assertAdmin, assertFullAdmin } = require('../utils/authz');
 
 // Admin only — records payment received from salesperson
@@ -30,6 +31,9 @@ const create = asyncHandler(async (req, res) => {
     return created;
   }, { isolationLevel: 'Serializable' });
   logger.info('Salesperson payment created', { id: payment.id, salespersonId: data.salespersonId, amount: data.amount, date: data.paymentDate });
+  void audit(req, 'collection.created', {
+    salespersonId: data.salespersonId, businessDate: data.paymentDate, newAmount: data.amount,
+  });
   void notifySlack(SLACK_EVENTS.SALESPERSON_PAYMENT_RECORDED, {
     salespersonId: data.salespersonId,
     date:          data.paymentDate,
@@ -86,6 +90,11 @@ const bulkTopUp = asyncHandler(async (req, res) => {
   logger.info('Salesperson bulk top-up recorded', {
     count: created.length, total, date: data.paymentDate, createdBy,
   });
+  for (const entry of data.entries) {
+    void audit(req, 'collection.toppedUp', {
+      salespersonId: entry.salespersonId, businessDate: data.paymentDate, newAmount: entry.amount,
+    });
+  }
   void notifySlack(SLACK_EVENTS.SALESPERSON_TOPUP_RECORDED, {
     date:              data.paymentDate,
     count:             created.length,
@@ -156,6 +165,9 @@ const setLock = asyncHandler(async (req, res) => {
   const by = await getActingUsername(req);
   await lock.write(prisma, data.salespersonId, data.date, data.locked, by);
 
+  void audit(req, data.locked ? 'collection.locked' : 'collection.unlocked', {
+    salespersonId: data.salespersonId, businessDate: data.date,
+  });
   void notifySlack(SLACK_EVENTS.SALESPERSON_PAYMENT_LOCK_CHANGED, {
     salespersonId: data.salespersonId, date: data.date, locked: data.locked, by,
   });
@@ -176,6 +188,7 @@ const setLockAll = asyncHandler(async (req, res) => {
     return salespeople.length;
   });
 
+  void audit(req, data.locked ? 'collection.lockedAll' : 'collection.unlockedAll', { businessDate: data.date, count });
   void notifySlack(SLACK_EVENTS.SALESPERSON_PAYMENT_LOCK_CHANGED, {
     all: true, count, date: data.date, locked: data.locked, by,
   });
@@ -208,6 +221,15 @@ const update = asyncHandler(async (req, res) => {
     return u;
   }, { isolationLevel: 'Serializable' });
   logger.info('Salesperson payment updated', { id, salespersonId: existing.salespersonId, amount: data.amount, date: newDate });
+  void audit(req, 'collection.updated', {
+    salespersonId: existing.salespersonId,
+    businessDate: newDate,
+    previousDate: oldDate,
+    oldAmount: Number(existing.amount),
+    newAmount: data.amount,
+    recordedBy: existing.createdBy,
+    isTopUp: existing.isTopUp || undefined,
+  });
   void notifySlack(SLACK_EVENTS.SALESPERSON_PAYMENT_UPDATED, {
     salespersonId: existing.salespersonId,
     date:          newDate,
@@ -234,6 +256,13 @@ const remove = asyncHandler(async (req, res) => {
     await recalculateSalespersonBalance(payment.salespersonId, dateStr, tx);
   }, { isolationLevel: 'Serializable' });
   logger.info('Salesperson payment deleted', { id, salespersonId: payment.salespersonId, amount: Number(payment.amount), date: dateStr });
+  void audit(req, 'collection.deleted', {
+    salespersonId: payment.salespersonId,
+    businessDate: dateStr,
+    oldAmount: Number(payment.amount),
+    recordedBy: payment.createdBy,
+    isTopUp: payment.isTopUp || undefined,
+  });
   void notifySlack(SLACK_EVENTS.SALESPERSON_PAYMENT_DELETED, {
     salespersonId: payment.salespersonId,
     date:          dateStr,

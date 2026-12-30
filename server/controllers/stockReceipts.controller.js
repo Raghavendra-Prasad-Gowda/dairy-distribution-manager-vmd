@@ -6,6 +6,7 @@ const { getActingUsername } = require('../utils/actor');
 const prisma = require('../lib/prisma');
 const { recalculateDairyBalance } = require('../services/balanceService');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
+const { audit } = require('../utils/audit');
 const { getIndiaDayEnd, getIndiaDateStr, getIndiaTomorrowStr } = require('../utils/dateUtils');
 const { isLockedForAccountant } = require('../services/accountantLock');
 const { dairyPaymentLock } = require('../services/paymentLock');
@@ -122,6 +123,9 @@ const setLock = asyncHandler(async (req, res) => {
     await writeLock(data.brandId, data.date, data.locked, by);
   }
 
+  void audit(req, data.locked ? 'stockReceipt.locked' : 'stockReceipt.unlocked', {
+    brandId: data.brandId, businessDate: data.date,
+  });
   void notifySlack(SLACK_EVENTS.STOCK_RECEIPT_LOCK_CHANGED, {
     brandId: data.brandId, date: data.date, locked: data.locked, by,
   });
@@ -152,6 +156,7 @@ const submit = asyncHandler(async (req, res) => {
     if (data.date <= getIndiaDateStr()) await dairyPaymentLock.write(tx, data.brandId, data.date, true, by);
   });
 
+  void audit(req, 'stockReceipt.submitted', { brandId: data.brandId, businessDate: data.date });
   void notifySlack(SLACK_EVENTS.STOCK_RECEIPT_LOCK_CHANGED, {
     brandId: data.brandId, date: data.date, locked: true, submitted: true, by,
   });
@@ -168,11 +173,15 @@ const bulkCreate = asyncHandler(async (req, res) => {
 
   // Full replace + balance cascade in one serializable transaction so two
   // concurrent saves can't lose each other's items or race on balance writes.
-  await prisma.$transaction(async (tx) => {
+  const replaced = await prisma.$transaction(async (tx) => {
     // Past days, and any day the accountant has submitted, stay locked to them until an admin unlocks it.
     if (req.user.role === 'accountant' && (await readLock(tx, data.brandId, data.date)).locked) {
       throw new AppError('Accountants can change only today and tomorrow, until submitted. Ask an admin to unlock this date.', 403);
     }
+    const previous = await tx.stockReceipt.findMany({
+      where: { brandId: data.brandId, receiptDate, routeId },
+      select: { quantity: true, unitPrice: true },
+    });
     await tx.stockReceipt.deleteMany({
       where: { brandId: data.brandId, receiptDate, routeId },
     });
@@ -189,6 +198,7 @@ const bulkCreate = asyncHandler(async (req, res) => {
       });
     }
     await recalculateDairyBalance(data.brandId, data.date, tx);
+    return previous;
   }, { isolationLevel: 'Serializable' });
 
   const totalValue = nonZeroItems.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
@@ -218,6 +228,14 @@ const bulkCreate = asyncHandler(async (req, res) => {
     return upc ? s + i.quantity / upc : s;
   }, 0);
 
+  void audit(req, 'stockReceipt.saved', {
+    brandId:      data.brandId,
+    businessDate: data.date,
+    routeNumber,
+    itemCount:    nonZeroItems.length,
+    oldAmount:    replaced.reduce((sum, row) => sum + Number(row.quantity) * Number(row.unitPrice), 0),
+    newAmount:    totalValue,
+  });
   void notifySlack(SLACK_EVENTS.STOCK_RECEIPT_SAVED, {
     brandId:        data.brandId,
     date:           data.date,

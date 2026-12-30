@@ -5,6 +5,7 @@ const AppError = require('../utils/AppError');
 const prisma = require('../lib/prisma');
 const { BCRYPT_ROUNDS } = require('../utils/constants');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
+const { audit } = require('../utils/audit');
 const logger = require('../config/logger');
 const { assertFullAdmin } = require('../utils/authz');
 
@@ -61,6 +62,7 @@ const create = asyncHandler(async (req, res) => {
   }
 
   const sp = await prisma.salesperson.create({ data: spData, select: SP_SELECT });
+  void audit(req, 'salesperson.created', { salespersonId: sp.id });
   void notifySlack(SLACK_EVENTS.SALESPERSON_CREATED, { name: sp.name, phone: sp.phone, route: sp.route });
   res.status(201).json({ success: true, data: sp });
 });
@@ -90,6 +92,9 @@ const update = asyncHandler(async (req, res) => {
   }
 
   const sp = await prisma.salesperson.update({ where: { id }, data: updateData, select: SP_SELECT });
+  void audit(req, 'salesperson.updated', {
+    salespersonId: sp.id, isActive: sp.isActive, passwordChanged: Boolean(password),
+  });
   void notifySlack(SLACK_EVENTS.SALESPERSON_UPDATED, { name: sp.name, phone: sp.phone, route: sp.route, isActive: sp.isActive });
   res.json({ success: true, data: sp });
 });
@@ -108,7 +113,8 @@ const remove = asyncHandler(async (req, res) => {
     throw new AppError('Cannot delete a salesperson with existing transactions. Deactivate them instead.', 400);
   }
 
-  await prisma.salesperson.delete({ where: { id } });
+  const deleted = await prisma.salesperson.delete({ where: { id } });
+  void audit(req, 'salesperson.deleted', { salespersonId: id, salesperson: deleted?.name });
   res.json({ success: true, data: { message: 'Salesperson deleted' } });
 });
 
@@ -168,6 +174,7 @@ const resetLedger = asyncHandler(async (req, res) => {
     ...counts,
     by: resetBy,
   });
+  for (const { id, name } of found) void audit(req, 'ledger.reset', { salespersonId: id, salesperson: name });
   void notifySlack(SLACK_EVENTS.SALESPERSON_LEDGER_RESET, {
     salespersonNames: names,
     ...counts,

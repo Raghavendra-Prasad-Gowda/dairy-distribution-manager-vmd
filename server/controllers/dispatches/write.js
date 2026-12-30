@@ -8,6 +8,7 @@ const { recalculateSalespersonBalance } = require('../../services/balanceService
 const { getIndiaDateStr } = require('../../utils/dateUtils');
 const logger = require('../../config/logger');
 const { notifySlack, SLACK_EVENTS } = require('../../utils/slack');
+const { audit } = require('../../utils/audit');
 const { resolveActor, isEffectivelyLocked, resolveSalespersonItemPricing } = require('./_shared');
 
 // ACCEPTED RISK (deliberate, not a TODO): stockGuard.validateDispatchStock exists
@@ -96,6 +97,9 @@ const createOrUpdate = asyncHandler(async (req, res) => {
         await recalculateSalespersonBalance(salespersonId, data.dispatchDate, tx);
       }, { isolationLevel: 'Serializable' });
       logger.info('Stock entry cleared (kept unlocked)', { id: existing.id, salespersonId, date: data.dispatchDate });
+      void audit(req, 'dispatch.cleared', {
+        salespersonId, businessDate: data.dispatchDate, oldAmount: Number(existing.totalAmount), newAmount: 0,
+      });
       return res.json({ success: true, data: { message: 'Stock entry cleared' } });
     }
 
@@ -104,6 +108,9 @@ const createOrUpdate = asyncHandler(async (req, res) => {
       await recalculateSalespersonBalance(salespersonId, data.dispatchDate, tx);
     }, { isolationLevel: 'Serializable' });
     logger.info('Stock entry cleared', { id: existing.id, salespersonId, date: data.dispatchDate });
+    void audit(req, 'dispatch.cleared', {
+      salespersonId, businessDate: data.dispatchDate, oldAmount: Number(existing.totalAmount), newAmount: 0,
+    });
     if (!data.submitting) {
       void notifySlack(SLACK_EVENTS.DISPATCH_DELETED, {
         salespersonId,
@@ -163,6 +170,13 @@ const createOrUpdate = asyncHandler(async (req, res) => {
   }, { isolationLevel: 'Serializable' });
 
   logger.info('Stock entry saved', { id: dispatch.id, salespersonId, date: data.dispatchDate, total: totalAmount, action: existing ? 'update' : 'create' });
+  void audit(req, 'dispatch.saved', {
+    salespersonId,
+    businessDate: data.dispatchDate,
+    itemCount:    data.items.length,
+    oldAmount:    existing ? Number(existing.totalAmount) : undefined,
+    newAmount:    totalAmount,
+  });
   // Skipped when this save is the internal re-save inside Save-and-Submit —
   // the DISPATCH_SUBMITTED card that follows immediately already reports the
   // same item count and total, so this card would just be redundant noise.
@@ -205,6 +219,9 @@ const remove = asyncHandler(async (req, res) => {
   }, { isolationLevel: 'Serializable' });
   logger.info('Stock entry deleted', { id, salespersonId: dispatch.salespersonId, date: dateStr });
   const by = await resolveActor(req);
+  void audit(req, 'dispatch.deleted', {
+    salespersonId: dispatch.salespersonId, businessDate: dateStr, oldAmount: Number(dispatch.totalAmount),
+  });
   void notifySlack(SLACK_EVENTS.DISPATCH_DELETED, {
     salespersonId: dispatch.salespersonId,
     date:          dateStr,

@@ -1,0 +1,5122 @@
+{
+  "title": "dairy-distribution-overview",
+  "uid": "dairy-distribution-overview",
+  "description": "One page for the owner: is the app OK, is today's work done, who opened locks, what money or records were changed, sign-ins, and app trends. Days are IST.",
+  "tags": [
+    "dairy"
+  ],
+  "schemaVersion": 39,
+  "timezone": "Asia/Kolkata",
+  "time": {
+    "from": "now/d",
+    "to": "now"
+  },
+  "refresh": "5m",
+  "editable": true,
+  "links": [],
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "label": "Loki",
+        "type": "datasource",
+        "query": "loki"
+      },
+      {
+        "name": "env",
+        "label": "Environment",
+        "type": "query",
+        "datasource": {
+          "type": "loki",
+          "uid": "${datasource}"
+        },
+        "query": {
+          "type": 1,
+          "label": "env",
+          "stream": "{app=\"dairy-distribution-vmd-server\"}",
+          "refId": "env"
+        },
+        "refresh": 2,
+        "current": {
+          "text": "production",
+          "value": "production"
+        }
+      },
+      {
+        "name": "route",
+        "label": "API path (App trends)",
+        "type": "query",
+        "datasource": {
+          "type": "loki",
+          "uid": "${datasource}"
+        },
+        "query": {
+          "type": 1,
+          "label": "route",
+          "stream": "{app=\"dairy-distribution-vmd-server\", env=~\"$env\"}",
+          "refId": "route"
+        },
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "sort": 1,
+        "refresh": 2,
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "1. Is the app OK?",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 5,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "Server errors (5xx)",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | status=~\"5..\" [$__range])) or vector(0)",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 10
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 3,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 5,
+        "y": 1,
+        "w": 5,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "Response time (p95)",
+      "description": "95% of requests were faster than this.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "quantile_over_time(0.95, {app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | unwrap ms | __error__=\"\" [$__range]) by ()",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1000
+              },
+              {
+                "color": "red",
+                "value": 3000
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 4,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 10,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "Browser crashes",
+      "description": "Crash reports sent by the app on phones, tablets and computers.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | route=\"/api/v1/errors/client\" [$__range])) or vector(0)",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 5,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 1,
+        "w": 5,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "CPU (peak)",
+      "description": "Percent of one core.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "max_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"runtime\" | unwrap cpuPercent | __error__=\"\" [$__range]) by ()",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 70
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 6,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 19,
+        "y": 1,
+        "w": 5,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "Memory (now)",
+      "description": "Change the limits if your Render plan has more than 512 MB.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "last_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"runtime\" | unwrap rssMb | __error__=\"\" [$__range]) by ()",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decmbytes",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 400
+              },
+              {
+                "color": "red",
+                "value": 480
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "row",
+      "title": "2. Is today's work done? (business day = today, IST)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 8,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 6,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "Nandini bill (₹) and routes not saved",
+      "description": "Stock received from Nandini for today plus deposit, the same Bill as on the app's Dashboard, and how many active routes have no stock saved yet. Read from the database after every change and every 10 minutes.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(last_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `dailyTotals` | json | message=\"dailyTotals\" | kind=\"brand\" | brand=~\"(?i).*Nandini.*\" | unwrap billValue | __error__=\"\" [$__range]) by (brandId))",
+          "queryType": "instant",
+          "legendFormat": "Bill"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(last_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `dailyTotals` | json | message=\"dailyTotals\" | kind=\"brand\" | brand=~\"(?i).*Nandini.*\" | unwrap routesNotSaved | __error__=\"\" [$__range]) by (brandId))",
+          "queryType": "instant",
+          "legendFormat": "Routes not saved"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 0.01
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "No stock yet",
+                  "color": "orange",
+                  "index": 0
+                }
+              }
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Bill"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Routes not saved"
+              },
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "mappings",
+                "value": []
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "vertical"
+      }
+    },
+    {
+      "id": 9,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 6,
+        "w": 6,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "Jersey bill (₹)",
+      "description": "Stock received from Jersey for today plus deposit, the same Bill as on the app's Dashboard. Read from the database after every change and every 10 minutes.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(last_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `dailyTotals` | json | message=\"dailyTotals\" | kind=\"brand\" | brand=~\"(?i).*Jersey.*\" | unwrap billValue | __error__=\"\" [$__range]) by (brandId))",
+          "queryType": "instant",
+          "legendFormat": "Bill"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 0.01
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "No stock yet",
+                  "color": "orange",
+                  "index": 0
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 10,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 6,
+        "w": 6,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "Gowardhan bill (₹)",
+      "description": "Stock received from Gowardhan for today plus deposit, the same Bill as on the app's Dashboard. Read from the database after every change and every 10 minutes.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(last_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `dailyTotals` | json | message=\"dailyTotals\" | kind=\"brand\" | brand=~\"(?i).*Gowardhan.*\" | unwrap billValue | __error__=\"\" [$__range]) by (brandId))",
+          "queryType": "instant",
+          "legendFormat": "Bill"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 0.01
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "No stock yet",
+                  "color": "orange",
+                  "index": 0
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 11,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 6,
+        "w": 6,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "Stock given to salesmen (₹)",
+      "description": "Value of today's stock entries, submitted or not. Read from the database after every change and every 10 minutes.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "last_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `dailyTotals` | json | message=\"dailyTotals\" | kind=\"day\" | unwrap stockGiven | __error__=\"\" [$__range]) by ()",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 12,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 5,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "Salesmen submitted",
+      "description": "Salesmen whose stock entry for today is submitted, and active salesmen whose entry is not (none made, still a draft, or unlocked again). Read from the database after every change and every 10 minutes.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "last_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `dailyTotals` | json | message=\"dailyTotals\" | kind=\"day\" | unwrap submitted | __error__=\"\" [$__range]) by ()",
+          "queryType": "instant",
+          "legendFormat": "Submitted"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "last_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `dailyTotals` | json | message=\"dailyTotals\" | kind=\"day\" | unwrap notSubmitted | __error__=\"\" [$__range]) by ()",
+          "queryType": "instant",
+          "legendFormat": "Not yet"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Submitted"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Not yet"
+              },
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "mappings",
+                "value": []
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "vertical"
+      }
+    },
+    {
+      "id": 13,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 5,
+        "y": 10,
+        "w": 5,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "Collections (₹)",
+      "description": "Collected from salesmen for today, without dues top-ups. Read from the database after every change and every 10 minutes.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "last_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `dailyTotals` | json | message=\"dailyTotals\" | kind=\"day\" | unwrap collected | __error__=\"\" [$__range]) by ()",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 14,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 10,
+        "y": 10,
+        "w": 4,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "Paid to dairies (₹)",
+      "description": "Dairy payments dated today, without dues top-ups. Read from the database after every change and every 10 minutes.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "last_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `dailyTotals` | json | message=\"dailyTotals\" | kind=\"day\" | unwrap paidToDairies | __error__=\"\" [$__range]) by ()",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 15,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 10,
+        "w": 5,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "Collections locked",
+      "description": "Whether today's collections are locked for the accountant: for all salesmen, some, or none. Read from the database after every change and every 10 minutes.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "last_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `dailyTotals` | json | message=\"dailyTotals\" | kind=\"day\" | unwrap collectionsLocked | __error__=\"\" [$__range]) by ()",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 2
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "None",
+                  "color": "orange",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Some",
+                  "color": "orange",
+                  "index": 1
+                },
+                "2": {
+                  "text": "All",
+                  "color": "green",
+                  "index": 2
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 16,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 19,
+        "y": 10,
+        "w": 5,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "Day finalised",
+      "description": "Whether the dispatcher finalised today's dispatch. Read from the database after every change and every 10 minutes.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "last_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `dailyTotals` | json | message=\"dailyTotals\" | kind=\"day\" | unwrap dayFinalized | __error__=\"\" [$__range]) by ()",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "No",
+                  "color": "orange",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Yes",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 17,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 12,
+        "h": 8
+      },
+      "type": "bargauge",
+      "title": "Collections by salesman, today (₹)",
+      "description": "Collected for today, without dues top-ups. Salesmen with nothing collected are left out. Read from the database after every change and every 10 minutes.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sort_desc(last_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `dailyTotals` | json | message=\"dailyTotals\" | kind=\"salesperson\" | unwrap collected | __error__=\"\" [$__range]) by (salesperson) > 0)",
+          "queryType": "instant",
+          "legendFormat": "{{salesperson}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "displayName": "${__field.labels.salesperson}"
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": false,
+        "valueMode": "text",
+        "minVizHeight": 18,
+        "maxVizHeight": 28,
+        "sizing": "manual",
+        "namePlacement": "top",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true,
+          "limit": 30
+        }
+      }
+    },
+    {
+      "id": 18,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 14,
+        "w": 12,
+        "h": 8
+      },
+      "type": "table",
+      "title": "Stock receipt by route, today",
+      "description": "Stock value without deposit, so routes add up to less than a bill that has deposit. Brands without routes show an empty route. Read from the database after every change and every 10 minutes.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "last_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `dailyTotals` | json | message=\"dailyTotals\" | kind=\"route\" | unwrap stockValue | __error__=\"\" [$__range]) by (brand, routeNumber)",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "brand": 0,
+              "routeNumber": 1,
+              "Value #A": 2
+            },
+            "renameByName": {
+              "brand": "Brand",
+              "routeNumber": "Route",
+              "Value #A": "Value (₹)",
+              "Value": "Value (₹)"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Value (₹)",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "Not Found": {
+                  "text": "–",
+                  "index": 90
+                }
+              }
+            },
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "–",
+                  "index": 91
+                }
+              }
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value (₹)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "No stock yet",
+                        "color": "orange",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      }
+    },
+    {
+      "id": 19,
+      "type": "row",
+      "title": "3. Locks: who opened them, who was stopped",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 20,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 23,
+        "w": 14,
+        "h": 8
+      },
+      "type": "table",
+      "title": "Unlocked",
+      "description": "Every lock an admin or dispatcher opened. Unlocks close again at midnight IST.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "{app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`.*\\.(unlocked|unlockedAll|unfinalized|opened)` | action!=\"adminUser.unlocked\" | label_format day=`{{or .businessDate .effectiveFrom .costFrom .sellingFrom}}{{if and .previousDate (ne .previousDate .businessDate)}}, was {{.previousDate}}{{end}}{{if eq .pastDay \"true\"}} past{{end}}` | label_format subject=`{{or .salesperson .brand \"all\"}}` | keep user, role, action, subject, day",
+          "queryType": "range",
+          "maxLines": 500,
+          "direction": "backward"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "source": "labels",
+            "format": "json",
+            "replace": false,
+            "keepTime": false,
+            "jsonPaths": [
+              {
+                "path": "user",
+                "alias": "user"
+              },
+              {
+                "path": "role",
+                "alias": "role"
+              },
+              {
+                "path": "action",
+                "alias": "action"
+              },
+              {
+                "path": "subject",
+                "alias": "subject"
+              },
+              {
+                "path": "day",
+                "alias": "day"
+              }
+            ]
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "Time",
+                "user",
+                "role",
+                "action",
+                "subject",
+                "day"
+              ]
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "Time": 0,
+              "user": 1,
+              "role": 2,
+              "action": 3,
+              "subject": 4,
+              "day": 5
+            },
+            "renameByName": {
+              "user": "User",
+              "role": "Role",
+              "action": "What",
+              "subject": "For",
+              "day": "For day"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "filterable": true
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "Not Found": {
+                  "text": "–",
+                  "index": 90
+                }
+              }
+            },
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "–",
+                  "index": 91
+                }
+              }
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:D MMM HH:mm"
+              },
+              {
+                "id": "custom.width",
+                "value": 115
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "User"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Role"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "What"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "collection.created": {
+                        "text": "Collection recorded",
+                        "index": 0
+                      },
+                      "collection.updated": {
+                        "text": "Collection edited",
+                        "index": 1
+                      },
+                      "collection.deleted": {
+                        "text": "Collection deleted",
+                        "index": 2
+                      },
+                      "collection.toppedUp": {
+                        "text": "Salesman dues topped up",
+                        "index": 3
+                      },
+                      "collection.locked": {
+                        "text": "Collections locked",
+                        "index": 4
+                      },
+                      "collection.unlocked": {
+                        "text": "Collections",
+                        "index": 5
+                      },
+                      "collection.lockedAll": {
+                        "text": "Collections locked (all)",
+                        "index": 6
+                      },
+                      "collection.unlockedAll": {
+                        "text": "Collections (all salesmen)",
+                        "index": 7
+                      },
+                      "dairyPayment.created": {
+                        "text": "Dairy payment recorded",
+                        "index": 8
+                      },
+                      "dairyPayment.updated": {
+                        "text": "Dairy payment edited",
+                        "index": 9
+                      },
+                      "dairyPayment.deleted": {
+                        "text": "Dairy payment deleted",
+                        "index": 10
+                      },
+                      "dairyPayment.toppedUp": {
+                        "text": "Dairy dues topped up",
+                        "index": 11
+                      },
+                      "dairyPayment.unlocked": {
+                        "text": "Dairy payments",
+                        "index": 12
+                      },
+                      "stockReceipt.saved": {
+                        "text": "Stock receipt saved",
+                        "index": 13
+                      },
+                      "stockReceipt.unlocked": {
+                        "text": "Stock receipt",
+                        "index": 14
+                      },
+                      "depositTopUp.created": {
+                        "text": "Deposit top-up added",
+                        "index": 15
+                      },
+                      "depositTopUp.deleted": {
+                        "text": "Deposit top-up deleted",
+                        "index": 16
+                      },
+                      "dispatch.saved": {
+                        "text": "Stock entry saved",
+                        "index": 17
+                      },
+                      "dispatch.submitted": {
+                        "text": "Stock entry submitted",
+                        "index": 18
+                      },
+                      "dispatch.cleared": {
+                        "text": "Stock entry cleared",
+                        "index": 19
+                      },
+                      "dispatch.deleted": {
+                        "text": "Stock entry deleted",
+                        "index": 20
+                      },
+                      "dispatch.unlocked": {
+                        "text": "Stock entry",
+                        "index": 21
+                      },
+                      "dispatch.opened": {
+                        "text": "Date opened for entry",
+                        "index": 22
+                      },
+                      "dispatchDay.unfinalized": {
+                        "text": "Day finalisation reversed",
+                        "index": 23
+                      },
+                      "ledger.reset": {
+                        "text": "Salesman ledger reset",
+                        "index": 24
+                      },
+                      "bill.created": {
+                        "text": "Bill created",
+                        "index": 25
+                      },
+                      "bill.deleted": {
+                        "text": "Bill deleted",
+                        "index": 26
+                      },
+                      "product.created": {
+                        "text": "Product added",
+                        "index": 27
+                      },
+                      "product.updated": {
+                        "text": "Product price changed",
+                        "index": 28
+                      },
+                      "product.deactivated": {
+                        "text": "Product deactivated",
+                        "index": 29
+                      },
+                      "product.salespersonPricesCleared": {
+                        "text": "Salesman prices cleared",
+                        "index": 30
+                      },
+                      "product.salespersonAccessUpdated": {
+                        "text": "Salesman access changed",
+                        "index": 31
+                      },
+                      "salespersonPrices.updated": {
+                        "text": "Salesman prices saved",
+                        "index": 32
+                      },
+                      "salespersonPrices.copied": {
+                        "text": "Salesman prices copied",
+                        "index": 33
+                      },
+                      "salespersonPrices.bulkUpdated": {
+                        "text": "Salesman prices bulk changed",
+                        "index": 34
+                      },
+                      "salesperson.created": {
+                        "text": "Salesman added",
+                        "index": 35
+                      },
+                      "salesperson.updated": {
+                        "text": "Salesman edited",
+                        "index": 36
+                      },
+                      "salesperson.deleted": {
+                        "text": "Salesman deleted",
+                        "index": 37
+                      },
+                      "adminUser.created": {
+                        "text": "User added",
+                        "index": 38
+                      },
+                      "adminUser.updated": {
+                        "text": "User edited",
+                        "index": 39
+                      },
+                      "adminUser.deleted": {
+                        "text": "User deleted",
+                        "index": 40
+                      },
+                      "adminUser.unlocked": {
+                        "text": "Account unlocked",
+                        "index": 41
+                      },
+                      "adminUser.mfaRequired": {
+                        "text": "MFA made compulsory",
+                        "index": 42
+                      },
+                      "adminUser.mfaNotRequired": {
+                        "text": "MFA made optional",
+                        "index": 43
+                      },
+                      "adminUser.passwordChanged": {
+                        "text": "Own password changed",
+                        "index": 44
+                      },
+                      "salesperson.passwordChanged": {
+                        "text": "Own password changed",
+                        "index": 45
+                      },
+                      "adminUser.mfaEnabled": {
+                        "text": "MFA turned on",
+                        "index": 46
+                      },
+                      "adminUser.mfaDisabled": {
+                        "text": "MFA turned off",
+                        "index": 47
+                      },
+                      "pin.editPinChanged": {
+                        "text": "Edit PIN changed",
+                        "index": 48
+                      },
+                      "pin.plPinChanged": {
+                        "text": "P&L PIN changed",
+                        "index": 49
+                      },
+                      "pin.settingsChanged": {
+                        "text": "P&L PIN setting changed",
+                        "index": 50
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "Not Found": {
+                        "text": "–",
+                        "index": 90
+                      }
+                    }
+                  },
+                  {
+                    "type": "special",
+                    "options": {
+                      "match": "null+nan",
+                      "result": {
+                        "text": "–",
+                        "index": 91
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "For"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "For day"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "(.*) past",
+                      "result": {
+                        "text": "$1 (past)",
+                        "color": "orange",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "Not Found": {
+                        "text": "–",
+                        "index": 90
+                      }
+                    }
+                  },
+                  {
+                    "type": "special",
+                    "options": {
+                      "match": "null+nan",
+                      "result": {
+                        "text": "–",
+                        "index": 91
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      }
+    },
+    {
+      "id": 21,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 23,
+        "w": 10,
+        "h": 8
+      },
+      "type": "table",
+      "title": "Stopped by a lock",
+      "description": "Refused saves show the user ID, not the name.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (role, userId, reason) (count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | status=\"403\" | line_format \"{{.resBody}}\" | regexp `error\\\\*\":\\\\*\"(?P<reason>[^\".\\\\]+)` | reason=~\"(?i).*(locked|finalized|until submitted).*\" [$__range]))",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "role": 0,
+              "userId": 1,
+              "reason": 2,
+              "Value #A": 3
+            },
+            "renameByName": {
+              "role": "Role",
+              "userId": "User ID",
+              "reason": "Reason",
+              "Value #A": "Times",
+              "Value": "Times"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Times",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "Not Found": {
+                  "text": "–",
+                  "index": 90
+                }
+              }
+            },
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "–",
+                  "index": 91
+                }
+              }
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Times"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Role"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "User ID"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 75
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      }
+    },
+    {
+      "id": 22,
+      "type": "row",
+      "title": "4. Money and records changed",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 23,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 4,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "Changes to past days",
+      "description": "Any record saved, edited or deleted for a day before today.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | pastDay=\"true\" | action!~`.*\\.(locked|unlocked|lockedAll|unlockedAll|opened)` [$__range])) or vector(0)",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 24,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 32,
+        "w": 4,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "Payments edited",
+      "description": "Collections and dairy payments edited, for any day. Top-ups are counted under Top-ups and resets.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`(collection|dairyPayment)\\.updated` | isTopUp!=\"true\" [$__range])) or vector(0)",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 25,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 32,
+        "w": 4,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "Payments deleted",
+      "description": "Collections and dairy payments deleted one by one, for any day. A ledger reset is counted under Top-ups and resets.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`(collection|dairyPayment)\\.deleted` | isTopUp!=\"true\" [$__range])) or vector(0)",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 26,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 4,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "Money reduced (₹)",
+      "description": "Money taken off collections and dairy payments by edits and deletes, for any day. Top-ups and ledger resets are not included.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(sum_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`(collection|dairyPayment)\\.(updated|deleted)` | isTopUp!=\"true\" | label_format cut=`{{$n := \"0\"}}{{if .newAmount}}{{$n = .newAmount}}{{end}}{{if gt (float64 .oldAmount) (float64 $n)}}{{subf (float64 .oldAmount) (float64 $n)}}{{else}}0{{end}}` | unwrap cut | __error__=\"\" [$__range])) or vector(0)",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 27,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 32,
+        "w": 4,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "Top-ups and resets",
+      "description": "Dues and deposit top-ups added, edited or deleted, and ledger resets. One per salesman or brand.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | (action=~`.*\\.toppedUp|depositTopUp\\..*|ledger\\.reset` or isTopUp=\"true\") [$__range])) or vector(0)",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 28,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 32,
+        "w": 4,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "Price changes",
+      "description": "Saves that changed a price. A save with the prices left as they were is not counted, except on the salesman price page.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`product\\.(updated|salespersonAccessUpdated|salespersonPricesCleared)|salespersonPrices\\..*` | (action!~`product\\.(updated|salespersonAccessUpdated)` or newCostPrice!=\"\" or newSellingPrice!=\"\" or newPrice!=\"\") [$__range])) or vector(0)",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 29,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 24,
+        "h": 8
+      },
+      "type": "table",
+      "title": "Edits, deletes and past-day changes",
+      "description": "Orange = the record belongs to a day before the change was made.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "{app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | (pastDay=\"true\" or action=~`(collection|dairyPayment|dispatch|bill)\\.(updated|deleted|cleared)|.*\\.toppedUp|depositTopUp\\..*|ledger\\.reset`) | action!~`.*\\.(locked|unlocked|lockedAll|unlockedAll|opened)` | label_format day=`{{or .businessDate .effectiveFrom .costFrom .sellingFrom}}{{if and .previousDate (ne .previousDate .businessDate)}}, was {{.previousDate}}{{end}}{{if eq .pastDay \"true\"}} past{{end}}` | label_format subject=`{{or .salesperson .brand \"all\"}}` | keep user, role, action, subject, day, oldAmount, newAmount, recordedBy",
+          "queryType": "range",
+          "maxLines": 500,
+          "direction": "backward"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "source": "labels",
+            "format": "json",
+            "replace": false,
+            "keepTime": false,
+            "jsonPaths": [
+              {
+                "path": "user",
+                "alias": "user"
+              },
+              {
+                "path": "role",
+                "alias": "role"
+              },
+              {
+                "path": "action",
+                "alias": "action"
+              },
+              {
+                "path": "subject",
+                "alias": "subject"
+              },
+              {
+                "path": "day",
+                "alias": "day"
+              },
+              {
+                "path": "oldAmount",
+                "alias": "oldAmount"
+              },
+              {
+                "path": "newAmount",
+                "alias": "newAmount"
+              },
+              {
+                "path": "recordedBy",
+                "alias": "recordedBy"
+              }
+            ]
+          }
+        },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "targetField": "oldAmount",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "newAmount",
+                "destinationType": "number"
+              }
+            ]
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "Time",
+                "user",
+                "role",
+                "action",
+                "subject",
+                "day",
+                "oldAmount",
+                "newAmount",
+                "recordedBy"
+              ]
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "Time": 0,
+              "user": 1,
+              "role": 2,
+              "action": 3,
+              "subject": 4,
+              "day": 5,
+              "oldAmount": 6,
+              "newAmount": 7,
+              "recordedBy": 8
+            },
+            "renameByName": {
+              "user": "User",
+              "role": "Role",
+              "action": "Change",
+              "subject": "Salesman or brand",
+              "day": "For day",
+              "oldAmount": "Before (₹)",
+              "newAmount": "After (₹)",
+              "recordedBy": "First recorded by"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "filterable": true
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "Not Found": {
+                  "text": "–",
+                  "index": 90
+                }
+              }
+            },
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "–",
+                  "index": 91
+                }
+              }
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:D MMM HH:mm"
+              },
+              {
+                "id": "custom.width",
+                "value": 115
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "User"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Role"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Change"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 200
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "collection.created": {
+                        "text": "Collection recorded",
+                        "index": 0
+                      },
+                      "collection.updated": {
+                        "text": "Collection edited",
+                        "index": 1
+                      },
+                      "collection.deleted": {
+                        "text": "Collection deleted",
+                        "index": 2
+                      },
+                      "collection.toppedUp": {
+                        "text": "Salesman dues topped up",
+                        "index": 3
+                      },
+                      "collection.locked": {
+                        "text": "Collections locked",
+                        "index": 4
+                      },
+                      "collection.unlocked": {
+                        "text": "Collections",
+                        "index": 5
+                      },
+                      "collection.lockedAll": {
+                        "text": "Collections locked (all)",
+                        "index": 6
+                      },
+                      "collection.unlockedAll": {
+                        "text": "Collections (all salesmen)",
+                        "index": 7
+                      },
+                      "dairyPayment.created": {
+                        "text": "Dairy payment recorded",
+                        "index": 8
+                      },
+                      "dairyPayment.updated": {
+                        "text": "Dairy payment edited",
+                        "index": 9
+                      },
+                      "dairyPayment.deleted": {
+                        "text": "Dairy payment deleted",
+                        "index": 10
+                      },
+                      "dairyPayment.toppedUp": {
+                        "text": "Dairy dues topped up",
+                        "index": 11
+                      },
+                      "dairyPayment.unlocked": {
+                        "text": "Dairy payments",
+                        "index": 12
+                      },
+                      "stockReceipt.saved": {
+                        "text": "Stock receipt saved",
+                        "index": 13
+                      },
+                      "stockReceipt.unlocked": {
+                        "text": "Stock receipt",
+                        "index": 14
+                      },
+                      "depositTopUp.created": {
+                        "text": "Deposit top-up added",
+                        "index": 15
+                      },
+                      "depositTopUp.deleted": {
+                        "text": "Deposit top-up deleted",
+                        "index": 16
+                      },
+                      "dispatch.saved": {
+                        "text": "Stock entry saved",
+                        "index": 17
+                      },
+                      "dispatch.submitted": {
+                        "text": "Stock entry submitted",
+                        "index": 18
+                      },
+                      "dispatch.cleared": {
+                        "text": "Stock entry cleared",
+                        "index": 19
+                      },
+                      "dispatch.deleted": {
+                        "text": "Stock entry deleted",
+                        "index": 20
+                      },
+                      "dispatch.unlocked": {
+                        "text": "Stock entry",
+                        "index": 21
+                      },
+                      "dispatch.opened": {
+                        "text": "Date opened for entry",
+                        "index": 22
+                      },
+                      "dispatchDay.unfinalized": {
+                        "text": "Day finalisation reversed",
+                        "index": 23
+                      },
+                      "ledger.reset": {
+                        "text": "Salesman ledger reset",
+                        "index": 24
+                      },
+                      "bill.created": {
+                        "text": "Bill created",
+                        "index": 25
+                      },
+                      "bill.deleted": {
+                        "text": "Bill deleted",
+                        "index": 26
+                      },
+                      "product.created": {
+                        "text": "Product added",
+                        "index": 27
+                      },
+                      "product.updated": {
+                        "text": "Product price changed",
+                        "index": 28
+                      },
+                      "product.deactivated": {
+                        "text": "Product deactivated",
+                        "index": 29
+                      },
+                      "product.salespersonPricesCleared": {
+                        "text": "Salesman prices cleared",
+                        "index": 30
+                      },
+                      "product.salespersonAccessUpdated": {
+                        "text": "Salesman access changed",
+                        "index": 31
+                      },
+                      "salespersonPrices.updated": {
+                        "text": "Salesman prices saved",
+                        "index": 32
+                      },
+                      "salespersonPrices.copied": {
+                        "text": "Salesman prices copied",
+                        "index": 33
+                      },
+                      "salespersonPrices.bulkUpdated": {
+                        "text": "Salesman prices bulk changed",
+                        "index": 34
+                      },
+                      "salesperson.created": {
+                        "text": "Salesman added",
+                        "index": 35
+                      },
+                      "salesperson.updated": {
+                        "text": "Salesman edited",
+                        "index": 36
+                      },
+                      "salesperson.deleted": {
+                        "text": "Salesman deleted",
+                        "index": 37
+                      },
+                      "adminUser.created": {
+                        "text": "User added",
+                        "index": 38
+                      },
+                      "adminUser.updated": {
+                        "text": "User edited",
+                        "index": 39
+                      },
+                      "adminUser.deleted": {
+                        "text": "User deleted",
+                        "index": 40
+                      },
+                      "adminUser.unlocked": {
+                        "text": "Account unlocked",
+                        "index": 41
+                      },
+                      "adminUser.mfaRequired": {
+                        "text": "MFA made compulsory",
+                        "index": 42
+                      },
+                      "adminUser.mfaNotRequired": {
+                        "text": "MFA made optional",
+                        "index": 43
+                      },
+                      "adminUser.passwordChanged": {
+                        "text": "Own password changed",
+                        "index": 44
+                      },
+                      "salesperson.passwordChanged": {
+                        "text": "Own password changed",
+                        "index": 45
+                      },
+                      "adminUser.mfaEnabled": {
+                        "text": "MFA turned on",
+                        "index": 46
+                      },
+                      "adminUser.mfaDisabled": {
+                        "text": "MFA turned off",
+                        "index": 47
+                      },
+                      "pin.editPinChanged": {
+                        "text": "Edit PIN changed",
+                        "index": 48
+                      },
+                      "pin.plPinChanged": {
+                        "text": "P&L PIN changed",
+                        "index": 49
+                      },
+                      "pin.settingsChanged": {
+                        "text": "P&L PIN setting changed",
+                        "index": 50
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "Not Found": {
+                        "text": "–",
+                        "index": 90
+                      }
+                    }
+                  },
+                  {
+                    "type": "special",
+                    "options": {
+                      "match": "null+nan",
+                      "result": {
+                        "text": "–",
+                        "index": 91
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Salesman or brand"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "For day"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 270
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "(.*) past",
+                      "result": {
+                        "text": "$1 (past)",
+                        "color": "orange",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "Not Found": {
+                        "text": "–",
+                        "index": 90
+                      }
+                    }
+                  },
+                  {
+                    "type": "special",
+                    "options": {
+                      "match": "null+nan",
+                      "result": {
+                        "text": "–",
+                        "index": 91
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Before (₹)"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 115
+              },
+              {
+                "id": "unit",
+                "value": "locale"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "After (₹)"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 115
+              },
+              {
+                "id": "unit",
+                "value": "locale"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      }
+    },
+    {
+      "id": 30,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 44,
+        "w": 24,
+        "h": 6
+      },
+      "type": "table",
+      "title": "Price changes",
+      "description": "For a default salesman price, the selling columns show that price. Saves on the salesman price page show how many prices were saved, not the old ones.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "{app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`product\\.(updated|salespersonAccessUpdated|salespersonPricesCleared)|salespersonPrices\\..*` | (action!~`product\\.(updated|salespersonAccessUpdated)` or newCostPrice!=\"\" or newSellingPrice!=\"\" or newPrice!=\"\") | label_format day=`{{or .businessDate .effectiveFrom .costFrom .sellingFrom}}{{if and .previousDate (ne .previousDate .businessDate)}}, was {{.previousDate}}{{end}}{{if eq .pastDay \"true\"}} past{{end}}` | label_format oldSellingPrice=`{{or .oldSellingPrice .oldPrice \"none\"}}`, newSellingPrice=`{{or .newSellingPrice .newPrice \"none\"}}` | keep user, role, action, brand, product, salesperson, oldCostPrice, newCostPrice, oldSellingPrice, newSellingPrice, count, day",
+          "queryType": "range",
+          "maxLines": 500,
+          "direction": "backward"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "source": "labels",
+            "format": "json",
+            "replace": false,
+            "keepTime": false,
+            "jsonPaths": [
+              {
+                "path": "user",
+                "alias": "user"
+              },
+              {
+                "path": "role",
+                "alias": "role"
+              },
+              {
+                "path": "action",
+                "alias": "action"
+              },
+              {
+                "path": "brand",
+                "alias": "brand"
+              },
+              {
+                "path": "product",
+                "alias": "product"
+              },
+              {
+                "path": "salesperson",
+                "alias": "salesperson"
+              },
+              {
+                "path": "oldCostPrice",
+                "alias": "oldCostPrice"
+              },
+              {
+                "path": "newCostPrice",
+                "alias": "newCostPrice"
+              },
+              {
+                "path": "oldSellingPrice",
+                "alias": "oldSellingPrice"
+              },
+              {
+                "path": "newSellingPrice",
+                "alias": "newSellingPrice"
+              },
+              {
+                "path": "count",
+                "alias": "count"
+              },
+              {
+                "path": "day",
+                "alias": "day"
+              }
+            ]
+          }
+        },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "targetField": "oldCostPrice",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "newCostPrice",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "oldSellingPrice",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "newSellingPrice",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "count",
+                "destinationType": "number"
+              }
+            ]
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "Time",
+                "user",
+                "role",
+                "action",
+                "brand",
+                "product",
+                "salesperson",
+                "oldCostPrice",
+                "newCostPrice",
+                "oldSellingPrice",
+                "newSellingPrice",
+                "count",
+                "day"
+              ]
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "Time": 0,
+              "user": 1,
+              "role": 2,
+              "action": 3,
+              "brand": 4,
+              "product": 5,
+              "salesperson": 6,
+              "oldCostPrice": 7,
+              "newCostPrice": 8,
+              "oldSellingPrice": 9,
+              "newSellingPrice": 10,
+              "count": 11,
+              "day": 12
+            },
+            "renameByName": {
+              "user": "User",
+              "role": "Role",
+              "action": "Change",
+              "brand": "Brand",
+              "product": "Product",
+              "salesperson": "Salesman",
+              "oldCostPrice": "Old cost ₹",
+              "newCostPrice": "New cost ₹",
+              "oldSellingPrice": "Old selling ₹",
+              "newSellingPrice": "New selling ₹",
+              "count": "Prices saved",
+              "day": "From"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "filterable": true
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "Not Found": {
+                  "text": "–",
+                  "index": 90
+                }
+              }
+            },
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "–",
+                  "index": 91
+                }
+              }
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:D MMM HH:mm"
+              },
+              {
+                "id": "custom.width",
+                "value": 115
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "User"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Role"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Change"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 190
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "collection.created": {
+                        "text": "Collection recorded",
+                        "index": 0
+                      },
+                      "collection.updated": {
+                        "text": "Collection edited",
+                        "index": 1
+                      },
+                      "collection.deleted": {
+                        "text": "Collection deleted",
+                        "index": 2
+                      },
+                      "collection.toppedUp": {
+                        "text": "Salesman dues topped up",
+                        "index": 3
+                      },
+                      "collection.locked": {
+                        "text": "Collections locked",
+                        "index": 4
+                      },
+                      "collection.unlocked": {
+                        "text": "Collections",
+                        "index": 5
+                      },
+                      "collection.lockedAll": {
+                        "text": "Collections locked (all)",
+                        "index": 6
+                      },
+                      "collection.unlockedAll": {
+                        "text": "Collections (all salesmen)",
+                        "index": 7
+                      },
+                      "dairyPayment.created": {
+                        "text": "Dairy payment recorded",
+                        "index": 8
+                      },
+                      "dairyPayment.updated": {
+                        "text": "Dairy payment edited",
+                        "index": 9
+                      },
+                      "dairyPayment.deleted": {
+                        "text": "Dairy payment deleted",
+                        "index": 10
+                      },
+                      "dairyPayment.toppedUp": {
+                        "text": "Dairy dues topped up",
+                        "index": 11
+                      },
+                      "dairyPayment.unlocked": {
+                        "text": "Dairy payments",
+                        "index": 12
+                      },
+                      "stockReceipt.saved": {
+                        "text": "Stock receipt saved",
+                        "index": 13
+                      },
+                      "stockReceipt.unlocked": {
+                        "text": "Stock receipt",
+                        "index": 14
+                      },
+                      "depositTopUp.created": {
+                        "text": "Deposit top-up added",
+                        "index": 15
+                      },
+                      "depositTopUp.deleted": {
+                        "text": "Deposit top-up deleted",
+                        "index": 16
+                      },
+                      "dispatch.saved": {
+                        "text": "Stock entry saved",
+                        "index": 17
+                      },
+                      "dispatch.submitted": {
+                        "text": "Stock entry submitted",
+                        "index": 18
+                      },
+                      "dispatch.cleared": {
+                        "text": "Stock entry cleared",
+                        "index": 19
+                      },
+                      "dispatch.deleted": {
+                        "text": "Stock entry deleted",
+                        "index": 20
+                      },
+                      "dispatch.unlocked": {
+                        "text": "Stock entry",
+                        "index": 21
+                      },
+                      "dispatch.opened": {
+                        "text": "Date opened for entry",
+                        "index": 22
+                      },
+                      "dispatchDay.unfinalized": {
+                        "text": "Day finalisation reversed",
+                        "index": 23
+                      },
+                      "ledger.reset": {
+                        "text": "Salesman ledger reset",
+                        "index": 24
+                      },
+                      "bill.created": {
+                        "text": "Bill created",
+                        "index": 25
+                      },
+                      "bill.deleted": {
+                        "text": "Bill deleted",
+                        "index": 26
+                      },
+                      "product.created": {
+                        "text": "Product added",
+                        "index": 27
+                      },
+                      "product.updated": {
+                        "text": "Product price changed",
+                        "index": 28
+                      },
+                      "product.deactivated": {
+                        "text": "Product deactivated",
+                        "index": 29
+                      },
+                      "product.salespersonPricesCleared": {
+                        "text": "Salesman prices cleared",
+                        "index": 30
+                      },
+                      "product.salespersonAccessUpdated": {
+                        "text": "Salesman access changed",
+                        "index": 31
+                      },
+                      "salespersonPrices.updated": {
+                        "text": "Salesman prices saved",
+                        "index": 32
+                      },
+                      "salespersonPrices.copied": {
+                        "text": "Salesman prices copied",
+                        "index": 33
+                      },
+                      "salespersonPrices.bulkUpdated": {
+                        "text": "Salesman prices bulk changed",
+                        "index": 34
+                      },
+                      "salesperson.created": {
+                        "text": "Salesman added",
+                        "index": 35
+                      },
+                      "salesperson.updated": {
+                        "text": "Salesman edited",
+                        "index": 36
+                      },
+                      "salesperson.deleted": {
+                        "text": "Salesman deleted",
+                        "index": 37
+                      },
+                      "adminUser.created": {
+                        "text": "User added",
+                        "index": 38
+                      },
+                      "adminUser.updated": {
+                        "text": "User edited",
+                        "index": 39
+                      },
+                      "adminUser.deleted": {
+                        "text": "User deleted",
+                        "index": 40
+                      },
+                      "adminUser.unlocked": {
+                        "text": "Account unlocked",
+                        "index": 41
+                      },
+                      "adminUser.mfaRequired": {
+                        "text": "MFA made compulsory",
+                        "index": 42
+                      },
+                      "adminUser.mfaNotRequired": {
+                        "text": "MFA made optional",
+                        "index": 43
+                      },
+                      "adminUser.passwordChanged": {
+                        "text": "Own password changed",
+                        "index": 44
+                      },
+                      "salesperson.passwordChanged": {
+                        "text": "Own password changed",
+                        "index": 45
+                      },
+                      "adminUser.mfaEnabled": {
+                        "text": "MFA turned on",
+                        "index": 46
+                      },
+                      "adminUser.mfaDisabled": {
+                        "text": "MFA turned off",
+                        "index": 47
+                      },
+                      "pin.editPinChanged": {
+                        "text": "Edit PIN changed",
+                        "index": 48
+                      },
+                      "pin.plPinChanged": {
+                        "text": "P&L PIN changed",
+                        "index": 49
+                      },
+                      "pin.settingsChanged": {
+                        "text": "P&L PIN setting changed",
+                        "index": 50
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "Not Found": {
+                        "text": "–",
+                        "index": 90
+                      }
+                    }
+                  },
+                  {
+                    "type": "special",
+                    "options": {
+                      "match": "null+nan",
+                      "result": {
+                        "text": "–",
+                        "index": 91
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Brand"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Salesman"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Old cost ₹"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 115
+              },
+              {
+                "id": "unit",
+                "value": "locale"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "New cost ₹"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 115
+              },
+              {
+                "id": "unit",
+                "value": "locale"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Old selling ₹"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              },
+              {
+                "id": "unit",
+                "value": "locale"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "New selling ₹"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              },
+              {
+                "id": "unit",
+                "value": "locale"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Prices saved"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 125
+              },
+              {
+                "id": "unit",
+                "value": "short"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "From"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "(.*) past",
+                      "result": {
+                        "text": "$1 (past)",
+                        "color": "orange",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "Not Found": {
+                        "text": "–",
+                        "index": 90
+                      }
+                    }
+                  },
+                  {
+                    "type": "special",
+                    "options": {
+                      "match": "null+nan",
+                      "result": {
+                        "text": "–",
+                        "index": 91
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      }
+    },
+    {
+      "id": 31,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 50,
+        "w": 24,
+        "h": 7
+      },
+      "type": "timeseries",
+      "title": "Changes by user (per hour)",
+      "description": "All saved changes: receipts, stock entries, payments, locks, prices, bills and users.",
+      "interval": "1h",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (user) (count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" [$__interval]))",
+          "queryType": "range",
+          "legendFormat": "{{user}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 0,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "timeFrom": "24h"
+    },
+    {
+      "id": 32,
+      "type": "row",
+      "title": "5. Sign-ins and access",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 57,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 33,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 58,
+        "w": 6,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "Failed sign-ins",
+      "description": "Wrong username, password or authenticator code. The attempt that locks an account is counted under Refused: account locked.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | route=~\"/api/v1/auth/(login|mfa/(verify|confirm-required))\" | status=~\"400|401\" |~ `Invalid (username|authentication code|code)` [$__range])) or vector(0)",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 5
+              },
+              {
+                "color": "red",
+                "value": 20
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 34,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 58,
+        "w": 6,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "Refused: account locked",
+      "description": "Sign-in attempts on an account locked by 5 wrong passwords or codes.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | route=~\"/api/v1/auth/.*\" | status=\"423\" [$__range])) or vector(0)",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 35,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 58,
+        "w": 6,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "Wrong PINs",
+      "description": "Wrong edit or Profit & Loss PIN.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | route=~\"/api/v1/pin/.*\" | status=\"400\" |~ `Incorrect` [$__range])) or vector(0)",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 3
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 36,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 58,
+        "w": 6,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "User account changes",
+      "description": "Admin users, salesmen and PINs: added, edited, deleted or unlocked, and password changes.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`(adminUser|salesperson|pin)\\..*` [$__range])) or vector(0)",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 37,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 62,
+        "w": 8,
+        "h": 7
+      },
+      "type": "table",
+      "title": "Failed sign-ins by username",
+      "description": "Wrong passwords and refused attempts, by the username typed.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "topk(20, sum by (username) (count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | route=\"/api/v1/auth/login\" | status=~\"401|423\" | line_format \"{{.reqBody}}\" | regexp `username\\\\*\":\\\\*\"(?P<username>[^\"\\\\]+)` [$__range])))",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "username": 0,
+              "Value #A": 1
+            },
+            "renameByName": {
+              "username": "Username typed",
+              "Value #A": "Times",
+              "Value": "Times"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Times",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "Not Found": {
+                  "text": "–",
+                  "index": 90
+                }
+              }
+            },
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "–",
+                  "index": 91
+                }
+              }
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Times"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      }
+    },
+    {
+      "id": 38,
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 62,
+        "w": 16,
+        "h": 7
+      },
+      "type": "table",
+      "title": "User account changes",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "{app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`(adminUser|salesperson|pin)\\..*` | label_format account=`{{or .target .salesperson}}` | keep user, role, action, account, targetRole, changed",
+          "queryType": "range",
+          "maxLines": 500,
+          "direction": "backward"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "source": "labels",
+            "format": "json",
+            "replace": false,
+            "keepTime": false,
+            "jsonPaths": [
+              {
+                "path": "user",
+                "alias": "user"
+              },
+              {
+                "path": "role",
+                "alias": "role"
+              },
+              {
+                "path": "action",
+                "alias": "action"
+              },
+              {
+                "path": "account",
+                "alias": "account"
+              },
+              {
+                "path": "targetRole",
+                "alias": "targetRole"
+              },
+              {
+                "path": "changed",
+                "alias": "changed"
+              }
+            ]
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "Time",
+                "user",
+                "role",
+                "action",
+                "account",
+                "targetRole",
+                "changed"
+              ]
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "Time": 0,
+              "user": 1,
+              "role": 2,
+              "action": 3,
+              "account": 4,
+              "targetRole": 5,
+              "changed": 6
+            },
+            "renameByName": {
+              "user": "User",
+              "role": "Role",
+              "action": "Change",
+              "account": "Account",
+              "targetRole": "Account role",
+              "changed": "Fields changed"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "filterable": true
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "Not Found": {
+                  "text": "–",
+                  "index": 90
+                }
+              }
+            },
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "–",
+                  "index": 91
+                }
+              }
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:D MMM HH:mm"
+              },
+              {
+                "id": "custom.width",
+                "value": 115
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "User"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Role"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Change"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "collection.created": {
+                        "text": "Collection recorded",
+                        "index": 0
+                      },
+                      "collection.updated": {
+                        "text": "Collection edited",
+                        "index": 1
+                      },
+                      "collection.deleted": {
+                        "text": "Collection deleted",
+                        "index": 2
+                      },
+                      "collection.toppedUp": {
+                        "text": "Salesman dues topped up",
+                        "index": 3
+                      },
+                      "collection.locked": {
+                        "text": "Collections locked",
+                        "index": 4
+                      },
+                      "collection.unlocked": {
+                        "text": "Collections",
+                        "index": 5
+                      },
+                      "collection.lockedAll": {
+                        "text": "Collections locked (all)",
+                        "index": 6
+                      },
+                      "collection.unlockedAll": {
+                        "text": "Collections (all salesmen)",
+                        "index": 7
+                      },
+                      "dairyPayment.created": {
+                        "text": "Dairy payment recorded",
+                        "index": 8
+                      },
+                      "dairyPayment.updated": {
+                        "text": "Dairy payment edited",
+                        "index": 9
+                      },
+                      "dairyPayment.deleted": {
+                        "text": "Dairy payment deleted",
+                        "index": 10
+                      },
+                      "dairyPayment.toppedUp": {
+                        "text": "Dairy dues topped up",
+                        "index": 11
+                      },
+                      "dairyPayment.unlocked": {
+                        "text": "Dairy payments",
+                        "index": 12
+                      },
+                      "stockReceipt.saved": {
+                        "text": "Stock receipt saved",
+                        "index": 13
+                      },
+                      "stockReceipt.unlocked": {
+                        "text": "Stock receipt",
+                        "index": 14
+                      },
+                      "depositTopUp.created": {
+                        "text": "Deposit top-up added",
+                        "index": 15
+                      },
+                      "depositTopUp.deleted": {
+                        "text": "Deposit top-up deleted",
+                        "index": 16
+                      },
+                      "dispatch.saved": {
+                        "text": "Stock entry saved",
+                        "index": 17
+                      },
+                      "dispatch.submitted": {
+                        "text": "Stock entry submitted",
+                        "index": 18
+                      },
+                      "dispatch.cleared": {
+                        "text": "Stock entry cleared",
+                        "index": 19
+                      },
+                      "dispatch.deleted": {
+                        "text": "Stock entry deleted",
+                        "index": 20
+                      },
+                      "dispatch.unlocked": {
+                        "text": "Stock entry",
+                        "index": 21
+                      },
+                      "dispatch.opened": {
+                        "text": "Date opened for entry",
+                        "index": 22
+                      },
+                      "dispatchDay.unfinalized": {
+                        "text": "Day finalisation reversed",
+                        "index": 23
+                      },
+                      "ledger.reset": {
+                        "text": "Salesman ledger reset",
+                        "index": 24
+                      },
+                      "bill.created": {
+                        "text": "Bill created",
+                        "index": 25
+                      },
+                      "bill.deleted": {
+                        "text": "Bill deleted",
+                        "index": 26
+                      },
+                      "product.created": {
+                        "text": "Product added",
+                        "index": 27
+                      },
+                      "product.updated": {
+                        "text": "Product price changed",
+                        "index": 28
+                      },
+                      "product.deactivated": {
+                        "text": "Product deactivated",
+                        "index": 29
+                      },
+                      "product.salespersonPricesCleared": {
+                        "text": "Salesman prices cleared",
+                        "index": 30
+                      },
+                      "product.salespersonAccessUpdated": {
+                        "text": "Salesman access changed",
+                        "index": 31
+                      },
+                      "salespersonPrices.updated": {
+                        "text": "Salesman prices saved",
+                        "index": 32
+                      },
+                      "salespersonPrices.copied": {
+                        "text": "Salesman prices copied",
+                        "index": 33
+                      },
+                      "salespersonPrices.bulkUpdated": {
+                        "text": "Salesman prices bulk changed",
+                        "index": 34
+                      },
+                      "salesperson.created": {
+                        "text": "Salesman added",
+                        "index": 35
+                      },
+                      "salesperson.updated": {
+                        "text": "Salesman edited",
+                        "index": 36
+                      },
+                      "salesperson.deleted": {
+                        "text": "Salesman deleted",
+                        "index": 37
+                      },
+                      "adminUser.created": {
+                        "text": "User added",
+                        "index": 38
+                      },
+                      "adminUser.updated": {
+                        "text": "User edited",
+                        "index": 39
+                      },
+                      "adminUser.deleted": {
+                        "text": "User deleted",
+                        "index": 40
+                      },
+                      "adminUser.unlocked": {
+                        "text": "Account unlocked",
+                        "index": 41
+                      },
+                      "adminUser.mfaRequired": {
+                        "text": "MFA made compulsory",
+                        "index": 42
+                      },
+                      "adminUser.mfaNotRequired": {
+                        "text": "MFA made optional",
+                        "index": 43
+                      },
+                      "adminUser.passwordChanged": {
+                        "text": "Own password changed",
+                        "index": 44
+                      },
+                      "salesperson.passwordChanged": {
+                        "text": "Own password changed",
+                        "index": 45
+                      },
+                      "adminUser.mfaEnabled": {
+                        "text": "MFA turned on",
+                        "index": 46
+                      },
+                      "adminUser.mfaDisabled": {
+                        "text": "MFA turned off",
+                        "index": 47
+                      },
+                      "pin.editPinChanged": {
+                        "text": "Edit PIN changed",
+                        "index": 48
+                      },
+                      "pin.plPinChanged": {
+                        "text": "P&L PIN changed",
+                        "index": 49
+                      },
+                      "pin.settingsChanged": {
+                        "text": "P&L PIN setting changed",
+                        "index": 50
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "Not Found": {
+                        "text": "–",
+                        "index": 90
+                      }
+                    }
+                  },
+                  {
+                    "type": "special",
+                    "options": {
+                      "match": "null+nan",
+                      "result": {
+                        "text": "–",
+                        "index": 91
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Account"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Account role"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      }
+    },
+    {
+      "id": 39,
+      "type": "row",
+      "title": "6. App trends (last 24 hours)",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 69,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 40,
+      "type": "timeseries",
+      "title": "Overall app traffic (requests per hour)",
+      "description": "All requests to the app in each hour of the last 24 hours. Follows the API path filter.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "interval": "1h",
+      "gridPos": {
+        "x": 0,
+        "y": 70,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | route=~\"^($route)$\" | status!=\"\" [$__interval])) or vector(0)",
+          "queryType": "range",
+          "legendFormat": "Requests"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Requests"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "timeFrom": "24h"
+    },
+    {
+      "id": 41,
+      "type": "timeseries",
+      "title": "Failed requests (per hour)",
+      "description": "4xx: refused, such as a lock, a wrong password or a missing field. 5xx: the server failed. Follows the API path filter.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "interval": "1h",
+      "gridPos": {
+        "x": 0,
+        "y": 78,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | route=~\"^($route)$\" | status=~\"4..\" [$__interval])) or vector(0)",
+          "queryType": "range",
+          "legendFormat": "Refused (4xx)"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | route=~\"^($route)$\" | status=~\"5..\" [$__interval])) or vector(0)",
+          "queryType": "range",
+          "legendFormat": "Server error (5xx)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Refused (4xx)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Server error (5xx)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "timeFrom": "24h"
+    },
+    {
+      "id": 42,
+      "type": "timeseries",
+      "title": "Response time",
+      "description": "Half of the requests were faster than the typical line, 95% faster than the slow line. Follows the API path filter.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "interval": "15m",
+      "gridPos": {
+        "x": 12,
+        "y": 78,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "quantile_over_time(0.5, {app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | route=~\"^($route)$\" | unwrap ms | __error__=\"\" [$__interval]) by ()",
+          "queryType": "range",
+          "legendFormat": "Typical (p50)"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "quantile_over_time(0.95, {app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | route=~\"^($route)$\" | unwrap ms | __error__=\"\" [$__interval]) by ()",
+          "queryType": "range",
+          "legendFormat": "Slow (p95)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Typical (p50)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Slow (p95)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "timeFrom": "24h"
+    },
+    {
+      "id": 43,
+      "type": "timeseries",
+      "title": "CPU (% of one core)",
+      "description": "Highest one-minute reading in each interval.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "interval": "5m",
+      "gridPos": {
+        "x": 0,
+        "y": 86,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "max_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"runtime\" | unwrap cpuPercent | __error__=\"\" [$__interval]) by ()",
+          "queryType": "range",
+          "legendFormat": "CPU"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "timeFrom": "24h"
+    },
+    {
+      "id": 44,
+      "type": "timeseries",
+      "title": "Memory",
+      "description": "Highest reading in each interval.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "interval": "5m",
+      "gridPos": {
+        "x": 8,
+        "y": 86,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "max_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"runtime\" | unwrap rssMb | __error__=\"\" [$__interval]) by ()",
+          "queryType": "range",
+          "legendFormat": "Total"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "max_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"runtime\" | unwrap heapUsedMb | __error__=\"\" [$__interval]) by ()",
+          "queryType": "range",
+          "legendFormat": "JS heap"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decmbytes",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Total"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "JS heap"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "timeFrom": "24h"
+    },
+    {
+      "id": 45,
+      "type": "timeseries",
+      "title": "Active users by role (per 30 min)",
+      "description": "Different signed-in users who used the app.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "interval": "30m",
+      "gridPos": {
+        "x": 16,
+        "y": 86,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "count(sum by (userId) (count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | userId!=\"\" | role=~\"salesman\" [$__interval]))) or vector(0)",
+          "queryType": "range",
+          "legendFormat": "Salesmen"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "count(sum by (userId) (count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | userId!=\"\" | role=~\"admin|superadmin\" [$__interval]))) or vector(0)",
+          "queryType": "range",
+          "legendFormat": "Admins"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "count(sum by (userId) (count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | userId!=\"\" | role=~\"accountant\" [$__interval]))) or vector(0)",
+          "queryType": "range",
+          "legendFormat": "Accountants"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "count(sum by (userId) (count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | userId!=\"\" | role=~\"dispatcher\" [$__interval]))) or vector(0)",
+          "queryType": "range",
+          "legendFormat": "Dispatchers"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Salesmen"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Admins"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Accountants"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Dispatchers"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "timeFrom": "24h"
+    }
+  ]
+}

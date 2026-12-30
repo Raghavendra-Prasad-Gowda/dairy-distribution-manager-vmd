@@ -4,6 +4,7 @@ const { depositHistory } = require('../services/depositRules');
 const AppError = require('../utils/AppError');
 const prisma = require('../lib/prisma');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
+const { audit } = require('../utils/audit');
 const { getIndiaDateStr, getIndiaDayEnd } = require('../utils/dateUtils');
 const { getActingUsername } = require('../utils/actor');
 const { assertAdmin, assertFullAdmin } = require('../utils/authz');
@@ -164,6 +165,9 @@ const create = asyncHandler(async (req, res) => {
     }
     return created;
   });
+  void audit(req, 'product.created', {
+    brandId: product.brandId, product: product.name, newCostPrice: data.costPrice, newSellingPrice: data.sellingPrice,
+  });
   void notifySlack(SLACK_EVENTS.PRODUCT_CREATED, { brandId: product.brandId, name: product.name, category: product.category, costPrice: Number(product.costPrice), sellingPrice: Number(product.sellingPrice) });
   res.status(201).json({ success: true, data: product });
 });
@@ -234,6 +238,13 @@ const updateSalespersonGlobal = asyncHandler(async (req, res) => {
   });
   const salesmanIds = allSalespeople.map(sp => sp.id);
 
+  // Read before the change, so the audit line can tell a new default price from one sent unchanged.
+  const oldDefaults = await prisma.product.findMany({
+    where:  { id: { in: products.map(p => p.productId) } },
+    select: { id: true, salespersonDefaultPrice: true },
+  });
+  const oldPriceOf = new Map((oldDefaults ?? []).map(p => [p.id, Number(p.salespersonDefaultPrice ?? 0)]));
+
   // Build transaction ops
   const txOps = [
     // Update global product settings
@@ -291,6 +302,12 @@ const updateSalespersonGlobal = asyncHandler(async (req, res) => {
   const productMap = Object.fromEntries((changedProducts ?? []).map(p => [p.id, p]));
   for (const p of products) {
     const info = productMap[p.productId];
+    void audit(req, 'product.salespersonAccessUpdated', {
+      brand: info?.brand?.name, product: info?.name, isEnabled: p.isEnabled,
+      ...(p.defaultPrice !== undefined && p.defaultPrice !== oldPriceOf.get(p.productId) && {
+        oldPrice: oldPriceOf.get(p.productId), newPrice: p.defaultPrice,
+      }),
+    });
     void notifySlack(SLACK_EVENTS.PRODUCT_GLOBAL_ACCESS_UPDATED, {
       name:      info?.name || `Product #${p.productId}`,
       brandName: info?.brand?.name || null,
@@ -327,6 +344,9 @@ const clearSalespersonPrices = asyncHandler(async (req, res) => {
   });
 
   const by = await getActingUsername(req);
+  void audit(req, 'product.salespersonPricesCleared', {
+    brandId: product.brandId, product: product.name, count: result.count,
+  });
   void notifySlack(SLACK_EVENTS.PRODUCT_PRICES_CLEARED, {
     productName: product.name,
     brandId:     product.brandId,
@@ -363,6 +383,9 @@ const update = asyncHandler(async (req, res) => {
   delete productData.costPrice;
   delete productData.sellingPrice;
 
+  // The edit form always sends both prices, so the audit line compares each with the one in force on its start date.
+  const oldPrices = {};
+
   const product = await prisma.$transaction(async (tx) => {
     if (productData.depositEnabled !== undefined) {
       const current = await tx.product.findUnique({ where: { id }, select: { depositEnabled: true, depositPeriods: true } });
@@ -373,6 +396,11 @@ const update = asyncHandler(async (req, res) => {
     if (denormCost !== undefined) {
       const effectiveFrom = effectiveFromStr ? new Date(effectiveFromStr) : todayIST;
       effectiveFrom.setUTCHours(0, 0, 0, 0);
+      const old = await tx.productCostPrice.findFirst({
+        where: { productId: id, effectiveFrom: { lte: effectiveFrom } },
+        orderBy: { effectiveFrom: 'desc' },
+      });
+      oldPrices.cost = old ? Number(old.costPrice) : undefined;
       await tx.productCostPrice.upsert({
         where:  { productId_effectiveFrom: { productId: id, effectiveFrom } },
         update: { costPrice: denormCost },
@@ -392,6 +420,11 @@ const update = asyncHandler(async (req, res) => {
     if (denormSelling !== undefined) {
       const effectiveFrom = spEffectiveFromStr ? new Date(spEffectiveFromStr) : todayIST;
       effectiveFrom.setUTCHours(0, 0, 0, 0);
+      const old = await tx.productSellingPrice.findFirst({
+        where: { productId: id, effectiveFrom: { lte: effectiveFrom } },
+        orderBy: { effectiveFrom: 'desc' },
+      });
+      oldPrices.selling = old ? Number(old.sellingPrice) : undefined;
       await tx.productSellingPrice.upsert({
         where:  { productId_effectiveFrom: { productId: id, effectiveFrom } },
         update: { sellingPrice: denormSelling },
@@ -408,6 +441,17 @@ const update = asyncHandler(async (req, res) => {
 
     return updated;
   });
+  void audit(req, 'product.updated', {
+    brandId: product.brandId,
+    product: product.name,
+    isActive: product.isActive,
+    ...(denormCost !== undefined && denormCost !== oldPrices.cost && {
+      oldCostPrice: oldPrices.cost, newCostPrice: denormCost, costFrom: effectiveFromStr,
+    }),
+    ...(denormSelling !== undefined && denormSelling !== oldPrices.selling && {
+      oldSellingPrice: oldPrices.selling, newSellingPrice: denormSelling, sellingFrom: spEffectiveFromStr,
+    }),
+  });
   void notifySlack(SLACK_EVENTS.PRODUCT_UPDATED, { brandId: product.brandId, name: product.name, category: product.category, costPrice: Number(product.costPrice), sellingPrice: Number(product.sellingPrice), isActive: product.isActive });
   res.json({ success: true, data: product });
 });
@@ -417,6 +461,7 @@ const remove = asyncHandler(async (req, res) => {
   assertFullAdmin(req);
   const id = parseId(req.params.id, 'Product ID');
   const product = await prisma.product.update({ where: { id }, data: { isActive: false }, include: { brand: { select: { name: true } } } });
+  void audit(req, 'product.deactivated', { brandId: product.brandId, product: product.name });
   void notifySlack(SLACK_EVENTS.PRODUCT_DELETED, { brandId: product.brandId, brandName: product.brand.name, name: product.name, category: product.category });
   res.json({ success: true, data: { message: 'Product deactivated' } });
 });

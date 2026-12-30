@@ -6,6 +6,7 @@ const { validateBulkEntities } = require('../services/paymentLedger');
 const { getActingUsername } = require('../utils/actor');
 const logger = require('../config/logger');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
+const { audit } = require('../utils/audit');
 const { assertRole } = require('../utils/authz');
 
 // Deliberately its own table/endpoint, not a DairyPayment. A deposit top-up
@@ -59,6 +60,11 @@ const bulkCreate = asyncHandler(async (req, res) => {
   logger.info('Dairy deposit top-up recorded', {
     count: created.length, total, date: data.topUpDate, createdBy,
   });
+  for (const entry of data.entries) {
+    void audit(req, 'depositTopUp.created', {
+      brandId: entry.brandId, businessDate: data.topUpDate, newAmount: entry.amount,
+    });
+  }
   void notifySlack(SLACK_EVENTS.DAIRY_DEPOSIT_TOPUP_RECORDED, {
     date:       data.topUpDate,
     count:      created.length,
@@ -86,6 +92,12 @@ const remove = asyncHandler(async (req, res) => {
 
   await prisma.dairyDepositTopUp.delete({ where: { id } });
   logger.info('Dairy deposit top-up deleted', { id, brandId: existing.brandId, amount: Number(existing.amount) });
+  void audit(req, 'depositTopUp.deleted', {
+    brandId: existing.brandId,
+    businessDate: existing.topUpDate?.toISOString().slice(0, 10),
+    oldAmount: Number(existing.amount),
+    recordedBy: existing.createdBy,
+  });
   res.json({ success: true, data: { message: 'Deposit top-up deleted' } });
 });
 

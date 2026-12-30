@@ -68,6 +68,7 @@ function createMockPrisma() {
       upsert:     mockFn(),
     },
     salespersonPaymentLock: {
+      findMany:   mockFn(),
       findUnique: mockFn(),
       upsert:     mockFn(),
     },
@@ -170,6 +171,7 @@ function createMockPrisma() {
       deleteMany: mockFn(),
       aggregate:  mockFn(),
       count:      mockFn(),
+      groupBy:    mockFn(),
     },
     salespersonProduct: {
       findMany:   mockFn(),

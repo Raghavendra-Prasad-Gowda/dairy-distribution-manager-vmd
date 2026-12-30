@@ -4,6 +4,7 @@ const prisma = require('../lib/prisma');
 const { depositHistory, rateHistory } = require('../services/depositRules');
 const AppError = require('../utils/AppError');
 const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
+const { audit } = require('../utils/audit');
 const { getActingUsername } = require('../utils/actor');
 const { ADMIN_ROLES, assertFullAdmin } = require('../utils/authz');
 
@@ -37,6 +38,7 @@ const create = asyncHandler(async (req, res) => {
   if (!data) return;
   const brand = await prisma.brand.create({ data });
   const by = await getActingUsername(req);
+  void audit(req, 'brand.created', { target: brand.name, brandId: brand.id, brand: brand.name });
   void notifySlack(SLACK_EVENTS.BRAND_CREATED, {
     name:            brand.name,
     depositEnabled:  brand.depositEnabled,
@@ -51,6 +53,7 @@ const update = asyncHandler(async (req, res) => {
   const id = parseId(req.params.id, 'Brand ID');
   const data = validate(schemas.updateBrand, req, res);
   if (!data) return;
+  const changed = Object.keys(data).join(', ');
   if (data.name !== undefined && req.user.role !== 'superadmin') {
     throw new AppError('Only super admins can rename brands.', 403);
   }
@@ -76,6 +79,16 @@ const update = asyncHandler(async (req, res) => {
   }
   const brand = await prisma.brand.update({ where: { id }, data });
   const by = await getActingUsername(req);
+  void audit(req, 'brand.updated', {
+    target: brand.name,
+    brandId: brand.id,
+    brand: brand.name,
+    changed,
+    isActive: brand.isActive,
+    isArchived: brand.isArchived,
+    depositEnabled: brand.depositEnabled,
+    depositPerLitre: Number(brand.depositPerLitre),
+  });
   void notifySlack(SLACK_EVENTS.BRAND_UPDATED, {
     name:            brand.name,
     depositEnabled:  brand.depositEnabled,
@@ -184,6 +197,9 @@ const copyProducts = asyncHandler(async (req, res) => {
     ]);
 
     return { copiedProducts: prodsToCreate.length, copiedCategories: catsToCreate.length, copiedSalespersonAssignments: sourceSPRows.length, copiedSalespersonPrices: sourcePriceRows.length };
+  });
+  void audit(req, 'brand.productsCopied', {
+    target: targetBrand.name, brandId: targetBrandId, brand: targetBrand.name, copiedFrom: sourceBrand.name, count: copiedProducts,
   });
 
   res.json({
