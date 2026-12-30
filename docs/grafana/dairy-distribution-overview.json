@@ -1219,7 +1219,8 @@
           "color": {
             "mode": "fixed",
             "fixedColor": "blue"
-          }
+          },
+          "displayName": "${__field.labels.salesperson}"
         },
         "overrides": []
       },
