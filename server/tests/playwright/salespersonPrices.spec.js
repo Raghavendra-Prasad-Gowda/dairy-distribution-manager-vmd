@@ -744,7 +744,7 @@ test.describe('POST /api/v1/salespeople/bulk-update', () => {
     expect(body.data.message).toMatch(/2 salesmen and 1 products/);
   });
 
-  test('returns 200 for multiple products (Slack card uses the "N products" summary, not a single name)', async ({ request }) => {
+  test('returns 200 for multiple products', async ({ request }) => {
     const res = await request.post('/api/v1/salespeople/bulk-update', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
       data: {
@@ -820,10 +820,10 @@ test.describe('GET /api/v1/salespeople/:id/prices — exception overrides', () =
   });
 });
 
-// ─── POST /api/v1/salespeople/:id/prices/copy-from/:sourceId — Slack fallback names ──
+// ─── POST /api/v1/salespeople/:id/prices/copy-from/:sourceId — source not found ──
 
-test.describe('POST /api/v1/salespeople/:id/prices/copy-from/:sourceId — Slack card fallback names', () => {
-  test('falls back to "Salesperson #id" when the source/target lookup finds nothing', async ({ request }) => {
+test.describe('POST /api/v1/salespeople/:id/prices/copy-from/:sourceId — source not found', () => {
+  test('still answers 200 when the source lookup finds nothing', async ({ request }) => {
     ctx.mockPrisma.product.findMany.mockResolvedValue([{ id: 1 }]);
     ctx.mockPrisma.salespersonPrice.findMany.mockResolvedValue([
       { productId: 1, sellingPrice: 30, effectiveFrom: new Date('2026-04-01') },

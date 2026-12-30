@@ -4,11 +4,10 @@ const asyncHandler = require('../middleware/asyncHandler');
 const { validate, schemas } = require('../utils/validate');
 const { BCRYPT_ROUNDS, JWT_EXPIRES_IN, MFA_PENDING_EXPIRES_IN, ACCOUNT_LOCK_COOLDOWN_MS } = require('../utils/constants');
 const AppError = require('../utils/AppError');
-const { labelForRole } = require('../utils/labelForRole');
 const prisma = require('../lib/prisma');
-const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
 const mfaService = require('../services/mfaService');
 const mfaCrypto = require('../utils/mfaCrypto');
+const { audit } = require('../utils/audit');
 const accountLockService = require('../services/accountLockService');
 const env = require('../config/env');
 
@@ -54,14 +53,13 @@ function setCookie(res, token) {
 
 /**
  * Issues the real session for an AdminUser (admin/superadmin/dispatcher) —
- * signs the full JWT, sets the cookie, fires the LOGIN Slack card, and
- * writes the response. Shared by the plain login path, the MFA-verify path
+ * signs the full JWT, sets the cookie and writes the response. Shared by the plain login path, the MFA-verify path
  * (mfaLogin), and completing a forced enrollment (mfaConfirmRequired) — all
  * three end at "credentials are now fully proven". `extraData` is merged
  * into the response's `data` (mfaConfirmRequired uses it to also return the
  * new backup codes alongside the session).
  */
-function respondWithAdminSession(res, adminUser, ip, extraData = {}) {
+function respondWithAdminSession(res, adminUser, extraData = {}) {
   const token = jwt.sign(
     { id: adminUser.id, role: adminUser.role, adminUserId: adminUser.id },
     env.JWT_SECRET,
@@ -70,9 +68,6 @@ function respondWithAdminSession(res, adminUser, ip, extraData = {}) {
   setCookie(res, token);
   res.locals.signedIn = { id: adminUser.id, role: adminUser.role };
 
-  const adminRoleLabel =
-    labelForRole(adminUser.role);
-  void notifySlack(SLACK_EVENTS.LOGIN, { username: adminUser.username, role: adminRoleLabel, ip });
   res.json({
     success: true,
     data: {
@@ -119,8 +114,6 @@ const login = asyncHandler(async (req, res) => {
   const data = validate(schemas.login, req, res);
   if (!data) return;
 
-  const ip = req.ip;
-
   // ── 1. Try AdminUser table (superadmin + managed admins) ─────────────────
   // Username lookup is case-insensitive — "Admin" and "admin" both match.
   const adminUser = await prisma.adminUser.findFirst({
@@ -128,25 +121,13 @@ const login = asyncHandler(async (req, res) => {
   });
 
   if (adminUser) {
-    if (!adminUser.isActive) {
-      void notifySlack(SLACK_EVENTS.FAILED_LOGIN, {
-        attemptedUsername: data.username,
-        ip,
-        reason: 'Account disabled',
-      });
-      throw new AppError('Invalid username or password', 401);
-    }
+    if (!adminUser.isActive) throw new AppError('Invalid username or password', 401);
 
     await assertNotLocked(adminUser);
 
     const valid = await bcrypt.compare(data.password, adminUser.passwordHash);
     if (!valid) {
       const { lockedNow } = await accountLockService.recordFailedPassword(adminUser);
-      void notifySlack(SLACK_EVENTS.FAILED_LOGIN, {
-        attemptedUsername: data.username,
-        ip,
-        reason: lockedNow ? 'Wrong password (account now locked)' : 'Wrong password',
-      });
       if (lockedNow) {
         throw new AppError(
           `Account locked due to too many wrong password attempts. Try again in ${LOCK_COOLDOWN_MINUTES} minute(s), or contact your super admin to unlock it.`,
@@ -169,8 +150,8 @@ const login = asyncHandler(async (req, res) => {
     }
 
     // Password is proven — but the session isn't issued yet in either MFA
-    // case below, so no LOGIN card fires until mfaLogin() or
-    // mfaConfirmRequired() completes it. The short-lived mfaToken carries
+    // case below, so the login is not complete until mfaLogin() or
+    // mfaConfirmRequired() finishes it. The short-lived mfaToken carries
     // only enough to resume (adminUserId + mfaPending) and is rejected by
     // `authenticate` since it has no `role` claim.
     if (adminUser.mfaEnabled) {
@@ -194,7 +175,7 @@ const login = asyncHandler(async (req, res) => {
     }
 
     await accountLockService.clearLockState(adminUser.id);
-    return respondWithAdminSession(res, adminUser, ip);
+    return respondWithAdminSession(res, adminUser);
   }
 
   // ── 2. Try salesperson ────────────────────────────────────────────────────
@@ -204,21 +185,11 @@ const login = asyncHandler(async (req, res) => {
   });
 
   if (!salesperson || !salesperson.passwordHash) {
-    void notifySlack(SLACK_EVENTS.FAILED_LOGIN, {
-      attemptedUsername: data.username,
-      ip,
-      reason: 'Username not found',
-    });
     throw new AppError('Invalid username or password', 401);
   }
 
   const valid = await bcrypt.compare(data.password, salesperson.passwordHash);
   if (!valid) {
-    void notifySlack(SLACK_EVENTS.FAILED_LOGIN, {
-      attemptedUsername: data.username,
-      ip,
-      reason: 'Wrong password',
-    });
     throw new AppError('Invalid username or password', 401);
   }
 
@@ -230,7 +201,6 @@ const login = asyncHandler(async (req, res) => {
   setCookie(res, token);
   res.locals.signedIn = { id: salesperson.id, role: 'salesman' };
 
-  void notifySlack(SLACK_EVENTS.LOGIN, { username: salesperson.username, role: 'Salesman', ip });
   res.json({
     success: true,
     data: {
@@ -254,7 +224,6 @@ const mfaLogin = asyncHandler(async (req, res) => {
   const data = validate(schemas.verifyMfaLogin, req, res);
   if (!data) return;
 
-  const ip = req.ip;
   const adminUser = await resolvePendingAdminUser(data.mfaToken);
 
   if (!adminUser.mfaEnabled) {
@@ -264,7 +233,6 @@ const mfaLogin = asyncHandler(async (req, res) => {
   const result = await mfaService.verifyLoginCode(adminUser, data.code);
   if (!result.ok) {
     const { lockedNow, remaining } = await accountLockService.recordFailedMfa(adminUser);
-    void notifySlack(SLACK_EVENTS.MFA_FAILED, { username: adminUser.username, ip });
     if (lockedNow) {
       throw new AppError(
         `Account locked due to too many wrong MFA codes. Try again in ${LOCK_COOLDOWN_MINUTES} minute(s), or contact your super admin to unlock it.`,
@@ -287,7 +255,7 @@ const mfaLogin = asyncHandler(async (req, res) => {
   } else {
     await accountLockService.clearLockState(adminUser.id);
   }
-  respondWithAdminSession(res, adminUser, ip);
+  respondWithAdminSession(res, adminUser);
 });
 
 /**
@@ -333,7 +301,6 @@ const mfaConfirmRequired = asyncHandler(async (req, res) => {
   const data = validate(schemas.confirmRequiredMfa, req, res);
   if (!data) return;
 
-  const ip = req.ip;
   const adminUser = await resolvePendingAdminUser(data.mfaToken);
   if (!adminUser.mfaRequired || adminUser.mfaEnabled || !adminUser.mfaSecret) {
     throw new AppError('MFA session is no longer valid. Please log in again.', 401);
@@ -361,15 +328,12 @@ const mfaConfirmRequired = asyncHandler(async (req, res) => {
     data: { mfaEnabled: true, mfaBackupCodes: hashedCodes, ...accountLockService.CLEAR_LOCK_DATA },
   });
 
-  const roleLabel =
-    labelForRole(adminUser.role);
-  void notifySlack(SLACK_EVENTS.MFA_ENABLED, {
-    username: adminUser.username,
-    role: roleLabel,
-    requiredBy: 'Required by a super admin',
+  // Not signed in yet, so the account is named here.
+  void audit(req, 'adminUser.mfaEnabled', {
+    user: adminUser.username, role: adminUser.role, userId: adminUser.id, target: adminUser.username, targetRole: adminUser.role,
   });
 
-  respondWithAdminSession(res, updated, ip, { backupCodes });
+  respondWithAdminSession(res, updated, { backupCodes });
 });
 
 const changePassword = asyncHandler(async (req, res) => {
@@ -377,8 +341,6 @@ const changePassword = asyncHandler(async (req, res) => {
   if (!data) return;
 
   const { role, adminUserId, salespersonId } = req.user;
-  const ip = req.ip;
-
   if (role === 'admin' || role === 'superadmin' || role === 'accountant' || role === 'dispatcher') {
     // Admin/dispatcher changing their own password
     const adminUser = await prisma.adminUser.findUnique({ where: { id: adminUserId } });
@@ -390,12 +352,7 @@ const changePassword = asyncHandler(async (req, res) => {
     const passwordHash = await bcrypt.hash(data.newPassword, BCRYPT_ROUNDS);
     await prisma.adminUser.update({ where: { id: adminUserId }, data: { passwordHash } });
 
-    void notifySlack(SLACK_EVENTS.PASSWORD_CHANGED, {
-      username: adminUser.username,
-      role:
-        labelForRole(adminUser.role),
-      ip,
-    });
+    void audit(req, 'adminUser.passwordChanged', { target: adminUser.username, targetRole: role });
     res.json({ success: true, data: { message: 'Password changed successfully' } });
   } else if (role === 'salesman') {
     // Salesman changing their own password
@@ -408,41 +365,15 @@ const changePassword = asyncHandler(async (req, res) => {
     const passwordHash = await bcrypt.hash(data.newPassword, BCRYPT_ROUNDS);
     await prisma.salesperson.update({ where: { id: salespersonId }, data: { passwordHash } });
 
-    void notifySlack(SLACK_EVENTS.PASSWORD_CHANGED, {
-      username: salesperson.username ?? salesperson.name,
-      role: 'Salesman',
-      ip,
-    });
+    void audit(req, 'salesperson.passwordChanged', { salespersonId, salesperson: salesperson.name });
     res.json({ success: true, data: { message: 'Password changed successfully' } });
   } else {
     throw new AppError('Unauthorized', 403);
   }
 });
 
-const logout = asyncHandler(async (req, res) => {
-  const ip = req.ip;
-  let username = 'unknown';
-  let role = 'unknown';
-
-  if (req.user?.adminUserId) {
-    const au = await prisma.adminUser.findUnique({
-      where: { id: req.user.adminUserId },
-      select: { username: true, role: true },
-    });
-    username = au?.username ?? 'unknown';
-    role =
-      labelForRole(au?.role);
-  } else if (req.user?.role === 'salesman') {
-    const sp = await prisma.salesperson.findUnique({
-      where: { id: req.user.salespersonId },
-      select: { username: true, name: true },
-    });
-    username = sp?.username ?? sp?.name ?? 'unknown';
-    role = 'Salesman';
-  }
-
+const logout = asyncHandler(async (_req, res) => {
   res.clearCookie('token');
-  void notifySlack(SLACK_EVENTS.LOGOUT, { username, role, ip });
   res.json({ success: true, data: { message: 'Logged out' } });
 });
 

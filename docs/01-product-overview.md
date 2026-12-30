@@ -86,7 +86,7 @@ mindmap
       Roles
       MFA and lock-out
       Edit PIN · P and L PIN
-      Slack audit trail
+      Audit trail in Grafana
 ```
 
 | Area | Capability | Who | Screen |

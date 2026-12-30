@@ -5,7 +5,6 @@ const { assertRole, assertFullAdmin } = require('../utils/authz');
 const { getActingUsername } = require('../utils/actor');
 const prisma = require('../lib/prisma');
 const { recalculateDairyBalance } = require('../services/balanceService');
-const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
 const { audit } = require('../utils/audit');
 const { getIndiaDayEnd, getIndiaDateStr, getIndiaTomorrowStr } = require('../utils/dateUtils');
 const { isLockedForAccountant } = require('../services/accountantLock');
@@ -126,9 +125,6 @@ const setLock = asyncHandler(async (req, res) => {
   void audit(req, data.locked ? 'stockReceipt.locked' : 'stockReceipt.unlocked', {
     brandId: data.brandId, businessDate: data.date,
   });
-  void notifySlack(SLACK_EVENTS.STOCK_RECEIPT_LOCK_CHANGED, {
-    brandId: data.brandId, date: data.date, locked: data.locked, by,
-  });
   res.json({ success: true, data: { locked: data.locked } });
 });
 
@@ -157,9 +153,6 @@ const submit = asyncHandler(async (req, res) => {
   });
 
   void audit(req, 'stockReceipt.submitted', { brandId: data.brandId, businessDate: data.date });
-  void notifySlack(SLACK_EVENTS.STOCK_RECEIPT_LOCK_CHANGED, {
-    brandId: data.brandId, date: data.date, locked: true, submitted: true, by,
-  });
   res.json({ success: true, data: { locked: true } });
 });
 
@@ -202,54 +195,17 @@ const bulkCreate = asyncHandler(async (req, res) => {
   }, { isolationLevel: 'Serializable' });
 
   const totalValue = nonZeroItems.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
-  const totalUnits = nonZeroItems.reduce((s, i) => s + i.quantity, 0);
-
-  const [routeRow, products, balance, brandRow] = await Promise.all([
-    routeId !== 0
-      ? prisma.route.findUnique({ where: { id: routeId }, select: { routeNumber: true } })
-      : Promise.resolve(null),
-    prisma.product.findMany({
-      where: { id: { in: nonZeroItems.map(i => i.productId) } },
-      select: { id: true, unitsPerContainer: true },
-    }),
-    prisma.dairyBalance.findUnique({
-      where: { brandId_balanceDate: { brandId: data.brandId, balanceDate: receiptDate } },
-      select: { openingBalance: true, stockValue: true, depositValue: true, amountPaid: true, closingBalance: true },
-    }),
-    prisma.brand.findUnique({
-      where: { id: data.brandId },
-      select: { depositEnabled: true },
-    }),
-  ]);
-  const routeNumber = routeRow?.routeNumber ?? null;
-  const upcMap = Object.fromEntries(products.map(p => [p.id, p.unitsPerContainer]));
-  const totalCrates = nonZeroItems.reduce((s, i) => {
-    const upc = upcMap[i.productId];
-    return upc ? s + i.quantity / upc : s;
-  }, 0);
+  const route = routeId !== 0
+    ? await prisma.route.findUnique({ where: { id: routeId }, select: { routeNumber: true } })
+    : null;
 
   void audit(req, 'stockReceipt.saved', {
     brandId:      data.brandId,
     businessDate: data.date,
-    routeNumber,
+    routeNumber:  route?.routeNumber ?? null,
     itemCount:    nonZeroItems.length,
     oldAmount:    replaced.reduce((sum, row) => sum + Number(row.quantity) * Number(row.unitPrice), 0),
     newAmount:    totalValue,
-  });
-  void notifySlack(SLACK_EVENTS.STOCK_RECEIPT_SAVED, {
-    brandId:        data.brandId,
-    date:           data.date,
-    routeNumber,
-    savedCount:     nonZeroItems.length,
-    totalUnits,
-    totalCrates:    Math.round(totalCrates * 100) / 100,
-    totalValue,
-    depositEnabled: brandRow?.depositEnabled ?? false,
-    openingBalance: Number(balance?.openingBalance ?? 0),
-    stockValue:     Number(balance?.stockValue ?? 0),
-    depositValue:   Number(balance?.depositValue ?? 0),
-    amountPaid:     Number(balance?.amountPaid ?? 0),
-    closingBalance: Number(balance?.closingBalance ?? 0),
   });
 
   res.json({ success: true, data: { saved: nonZeroItems.length } });

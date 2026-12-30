@@ -26,7 +26,7 @@ const { validate, parseId, schemas } = require('../utils/validate');
 const AppError = require('../utils/AppError');
 const { assertAdmin } = require('../utils/authz');
 const prisma = require('../lib/prisma');
-const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
+const { audit } = require('../utils/audit');
 
 const update = asyncHandler(async (req, res) => {
   assertAdmin(req);
@@ -36,7 +36,7 @@ const update = asyncHandler(async (req, res) => {
   const existing = await prisma.product.findUnique({ where: { id } });
   if (!existing) throw new AppError('Product not found', 404);
   const product = await prisma.product.update({ where: { id }, data });
-  void notifySlack(SLACK_EVENTS.PRODUCT_UPDATED, { name: product.name, brandId: product.brandId });
+  void audit(req, 'product.updated', { product: product.name, brandId: product.brandId });
   res.json({ success: true, data: product });
 });
 ```
@@ -76,7 +76,7 @@ products.sort(compareProductsByLayout(catOrder));
 | `recalculate*Balance` | write balance rows |
 | `require('../config/env')` | `process.env.SECRET` |
 | `logger.info(msg, ctx)` | `console.log` |
-| `void notifySlack(…)` | `await notifySlack(…)` |
+| `void audit(req, …)` | `await audit(req, …)` |
 | `getIndiaDateStr()` | `lte: new Date()` in filters |
 | `utils/productLayout` | hand-rolled category sort |
 | new migration | edit an applied migration |
@@ -88,7 +88,7 @@ products.sort(compareProductsByLayout(catOrder));
 | Controller file | `<resource>.controller.js` | `salespersonPayments.controller.js` |
 | Route file | `<resource>.js` | `routes/salespersonPayments.js` |
 | Zod schema | `verbNoun` | `createSalespersonPayment` |
-| Slack event | `NOUN_VERB_PAST` | `SALESPERSON_PAYMENT_RECORDED` |
+| Audit action | `<record>.<pastVerb>` | `collection.updated` |
 | URL | kebab-case plural | `/salesperson-payments` |
 | DB column | snake_case via `@map` | `payment_date` |
 
@@ -106,7 +106,7 @@ products.sort(compareProductsByLayout(catOrder));
 - [ ] Input validated; ids parsed
 - [ ] Transaction for multi-table writes, `tx` threaded
 - [ ] Ledger recalculated where money/stock moved
-- [ ] Slack event fired
+- [ ] Audit line written
 - [ ] Products sorted by layout
 - [ ] Tests at the right layer; `COVERAGE.md` updated if a spec file changed
 - [ ] `docs/openapi.yaml` and these docs updated

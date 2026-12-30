@@ -41,7 +41,7 @@ curl -s -o /dev/null -w '%{http_code}\n' https://<api>/health/ready
 | TLS warning at boot | `DATABASE_CA_CERT` unset | Paste the Aiven CA PEM into the env var |
 | 500s with `SERVER_ERROR` cards | Card shows method + path + message | Reproduce locally with the same payload |
 | 429 on login from office | 20 logins/hour/IP shared by the office | Wait; never raise in production |
-| Slack silent | `SLACK_WEBHOOK_URL` unset/invalid | Logs show `Slack [EVENT]: …` warnings |
+| Nothing in Grafana | `LOKI_URL` / `LOKI_USER` / `LOKI_TOKEN` unset or invalid | Host logs show `[loki] …` lines |
 | Everyone's MFA fails | `JWT_SECRET` changed | Restore the previous secret |
 
 ## 4. 🔐 Credential operations

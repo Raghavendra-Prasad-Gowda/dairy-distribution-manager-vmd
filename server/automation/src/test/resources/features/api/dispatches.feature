@@ -324,23 +324,6 @@ Feature: Stock entries (dispatches)
     And the JSON amount "data[0].totalAmount" equals "0"
     And the JSON field "data[0].isAdminUnlocked" equals "true"
 
-  Scenario: Saving as part of a submit behaves like a normal save
-    Given a salesperson with a clean ledger "other"
-    When admin calls "POST /api/v1/dispatches" with:
-      """
-      { "salespersonId": ${other.id}, "dispatchDate": "${today-2}", "submitting": true,
-        "items": [ { "productId": ${milk.id}, "quantity": 2, "unitPrice": 10 } ] }
-      """
-    Then the response status is 201
-    And the ledger of salesperson "other" shows:
-      | date       | given | closing |
-      | ${today-2} | 20    | 20      |
-    When admin calls "POST /api/v1/dispatches" with:
-      """
-      { "salespersonId": ${other.id}, "dispatchDate": "${today-2}", "submitting": true, "items": [] }
-      """
-    Then the JSON field "data.message" equals "Stock entry cleared"
-
   Scenario: A salesman may delete their own draft but not a submitted or past one
     Given admin enables "milk" for everyone at price 22
     When salesman calls "POST /api/v1/dispatches" with:

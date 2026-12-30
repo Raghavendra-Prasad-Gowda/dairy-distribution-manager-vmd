@@ -11,7 +11,7 @@
 | **Data** | PostgreSQL via Prisma 7 + `@prisma/adapter-pg` |
 | **Security** | JWT (2 h) · bcrypt · TOTP MFA (otplib) · helmet · express-rate-limit |
 | **Validation** | Zod 4 schemas in `utils/validate.js` |
-| **Observability** | Winston + morgan · Slack webhook cards · `/health`, `/health/ready` |
+| **Observability** | Winston + morgan · audit lines · Grafana Loki · `/health`, `/health/ready` |
 | **Tests** | Playwright (mocked Prisma, c8) here · Java API suite in [`automation/`](automation/README.md) |
 | **Base URL** | `/api/v1` |
 
@@ -28,7 +28,7 @@ flowchart LR
     CT --> SV[⚙️ services/]
     CT --> UT[🧰 utils/]
     SV & CT --> PR[(🔷 Prisma → 🐘 PostgreSQL)]
-    CT -. void .-> SL[💬 Slack]
+    CT -. void .-> SL[📝 audit line]
     CT -- AppError --> EH[🚨 global error handler]
 ```
 
@@ -65,7 +65,7 @@ server/
 ├── routes/                    # thin routers (one per resource)
 ├── controllers/               # handlers; dispatches/ and reports/ split by concern
 ├── services/                  # ledgers, payments, deposits, MFA, lock-out, finalization
-├── utils/                     # validation, errors, authz, Slack, dates, layout, bills, pagination …
+├── utils/                     # validation, errors, authz, audit, dates, layout, bills, pagination …
 ├── lib/prisma.js              # Prisma singleton
 ├── prisma/                    # schema.prisma · migrations/ · seed.js
 ├── scripts/                   # timezone lint · version writer
@@ -84,7 +84,7 @@ server/
 | [📒 Ledger engine](docs/ledger-engine.md) | Balance formulas, cascade algorithm, deposits, payment date changes |
 | [🚚 Dispatch engine](docs/dispatch-engine.md) | Pricing, access resolution, locking, finalization, bills |
 | [🔐 Auth & security](docs/auth-and-security.md) | JWT, guards, MFA, lock-out, PINs, rate limits, env safety |
-| [💬 Notifications & logging](docs/notifications-and-logging.md) | Slack events, card builder, Winston, health probes |
+| [📜 Logging & audit](docs/logging-and-audit.md) | Winston, audit lines, Grafana Loki, health probes |
 | [🧪 Testing](docs/testing.md) | Mocked-Prisma specs, helpers, coverage, relation to the API suite |
 | [📐 Coding standards](docs/coding-standards.md) | Patterns, anti-patterns, review checklist |
 | [🛟 Operations runbook](docs/operations-runbook.md) | Deploy, configure, diagnose, recover |
@@ -96,7 +96,7 @@ server/
 2. 🧱 Thin routes · `asyncHandler` · `AppError` · `validate()` + early `return`.
 3. 🔐 Guard at the route **and** `assertRole` in the controller; salesmen only see their own data.
 4. 🕰️ IST dates via `utils/dateUtils.js`; never `lte: new Date()` in a Prisma filter.
-5. 💬 `void notifySlack(...)` on every write.
+5. 📝 `void audit(...)` on every business change.
 6. 🧾 Never `new PrismaClient()`, `console.log`, or `process.env` secrets outside `config/env.js`.
 
 Full rules: [CLAUDE.md](CLAUDE.md) · [root CLAUDE.md](../CLAUDE.md)

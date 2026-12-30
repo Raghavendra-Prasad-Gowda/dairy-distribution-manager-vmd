@@ -500,7 +500,6 @@ describe('StockEntry — submit (finalize)', () => {
     await waitFor(() => expect(api.post).toHaveBeenCalledWith('/dispatches', {
       dispatchDate: '2026-08-09',
       items: [{ productId: 1, quantity: 2, unitPrice: 25 }],
-      submitting: true,
     }));
     await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/dispatches/5/submit'));
     await waitFor(() => expect(notify).toHaveBeenCalledWith('Stock entry submitted and locked.', 'success'));

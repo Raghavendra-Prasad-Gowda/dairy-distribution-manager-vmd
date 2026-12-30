@@ -2,7 +2,7 @@
 
 /**
  * Audit trail: one structured log line per business change (who, what, business date, old and new amounts),
- * shipped to Grafana Loki by config/lokiTransport.js. Slack cards are for people; these lines are for dashboards.
+ * shipped to Grafana Loki by config/lokiTransport.js. This is the app's only record of who changed what.
  */
 
 const prisma = require('../lib/prisma');
@@ -31,7 +31,7 @@ async function lookup(model, id, field) {
  *   `previousDate` (YYYY-MM-DD) also set `pastDay`: whether the change touched a day before today (IST).
  */
 async function audit(req, action, details = {}) {
-  const { id: userId, role, adminUserId, salespersonId: ownId } = req.user;
+  const { id: userId, role, adminUserId, salespersonId: ownId } = req.user ?? {};
   const dates = [details.businessDate, details.previousDate].filter(Boolean);
   const today = getIndiaDateStr();
 

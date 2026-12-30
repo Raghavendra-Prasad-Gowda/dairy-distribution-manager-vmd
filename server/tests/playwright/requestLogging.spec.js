@@ -10,7 +10,7 @@ const express = require('express');
 const logger = require('../../config/logger');
 const requestLog = require('../../config/requestLog');
 const { maskBody, MASK, MAX_LENGTH } = require('../../utils/maskBody');
-const { buildLokiTransport } = require('../../config/lokiTransport');
+const { buildLokiTransport, closeLokiTransport } = require('../../config/lokiTransport');
 
 const CONFIG = { LOKI_URL: 'http://127.0.0.1:1', LOKI_USER: '1', LOKI_TOKEN: 't', NODE_ENV: 'test' };
 
@@ -157,5 +157,31 @@ test.describe('Loki transport', () => {
     expect(passes('error', 'anything')).toBe(true);
     expect(passes('info', 'Dairy payment created')).toBe(false);
     await transport.close();
+  });
+
+  test('closing sends the lines still waiting', async () => {
+    const received = [];
+    const loki = require('http').createServer((req, res) => {
+      let body = '';
+      req.on('data', (chunk) => { body += chunk; });
+      req.on('end', () => { received.push(body); res.writeHead(204).end(); });
+    }).listen(0);
+    try {
+      const transport = buildLokiTransport({ ...CONFIG, LOKI_URL: `http://127.0.0.1:${loki.address().port}` });
+      const crashing = require('winston').createLogger({ transports: [transport] });
+      crashing.error('Uncaught exception', { stack: 'at index.js:1' });
+      await closeLokiTransport(transport);
+    } finally {
+      loki.close();
+    }
+    expect(received.join()).toContain('Uncaught exception');
+  });
+
+  test('closing never throws or waits past the limit', async () => {
+    await closeLokiTransport(null);
+    await closeLokiTransport({ close: () => Promise.reject(new Error('down')) });
+    const started = Date.now();
+    await closeLokiTransport({ close: () => new Promise(() => {}) }, 50);
+    expect(Date.now() - started).toBeLessThan(2000);
   });
 });

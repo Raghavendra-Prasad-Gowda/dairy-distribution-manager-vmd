@@ -14,7 +14,7 @@ flowchart LR
     subgraph Merge["After merge to develop"]
         A[🧪 automation/<br/>Cucumber + REST Assured<br/>deployed API + real DB]
     end
-    M -->|unit logic · MFA · lock-out · rate limits ·<br/>Slack cards · forged tokens| X((coverage))
+    M -->|unit logic · MFA · lock-out · rate limits ·<br/>log lines · forged tokens| X((coverage))
     A -->|endpoint behaviour · roles · ledgers · reports| X
 ```
 
@@ -78,7 +78,7 @@ Scope: `controllers/`, `services/`, `utils/`, `middleware/`, `config/`. Run `npm
 | Test type | Suite |
 |---|---|
 | Pure functions (`depositRules`, `billFormat`, `productLayout`, `pagination`, `validate`, `dbUrl`, `env`, `version`) | mocked |
-| Rate-limit exhaustion, lock-out, full MFA, Slack card shape, forged tokens | mocked |
+| Rate-limit exhaustion, lock-out, full MFA, log lines, forged tokens | mocked |
 | Status codes, validation messages, role matrix, cascades, reports | live (`automation/`) |
 | Day finalization | mocked (live scenarios are `@shared-state`, on demand) |
 

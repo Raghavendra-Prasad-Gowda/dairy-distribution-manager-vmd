@@ -85,15 +85,11 @@ const schema = z.object({
     z.coerce.number().int().min(1),
   ),
 
-  // CORS / links
+  // CORS
   CLIENT_ORIGIN: z.preprocess(
     (val) => val || 'http://localhost:5173',
     z.string()
   ),
-  APP_URL: z.string().optional().default(''),
-
-  // Optional integrations
-  SLACK_WEBHOOK_URL: z.string().url().optional(),
 
   // Grafana Loki log shipping (config/lokiTransport.js). Off unless all of URL, user and token are set.
   // Deliberately not validated as a URL: a typo here must not stop the server booting.

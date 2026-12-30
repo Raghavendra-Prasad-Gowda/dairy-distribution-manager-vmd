@@ -1570,6 +1570,34 @@
                       "adminUser.mfaNotRequired": {
                         "text": "MFA made optional",
                         "index": 43
+                      },
+                      "adminUser.passwordChanged": {
+                        "text": "Own password changed",
+                        "index": 44
+                      },
+                      "salesperson.passwordChanged": {
+                        "text": "Own password changed",
+                        "index": 45
+                      },
+                      "adminUser.mfaEnabled": {
+                        "text": "MFA turned on",
+                        "index": 46
+                      },
+                      "adminUser.mfaDisabled": {
+                        "text": "MFA turned off",
+                        "index": 47
+                      },
+                      "pin.editPinChanged": {
+                        "text": "Edit PIN changed",
+                        "index": 48
+                      },
+                      "pin.plPinChanged": {
+                        "text": "P&L PIN changed",
+                        "index": 49
+                      },
+                      "pin.settingsChanged": {
+                        "text": "P&L PIN setting changed",
+                        "index": 50
                       }
                     }
                   },
@@ -2594,6 +2622,34 @@
                       "adminUser.mfaNotRequired": {
                         "text": "MFA made optional",
                         "index": 43
+                      },
+                      "adminUser.passwordChanged": {
+                        "text": "Own password changed",
+                        "index": 44
+                      },
+                      "salesperson.passwordChanged": {
+                        "text": "Own password changed",
+                        "index": 45
+                      },
+                      "adminUser.mfaEnabled": {
+                        "text": "MFA turned on",
+                        "index": 46
+                      },
+                      "adminUser.mfaDisabled": {
+                        "text": "MFA turned off",
+                        "index": 47
+                      },
+                      "pin.editPinChanged": {
+                        "text": "Edit PIN changed",
+                        "index": 48
+                      },
+                      "pin.plPinChanged": {
+                        "text": "P&L PIN changed",
+                        "index": 49
+                      },
+                      "pin.settingsChanged": {
+                        "text": "P&L PIN setting changed",
+                        "index": 50
                       }
                     }
                   },
@@ -3163,6 +3219,34 @@
                       "adminUser.mfaNotRequired": {
                         "text": "MFA made optional",
                         "index": 43
+                      },
+                      "adminUser.passwordChanged": {
+                        "text": "Own password changed",
+                        "index": 44
+                      },
+                      "salesperson.passwordChanged": {
+                        "text": "Own password changed",
+                        "index": 45
+                      },
+                      "adminUser.mfaEnabled": {
+                        "text": "MFA turned on",
+                        "index": 46
+                      },
+                      "adminUser.mfaDisabled": {
+                        "text": "MFA turned off",
+                        "index": 47
+                      },
+                      "pin.editPinChanged": {
+                        "text": "Edit PIN changed",
+                        "index": 48
+                      },
+                      "pin.plPinChanged": {
+                        "text": "P&L PIN changed",
+                        "index": 49
+                      },
+                      "pin.settingsChanged": {
+                        "text": "P&L PIN setting changed",
+                        "index": 50
                       }
                     }
                   },
@@ -3644,7 +3728,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`(adminUser|salesperson)\\..*` [$__range])) or vector(0)",
+          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`(adminUser|salesperson|pin)\\..*` [$__range])) or vector(0)",
           "queryType": "instant"
         }
       ],
@@ -3815,7 +3899,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "{app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`(adminUser|salesperson)\\..*` | label_format account=`{{or .target .salesperson}}` | keep user, role, action, account, targetRole, changed",
+          "expr": "{app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`(adminUser|salesperson|pin)\\..*` | label_format account=`{{or .target .salesperson}}` | keep user, role, action, account, targetRole, changed",
           "queryType": "range",
           "maxLines": 500,
           "direction": "backward"
@@ -4156,6 +4240,34 @@
                       "adminUser.mfaNotRequired": {
                         "text": "MFA made optional",
                         "index": 43
+                      },
+                      "adminUser.passwordChanged": {
+                        "text": "Own password changed",
+                        "index": 44
+                      },
+                      "salesperson.passwordChanged": {
+                        "text": "Own password changed",
+                        "index": 45
+                      },
+                      "adminUser.mfaEnabled": {
+                        "text": "MFA turned on",
+                        "index": 46
+                      },
+                      "adminUser.mfaDisabled": {
+                        "text": "MFA turned off",
+                        "index": 47
+                      },
+                      "pin.editPinChanged": {
+                        "text": "Edit PIN changed",
+                        "index": 48
+                      },
+                      "pin.plPinChanged": {
+                        "text": "P&L PIN changed",
+                        "index": 49
+                      },
+                      "pin.settingsChanged": {
+                        "text": "P&L PIN setting changed",
+                        "index": 50
                       }
                     }
                   },

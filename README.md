@@ -51,7 +51,7 @@ flowchart LR
 | 💰 **Collections** | Cash collected from salespeople feeds a second cascading ledger |
 | 🧾 **Bills** | Numbered, frozen cash/credit bills generated for a salesperson and period, printed as PDF |
 | 📊 **Reports** | Statements, stock summaries, dispatch sheet, deposit, outstanding, profit & loss |
-| 🔐 **Governance** | Four roles, TOTP MFA, account lock-out, edit PIN, Slack audit trail for every write |
+| 🔐 **Governance** | Four roles, TOTP MFA, account lock-out, edit PIN, audit log line for every change |
 
 ➡️ Full business description: [docs/01-product-overview.md](docs/01-product-overview.md)
 
@@ -79,12 +79,12 @@ flowchart TB
         DB[(🐘 PostgreSQL)]
     end
 
-    SLACK[💬 Slack webhook]
+    LOKI[📊 Grafana Loki]
 
     A & DSP & SM -->|HTTPS| SPA
     SPA -->|JSON + Bearer JWT| API
     API -->|Prisma · serializable tx| DB
-    API -. fire-and-forget audit cards .-> SLACK
+    API -. request, audit and error lines .-> LOKI
     SPA -. crash beacon .-> API
 ```
 
@@ -138,7 +138,7 @@ flowchart TD
 | 06 | [☁️ Environments & deployment](docs/06-environments-and-deployment.md) | Hosting topology, configuration, boot, cold starts, versioning |
 | 07 | [🧪 Quality & testing strategy](docs/07-quality-and-testing.md) | Test pyramid, what runs where, coverage gates |
 | 08 | [🚀 CI/CD & release management](docs/08-ci-cd-and-release.md) | Pipelines, quality gates, release and hotfix flow |
-| 09 | [📡 Observability & operations](docs/09-observability-and-operations.md) | Logging, Slack audit, health probes, incident runbook |
+| 09 | [📡 Observability & operations](docs/09-observability-and-operations.md) | Logging, audit lines, Grafana, health probes, incident runbook |
 | 10 | [🤝 Contributing guide](docs/10-contributing.md) | Branching, commits, PR checklist, definition of done |
 | 11 | [🧭 Architecture decisions](docs/11-architecture-decisions.md) | ADR log — why the system is built the way it is |
 | 12 | [📖 Glossary](docs/12-glossary.md) | Business and technical vocabulary |
@@ -215,7 +215,7 @@ explains; the contracts decide.
 
 | Contract | Scope |
 |---|---|
-| [CLAUDE.md](CLAUDE.md) | Whole system — route map, ledger rules, Slack catalogue, change checklist |
+| [CLAUDE.md](CLAUDE.md) | Whole system — route map, ledger rules, audit lines, change checklist |
 | [server/CLAUDE.md](server/CLAUDE.md) | Backend structure, errors, authorization, migrations, security |
 | [client/CLAUDE.md](client/CLAUDE.md) | Frontend structure, data access, routing, loaders |
 | [server/automation/CLAUDE.md](server/automation/CLAUDE.md) | API automation rules and tags |
@@ -226,7 +226,7 @@ explains; the contracts decide.
 1. 🔁 Ledger balances are never written directly — always through `server/services/balanceService.js`.
 2. 🕰️ Business dates are **IST** — use the `dateUtils` helpers on both tiers, never a bare `new Date()`.
 3. 🧱 Routes are thin, controllers use `asyncHandler` + `AppError`, inputs are validated with Zod.
-4. 💬 Every write emits a fire-and-forget Slack card.
+4. 📝 Every business change writes a fire-and-forget audit log line.
 5. 🧪 Every change ships with tests at the right layer (see [docs/07](docs/07-quality-and-testing.md)).
 
 ---

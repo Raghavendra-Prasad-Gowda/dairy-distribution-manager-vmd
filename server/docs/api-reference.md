@@ -27,7 +27,7 @@
 | `403` | No token, wrong role, not your record, locked entry | — |
 | `404` | Record not found (`P2025` or explicit) | `NOT_FOUND` |
 | `429` | Rate limit | — |
-| `500` | Unexpected error (Slack `SERVER_ERROR` raised) | — |
+| `500` | Unexpected error (logged as `Unexpected error`) | — |
 | `503` | `/health/ready` with database unreachable | — |
 
 ### Auth legend

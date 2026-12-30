@@ -42,4 +42,16 @@ function buildLokiTransport({ LOKI_URL, LOKI_USER, LOKI_TOKEN, LOKI_ENV, NODE_EN
   });
 }
 
-module.exports = { buildLokiTransport, REQUEST_MESSAGE, RUNTIME_MESSAGE, AUDIT_MESSAGE };
+/**
+ * Sends the lines still waiting, then closes the transport. Lines go out in batches, so without this the line that
+ * explains a crash would be lost with the process. Never rejects, and never waits longer than `timeoutMs`.
+ */
+async function closeLokiTransport(transport, timeoutMs = 3000) {
+  if (!transport) return;
+  let timer;
+  const timeout = new Promise((resolve) => { timer = setTimeout(resolve, timeoutMs); });
+  await Promise.race([Promise.resolve(transport.close()).catch(() => {}), timeout]);
+  clearTimeout(timer);
+}
+
+module.exports = { buildLokiTransport, closeLokiTransport, REQUEST_MESSAGE, RUNTIME_MESSAGE, AUDIT_MESSAGE };

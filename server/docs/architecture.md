@@ -24,7 +24,7 @@ flowchart TB
         S[balanceService · paymentLedger · depositRules · stockGuard ·<br/>dispatchDayFinalization · mfaService · accountLockService]
     end
     subgraph L6["🧰 Shared — utils/"]
-        U[validate · AppError · authz · actor · slack · dateUtils ·<br/>productLayout · billFormat · pagination · mfaCrypto · dbUrl · version]
+        U[validate · AppError · authz · actor · audit · dateUtils ·<br/>productLayout · billFormat · pagination · mfaCrypto · dbUrl · version]
     end
     subgraph L7["🗄️ Persistence — lib/prisma.js"]
         P[(Prisma singleton → PostgreSQL)]
@@ -58,7 +58,7 @@ flowchart TB
 | 10 | `/api/v1/auth`, `/api/v1/errors/client` | public | Sign-in steps, crash beacon |
 | 11 | `authenticate` | `/api/v1/*` | Everything below needs a JWT |
 | 12 | Mounted routers (+ guards, bulk limiter) | per resource | See [api-reference.md](api-reference.md) |
-| 13 | Global error handler | last | Prisma codes, `AppError`, 500 + Slack |
+| 13 | Global error handler | last | Prisma codes, `AppError`, 500 + error log |
 
 ## 3. 🚦 Boot sequence (`index.js`)
 
@@ -122,7 +122,7 @@ sequenceDiagram
     participant V as utils/validate
     participant P as Prisma (tx)
     participant B as balanceService
-    participant S as utils/slack
+    participant S as utils/audit
     R->>C: requireAdmin → bulkCreate (asyncHandler)
     C->>V: validate(schemas.bulkStockReceipt)
     V-->>C: data | null (400 already sent)
@@ -131,7 +131,7 @@ sequenceDiagram
     P->>B: recalculateDairyBalance(brandId, date, tx)
     B->>P: cascade forward
     P-->>C: commit
-    C-)S: void notifySlack(STOCK_RECEIPT_SAVED)
+    C-)S: void audit(req, 'stockReceipt.saved', …)
     C-->>R: 200 { success:true, data }
 ```
 

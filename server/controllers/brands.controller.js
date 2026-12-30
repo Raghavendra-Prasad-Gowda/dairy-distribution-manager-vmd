@@ -3,8 +3,7 @@ const { validate, parseId, schemas } = require('../utils/validate');
 const prisma = require('../lib/prisma');
 const { depositHistory, rateHistory } = require('../services/depositRules');
 const AppError = require('../utils/AppError');
-const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
-const { getActingUsername } = require('../utils/actor');
+const { audit } = require('../utils/audit');
 const { ADMIN_ROLES, assertFullAdmin } = require('../utils/authz');
 
 const getAll = asyncHandler(async (req, res) => {
@@ -36,13 +35,7 @@ const create = asyncHandler(async (req, res) => {
   const data = validate(schemas.createBrand, req, res);
   if (!data) return;
   const brand = await prisma.brand.create({ data });
-  const by = await getActingUsername(req);
-  void notifySlack(SLACK_EVENTS.BRAND_CREATED, {
-    name:            brand.name,
-    depositEnabled:  brand.depositEnabled,
-    depositPerLitre: brand.depositPerLitre,
-    by,
-  });
+  void audit(req, 'brand.created', { target: brand.name, brandId: brand.id, brand: brand.name });
   res.status(201).json({ success: true, data: brand });
 });
 
@@ -51,6 +44,7 @@ const update = asyncHandler(async (req, res) => {
   const id = parseId(req.params.id, 'Brand ID');
   const data = validate(schemas.updateBrand, req, res);
   if (!data) return;
+  const changed = Object.keys(data).join(', ');
   if (data.name !== undefined && req.user.role !== 'superadmin') {
     throw new AppError('Only super admins can rename brands.', 403);
   }
@@ -75,14 +69,15 @@ const update = asyncHandler(async (req, res) => {
     if (current) Object.assign(data, depositHistory(current, data.depositEnabled), rateHistory(current, data.depositPerLitre));
   }
   const brand = await prisma.brand.update({ where: { id }, data });
-  const by = await getActingUsername(req);
-  void notifySlack(SLACK_EVENTS.BRAND_UPDATED, {
-    name:            brand.name,
-    depositEnabled:  brand.depositEnabled,
-    depositPerLitre: brand.depositPerLitre,
-    isActive:        brand.isActive,
-    isArchived:      brand.isArchived,
-    by,
+  void audit(req, 'brand.updated', {
+    target: brand.name,
+    brandId: brand.id,
+    brand: brand.name,
+    changed,
+    isActive: brand.isActive,
+    isArchived: brand.isArchived,
+    depositEnabled: brand.depositEnabled,
+    depositPerLitre: Number(brand.depositPerLitre),
   });
   res.json({ success: true, data: brand });
 });
@@ -184,6 +179,9 @@ const copyProducts = asyncHandler(async (req, res) => {
     ]);
 
     return { copiedProducts: prodsToCreate.length, copiedCategories: catsToCreate.length, copiedSalespersonAssignments: sourceSPRows.length, copiedSalespersonPrices: sourcePriceRows.length };
+  });
+  void audit(req, 'brand.productsCopied', {
+    target: targetBrand.name, brandId: targetBrandId, brand: targetBrand.name, copiedFrom: sourceBrand.name, count: copiedProducts,
   });
 
   res.json({

@@ -2,7 +2,7 @@ const asyncHandler = require('../middleware/asyncHandler');
 const { validate, parseId, schemas } = require('../utils/validate');
 const AppError = require('../utils/AppError');
 const prisma = require('../lib/prisma');
-const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
+const { audit } = require('../utils/audit');
 const { getIndiaDayEnd } = require('../utils/dateUtils');
 const { assertFullAdmin } = require('../utils/authz');
 
@@ -44,7 +44,7 @@ const create = asyncHandler(async (req, res) => {
   const data = validate(schemas.createRoute, req, res);
   if (!data) return;
   const route = await prisma.route.create({ data });
-  void notifySlack(SLACK_EVENTS.ROUTE_CREATED, { brandId: route.brandId, routeNumber: route.routeNumber });
+  void audit(req, 'route.created', { brandId: route.brandId, target: route.routeNumber });
   res.status(201).json({ success: true, data: route });
 });
 
@@ -56,7 +56,9 @@ const update = asyncHandler(async (req, res) => {
   const route = await prisma.route.findUnique({ where: { id } });
   if (!route) throw new AppError('Route not found', 404);
   const updated = await prisma.route.update({ where: { id }, data });
-  void notifySlack(SLACK_EVENTS.ROUTE_UPDATED, { brandId: updated.brandId, routeNumber: updated.routeNumber, isActive: updated.isActive });
+  void audit(req, 'route.updated', {
+    brandId: updated.brandId, target: updated.routeNumber, isActive: updated.isActive, changed: Object.keys(data).join(', '),
+  });
   res.json({ success: true, data: updated });
 });
 
@@ -66,7 +68,7 @@ const remove = asyncHandler(async (req, res) => {
   const route = await prisma.route.findUnique({ where: { id } });
   if (!route) throw new AppError('Route not found', 404);
   await prisma.route.delete({ where: { id } });
-  void notifySlack(SLACK_EVENTS.ROUTE_DELETED, { brandId: route.brandId, routeNumber: route.routeNumber });
+  void audit(req, 'route.deleted', { brandId: route.brandId, target: route.routeNumber });
   res.json({ success: true, data: { message: 'Route deleted' } });
 });
 

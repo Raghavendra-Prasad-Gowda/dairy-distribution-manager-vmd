@@ -3,7 +3,10 @@
 /** utils/audit.js — the audit line each business change writes for Grafana. */
 
 const { expect } = require('@playwright/test');
+const jwt = require('jsonwebtoken');
+const otplib = require('otplib');
 const { setupSuite, makeSalesmanToken } = require('../helpers/test-setup');
+const mfaCrypto = require('../../utils/mfaCrypto');
 const { mockDairyCascade, mockSalespersonCascade } = require('../helpers/mock-cascade');
 
 const { test, ctx, makeAuthToken, makeSuperAdminToken, makeDispatcherToken } = setupSuite();
@@ -43,6 +46,7 @@ const items = [{ productId: 1, quantity: 10, unitPrice: 20 }];
 
 test.beforeEach(() => {
   const db = ctx.mockPrisma;
+  ctx.mockBcrypt.compare = async () => true;
   db.adminUser.findUnique.mockResolvedValue({ id: 1, username: 'boss', role: 'admin' });
   db.salesperson.findUnique.mockResolvedValue({ id: 7, name: 'Kumar' });
   mockDairyCascade(db);
@@ -165,6 +169,86 @@ const CASES = [
     { method: 'put', path: '/salespeople/7', data: { password: 'new-secret-1' } },
     { ...kumar, action: 'salesperson.updated', passwordChanged: true },
     (db) => db.salesperson.update.mockResolvedValue({ id: 7, name: 'Kumar', isActive: true })],
+  ['a new brand',
+    { as: 'superadmin', method: 'post', path: '/brands', data: { name: 'Heritage' }, status: 201 },
+    { action: 'brand.created', target: 'Heritage', brandId: 4, brand: 'Heritage' },
+    (db) => db.brand.create.mockResolvedValue({ id: 4, name: 'Heritage' })],
+  ['a brand deposit change',
+    { method: 'put', path: '/brands/1', data: { depositEnabled: true, depositPerLitre: 2 } },
+    { ...boss, ...nandini, action: 'brand.updated', changed: 'depositEnabled, depositPerLitre', depositEnabled: true, depositPerLitre: 2 },
+    (db) => db.brand.update.mockResolvedValue({ id: 1, name: 'Nandini', isActive: true, isArchived: false, depositEnabled: true, depositPerLitre: '2' })],
+  ['products copied from another brand',
+    { method: 'post', path: '/brands/1/copy-products', data: { sourceBrandId: 2 } },
+    { ...boss, ...nandini, action: 'brand.productsCopied', target: 'Nandini', copiedFrom: 'Jersey', count: 0 },
+    (db) => {
+      db.brand.findUnique.mockImplementation(async ({ where }) => ({ id: where.id, name: where.id === 1 ? 'Nandini' : 'Jersey' }));
+      for (const model of ['category', 'product', 'salespersonProduct', 'salespersonPrice']) db[model].findMany.mockResolvedValue([]);
+    }],
+  ['a new category',
+    { method: 'post', path: '/categories', data: { brandId: 1, name: 'Milk' }, status: 201 },
+    { ...boss, ...nandini, action: 'category.created', target: 'Milk' },
+    (db) => db.category.create.mockResolvedValue({ id: 2, brandId: 1, name: 'Milk' })],
+  ['a category deposit switched on',
+    { method: 'put', path: '/categories/2', data: { depositEnabled: true } },
+    { ...nandini, action: 'category.updated', target: 'Milk', depositEnabled: true },
+    (db) => {
+      db.category.findUnique.mockResolvedValue({ id: 2, brandId: 1, name: 'Milk' });
+      db.category.update.mockResolvedValue({ id: 2, brandId: 1, name: 'Milk', depositEnabled: true });
+    }],
+  ['a renamed category keeps the old name',
+    { method: 'put', path: '/categories/2', data: { name: 'Fresh Milk' } },
+    { ...nandini, action: 'category.updated', target: 'Fresh Milk', oldName: 'Milk' },
+    (db) => {
+      db.category.findUnique.mockResolvedValue({ id: 2, brandId: 1, name: 'Milk' });
+      db.category.update.mockResolvedValue({ id: 2, brandId: 1, name: 'Fresh Milk', depositEnabled: false });
+    }],
+  ['a deleted category',
+    { method: 'delete', path: '/categories/2' },
+    { ...nandini, action: 'category.deleted', target: 'Milk' },
+    (db) => {
+      db.category.findUnique.mockResolvedValue({ id: 2, brandId: 1, name: 'Milk' });
+    }],
+  ['a new route',
+    { method: 'post', path: '/routes', data: { brandId: 1, routeNumber: 'R9' }, status: 201 },
+    { ...nandini, action: 'route.created', target: 'R9' },
+    (db) => db.route.create.mockResolvedValue({ id: 9, brandId: 1, routeNumber: 'R9' })],
+  ['a changed route',
+    { method: 'put', path: '/routes/9', data: { isActive: false } },
+    { ...nandini, action: 'route.updated', target: 'R9', isActive: false, changed: 'isActive' },
+    (db) => {
+      db.route.findUnique.mockResolvedValue({ id: 9, brandId: 1, routeNumber: 'R9' });
+      db.route.update.mockResolvedValue({ id: 9, brandId: 1, routeNumber: 'R9', isActive: false });
+    }],
+  ['a deleted route',
+    { method: 'delete', path: '/routes/9' },
+    { ...nandini, action: 'route.deleted', target: 'R9' },
+    (db) => {
+      db.route.findUnique.mockResolvedValue({ id: 9, brandId: 1, routeNumber: 'R9' });
+    }],
+  ['a salesperson changing their own password',
+    { as: 'salesman', method: 'post', path: '/auth/change-password', data: { currentPassword: 'old-secret', newPassword: 'new-secret-1' } },
+    { ...kumar, action: 'salesperson.passwordChanged', role: 'salesman' },
+    (db) => db.salesperson.findUnique.mockResolvedValue({ id: 7, name: 'Kumar', passwordHash: 'hashed' })],
+  ['an admin changing their own password',
+    { method: 'post', path: '/auth/change-password', data: { currentPassword: 'old-secret', newPassword: 'new-secret-1' } },
+    { ...boss, action: 'adminUser.passwordChanged', target: 'boss', targetRole: 'admin' },
+    (db) => db.adminUser.findUnique.mockResolvedValue({ id: 1, username: 'boss', role: 'admin', passwordHash: 'hashed' })],
+  ['MFA turned off',
+    { as: 'superadmin', method: 'post', path: '/admin-users/mfa/disable', data: { password: 'old-secret' } },
+    { action: 'adminUser.mfaDisabled', target: 'boss', targetRole: 'superadmin' },
+    (db) => db.adminUser.findUnique.mockResolvedValue({ id: 1, username: 'boss', role: 'superadmin', passwordHash: 'hashed' })],
+  ['the edit PIN changed, without the PIN',
+    { as: 'superadmin', method: 'put', path: '/pin/update', data: { currentPin: '123456', newPin: '654321' } },
+    { user: 'boss', role: 'superadmin', action: 'pin.editPinChanged' },
+    (db) => db.appSettings.findUnique.mockResolvedValue({ value: 'hashed' })],
+  ['the P&L PIN changed, without the PIN',
+    { as: 'superadmin', method: 'put', path: '/pin/update-pl', data: { currentPin: '123456', newPin: '654321' } },
+    { user: 'boss', role: 'superadmin', action: 'pin.plPinChanged' },
+    (db) => db.appSettings.findUnique.mockResolvedValue({ value: 'hashed' })],
+  ['the P&L PIN check switched off',
+    { as: 'superadmin', method: 'put', path: '/pin/settings', data: { currentPin: '123456', plPinEnabled: false } },
+    { user: 'boss', role: 'superadmin', action: 'pin.settingsChanged', plPinEnabled: false },
+    (db) => db.appSettings.findUnique.mockResolvedValue({ value: 'hashed' })],
   ['a deleted salesperson keeps the name',
     { method: 'delete', path: '/salespeople/7' },
     { action: 'salesperson.deleted', salespersonId: 7, salesperson: 'Gone' },
@@ -208,10 +292,10 @@ test.describe('audit lines', () => {
   for (const [title, { as = 'admin', ...req }, expected, mocks] of CASES) {
     test(title, async ({ request }) => {
       mocks?.(ctx.mockPrisma);
-      const token = { admin: makeAuthToken, superadmin: makeSuperAdminToken, dispatcher: makeDispatcherToken }[as]();
+      const token = { admin: makeAuthToken, superadmin: makeSuperAdminToken, dispatcher: makeDispatcherToken, salesman: () => makeSalesmanToken(7) }[as]();
       const [line] = await auditLines(request, { token, ...req });
       expect(line).toMatchObject(expected);
-      expect(JSON.stringify(line)).not.toContain('secret');
+      expect(JSON.stringify(line)).not.toMatch(/secret|123456|654321|hashed/);
     });
   }
 
@@ -267,6 +351,25 @@ test.describe('audit lines', () => {
       token: makeAuthToken(), method: 'delete', path: '/salesperson-payments/5',
     });
     expect(line).toMatchObject({ action: 'collection.deleted', salespersonId: 7, salesperson: undefined, oldAmount: 5000 });
+  });
+
+  test('MFA turned on is logged, by the owner and at a forced first sign-in', async ({ request }) => {
+    const secret = otplib.generateSecret();
+    const me = { id: 1, username: 'boss', role: 'superadmin', isActive: true, mfaRequired: true, mfaEnabled: false, mfaSecret: mfaCrypto.encrypt(secret) };
+    ctx.mockPrisma.adminUser.findUnique.mockResolvedValue(me);
+    ctx.mockPrisma.adminUser.update.mockResolvedValue(me);
+    const code = await otplib.generate({ secret });
+    const mfaToken = jwt.sign({ adminUserId: 1, mfaPending: true }, process.env.JWT_SECRET, { expiresIn: '5m' });
+    const expected = { action: 'adminUser.mfaEnabled', user: 'boss', role: 'superadmin', userId: 1, target: 'boss' };
+
+    const [own] = await auditLines(request, {
+      token: makeSuperAdminToken(), method: 'post', path: '/admin-users/mfa/confirm', data: { code },
+    });
+    expect(own).toMatchObject(expected);
+    const [forced] = await auditLines(request, {
+      token: '', method: 'post', path: '/auth/mfa/confirm-required', data: { mfaToken, code },
+    });
+    expect(forced).toMatchObject(expected);
   });
 
   test('a refused change writes no audit line', async ({ request }) => {

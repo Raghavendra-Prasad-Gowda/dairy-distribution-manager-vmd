@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Build identity (git tag + commit) for /health, boot logs and Slack cards.
+ * Build identity (git tag + commit) for /health, the client and boot logs.
  *
  * Resolved once at module load. Preference order:
  *   1. server/version.json written at build time by scripts/write-version.js

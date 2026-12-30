@@ -834,7 +834,6 @@ paths:
                       quantity: { type: number, minimum: 0, exclusiveMinimum: true }
                       unitPrice: { type: number, minimum: 0 }
                 notes: { type: string, maxLength: 500 }
-                submitting: { type: boolean, default: false }
       responses:
         '200': { $ref: '#/components/responses/Success' }
         '201': { $ref: '#/components/responses/Success' }
@@ -1214,7 +1213,7 @@ paths:
   /errors/client:
     post:
       tags: [Client Errors]
-      summary: Report a frontend crash (public, no auth — forwarded to Slack)
+      summary: Report a frontend crash (public, no auth — written to the server log)
       security: []
       requestBody:
         content:

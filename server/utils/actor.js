@@ -3,7 +3,7 @@
 const prisma = require('../lib/prisma');
 
 /**
- * Resolves the acting admin's username for audit/Slack attribution.
+ * Resolves the acting admin's username for `createdBy` / `updatedBy` fields.
  *
  * Centralizes the lookup that was copy-pasted verbatim across brands,
  * salespersonPrices, adminUsers and the products route. Returns 'admin' as a

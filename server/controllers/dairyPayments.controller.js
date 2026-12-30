@@ -9,7 +9,6 @@ const { getPaginationParams, buildPaginationMeta } = require('../utils/paginatio
 const { dairyPaymentLock: lock, dateOf } = require('../services/paymentLock');
 const { getIndiaDateStr } = require('../utils/dateUtils');
 const logger = require('../config/logger');
-const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
 const { audit } = require('../utils/audit');
 const { assertRole, assertFullAdmin } = require('../utils/authz');
 
@@ -31,13 +30,6 @@ const create = asyncHandler(async (req, res) => {
   void audit(req, 'dairyPayment.created', {
     brandId: data.brandId, businessDate: data.paymentDate, newAmount: data.amount,
   });
-  void notifySlack(SLACK_EVENTS.DAIRY_PAYMENT_RECORDED, {
-    brandId:     data.brandId,
-    date:        data.paymentDate,
-    amount:      data.amount,
-    paymentMode: data.paymentMode,
-    reference:   data.reference,
-  });
   res.status(201).json({ success: true, data: payment });
 });
 
@@ -51,7 +43,7 @@ const bulkTopUp = asyncHandler(async (req, res) => {
   if (!data) return;
 
   const ids = data.entries.map(e => e.brandId);
-  const found = await validateBulkEntities({
+  await validateBulkEntities({
     ids,
     findMany: (args) => prisma.brand.findMany(args),
     label: 'brand',
@@ -87,14 +79,6 @@ const bulkTopUp = asyncHandler(async (req, res) => {
       brandId: entry.brandId, businessDate: data.paymentDate, newAmount: entry.amount,
     });
   }
-  void notifySlack(SLACK_EVENTS.DAIRY_TOPUP_RECORDED, {
-    date:        data.paymentDate,
-    count:       created.length,
-    total,
-    createdBy,
-    notes:       data.notes,
-    brandNames:  found.map(b => b.name),
-  });
 
   res.status(201).json({
     success: true,
@@ -150,9 +134,6 @@ const setLock = asyncHandler(async (req, res) => {
   void audit(req, data.locked ? 'dairyPayment.locked' : 'dairyPayment.unlocked', {
     brandId: data.brandId, businessDate: data.date,
   });
-  void notifySlack(SLACK_EVENTS.DAIRY_PAYMENT_LOCK_CHANGED, {
-    brandId: data.brandId, date: data.date, locked: data.locked, by,
-  });
   res.json({ success: true, data: { locked: data.locked } });
 });
 
@@ -189,13 +170,6 @@ const update = asyncHandler(async (req, res) => {
     newAmount: data.amount,
     recordedBy: existing.createdBy,
   });
-  void notifySlack(SLACK_EVENTS.DAIRY_PAYMENT_UPDATED, {
-    brandId:     existing.brandId,
-    date:        newDate,
-    amount:      data.amount,
-    paymentMode: data.paymentMode,
-    reference:   data.reference,
-  });
   res.json({ success: true, data: updated });
 });
 
@@ -218,11 +192,6 @@ const remove = asyncHandler(async (req, res) => {
     businessDate: dateStr,
     oldAmount: Number(payment.amount),
     recordedBy: payment.createdBy,
-  });
-  void notifySlack(SLACK_EVENTS.DAIRY_PAYMENT_DELETED, {
-    brandId: payment.brandId,
-    date:    dateStr,
-    amount:  Number(payment.amount),
   });
   res.json({ success: true, data: { message: 'Payment deleted' } });
 });

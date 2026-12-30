@@ -12,7 +12,7 @@
 ## Checklist (see CLAUDE.md §17)
 
 - [ ] **Tests** — right layer (mocked spec / API scenario / UI spec / Vitest); run locally
-- [ ] **Slack** — every new write action fires `void notifySlack(...)`
+- [ ] **Audit** — every new business change writes `void audit(req, '<record>.<verb>', {...})`
 - [ ] **Product order** — product lists use the `productLayout` helpers
 - [ ] **Loaders** — `BrandedLoader` / `TumblerSpinner`, never `Loader2`
 - [ ] **Dates** — IST helpers, no bare `new Date()` for business dates
