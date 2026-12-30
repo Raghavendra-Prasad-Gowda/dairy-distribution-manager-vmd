@@ -44,8 +44,7 @@ flowchart LR
 **Grafana dashboard:** import [`grafana/dairy-distribution-overview.json`](grafana/dairy-distribution-overview.json)
 (Dashboards → New → Import) and pick the Loki data source. One page for today (IST): is the app OK, is today's work done,
 who opened locks and who was stopped by one, which money or records were changed, sign-ins, and app trend graphs
-(requests, failures, response time, CPU, memory, active users). Every graph covers the last 24 hours, plus a live one of requests
-in the last 15 minutes; everything else follows the time picker. The **API path** filter applies to the request, failure and
+(requests, failures, response time, CPU, memory, active users). Every graph covers the last 24 hours; everything else follows the time picker. The **API path** filter applies to the request, failure and
 response time graphs; an endpoint appears in it after its first call.
 
 - **Today's work** shows the latest `dailyTotals` lines, which `server/services/dailyTotals.js` reads from the database

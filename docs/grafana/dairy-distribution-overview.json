@@ -4515,95 +4515,19 @@
       }
     },
     {
-      "id": 46,
+      "id": 40,
       "type": "timeseries",
-      "title": "Requests now (last 15 min, per minute)",
-      "description": "Requests in each of the last 15 minutes, whatever time range is picked. Follows the API path filter.",
+      "title": "Overall app traffic (requests per hour)",
+      "description": "All requests to the app in each hour of the last 24 hours. Follows the API path filter.",
       "datasource": {
         "type": "loki",
         "uid": "${datasource}"
       },
-      "interval": "1m",
+      "interval": "1h",
       "gridPos": {
         "x": 0,
         "y": 70,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "loki",
-            "uid": "${datasource}"
-          },
-          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | route=~\"^($route)$\" | status!=\"\" [$__interval])) or vector(0)",
-          "queryType": "range",
-          "legendFormat": "Requests"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "min": 0,
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "fillOpacity": 8,
-            "showPoints": "never",
-            "spanNulls": false
-          },
-          "decimals": 0
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Requests"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "blue"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": false
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "timeFrom": "15m"
-    },
-    {
-      "id": 40,
-      "type": "timeseries",
-      "title": "Requests (per 15 min)",
-      "description": "How busy the app is. Follows the API path filter.",
-      "datasource": {
-        "type": "loki",
-        "uid": "${datasource}"
-      },
-      "interval": "15m",
-      "gridPos": {
-        "x": 12,
-        "y": 70,
-        "w": 12,
+        "w": 24,
         "h": 8
       },
       "targets": [
@@ -4669,13 +4593,13 @@
     {
       "id": 41,
       "type": "timeseries",
-      "title": "Failed requests (per 15 min)",
+      "title": "Failed requests (per hour)",
       "description": "4xx: refused, such as a lock, a wrong password or a missing field. 5xx: the server failed. Follows the API path filter.",
       "datasource": {
         "type": "loki",
         "uid": "${datasource}"
       },
-      "interval": "15m",
+      "interval": "1h",
       "gridPos": {
         "x": 0,
         "y": 78,
