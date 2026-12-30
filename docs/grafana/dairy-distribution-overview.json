@@ -3673,7 +3673,8 @@
           "mode": "multi",
           "sort": "desc"
         }
-      }
+      },
+      "timeFrom": "24h"
     },
     {
       "id": 32,
@@ -4503,7 +4504,7 @@
     {
       "id": 39,
       "type": "row",
-      "title": "6. App trends",
+      "title": "6. App trends (last 24 hours)",
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -4514,19 +4515,19 @@
       }
     },
     {
-      "id": 40,
+      "id": 46,
       "type": "timeseries",
-      "title": "Requests (per 15 min)",
-      "description": "How busy the app is. Follows the API path filter.",
+      "title": "Requests now (last 15 min, per minute)",
+      "description": "Requests in each of the last 15 minutes, whatever time range is picked. Follows the API path filter.",
       "datasource": {
         "type": "loki",
         "uid": "${datasource}"
       },
-      "interval": "15m",
+      "interval": "1m",
       "gridPos": {
         "x": 0,
         "y": 70,
-        "w": 8,
+        "w": 12,
         "h": 8
       },
       "targets": [
@@ -4586,7 +4587,84 @@
           "mode": "multi",
           "sort": "desc"
         }
-      }
+      },
+      "timeFrom": "15m"
+    },
+    {
+      "id": 40,
+      "type": "timeseries",
+      "title": "Requests (per 15 min)",
+      "description": "How busy the app is. Follows the API path filter.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "interval": "15m",
+      "gridPos": {
+        "x": 12,
+        "y": 70,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | route=~\"^($route)$\" | status!=\"\" [$__interval])) or vector(0)",
+          "queryType": "range",
+          "legendFormat": "Requests"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Requests"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "timeFrom": "24h"
     },
     {
       "id": 41,
@@ -4599,9 +4677,9 @@
       },
       "interval": "15m",
       "gridPos": {
-        "x": 8,
-        "y": 70,
-        "w": 8,
+        "x": 0,
+        "y": 78,
+        "w": 12,
         "h": 8
       },
       "targets": [
@@ -4686,7 +4764,8 @@
           "mode": "multi",
           "sort": "desc"
         }
-      }
+      },
+      "timeFrom": "24h"
     },
     {
       "id": 42,
@@ -4699,9 +4778,9 @@
       },
       "interval": "15m",
       "gridPos": {
-        "x": 16,
-        "y": 70,
-        "w": 8,
+        "x": 12,
+        "y": 78,
+        "w": 12,
         "h": 8
       },
       "targets": [
@@ -4785,7 +4864,8 @@
           "mode": "multi",
           "sort": "desc"
         }
-      }
+      },
+      "timeFrom": "24h"
     },
     {
       "id": 43,
@@ -4799,7 +4879,7 @@
       "interval": "5m",
       "gridPos": {
         "x": 0,
-        "y": 78,
+        "y": 86,
         "w": 8,
         "h": 8
       },
@@ -4859,7 +4939,8 @@
           "mode": "multi",
           "sort": "desc"
         }
-      }
+      },
+      "timeFrom": "24h"
     },
     {
       "id": 44,
@@ -4873,7 +4954,7 @@
       "interval": "5m",
       "gridPos": {
         "x": 8,
-        "y": 78,
+        "y": 86,
         "w": 8,
         "h": 8
       },
@@ -4958,7 +5039,8 @@
           "mode": "multi",
           "sort": "desc"
         }
-      }
+      },
+      "timeFrom": "24h"
     },
     {
       "id": 45,
@@ -4972,7 +5054,7 @@
       "interval": "30m",
       "gridPos": {
         "x": 16,
-        "y": 78,
+        "y": 86,
         "w": 8,
         "h": 8
       },
@@ -5108,7 +5190,8 @@
           "mode": "multi",
           "sort": "desc"
         }
-      }
+      },
+      "timeFrom": "24h"
     }
   ]
 }
