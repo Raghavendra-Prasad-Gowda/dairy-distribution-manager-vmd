@@ -40,7 +40,7 @@ flowchart LR
 | 🧯 Crash reports | ErrorBoundary → `POST /errors/client` → `Client error` warning | Frontend failures with build version |
 | 📊 Pipeline | Slack API/UI result cards per staging run (sent by GitHub Actions, not the app) | Release health |
 
-**Grafana daily control dashboard:** import [`grafana/dairy-daily-control.json`](grafana/dairy-daily-control.json) for
+**Grafana overview dashboard:** import [`grafana/dairy-distribution-overview.json`](grafana/dairy-distribution-overview.json) for
 the one-page view of today (IST): is the app OK, is today's work done, who opened locks and who was stopped by one, which
 money or records were changed, and sign-ins. It is built mostly from the `audit` lines
 ([fields](../server/docs/logging-and-audit.md)), so it shows nothing from before they were deployed. Rupee totals

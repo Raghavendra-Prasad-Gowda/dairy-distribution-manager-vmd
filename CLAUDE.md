@@ -562,7 +562,7 @@ await audit(...);
 - Never pass passwords, PINs, MFA codes or phone numbers.
 - Reordering and other display-only changes, and refused requests, need no audit line (the request line shows them).
 - A new action also gets a case in `server/tests/playwright/audit.spec.js`, and a readable name in
-  `docs/grafana/dairy-daily-control.json` if a panel there shows it.
+  `docs/grafana/dairy-distribution-overview.json` if a panel there shows it.
 
 Not a business change but worth seeing → `logger.warn` (e.g. `Account locked`, `Client error`) or `logger.error`; both
 ship to Grafana. Before any `process.exit()`, `await logger.flushBeforeExit()` or the last lines are lost.

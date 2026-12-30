@@ -1,6 +1,6 @@
 {
-  "title": "Dairy daily control",
-  "uid": "dairy-daily-control",
+  "title": "dairy-distribution-overview",
+  "uid": "dairy-distribution-overview",
   "description": "One page for the owner: is the app OK, is today's work done, who opened locks, and what money or records were changed. Days are IST.",
   "tags": [
     "dairy"
