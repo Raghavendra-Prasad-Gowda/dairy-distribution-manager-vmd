@@ -1,7 +1,7 @@
 {
   "title": "dairy-distribution-overview",
   "uid": "dairy-distribution-overview",
-  "description": "One page for the owner: is the app OK, is today's work done, who opened locks, and what money or records were changed. Days are IST.",
+  "description": "One page for the owner: is the app OK, is today's work done, who opened locks, what money or records were changed, sign-ins, and app trends. Days are IST.",
   "tags": [
     "dairy"
   ],
@@ -13,17 +13,7 @@
   },
   "refresh": "5m",
   "editable": true,
-  "links": [
-    {
-      "title": "Detailed logs and server dashboard",
-      "type": "link",
-      "url": "/d/dairy-distribution-manager-vmd",
-      "icon": "dashboard",
-      "targetBlank": true,
-      "includeVars": false,
-      "keepTime": true
-    }
-  ],
+  "links": [],
   "templating": {
     "list": [
       {
@@ -50,6 +40,34 @@
         "current": {
           "text": "production",
           "value": "production"
+        }
+      },
+      {
+        "name": "route",
+        "label": "API path (App trends)",
+        "type": "query",
+        "datasource": {
+          "type": "loki",
+          "uid": "${datasource}"
+        },
+        "query": {
+          "type": 1,
+          "label": "route",
+          "stream": "{app=\"dairy-distribution-vmd-server\", env=~\"$env\"}",
+          "refId": "route"
+        },
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "sort": 1,
+        "refresh": 2,
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
         }
       }
     ]
@@ -425,8 +443,8 @@
         "h": 4
       },
       "type": "stat",
-      "title": "Nandini receipt (₹)",
-      "description": "Value of Nandini stock received for today, including stock entered the evening before. Adds up the logged changes, so treat it as a quick check; the app's reports are the correct figures.",
+      "title": "Nandini bill (₹) and routes not saved",
+      "description": "Stock received from Nandini for today plus deposit, the same Bill as on the app's Dashboard, and how many active routes have no stock saved yet. Read from the database after every change and every 10 minutes.",
       "targets": [
         {
           "refId": "A",
@@ -434,8 +452,19 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "(sum by () (sum_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`stockReceipt\\.saved` | brand=~\"(?i).*Nandini.*\" | label_format delta=`{{$d := (__timestamp__.Add 19800000000000).UTC.Format \"2006-01-02\"}}{{$n := \"0\"}}{{$o := \"0\"}}{{if and (eq .businessDate $d) .newAmount}}{{$n = .newAmount}}{{end}}{{if .oldAmount}}{{if .previousDate}}{{if eq .previousDate $d}}{{$o = .oldAmount}}{{end}}{{else if eq .businessDate $d}}{{$o = .oldAmount}}{{end}}{{end}}{{subf (float64 $n) (float64 $o)}}` | unwrap delta | __error__=\"\" [$__range])) or vector(0)) + (sum by () (sum_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`stockReceipt\\.saved` | brand=~\"(?i).*Nandini.*\" | label_format delta=`{{$d := (__timestamp__.Add 106200000000000).UTC.Format \"2006-01-02\"}}{{$n := \"0\"}}{{$o := \"0\"}}{{if and (eq .businessDate $d) .newAmount}}{{$n = .newAmount}}{{end}}{{if .oldAmount}}{{if .previousDate}}{{if eq .previousDate $d}}{{$o = .oldAmount}}{{end}}{{else if eq .businessDate $d}}{{$o = .oldAmount}}{{end}}{{end}}{{subf (float64 $n) (float64 $o)}}` | unwrap delta | __error__=\"\" [1d] offset $__range)) or vector(0))",
-          "queryType": "instant"
+          "expr": "sum(last_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `dailyTotals` | json | message=\"dailyTotals\" | kind=\"brand\" | brand=~\"(?i).*Nandini.*\" | unwrap billValue | __error__=\"\" [$__range]) by (brandId))",
+          "queryType": "instant",
+          "legendFormat": "Bill"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(last_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `dailyTotals` | json | message=\"dailyTotals\" | kind=\"brand\" | brand=~\"(?i).*Nandini.*\" | unwrap routesNotSaved | __error__=\"\" [$__range]) by (brandId))",
+          "queryType": "instant",
+          "legendFormat": "Routes not saved"
         }
       ],
       "fieldConfig": {
@@ -463,7 +492,7 @@
               "type": "value",
               "options": {
                 "0": {
-                  "text": "Not saved",
+                  "text": "No stock yet",
                   "color": "orange",
                   "index": 0
                 }
@@ -471,20 +500,70 @@
             }
           ]
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Bill"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Routes not saved"
+              },
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "mappings",
+                "value": []
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "colorMode": "value",
         "graphMode": "none",
         "justifyMode": "center",
-        "textMode": "value",
+        "textMode": "value_and_name",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
           ],
           "fields": "",
           "values": false
-        }
+        },
+        "orientation": "vertical"
       }
     },
     {
@@ -500,8 +579,8 @@
         "h": 4
       },
       "type": "stat",
-      "title": "Jersey receipt (₹)",
-      "description": "Value of Jersey stock received for today, including stock entered the evening before. Adds up the logged changes, so treat it as a quick check; the app's reports are the correct figures.",
+      "title": "Jersey bill (₹)",
+      "description": "Stock received from Jersey for today plus deposit, the same Bill as on the app's Dashboard. Read from the database after every change and every 10 minutes.",
       "targets": [
         {
           "refId": "A",
@@ -509,8 +588,9 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "(sum by () (sum_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`stockReceipt\\.saved` | brand=~\"(?i).*Jersey.*\" | label_format delta=`{{$d := (__timestamp__.Add 19800000000000).UTC.Format \"2006-01-02\"}}{{$n := \"0\"}}{{$o := \"0\"}}{{if and (eq .businessDate $d) .newAmount}}{{$n = .newAmount}}{{end}}{{if .oldAmount}}{{if .previousDate}}{{if eq .previousDate $d}}{{$o = .oldAmount}}{{end}}{{else if eq .businessDate $d}}{{$o = .oldAmount}}{{end}}{{end}}{{subf (float64 $n) (float64 $o)}}` | unwrap delta | __error__=\"\" [$__range])) or vector(0)) + (sum by () (sum_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`stockReceipt\\.saved` | brand=~\"(?i).*Jersey.*\" | label_format delta=`{{$d := (__timestamp__.Add 106200000000000).UTC.Format \"2006-01-02\"}}{{$n := \"0\"}}{{$o := \"0\"}}{{if and (eq .businessDate $d) .newAmount}}{{$n = .newAmount}}{{end}}{{if .oldAmount}}{{if .previousDate}}{{if eq .previousDate $d}}{{$o = .oldAmount}}{{end}}{{else if eq .businessDate $d}}{{$o = .oldAmount}}{{end}}{{end}}{{subf (float64 $n) (float64 $o)}}` | unwrap delta | __error__=\"\" [1d] offset $__range)) or vector(0))",
-          "queryType": "instant"
+          "expr": "sum(last_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `dailyTotals` | json | message=\"dailyTotals\" | kind=\"brand\" | brand=~\"(?i).*Jersey.*\" | unwrap billValue | __error__=\"\" [$__range]) by (brandId))",
+          "queryType": "instant",
+          "legendFormat": "Bill"
         }
       ],
       "fieldConfig": {
@@ -538,7 +618,7 @@
               "type": "value",
               "options": {
                 "0": {
-                  "text": "Not saved",
+                  "text": "No stock yet",
                   "color": "orange",
                   "index": 0
                 }
@@ -575,8 +655,8 @@
         "h": 4
       },
       "type": "stat",
-      "title": "Gowardhan receipt (₹)",
-      "description": "Value of Gowardhan stock received for today, including stock entered the evening before. Adds up the logged changes, so treat it as a quick check; the app's reports are the correct figures.",
+      "title": "Gowardhan bill (₹)",
+      "description": "Stock received from Gowardhan for today plus deposit, the same Bill as on the app's Dashboard. Read from the database after every change and every 10 minutes.",
       "targets": [
         {
           "refId": "A",
@@ -584,8 +664,9 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "(sum by () (sum_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`stockReceipt\\.saved` | brand=~\"(?i).*Gowardhan.*\" | label_format delta=`{{$d := (__timestamp__.Add 19800000000000).UTC.Format \"2006-01-02\"}}{{$n := \"0\"}}{{$o := \"0\"}}{{if and (eq .businessDate $d) .newAmount}}{{$n = .newAmount}}{{end}}{{if .oldAmount}}{{if .previousDate}}{{if eq .previousDate $d}}{{$o = .oldAmount}}{{end}}{{else if eq .businessDate $d}}{{$o = .oldAmount}}{{end}}{{end}}{{subf (float64 $n) (float64 $o)}}` | unwrap delta | __error__=\"\" [$__range])) or vector(0)) + (sum by () (sum_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`stockReceipt\\.saved` | brand=~\"(?i).*Gowardhan.*\" | label_format delta=`{{$d := (__timestamp__.Add 106200000000000).UTC.Format \"2006-01-02\"}}{{$n := \"0\"}}{{$o := \"0\"}}{{if and (eq .businessDate $d) .newAmount}}{{$n = .newAmount}}{{end}}{{if .oldAmount}}{{if .previousDate}}{{if eq .previousDate $d}}{{$o = .oldAmount}}{{end}}{{else if eq .businessDate $d}}{{$o = .oldAmount}}{{end}}{{end}}{{subf (float64 $n) (float64 $o)}}` | unwrap delta | __error__=\"\" [1d] offset $__range)) or vector(0))",
-          "queryType": "instant"
+          "expr": "sum(last_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `dailyTotals` | json | message=\"dailyTotals\" | kind=\"brand\" | brand=~\"(?i).*Gowardhan.*\" | unwrap billValue | __error__=\"\" [$__range]) by (brandId))",
+          "queryType": "instant",
+          "legendFormat": "Bill"
         }
       ],
       "fieldConfig": {
@@ -613,7 +694,7 @@
               "type": "value",
               "options": {
                 "0": {
-                  "text": "Not saved",
+                  "text": "No stock yet",
                   "color": "orange",
                   "index": 0
                 }
@@ -651,7 +732,7 @@
       },
       "type": "stat",
       "title": "Stock given to salesmen (₹)",
-      "description": "Value of today's stock entries. Adds up the logged changes, so treat it as a quick check; the app's reports are the correct figures.",
+      "description": "Value of today's stock entries, submitted or not. Read from the database after every change and every 10 minutes.",
       "targets": [
         {
           "refId": "A",
@@ -659,7 +740,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "(sum by () (sum_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`dispatch\\.(saved|cleared|deleted)` | label_format delta=`{{$d := (__timestamp__.Add 19800000000000).UTC.Format \"2006-01-02\"}}{{$n := \"0\"}}{{$o := \"0\"}}{{if and (eq .businessDate $d) .newAmount}}{{$n = .newAmount}}{{end}}{{if .oldAmount}}{{if .previousDate}}{{if eq .previousDate $d}}{{$o = .oldAmount}}{{end}}{{else if eq .businessDate $d}}{{$o = .oldAmount}}{{end}}{{end}}{{subf (float64 $n) (float64 $o)}}` | unwrap delta | __error__=\"\" [$__range])) or vector(0)) + (sum by () (sum_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`dispatch\\.(saved|cleared|deleted)` | label_format delta=`{{$d := (__timestamp__.Add 106200000000000).UTC.Format \"2006-01-02\"}}{{$n := \"0\"}}{{$o := \"0\"}}{{if and (eq .businessDate $d) .newAmount}}{{$n = .newAmount}}{{end}}{{if .oldAmount}}{{if .previousDate}}{{if eq .previousDate $d}}{{$o = .oldAmount}}{{end}}{{else if eq .businessDate $d}}{{$o = .oldAmount}}{{end}}{{end}}{{subf (float64 $n) (float64 $o)}}` | unwrap delta | __error__=\"\" [1d] offset $__range)) or vector(0))",
+          "expr": "last_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `dailyTotals` | json | message=\"dailyTotals\" | kind=\"day\" | unwrap stockGiven | __error__=\"\" [$__range]) by ()",
           "queryType": "instant"
         }
       ],
@@ -710,7 +791,7 @@
       },
       "type": "stat",
       "title": "Salesmen submitted",
-      "description": "Different salesmen whose stock entry for today was submitted.",
+      "description": "Salesmen whose stock entry for today is submitted, and active salesmen whose entry is not (none made, still a draft, or unlocked again). Read from the database after every change and every 10 minutes.",
       "targets": [
         {
           "refId": "A",
@@ -718,8 +799,19 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "count(sum by (salesperson) (count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=\"dispatch.submitted\" | label_format same=`{{eq .businessDate ((__timestamp__.Add 19800000000000).UTC.Format \"2006-01-02\")}}` | same=\"true\" [$__range])) or sum by (salesperson) (count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=\"dispatch.submitted\" | label_format same=`{{eq .businessDate ((__timestamp__.Add 106200000000000).UTC.Format \"2006-01-02\")}}` | same=\"true\" [1d] offset $__range))) or vector(0)",
-          "queryType": "instant"
+          "expr": "last_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `dailyTotals` | json | message=\"dailyTotals\" | kind=\"day\" | unwrap submitted | __error__=\"\" [$__range]) by ()",
+          "queryType": "instant",
+          "legendFormat": "Submitted"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "last_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `dailyTotals` | json | message=\"dailyTotals\" | kind=\"day\" | unwrap notSubmitted | __error__=\"\" [$__range]) by ()",
+          "queryType": "instant",
+          "legendFormat": "Not yet"
         }
       ],
       "fieldConfig": {
@@ -743,20 +835,70 @@
             ]
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Submitted"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Not yet"
+              },
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "mappings",
+                "value": []
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "colorMode": "value",
         "graphMode": "none",
         "justifyMode": "center",
-        "textMode": "value",
+        "textMode": "value_and_name",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
           ],
           "fields": "",
           "values": false
-        }
+        },
+        "orientation": "vertical"
       }
     },
     {
@@ -773,7 +915,7 @@
       },
       "type": "stat",
       "title": "Collections (₹)",
-      "description": "Collected from salesmen for today, without dues top-ups. Adds up the logged changes, so treat it as a quick check; the app's reports are the correct figures.",
+      "description": "Collected from salesmen for today, without dues top-ups. Read from the database after every change and every 10 minutes.",
       "targets": [
         {
           "refId": "A",
@@ -781,7 +923,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "(sum by () (sum_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`collection\\.(created|updated|deleted)` | label_format delta=`{{$d := (__timestamp__.Add 19800000000000).UTC.Format \"2006-01-02\"}}{{$n := \"0\"}}{{$o := \"0\"}}{{if and (eq .businessDate $d) .newAmount}}{{$n = .newAmount}}{{end}}{{if .oldAmount}}{{if .previousDate}}{{if eq .previousDate $d}}{{$o = .oldAmount}}{{end}}{{else if eq .businessDate $d}}{{$o = .oldAmount}}{{end}}{{end}}{{subf (float64 $n) (float64 $o)}}` | unwrap delta | __error__=\"\" [$__range])) or vector(0)) + (sum by () (sum_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`collection\\.(created|updated|deleted)` | label_format delta=`{{$d := (__timestamp__.Add 106200000000000).UTC.Format \"2006-01-02\"}}{{$n := \"0\"}}{{$o := \"0\"}}{{if and (eq .businessDate $d) .newAmount}}{{$n = .newAmount}}{{end}}{{if .oldAmount}}{{if .previousDate}}{{if eq .previousDate $d}}{{$o = .oldAmount}}{{end}}{{else if eq .businessDate $d}}{{$o = .oldAmount}}{{end}}{{end}}{{subf (float64 $n) (float64 $o)}}` | unwrap delta | __error__=\"\" [1d] offset $__range)) or vector(0))",
+          "expr": "last_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `dailyTotals` | json | message=\"dailyTotals\" | kind=\"day\" | unwrap collected | __error__=\"\" [$__range]) by ()",
           "queryType": "instant"
         }
       ],
@@ -832,7 +974,7 @@
       },
       "type": "stat",
       "title": "Paid to dairies (₹)",
-      "description": "Dairy payments dated today, without dues top-ups. Adds up the logged changes, so treat it as a quick check; the app's reports are the correct figures.",
+      "description": "Dairy payments dated today, without dues top-ups. Read from the database after every change and every 10 minutes.",
       "targets": [
         {
           "refId": "A",
@@ -840,7 +982,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "(sum by () (sum_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`dairyPayment\\.(created|updated|deleted)` | label_format delta=`{{$d := (__timestamp__.Add 19800000000000).UTC.Format \"2006-01-02\"}}{{$n := \"0\"}}{{$o := \"0\"}}{{if and (eq .businessDate $d) .newAmount}}{{$n = .newAmount}}{{end}}{{if .oldAmount}}{{if .previousDate}}{{if eq .previousDate $d}}{{$o = .oldAmount}}{{end}}{{else if eq .businessDate $d}}{{$o = .oldAmount}}{{end}}{{end}}{{subf (float64 $n) (float64 $o)}}` | unwrap delta | __error__=\"\" [$__range])) or vector(0)) + (sum by () (sum_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`dairyPayment\\.(created|updated|deleted)` | label_format delta=`{{$d := (__timestamp__.Add 106200000000000).UTC.Format \"2006-01-02\"}}{{$n := \"0\"}}{{$o := \"0\"}}{{if and (eq .businessDate $d) .newAmount}}{{$n = .newAmount}}{{end}}{{if .oldAmount}}{{if .previousDate}}{{if eq .previousDate $d}}{{$o = .oldAmount}}{{end}}{{else if eq .businessDate $d}}{{$o = .oldAmount}}{{end}}{{end}}{{subf (float64 $n) (float64 $o)}}` | unwrap delta | __error__=\"\" [1d] offset $__range)) or vector(0))",
+          "expr": "last_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `dailyTotals` | json | message=\"dailyTotals\" | kind=\"day\" | unwrap paidToDairies | __error__=\"\" [$__range]) by ()",
           "queryType": "instant"
         }
       ],
@@ -891,7 +1033,7 @@
       },
       "type": "stat",
       "title": "Collections locked",
-      "description": "Whether today was last locked or unlocked for all salesmen at once. Single-salesman locks are not counted.",
+      "description": "Whether today's collections are locked for the accountant: for all salesmen, some, or none. Read from the database after every change and every 10 minutes.",
       "targets": [
         {
           "refId": "A",
@@ -899,7 +1041,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "last_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`collection.lockedAll|collection.unlockedAll` | label_format same=`{{eq .businessDate ((__timestamp__.Add 19800000000000).UTC.Format \"2006-01-02\")}}` | same=\"true\" | label_format v=`{{if eq .action \"collection.lockedAll\"}}1{{else}}0{{end}}` | unwrap v [$__range]) by () or vector(0)",
+          "expr": "last_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `dailyTotals` | json | message=\"dailyTotals\" | kind=\"day\" | unwrap collectionsLocked | __error__=\"\" [$__range]) by ()",
           "queryType": "instant"
         }
       ],
@@ -919,7 +1061,7 @@
               },
               {
                 "color": "green",
-                "value": 1
+                "value": 2
               }
             ]
           },
@@ -928,14 +1070,19 @@
               "type": "value",
               "options": {
                 "0": {
-                  "text": "No",
+                  "text": "None",
                   "color": "orange",
                   "index": 0
                 },
                 "1": {
-                  "text": "Yes",
-                  "color": "green",
+                  "text": "Some",
+                  "color": "orange",
                   "index": 1
+                },
+                "2": {
+                  "text": "All",
+                  "color": "green",
+                  "index": 2
                 }
               }
             }
@@ -971,7 +1118,7 @@
       },
       "type": "stat",
       "title": "Day finalised",
-      "description": "Whether the dispatcher finalised today's dispatch.",
+      "description": "Whether the dispatcher finalised today's dispatch. Read from the database after every change and every 10 minutes.",
       "targets": [
         {
           "refId": "A",
@@ -979,7 +1126,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "last_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`dispatchDay.finalized|dispatchDay.unfinalized` | label_format same=`{{eq .businessDate ((__timestamp__.Add 19800000000000).UTC.Format \"2006-01-02\")}}` | same=\"true\" | label_format v=`{{if eq .action \"dispatchDay.finalized\"}}1{{else}}0{{end}}` | unwrap v [$__range]) by () or vector(0)",
+          "expr": "last_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `dailyTotals` | json | message=\"dailyTotals\" | kind=\"day\" | unwrap dayFinalized | __error__=\"\" [$__range]) by ()",
           "queryType": "instant"
         }
       ],
@@ -1051,7 +1198,7 @@
       },
       "type": "bargauge",
       "title": "Collections by salesman, today (₹)",
-      "description": "Collected for today. Adds up the logged changes, so treat it as a quick check; the app's reports are the correct figures.",
+      "description": "Collected for today, without dues top-ups. Salesmen with nothing collected are left out. Read from the database after every change and every 10 minutes.",
       "targets": [
         {
           "refId": "A",
@@ -1059,7 +1206,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "sort_desc(sum by (salesperson) (sum by (salesperson) (sum_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`collection\\.(created|updated|deleted)` | label_format delta=`{{$d := (__timestamp__.Add 19800000000000).UTC.Format \"2006-01-02\"}}{{$n := \"0\"}}{{$o := \"0\"}}{{if and (eq .businessDate $d) .newAmount}}{{$n = .newAmount}}{{end}}{{if .oldAmount}}{{if .previousDate}}{{if eq .previousDate $d}}{{$o = .oldAmount}}{{end}}{{else if eq .businessDate $d}}{{$o = .oldAmount}}{{end}}{{end}}{{subf (float64 $n) (float64 $o)}}` | unwrap delta | __error__=\"\" [$__range])) or label_replace(sum by (salesperson) (sum_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`collection\\.(created|updated|deleted)` | label_format delta=`{{$d := (__timestamp__.Add 106200000000000).UTC.Format \"2006-01-02\"}}{{$n := \"0\"}}{{$o := \"0\"}}{{if and (eq .businessDate $d) .newAmount}}{{$n = .newAmount}}{{end}}{{if .oldAmount}}{{if .previousDate}}{{if eq .previousDate $d}}{{$o = .oldAmount}}{{end}}{{else if eq .businessDate $d}}{{$o = .oldAmount}}{{end}}{{end}}{{subf (float64 $n) (float64 $o)}}` | unwrap delta | __error__=\"\" [1d] offset $__range)), \"eve\", \"1\", \"\", \"\")) > 0)",
+          "expr": "sort_desc(last_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `dailyTotals` | json | message=\"dailyTotals\" | kind=\"salesperson\" | unwrap collected | __error__=\"\" [$__range]) by (salesperson) > 0)",
           "queryType": "instant",
           "legendFormat": "{{salesperson}}"
         }
@@ -1072,7 +1219,8 @@
           "color": {
             "mode": "fixed",
             "fixedColor": "blue"
-          }
+          },
+          "displayName": "${__field.labels.salesperson}"
         },
         "overrides": []
       },
@@ -1109,7 +1257,7 @@
       },
       "type": "table",
       "title": "Stock receipt by route, today",
-      "description": "Brands without routes show an empty route. Adds up the logged changes, so treat it as a quick check; the app's reports are the correct figures.",
+      "description": "Stock value without deposit, so routes add up to less than a bill that has deposit. Brands without routes show an empty route. Read from the database after every change and every 10 minutes.",
       "targets": [
         {
           "refId": "A",
@@ -1117,7 +1265,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "sum by (brand, routeNumber) (sum by (brand, routeNumber) (sum_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`stockReceipt\\.saved` | label_format delta=`{{$d := (__timestamp__.Add 19800000000000).UTC.Format \"2006-01-02\"}}{{$n := \"0\"}}{{$o := \"0\"}}{{if and (eq .businessDate $d) .newAmount}}{{$n = .newAmount}}{{end}}{{if .oldAmount}}{{if .previousDate}}{{if eq .previousDate $d}}{{$o = .oldAmount}}{{end}}{{else if eq .businessDate $d}}{{$o = .oldAmount}}{{end}}{{end}}{{subf (float64 $n) (float64 $o)}}` | unwrap delta | __error__=\"\" [$__range])) or label_replace(sum by (brand, routeNumber) (sum_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`stockReceipt\\.saved` | label_format delta=`{{$d := (__timestamp__.Add 106200000000000).UTC.Format \"2006-01-02\"}}{{$n := \"0\"}}{{$o := \"0\"}}{{if and (eq .businessDate $d) .newAmount}}{{$n = .newAmount}}{{end}}{{if .oldAmount}}{{if .previousDate}}{{if eq .previousDate $d}}{{$o = .oldAmount}}{{end}}{{else if eq .businessDate $d}}{{$o = .oldAmount}}{{end}}{{end}}{{subf (float64 $n) (float64 $o)}}` | unwrap delta | __error__=\"\" [1d] offset $__range)), \"eve\", \"1\", \"\", \"\")) > 0",
+          "expr": "last_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `dailyTotals` | json | message=\"dailyTotals\" | kind=\"route\" | unwrap stockValue | __error__=\"\" [$__range]) by (brand, routeNumber)",
           "queryType": "instant",
           "format": "table"
         }
@@ -1195,6 +1343,34 @@
               {
                 "id": "custom.width",
                 "value": 110
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "No stock yet",
+                        "color": "orange",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
               }
             ]
           }
@@ -1725,7 +1901,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "sum by (role, userId, reason) (count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | status=\"403\" | line_format \"{{.resBody}}\" | regexp `error\\\\*\":\\\\*\"(?P<reason>[^\".\\\\]+)` | reason=~\"(?i).*(locked|finalized).*\" [$__range]))",
+          "expr": "sum by (role, userId, reason) (count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | status=\"403\" | line_format \"{{.resBody}}\" | regexp `error\\\\*\":\\\\*\"(?P<reason>[^\".\\\\]+)` | reason=~\"(?i).*(locked|finalized|until submitted).*\" [$__range]))",
           "queryType": "instant",
           "format": "table"
         }
@@ -1929,7 +2105,7 @@
       },
       "type": "stat",
       "title": "Payments edited",
-      "description": "",
+      "description": "Collections and dairy payments edited, for any day. Top-ups are counted under Top-ups and resets.",
       "targets": [
         {
           "refId": "A",
@@ -1937,7 +2113,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`(collection|dairyPayment)\\.updated` [$__range])) or vector(0)",
+          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`(collection|dairyPayment)\\.updated` | isTopUp!=\"true\" [$__range])) or vector(0)",
           "queryType": "instant"
         }
       ],
@@ -1992,7 +2168,7 @@
       },
       "type": "stat",
       "title": "Payments deleted",
-      "description": "",
+      "description": "Collections and dairy payments deleted one by one, for any day. A ledger reset is counted under Top-ups and resets.",
       "targets": [
         {
           "refId": "A",
@@ -2000,7 +2176,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`(collection|dairyPayment)\\.deleted` [$__range])) or vector(0)",
+          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`(collection|dairyPayment)\\.deleted` | isTopUp!=\"true\" [$__range])) or vector(0)",
           "queryType": "instant"
         }
       ],
@@ -2055,7 +2231,7 @@
       },
       "type": "stat",
       "title": "Money reduced (₹)",
-      "description": "Money taken off collections and dairy payments by edits and deletes, for any day.",
+      "description": "Money taken off collections and dairy payments by edits and deletes, for any day. Top-ups and ledger resets are not included.",
       "targets": [
         {
           "refId": "A",
@@ -2063,7 +2239,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "sum(sum_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`(collection|dairyPayment)\\.(updated|deleted)` | label_format cut=`{{$n := \"0\"}}{{if .newAmount}}{{$n = .newAmount}}{{end}}{{if gt (float64 .oldAmount) (float64 $n)}}{{subf (float64 .oldAmount) (float64 $n)}}{{else}}0{{end}}` | unwrap cut | __error__=\"\" [$__range])) or vector(0)",
+          "expr": "sum(sum_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`(collection|dairyPayment)\\.(updated|deleted)` | isTopUp!=\"true\" | label_format cut=`{{$n := \"0\"}}{{if .newAmount}}{{$n = .newAmount}}{{end}}{{if gt (float64 .oldAmount) (float64 $n)}}{{subf (float64 .oldAmount) (float64 $n)}}{{else}}0{{end}}` | unwrap cut | __error__=\"\" [$__range])) or vector(0)",
           "queryType": "instant"
         }
       ],
@@ -2118,7 +2294,7 @@
       },
       "type": "stat",
       "title": "Top-ups and resets",
-      "description": "One per salesman or brand.",
+      "description": "Dues and deposit top-ups added, edited or deleted, and ledger resets. One per salesman or brand.",
       "targets": [
         {
           "refId": "A",
@@ -2126,7 +2302,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`.*\\.toppedUp|depositTopUp\\..*|ledger\\.reset` [$__range])) or vector(0)",
+          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | (action=~`.*\\.toppedUp|depositTopUp\\..*|ledger\\.reset` or isTopUp=\"true\") [$__range])) or vector(0)",
           "queryType": "instant"
         }
       ],
@@ -2181,7 +2357,7 @@
       },
       "type": "stat",
       "title": "Price changes",
-      "description": "",
+      "description": "Saves that changed a price. A save with the prices left as they were is not counted, except on the salesman price page.",
       "targets": [
         {
           "refId": "A",
@@ -2189,7 +2365,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`product\\.(updated|salespersonPricesCleared)|salespersonPrices\\..*` | (action!=\"product.updated\" or newCostPrice!=\"\" or newSellingPrice!=\"\") [$__range])) or vector(0)",
+          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`product\\.(updated|salespersonAccessUpdated|salespersonPricesCleared)|salespersonPrices\\..*` | (action!~`product\\.(updated|salespersonAccessUpdated)` or newCostPrice!=\"\" or newSellingPrice!=\"\" or newPrice!=\"\") [$__range])) or vector(0)",
           "queryType": "instant"
         }
       ],
@@ -2801,7 +2977,7 @@
       },
       "type": "table",
       "title": "Price changes",
-      "description": "Salesman price saves show how many prices were saved, not the old ones.",
+      "description": "For a default salesman price, the selling columns show that price. Saves on the salesman price page show how many prices were saved, not the old ones.",
       "targets": [
         {
           "refId": "A",
@@ -2809,7 +2985,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "{app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`product\\.(updated|salespersonPricesCleared)|salespersonPrices\\..*` | (action!=\"product.updated\" or newCostPrice!=\"\" or newSellingPrice!=\"\") | label_format day=`{{or .businessDate .effectiveFrom .costFrom .sellingFrom}}{{if and .previousDate (ne .previousDate .businessDate)}}, was {{.previousDate}}{{end}}{{if eq .pastDay \"true\"}} past{{end}}` | keep user, role, action, brand, product, salesperson, oldCostPrice, newCostPrice, oldSellingPrice, newSellingPrice, count, day",
+          "expr": "{app=\"dairy-distribution-vmd-server\", env=~\"$env\"} |= `audit` | json | message=\"audit\" | action=~`product\\.(updated|salespersonAccessUpdated|salespersonPricesCleared)|salespersonPrices\\..*` | (action!~`product\\.(updated|salespersonAccessUpdated)` or newCostPrice!=\"\" or newSellingPrice!=\"\" or newPrice!=\"\") | label_format day=`{{or .businessDate .effectiveFrom .costFrom .sellingFrom}}{{if and .previousDate (ne .previousDate .businessDate)}}, was {{.previousDate}}{{end}}{{if eq .pastDay \"true\"}} past{{end}}` | label_format oldSellingPrice=`{{or .oldSellingPrice .oldPrice \"none\"}}`, newSellingPrice=`{{or .newSellingPrice .newPrice \"none\"}}` | keep user, role, action, brand, product, salesperson, oldCostPrice, newCostPrice, oldSellingPrice, newSellingPrice, count, day",
           "queryType": "range",
           "maxLines": 500,
           "direction": "backward"
@@ -3498,7 +3674,8 @@
           "mode": "multi",
           "sort": "desc"
         }
-      }
+      },
+      "timeFrom": "24h"
     },
     {
       "id": 32,
@@ -3527,7 +3704,7 @@
       },
       "type": "stat",
       "title": "Failed sign-ins",
-      "description": "",
+      "description": "Wrong username, password or authenticator code. The attempt that locks an account is counted under Refused: account locked.",
       "targets": [
         {
           "refId": "A",
@@ -3535,7 +3712,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | route=\"/api/v1/auth/login\" | status=\"401\" [$__range])) or vector(0)",
+          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | route=~\"/api/v1/auth/(login|mfa/(verify|confirm-required))\" | status=~\"400|401\" |~ `Invalid (username|authentication code|code)` [$__range])) or vector(0)",
           "queryType": "instant"
         }
       ],
@@ -3657,7 +3834,7 @@
       },
       "type": "stat",
       "title": "Wrong PINs",
-      "description": "",
+      "description": "Wrong edit or Profit & Loss PIN.",
       "targets": [
         {
           "refId": "A",
@@ -3720,7 +3897,7 @@
       },
       "type": "stat",
       "title": "User account changes",
-      "description": "",
+      "description": "Admin users, salesmen and PINs: added, edited, deleted or unlocked, and password changes.",
       "targets": [
         {
           "refId": "A",
@@ -3783,7 +3960,7 @@
       },
       "type": "table",
       "title": "Failed sign-ins by username",
-      "description": "",
+      "description": "Wrong passwords and refused attempts, by the username typed.",
       "targets": [
         {
           "refId": "A",
@@ -4324,6 +4501,622 @@
         "cellHeight": "sm",
         "showHeader": true
       }
+    },
+    {
+      "id": 39,
+      "type": "row",
+      "title": "6. App trends (last 24 hours)",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 69,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 40,
+      "type": "timeseries",
+      "title": "Overall app traffic (requests per hour)",
+      "description": "All requests to the app in each hour of the last 24 hours. Follows the API path filter.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "interval": "1h",
+      "gridPos": {
+        "x": 0,
+        "y": 70,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | route=~\"^($route)$\" | status!=\"\" [$__interval])) or vector(0)",
+          "queryType": "range",
+          "legendFormat": "Requests"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Requests"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "timeFrom": "24h"
+    },
+    {
+      "id": 41,
+      "type": "timeseries",
+      "title": "Failed requests (per hour)",
+      "description": "4xx: refused, such as a lock, a wrong password or a missing field. 5xx: the server failed. Follows the API path filter.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "interval": "1h",
+      "gridPos": {
+        "x": 0,
+        "y": 78,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | route=~\"^($route)$\" | status=~\"4..\" [$__interval])) or vector(0)",
+          "queryType": "range",
+          "legendFormat": "Refused (4xx)"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | route=~\"^($route)$\" | status=~\"5..\" [$__interval])) or vector(0)",
+          "queryType": "range",
+          "legendFormat": "Server error (5xx)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Refused (4xx)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Server error (5xx)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "timeFrom": "24h"
+    },
+    {
+      "id": 42,
+      "type": "timeseries",
+      "title": "Response time",
+      "description": "Half of the requests were faster than the typical line, 95% faster than the slow line. Follows the API path filter.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "interval": "15m",
+      "gridPos": {
+        "x": 12,
+        "y": 78,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "quantile_over_time(0.5, {app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | route=~\"^($route)$\" | unwrap ms | __error__=\"\" [$__interval]) by ()",
+          "queryType": "range",
+          "legendFormat": "Typical (p50)"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "quantile_over_time(0.95, {app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | route=~\"^($route)$\" | unwrap ms | __error__=\"\" [$__interval]) by ()",
+          "queryType": "range",
+          "legendFormat": "Slow (p95)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Typical (p50)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Slow (p95)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "timeFrom": "24h"
+    },
+    {
+      "id": 43,
+      "type": "timeseries",
+      "title": "CPU (% of one core)",
+      "description": "Highest one-minute reading in each interval.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "interval": "5m",
+      "gridPos": {
+        "x": 0,
+        "y": 86,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "max_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"runtime\" | unwrap cpuPercent | __error__=\"\" [$__interval]) by ()",
+          "queryType": "range",
+          "legendFormat": "CPU"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "timeFrom": "24h"
+    },
+    {
+      "id": 44,
+      "type": "timeseries",
+      "title": "Memory",
+      "description": "Highest reading in each interval.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "interval": "5m",
+      "gridPos": {
+        "x": 8,
+        "y": 86,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "max_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"runtime\" | unwrap rssMb | __error__=\"\" [$__interval]) by ()",
+          "queryType": "range",
+          "legendFormat": "Total"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "max_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"runtime\" | unwrap heapUsedMb | __error__=\"\" [$__interval]) by ()",
+          "queryType": "range",
+          "legendFormat": "JS heap"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decmbytes",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Total"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "JS heap"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "timeFrom": "24h"
+    },
+    {
+      "id": 45,
+      "type": "timeseries",
+      "title": "Active users by role (per 30 min)",
+      "description": "Different signed-in users who used the app.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "interval": "30m",
+      "gridPos": {
+        "x": 16,
+        "y": 86,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "count(sum by (userId) (count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | userId!=\"\" | role=~\"salesman\" [$__interval]))) or vector(0)",
+          "queryType": "range",
+          "legendFormat": "Salesmen"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "count(sum by (userId) (count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | userId!=\"\" | role=~\"admin|superadmin\" [$__interval]))) or vector(0)",
+          "queryType": "range",
+          "legendFormat": "Admins"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "count(sum by (userId) (count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | userId!=\"\" | role=~\"accountant\" [$__interval]))) or vector(0)",
+          "queryType": "range",
+          "legendFormat": "Accountants"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "count(sum by (userId) (count_over_time({app=\"dairy-distribution-vmd-server\", env=~\"$env\"} | json | message=\"request\" | userId!=\"\" | role=~\"dispatcher\" [$__interval]))) or vector(0)",
+          "queryType": "range",
+          "legendFormat": "Dispatchers"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Salesmen"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Admins"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Accountants"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Dispatchers"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "timeFrom": "24h"
     }
   ]
 }

@@ -211,9 +211,54 @@ async function computeSalespersonBalance(salespersonId, date, tx = prisma) {
   return _computeSalespersonBalance(salespersonId, new Date(date), tx);
 }
 
+/** Serialize a persisted DairyBalance row to the numeric snapshot shape. */
+function serializeBalance(existing) {
+  return {
+    ...existing,
+    openingBalance: Number(existing.openingBalance),
+    stockValue:     Number(existing.stockValue),
+    depositValue:   Number(existing.depositValue ?? 0),
+    topUpAmount:    Number(existing.topUpAmount ?? 0),
+    amountPaid:     Number(existing.amountPaid),
+    closingBalance: Number(existing.closingBalance),
+  };
+}
+
+/**
+ * Resolve a brand+date balance snapshot from a (possibly pre-fetched) persisted
+ * row, falling back to an on-the-fly compute via balanceService — the SINGLE
+ * source of truth for the formula — so the fallback can never disagree with the
+ * cascade (top-ups add, deposit rules identical to the writer).
+ */
+function resolveDairyBalance(brandId, date, existing) {
+  return existing ? serializeBalance(existing) : computeDairyBalance(brandId, date);
+}
+
+/** The balance snapshot of every active brand for a date, as the Dashboard shows it. */
+async function dairyBalancesOn(date) {
+  const brands = await prisma.brand.findMany({ where: { isActive: true }, orderBy: { name: 'asc' } });
+
+  // Batch-fetch every persisted row for the date in ONE query instead of a
+  // findUnique per brand (the common path where rows already exist). Only
+  // brands with no cached row fall through to a compute.
+  const existingRows = await prisma.dairyBalance.findMany({
+    where: { balanceDate: new Date(date), brandId: { in: brands.map(b => b.id) } },
+  });
+  const existingByBrand = new Map(existingRows.map(r => [r.brandId, r]));
+
+  return Promise.all(
+    brands.map(async (b) => {
+      const bal = await resolveDairyBalance(b.id, date, existingByBrand.get(b.id));
+      return { brandId: b.id, brandName: b.name, ...bal };
+    })
+  );
+}
+
 module.exports = {
   recalculateDairyBalance,
   recalculateSalespersonBalance,
   computeDairyBalance,
+  resolveDairyBalance,
+  dairyBalancesOn,
   computeSalespersonBalance,
 };

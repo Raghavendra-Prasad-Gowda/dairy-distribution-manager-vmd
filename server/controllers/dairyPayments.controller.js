@@ -188,6 +188,7 @@ const update = asyncHandler(async (req, res) => {
     oldAmount: Number(existing.amount),
     newAmount: data.amount,
     recordedBy: existing.createdBy,
+    isTopUp: existing.isTopUp || undefined,
   });
   void notifySlack(SLACK_EVENTS.DAIRY_PAYMENT_UPDATED, {
     brandId:     existing.brandId,
@@ -218,6 +219,7 @@ const remove = asyncHandler(async (req, res) => {
     businessDate: dateStr,
     oldAmount: Number(payment.amount),
     recordedBy: payment.createdBy,
+    isTopUp: payment.isTopUp || undefined,
   });
   void notifySlack(SLACK_EVENTS.DAIRY_PAYMENT_DELETED, {
     brandId: payment.brandId,

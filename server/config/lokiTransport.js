@@ -2,7 +2,7 @@
 
 /**
  * Optional Grafana Loki transport. Ships request lines (which include masked request and response bodies),
- * runtime stats, audit lines, warnings and errors only, not other `info` logs.
+ * runtime stats, audit lines, daily totals, warnings and errors only, not other `info` logs.
  */
 
 const { format } = require('winston');
@@ -11,9 +11,10 @@ const LokiTransport = require('winston-loki');
 const REQUEST_MESSAGE = 'request';
 const RUNTIME_MESSAGE = 'runtime';
 const AUDIT_MESSAGE = 'audit';
+const DAILY_TOTALS_MESSAGE = 'dailyTotals';
 // Symbol, so the label never shows up inside a log line: `logger.info(message, { [ROUTE_LABEL]: '/api/v1/x' })`.
 const ROUTE_LABEL = Symbol('lokiRouteLabel');
-const SHIPPED_MESSAGES = new Set([REQUEST_MESSAGE, RUNTIME_MESSAGE, AUDIT_MESSAGE]);
+const SHIPPED_MESSAGES = new Set([REQUEST_MESSAGE, RUNTIME_MESSAGE, AUDIT_MESSAGE, DAILY_TOTALS_MESSAGE]);
 
 const onlyShippable = format((info) =>
   info.level === 'error' || info.level === 'warn' || SHIPPED_MESSAGES.has(info.message) ? info : false
@@ -62,4 +63,6 @@ async function closeLokiTransport(transport, timeoutMs = 3000) {
   clearTimeout(timer);
 }
 
-module.exports = { buildLokiTransport, closeLokiTransport, REQUEST_MESSAGE, RUNTIME_MESSAGE, AUDIT_MESSAGE, ROUTE_LABEL };
+module.exports = {
+  buildLokiTransport, closeLokiTransport, REQUEST_MESSAGE, RUNTIME_MESSAGE, AUDIT_MESSAGE, DAILY_TOTALS_MESSAGE, ROUTE_LABEL,
+};

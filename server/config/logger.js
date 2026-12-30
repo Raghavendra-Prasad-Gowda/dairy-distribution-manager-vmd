@@ -37,6 +37,7 @@ const logger = createLogger({
 
 const lokiTransport = buildLokiTransport(env);
 if (lokiTransport) logger.add(lokiTransport);
+logger.shipsToLoki = Boolean(lokiTransport);
 
 /** Call only right before process.exit(): sends the lines still waiting to go to Loki. */
 logger.flushBeforeExit = () => closeLokiTransport(lokiTransport);

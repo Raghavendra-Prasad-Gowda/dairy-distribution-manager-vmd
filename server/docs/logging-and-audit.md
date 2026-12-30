@@ -27,16 +27,30 @@ requests write none.
 | `pastDay` | `true` when either day is before today (IST) |
 | `oldAmount`, `newAmount` | Value before and after |
 | `recordedBy` | Who first recorded an edited or deleted payment, bill or top-up |
+| `isTopUp` | `true` when an edited or deleted collection or dairy payment is a dues top-up |
 
-Prices use `oldCostPrice` / `newCostPrice` and `oldSellingPrice` / `newSellingPrice`. Per-salesperson price saves log the
+Prices use `oldCostPrice` / `newCostPrice` and `oldSellingPrice` / `newSellingPrice` (`oldPrice` / `newPrice` for a default
+salesman price), logged only when the price changed. Per-salesperson price saves log the
 number of prices, not the old ones. A name that cannot be looked up is left out; the ids are still logged.
 
+**Daily totals** (`services/dailyTotals.js`) — `logger.info('dailyTotals', {...})`, today's (IST) figures read from the
+database. Written only when Loki is on: at boot, every 10 minutes (every row), and 2 seconds after an audit line (changed
+rows). Use the latest value; never add these lines up. A failed run logs the warning `Daily totals failed`.
+
+| `kind` | Fields |
+|---|---|
+| `day` | `stockGiven`, `collected`, `paidToDairies`, `submitted`, `notSubmitted`, `collectionsLocked` (0 none, 1 some, 2 all), `dayFinalized` |
+| `brand` | `stockValue`, `depositValue`, `billValue` (both together, as on the app's Dashboard), `amountPaid`, `routesNotSaved` (brands with routes) |
+| `route` | `routeNumber`, `stockValue` without deposit |
+| `salesperson` | `stockGiven`, `collected`, `submitted`, `collectionsLocked`, `expected` (counted in the day's totals) |
+
 **Grafana Loki (optional)** — set `LOKI_URL`, `LOKI_USER` and `LOKI_TOKEN` (a token with `logs:write`) and
-`config/lokiTransport.js` also sends request lines, runtime stats, audit lines, warnings and errors (not other `info` logs) with the labels
+`config/lokiTransport.js` also sends request lines, runtime stats, audit lines, daily totals, warnings and errors (not other `info` logs) with the labels
 `app="dairy-distribution-vmd-server"` and `env` (`LOKI_ENV`, else `NODE_ENV`). A failed batch is dropped. Lines go out
 every few seconds, so `index.js` calls `logger.flushBeforeExit()` (3 s limit) before it exits on a crash, failed boot or shutdown.
 
 ```logql
+{app="dairy-distribution-vmd-server", env="production"} | json | level_extracted="error"
 {app="dairy-distribution-vmd-server", env="production"} | json | message="request"
 {app="dairy-distribution-vmd-server", env="production"} | json | message="audit" | pastDay="true"
 sum by (method, route) (count_over_time({app="dairy-distribution-vmd-server"} | json | message="request" [1h]))

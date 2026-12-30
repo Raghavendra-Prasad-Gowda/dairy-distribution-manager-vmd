@@ -5,6 +5,7 @@ const app = require('./app');
 const env = require('./config/env');
 const logger = require('./config/logger');
 const { startRuntimeStats } = require('./config/runtimeStats');
+const { startDailyTotals } = require('./services/dailyTotals');
 const { notifySlack, SLACK_EVENTS } = require('./utils/slack');
 const { versionLabel } = require('./utils/version');
 const { stripSslParams, buildProdSsl } = require('./utils/dbUrl');
@@ -103,6 +104,9 @@ async function boot() {
     await logger.flushBeforeExit();
     process.exit(1);
   }
+
+  // Only Grafana reads these lines, so without it they would just fill the console.
+  if (logger.shipsToLoki) startDailyTotals();
 
   logger.info(`Startup complete — server ready (${versionLabel()}).`);
   void notifySlack(SLACK_EVENTS.SERVER_STARTED, { env: process.env.NODE_ENV, build: versionLabel() });

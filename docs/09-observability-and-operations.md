@@ -36,23 +36,25 @@ flowchart LR
 | 💓 Liveness | `GET /health` → `{ status, uptime, version, commit, builtAt }` | Is the process up, which build |
 | 💓 Readiness | `GET /health/ready` → `200` or `503` when DB unreachable | Can it serve traffic |
 | 📝 Audit | One `audit` line per business change | Who did what, when |
+| 🧮 Daily totals | `dailyTotals` lines | Today's money, routes, submissions and locks on the Grafana dashboard |
 | 🚨 Errors | `error` lines (unexpected errors, process crash, failed boot) and `warn` lines (`Account locked`, `Client error`) | Incident investigation. The app pushes no alerts; use a Grafana alert rule for that |
 | 🧯 Crash reports | ErrorBoundary → `POST /errors/client` → `Client error` warning | Frontend failures with build version |
 | 📊 Pipeline | Slack API/UI result cards per staging run (sent by GitHub Actions, not the app) | Release health |
 
-**Grafana overview dashboard:** import [`grafana/dairy-distribution-overview.json`](grafana/dairy-distribution-overview.json) for
-the one-page view of today (IST): is the app OK, is today's work done, who opened locks and who was stopped by one, which
-money or records were changed, and sign-ins. It is built mostly from the `audit` lines
-([fields](../server/docs/logging-and-audit.md)), so it shows nothing from before they were deployed. Rupee totals
-add up the logged changes; the app's reports remain the correct figures. It links to the detailed dashboard below.
+**Grafana dashboard:** import [`grafana/dairy-distribution-overview.json`](grafana/dairy-distribution-overview.json)
+(Dashboards → New → Import) and pick the Loki data source. One page for today (IST): is the app OK, is today's work done,
+who opened locks and who was stopped by one, which money or records were changed, sign-ins, and app trend graphs
+(requests, failures, response time, CPU, memory, active users). Every graph covers the last 24 hours; everything else follows the time picker. The **API path** filter applies to the request, failure and
+response time graphs; an endpoint appears in it after its first call.
 
-**Grafana detailed dashboard:** import [`grafana/dairy-distribution-manager-vmd.json`](grafana/dairy-distribution-manager-vmd.json)
-(Dashboards → New → Import) and pick the Loki data source. The **Logs** section comes first: requests by status,
-top error messages, a per-route table, the request lines with their masked bodies, and server error stack traces. The
-`Log …` filters (role, user ID, route, status, search) apply to that section only, except the stack traces. The route list
-fills itself from the `route` label, so an endpoint appears after its first call. Below it, graphs over the last 24 hours for traffic, errors,
-latency, sign-ins and active users by role, sign-in failures and the server process's CPU and memory, built from the `request`, `runtime`, warning and
-error lines.
+- **Today's work** shows the latest `dailyTotals` lines, which `server/services/dailyTotals.js` reads from the database
+  after every change and every 10 minutes, with the same rules as the app's own screens. It shows "No data" until the
+  server has run once that day. For an earlier day it shows the last total logged on that day, so later corrections to
+  that day are only in the app's reports.
+- **Locks, changes and sign-ins** count `audit` and `request` lines ([fields](../server/docs/logging-and-audit.md)), so
+  they show nothing from before those lines were deployed.
+- **Request and error details** (bodies, stack traces) are not on the dashboard: use Grafana → Explore with the queries in
+  [logging-and-audit.md](../server/docs/logging-and-audit.md).
 
 ## 2. 🚨 Incident response
 

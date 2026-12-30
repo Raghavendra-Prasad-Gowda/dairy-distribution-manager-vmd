@@ -28,7 +28,7 @@ To avoid testing the same behaviour twice, the mocked suite was cut from 1,450 t
   controllers in that measurement (measured now: 73.8% statements, 85.2% branches, 91.5% functions). The
   reports code in particular is now covered only by the API suite, after merge.
 
-## Whole files that are not ported (285 tests)
+## Whole files that are not ported (302 tests)
 
 | Spec file | Tests | Why it cannot or should not run against a deployed backend |
 |---|---:|---|
@@ -80,8 +80,9 @@ To avoid testing the same behaviour twice, the mocked suite was cut from 1,450 t
 | `health` | 4 | `health` | "Readiness is 503 when the database is down": cannot be provoked on a healthy deployment. |
 | `salespeoplePasswordRules` | 5 | `salespeople` | none |
 | `authProductionCookie` | 2 | `authentication` | none |
+| `dailyTotals` | 13 | none | Today's totals logged for Grafana: not observable through the API. |
 | `requestLogging` | 19 | none | Access-log line (user fields, masked bodies) and Loki shipping: not observable through the API. |
-| `audit` | 57 | none | The audit line each business change logs: not observable through the API. |
+| `audit` | 61 | none | The audit line each business change logs: not observable through the API. |
 | `runtimeStats` | 2 | none | CPU and memory log line: not observable through the API. |
 | `signInLogging` | 2 | none | The `signIn` fields a session adds to the access log: not observable through the API. |
 
