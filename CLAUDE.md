@@ -69,6 +69,7 @@ dairy-distribution-manager-vmd/
 │   │   ├── balanceService.js          # Cascading balance recalculation (serializable tx)
 │   │   ├── paymentLedger.js           # Shared dairy/salesperson payment cascade + bulk validation
 │   │   ├── accountantLock.js, paymentLock.js  # accountant's per date locks
+│   │   ├── dailyTotals.js             # Logs today's totals from the database for the Grafana dashboard
 │   │   ├── depositRules.js            # qualifiesForDeposit, calculateLineDeposit
 │   │   ├── stockGuard.js              # Dispatch stock availability check
 │   │   ├── dispatchDayFinalization.js # isDayFinalizedForDispatcher (past days auto-finalized)
@@ -566,6 +567,9 @@ await audit(...);
 
 Not a business change but worth seeing → `logger.warn` (e.g. `Account locked`, `Client error`) or `logger.error`; both
 ship to Grafana. Before any `process.exit()`, `await logger.flushBeforeExit()` or the last lines are lost.
+
+`audit()` also refreshes the `dailyTotals` lines (`services/dailyTotals.js`) behind the dashboard's rupee totals, so those come
+from the database: never rebuild a total in Grafana by adding up audit lines.
 
 Field reference: `server/docs/logging-and-audit.md`.
 

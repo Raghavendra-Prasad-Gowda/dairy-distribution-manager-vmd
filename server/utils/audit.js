@@ -9,6 +9,7 @@ const prisma = require('../lib/prisma');
 const logger = require('../config/logger');
 const { AUDIT_MESSAGE } = require('../config/lokiTransport');
 const { getIndiaDateStr } = require('./dateUtils');
+const { refreshDailyTotals } = require('../services/dailyTotals');
 
 /** A failed lookup must not lose the audit line: it is then written with ids only. */
 async function lookup(model, id, field) {
@@ -31,6 +32,7 @@ async function lookup(model, id, field) {
  *   `previousDate` (YYYY-MM-DD) also set `pastDay`: whether the change touched a day before today (IST).
  */
 async function audit(req, action, details = {}) {
+  refreshDailyTotals();
   const { id: userId, role, adminUserId, salespersonId: ownId } = req.user ?? {};
   const dates = [details.businessDate, details.previousDate].filter(Boolean);
   const today = getIndiaDateStr();

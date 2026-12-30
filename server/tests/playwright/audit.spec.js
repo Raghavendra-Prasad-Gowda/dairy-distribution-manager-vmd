@@ -158,7 +158,7 @@ const CASES = [
     { method: 'put', path: '/products/1', data: { costPrice: 25 } },
     { ...boss, ...nandini, action: 'product.updated', product: 'Curd', oldCostPrice: 22, newCostPrice: 25 },
     (db) => {
-      db.product.findUnique.mockResolvedValue({ costPrice: '22', sellingPrice: '24' });
+      db.productCostPrice.findFirst.mockResolvedValue({ costPrice: '22' });
       db.product.update.mockResolvedValue({ id: 1, brandId: 1, name: 'Curd', isActive: true });
     }],
   ['a deactivated product',
@@ -296,6 +296,47 @@ test.describe('audit lines', () => {
       const [line] = await auditLines(request, { token, ...req });
       expect(line).toMatchObject(expected);
       expect(JSON.stringify(line)).not.toMatch(/secret|123456|654321|hashed/);
+    });
+  }
+
+  test('the edit form sends both prices: only the one that changed is logged', async ({ request }) => {
+    ctx.mockPrisma.productCostPrice.findFirst.mockResolvedValue({ costPrice: '22' });
+    ctx.mockPrisma.productSellingPrice.findFirst.mockResolvedValue({ sellingPrice: '24' });
+    ctx.mockPrisma.product.update.mockResolvedValue({ id: 1, brandId: 1, name: 'Curd', isActive: true });
+    const [line] = await auditLines(request, {
+      token: makeAuthToken(), method: 'put', path: '/products/1', data: { costPrice: 22, sellingPrice: 26 },
+    });
+    expect(line).toMatchObject({ oldSellingPrice: 24, newSellingPrice: 26 });
+    expect(line).not.toHaveProperty('newCostPrice');
+  });
+
+  test('a default salesman price is logged only when it changed', async ({ request }) => {
+    const db = ctx.mockPrisma;
+    db.salesperson.findMany.mockResolvedValue([]);
+    db.product.findMany.mockResolvedValue([
+      { id: 1, name: 'Curd', salespersonDefaultPrice: '30', brand: { name: 'Nandini' } },
+      { id: 2, name: 'Milk', salespersonDefaultPrice: '25', brand: { name: 'Nandini' } },
+    ]);
+    const lines = await auditLines(request, {
+      token: makeAuthToken(), method: 'patch', path: '/products/salesperson-global', count: 2,
+      data: { products: [{ productId: 1, isEnabled: true, defaultPrice: 32 }, { productId: 2, isEnabled: true, defaultPrice: 25 }] },
+    });
+    expect(lines[0]).toMatchObject({ product: 'Curd', oldPrice: 30, newPrice: 32 });
+    expect(lines[1]).not.toHaveProperty('newPrice');
+  });
+
+  for (const path of ['/salesperson-payments/5', '/dairy-payments/5']) {
+    test(`${path}: changing a dues top-up is marked as one, a payment is not`, async ({ request }) => {
+      const db = ctx.mockPrisma;
+      const record = path.startsWith('/dairy') ? db.dairyPayment : db.salespersonPayment;
+      const run = async (method, data) => (await auditLines(request, { token: makeSuperAdminToken(), method, path, data }))[0];
+      const edit = { paymentDate: PAST, amount: 4000 };
+      for (const [isTopUp, logged] of [[true, true], [false, undefined]]) {
+        record.findUnique.mockResolvedValue({ ...payment, isTopUp });
+        record.update.mockResolvedValue({ ...payment, isTopUp });
+        expect((await run('put', edit)).isTopUp).toBe(logged);
+        expect((await run('delete')).isTopUp).toBe(logged);
+      }
     });
   }
 

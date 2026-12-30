@@ -238,6 +238,13 @@ const updateSalespersonGlobal = asyncHandler(async (req, res) => {
   });
   const salesmanIds = allSalespeople.map(sp => sp.id);
 
+  // Read before the change, so the audit line can tell a new default price from one sent unchanged.
+  const oldDefaults = await prisma.product.findMany({
+    where:  { id: { in: products.map(p => p.productId) } },
+    select: { id: true, salespersonDefaultPrice: true },
+  });
+  const oldPriceOf = new Map((oldDefaults ?? []).map(p => [p.id, Number(p.salespersonDefaultPrice ?? 0)]));
+
   // Build transaction ops
   const txOps = [
     // Update global product settings
@@ -296,7 +303,10 @@ const updateSalespersonGlobal = asyncHandler(async (req, res) => {
   for (const p of products) {
     const info = productMap[p.productId];
     void audit(req, 'product.salespersonAccessUpdated', {
-      brand: info?.brand?.name, product: info?.name, isEnabled: p.isEnabled, newPrice: p.defaultPrice,
+      brand: info?.brand?.name, product: info?.name, isEnabled: p.isEnabled,
+      ...(p.defaultPrice !== undefined && p.defaultPrice !== oldPriceOf.get(p.productId) && {
+        oldPrice: oldPriceOf.get(p.productId), newPrice: p.defaultPrice,
+      }),
     });
     void notifySlack(SLACK_EVENTS.PRODUCT_GLOBAL_ACCESS_UPDATED, {
       name:      info?.name || `Product #${p.productId}`,
@@ -373,10 +383,8 @@ const update = asyncHandler(async (req, res) => {
   delete productData.costPrice;
   delete productData.sellingPrice;
 
-  // Read first so the audit line can show the old prices.
-  const before = denormCost !== undefined || denormSelling !== undefined
-    ? await prisma.product.findUnique({ where: { id }, select: { costPrice: true, sellingPrice: true } })
-    : null;
+  // The edit form always sends both prices, so the audit line compares each with the one in force on its start date.
+  const oldPrices = {};
 
   const product = await prisma.$transaction(async (tx) => {
     if (productData.depositEnabled !== undefined) {
@@ -388,6 +396,11 @@ const update = asyncHandler(async (req, res) => {
     if (denormCost !== undefined) {
       const effectiveFrom = effectiveFromStr ? new Date(effectiveFromStr) : todayIST;
       effectiveFrom.setUTCHours(0, 0, 0, 0);
+      const old = await tx.productCostPrice.findFirst({
+        where: { productId: id, effectiveFrom: { lte: effectiveFrom } },
+        orderBy: { effectiveFrom: 'desc' },
+      });
+      oldPrices.cost = old ? Number(old.costPrice) : undefined;
       await tx.productCostPrice.upsert({
         where:  { productId_effectiveFrom: { productId: id, effectiveFrom } },
         update: { costPrice: denormCost },
@@ -407,6 +420,11 @@ const update = asyncHandler(async (req, res) => {
     if (denormSelling !== undefined) {
       const effectiveFrom = spEffectiveFromStr ? new Date(spEffectiveFromStr) : todayIST;
       effectiveFrom.setUTCHours(0, 0, 0, 0);
+      const old = await tx.productSellingPrice.findFirst({
+        where: { productId: id, effectiveFrom: { lte: effectiveFrom } },
+        orderBy: { effectiveFrom: 'desc' },
+      });
+      oldPrices.selling = old ? Number(old.sellingPrice) : undefined;
       await tx.productSellingPrice.upsert({
         where:  { productId_effectiveFrom: { productId: id, effectiveFrom } },
         update: { sellingPrice: denormSelling },
@@ -427,11 +445,11 @@ const update = asyncHandler(async (req, res) => {
     brandId: product.brandId,
     product: product.name,
     isActive: product.isActive,
-    ...(denormCost !== undefined && {
-      oldCostPrice: before && Number(before.costPrice), newCostPrice: denormCost, costFrom: effectiveFromStr,
+    ...(denormCost !== undefined && denormCost !== oldPrices.cost && {
+      oldCostPrice: oldPrices.cost, newCostPrice: denormCost, costFrom: effectiveFromStr,
     }),
-    ...(denormSelling !== undefined && {
-      oldSellingPrice: before && Number(before.sellingPrice), newSellingPrice: denormSelling, sellingFrom: spEffectiveFromStr,
+    ...(denormSelling !== undefined && denormSelling !== oldPrices.selling && {
+      oldSellingPrice: oldPrices.selling, newSellingPrice: denormSelling, sellingFrom: spEffectiveFromStr,
     }),
   });
   void notifySlack(SLACK_EVENTS.PRODUCT_UPDATED, { brandId: product.brandId, name: product.name, category: product.category, costPrice: Number(product.costPrice), sellingPrice: Number(product.sellingPrice), isActive: product.isActive });
