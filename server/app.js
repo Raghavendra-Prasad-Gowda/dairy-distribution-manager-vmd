@@ -10,6 +10,7 @@ const logger = require('./config/logger');
 const requestLog = require('./config/requestLog');
 const { notifySlack, SLACK_EVENTS } = require('./utils/slack');
 const { appVersion } = require('./utils/version');
+const { errorAlertMiddleware, errorAlertsEnabled } = require('./utils/errorAlerts');
 
 // ─── Route imports ────────────────────────────────────────────────────────────
 const authRoutes                = require('./routes/auth');
@@ -42,6 +43,9 @@ app.set('trust proxy', 1);
 
 // ─── 1. Security headers ─────────────────────────────────────────────────────
 app.use(helmet());
+
+// 4xx/5xx Slack alerts. Before CORS so a blocked origin is alerted too.
+app.use(errorAlertMiddleware);
 
 // ─── 2. CORS ─────────────────────────────────────────────────────────────────
 const allowedOrigins = env.allowedOrigins;
@@ -177,8 +181,12 @@ app.use((err, req, res, _next) => {
   }
 
   // Unexpected errors — log internally, return generic message
+  // Kept for the alert card: the response itself only carries the generic text.
+  res.locals.errorMessage = err.message;
+  res.locals.errorStack = err.stack;
   logger.error('Unexpected error', { method: req.method, path: req.path, error: err.message, stack: err.stack });
-  void notifySlack(SLACK_EVENTS.SERVER_ERROR, { method: req.method, path: req.path, message: err.message });
+  // The error alert already covers this; do not post a second card.
+  if (!errorAlertsEnabled) void notifySlack(SLACK_EVENTS.SERVER_ERROR, { method: req.method, path: req.path, message: err.message });
   res.status(500).json({
     success: false,
     error: 'An unexpected error occurred. Please try again.',

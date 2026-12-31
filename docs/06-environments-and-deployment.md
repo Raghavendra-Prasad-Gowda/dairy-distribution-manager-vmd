@@ -102,6 +102,8 @@ answers.
 | `LOKI_ENV` | — | `env` label in Loki; defaults to `NODE_ENV` |
 | `SLACK_CARDS_ENABLED` | — | App Slack cards are off unless `true` |
 | `SLACK_WEBHOOK_URL` | — | Webhook for the app's cards; ignored while they are off |
+| `SLACK_ERROR_ALERTS_ENABLED` | — | `true` sends a Slack alert for every 4xx/5xx |
+| `SLACK_ALERT_WEBHOOK_URL` | — | Separate channel for those alerts; falls back to `SLACK_WEBHOOK_URL` |
 | `APP_URL` | — | "Open App" link in the app's Slack cards |
 | `APP_VERSION` | — | Override build tag |
 

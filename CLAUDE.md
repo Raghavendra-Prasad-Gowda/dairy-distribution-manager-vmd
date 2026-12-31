@@ -930,6 +930,8 @@ All server config is validated in `server/config/env.js` (Zod) at boot. "Prod" m
 | `LOKI_ENV` | No | `env` label on Loki logs (default `NODE_ENV`) |
 | `SLACK_CARDS_ENABLED` | No | Slack cards are off unless this is `true` (Section 10) |
 | `SLACK_WEBHOOK_URL` | No | Slack incoming webhook, used only when cards are on |
+| `SLACK_ERROR_ALERTS_ENABLED` | No | `true` = Slack alert for every 4xx/5xx response (`utils/errorAlerts.js`); independent of the cards switch |
+| `SLACK_ALERT_WEBHOOK_URL` | No | Webhook for those alerts; falls back to `SLACK_WEBHOOK_URL` |
 | `APP_URL` | No | "Open App" link in Slack card footers |
 | `APP_VERSION` | No | Overrides the build tag shown in `/health` (Section 18a) |
 

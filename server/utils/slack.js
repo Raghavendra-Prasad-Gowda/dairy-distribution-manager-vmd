@@ -1369,11 +1369,11 @@ function buildCard(event, data) {
 
 // ─── HTTP POST ────────────────────────────────────────────────────────────────
 
-async function postToSlack(payload) {
+async function postToSlack(payload, url = WEBHOOK_URL) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 8000);
   try {
-    const res = await fetch(WEBHOOK_URL, {
+    const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -1406,4 +1406,4 @@ const notifySlack = async (event, rawData = {}) => {
 // buildCard is exported alongside the public API purely so tests can assert
 // on card content directly, without needing a live webhook or fighting
 // require-cache timing to override the module-level WEBHOOK_URL constant.
-module.exports = { notifySlack, SLACK_EVENTS, buildCard };
+module.exports = { notifySlack, SLACK_EVENTS, buildCard, escapeSlack, postToSlack };
