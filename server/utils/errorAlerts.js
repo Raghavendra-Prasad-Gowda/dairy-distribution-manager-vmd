@@ -8,7 +8,7 @@
  * sent as one follow-up card, so a retry loop cannot flood the channel or hit Slack's rate limit. 4xx cards are
  * also capped per minute, so a URL scanner cannot bury the 5xx ones.
  *
- * No request body, query string or IP goes to Slack.
+ * Request and response bodies are sent with secrets masked (utils/maskBody.js). No query string or IP.
  */
 
 const env = require('../config/env');
@@ -16,6 +16,7 @@ const logger = require('../config/logger');
 const prisma = require('../lib/prisma');
 const { appVersion } = require('./version');
 const { escapeSlack, postToSlack } = require('./slack');
+const { maskBody } = require('./maskBody');
 
 const WINDOW_MS = 5 * 60 * 1000;
 const MAX_4XX_PER_MINUTE = 20;
@@ -35,6 +36,9 @@ function detailsOf(req, res, ms) {
     message: res.locals.errorMessage ?? body?.error ?? res.statusMessage,
     code: body?.code,
     stack: res.locals.errorStack,
+    // `code` is the MFA code in a request, but the error code in a response.
+    reqBody: maskBody(req.body, ['code']),
+    resBody: maskBody(body),
     user: req.user,
     // A refused sign-in has no session, so the attempted username is the only clue.
     attempted: req.user ? undefined : req.body?.username,
@@ -87,6 +91,10 @@ function buildErrorCard(d) {
     { type: 'header', text: { type: 'plain_text', text: title, emoji: true } },
     { type: 'section', fields },
   ];
+  for (const [label, text] of [['Request body', d.reqBody], ['Response body', d.resBody]]) {
+    // A section holds at most 3000 characters, and escaping can lengthen the text.
+    if (text) blocks.push({ type: 'section', text: { type: 'mrkdwn', text: `*${label}*\n\`\`\`${escapeSlack(text.slice(0, 1000))}\`\`\`` } });
+  }
   if (server && d.stack) {
     const top = appFrames(d.stack);
     blocks.push({ type: 'section', text: { type: 'mrkdwn', text: `\`\`\`${escapeSlack(top)}\`\`\`` } });

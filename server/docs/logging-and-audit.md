@@ -96,7 +96,8 @@ the host and redeploy; no code change is needed. Events are listed in `SLACK_EVE
 Alerting is done in Slack; Grafana is for monitoring only and has no alert rules. With `SLACK_ERROR_ALERTS_ENABLED=true`
 and a webhook (`SLACK_ALERT_WEBHOOK_URL`, else `SLACK_WEBHOOK_URL`), every 4xx and 5xx response sends a card with the
 status, method, route, path, message, user, time (IST), duration, environment and build; 5xx cards add the app's own
-stack frames. Request bodies, query strings and IPs are not sent (`utils/errorAlerts.js`).
+stack frames. Request and response bodies are included, cut at 1000 characters, with passwords, PINs, tokens, MFA codes and phone
+numbers masked. Query strings and IPs are not sent (`utils/errorAlerts.js`).
 
 - Repeats of the same status + method + route within 5 minutes are counted and sent as one follow-up card.
 - At most 20 new 4xx cards a minute; the next card says how many were left out. 5xx cards are not capped.

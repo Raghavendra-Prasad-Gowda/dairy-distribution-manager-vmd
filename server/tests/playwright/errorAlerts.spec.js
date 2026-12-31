@@ -63,3 +63,19 @@ test('a Prisma error shows its cause and the app frames, not the code excerpt', 
   expect(text).not.toContain('99 }),');
   expect(text).not.toContain('node_modules');
 });
+
+test('bodies are on the card, with secrets masked and long ones cut', () => {
+  const d = detailsOf(
+    { method: 'POST', originalUrl: '/api/v1/auth/mfa/verify', body: { code: '987654', password: 'hunter2', note: 'n'.repeat(1900) } },
+    { statusCode: 400, locals: { body: { error: 'Bad code', code: 'VALIDATION_ERROR' } } },
+    5,
+  );
+  const card = buildErrorCard({ ...d, who: 'x' });
+  const text = textOf(card);
+  expect(text).toContain('Request body');
+  expect(text).toContain('Response body');
+  expect(text).toContain('VALIDATION_ERROR');
+  expect(text).not.toContain('987654');
+  expect(text).not.toContain('hunter2');
+  for (const block of card.attachments[0].blocks) expect((block.text?.text ?? '').length).toBeLessThanOrEqual(3000);
+});

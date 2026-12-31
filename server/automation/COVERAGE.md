@@ -37,7 +37,7 @@ To avoid testing the same behaviour twice, the mocked suite was cut from 1,450 t
 | `version` (6 of its 7) | 6 | Unit tests of version detection and Slack card text. The 7th (oversized `version` field is refused) is covered in `client-errors.feature`. |
 | `mfa`, `mfaService`, `accountLock` | 104 | Every sign-in attempt counts toward the 20-an-hour limit, and a lock-out locks a real account. Only the token-level behaviour is covered (`authentication.feature`). |
 | `slack`, `securityHardening` | 52 | Test the Slack card builder and escaping, which has no HTTP output. (Every write that fires a card is exercised by the other features.) |
-| `errorAlerts` | 7 | The alert goes to a Slack webhook, which has no HTTP output: card content, repeat grouping, the 4xx cap and a failing webhook. |
+| `errorAlerts` | 8 | The alert goes to a Slack webhook, which has no HTTP output: card content, repeat grouping, the 4xx cap and a failing webhook. |
 
 ## Files ported, with the exceptions inside them
 
