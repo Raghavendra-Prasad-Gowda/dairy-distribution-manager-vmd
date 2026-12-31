@@ -2,7 +2,7 @@
 
 /**
  * The Slack cards the app sends: every 4xx and 5xx response, server start and stop, frontend crashes, and the risky
- * dairy changes listed in utils/riskAlerts.js. Needs SLACK_ERROR_ALERTS_ENABLED=true and a webhook.
+ * changes listed in utils/riskAlerts.js. Needs SLACK_ERROR_ALERTS_ENABLED=true and a webhook.
  *
  * The first failure of a kind (status + method + route) is sent at once. Repeats within 5 minutes are counted and
  * sent as one follow-up card, so a retry loop cannot flood the channel or hit Slack's rate limit. 4xx cards are
@@ -11,6 +11,7 @@
  * Request and response bodies are sent with secrets masked (utils/maskBody.js). No query string or IP.
  */
 
+const { setTimeout: sleep } = require('node:timers/promises');
 const env = require('../config/env');
 const logger = require('../config/logger');
 const prisma = require('../lib/prisma');
@@ -24,7 +25,7 @@ const APP_NAME = 'Dairy Distribution Manager - VMD';
 
 const ICONS = {
   Message: '📝', User: '👤', Path: '🔗', Time: '🕒', Duration: '⏱️', Server: '🖥️', Code: '🔖', Signal: '📶',
-  Brand: '🏷️', 'Business date': '📅', 'Previous date': '↩️', Amount: '💰', 'Recorded by': '✍️', Route: '🚚',
+  Brand: '🏷️', Salesman: '🧑', 'Bill no.': '🧾', 'Business date': '📅', 'Previous date': '↩️', Amount: '💰', 'Recorded by': '✍️', Route: '🚚',
   Product: '🧴', 'Cost price': '💲', 'Price differences': '⚠️',
   Page: '📄', 'App build': '📦', Device: '📱', 'Request body': '📤', 'Response body': '📥',
 };
@@ -244,6 +245,8 @@ function buildRiskCard(title, { user, role, ...d }) {
   const values = [
     ['User', `${user ?? 'unknown'} (${role ?? 'unknown'})`],
     ['Brand', d.brand],
+    ['Salesman', d.salesperson],
+    ['Bill no.', d.billNumber],
     ['Product', d.product],
     ['Business date', d.businessDate],
     ['Previous date', d.previousDate === d.businessDate ? undefined : d.previousDate],
@@ -305,14 +308,18 @@ async function alertClientCrash(report) {
   if (enabled) await crashAlert(report);
 }
 
+// One at a time, a second apart: a bulk top-up or reset sends a card per salesman, and Slack limits the rate.
+let riskQueue = Promise.resolve();
+
 /** Never rejects. */
-async function alertRisk(title, details) {
-  if (!enabled) return;
-  try {
-    await postToSlack(buildRiskCard(title, details), webhook);
-  } catch (err) {
-    logger.warn(`Slack risk alert: ${err.message}`);
-  }
+function alertRisk(title, details) {
+  if (!enabled) return riskQueue;
+  const card = buildRiskCard(title, details);
+  riskQueue = riskQueue
+    .then(() => postToSlack(card, webhook))
+    .catch((err) => logger.warn(`Slack risk alert: ${err.message}`))
+    .then(() => sleep(1000, undefined, { ref: false }));
+  return riskQueue;
 }
 
 /** Never rejects. Await it on shutdown, or the process exits before the card is sent. */

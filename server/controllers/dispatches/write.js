@@ -8,6 +8,7 @@ const { recalculateSalespersonBalance } = require('../../services/balanceService
 const { getIndiaDateStr } = require('../../utils/dateUtils');
 const logger = require('../../config/logger');
 const { audit } = require('../../utils/audit');
+const { salesmanPriceMismatches, flagPrices } = require('../../utils/riskAlerts');
 const { isEffectivelyLocked, resolveSalespersonItemPricing } = require('./_shared');
 
 // ACCEPTED RISK (deliberate, not a TODO): stockGuard.validateDispatchStock exists
@@ -116,6 +117,13 @@ const createOrUpdate = asyncHandler(async (req, res) => {
   // file — deliberately not wired in. services/stockGuard.js#validateDispatchStock
   // is fully implemented and ready to call here if this is revisited.
 
+  // Read before the items are replaced: a price kept from the saved entry is not a change.
+  const keptPrices = existing && req.user.role !== 'salesman'
+    ? await prisma.stockDispatchItem.findMany({
+        where: { dispatchId: existing.id }, select: { productId: true, unitPrice: true },
+      })
+    : [];
+
   const dispatch = await prisma.$transaction(async (tx) => {
     let saved;
     if (existing) {
@@ -167,6 +175,12 @@ const createOrUpdate = asyncHandler(async (req, res) => {
     oldAmount:    existing ? Number(existing.totalAmount) : undefined,
     newAmount:    totalAmount,
   });
+  if (req.user.role !== 'salesman') {
+    void flagPrices(req, {
+      title: "Stock saved at a price other than the salesman's price", salespersonId, date: data.dispatchDate,
+      find: () => salesmanPriceMismatches(salespersonId, data.items, data.dispatchDate, keptPrices),
+    });
+  }
   res.status(existing ? 200 : 201).json({ success: true, data: { ...dispatch, totalAmount: Number(dispatch.totalAmount), isLocked: false } });
 });
 

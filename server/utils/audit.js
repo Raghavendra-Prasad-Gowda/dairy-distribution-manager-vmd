@@ -60,7 +60,7 @@ async function audit(req, action, details = {}) {
   });
 
   const risk = riskOf(action, details, today);
-  if (risk) void alertRisk(risk, { ...details, brand, user, role });
+  if (risk) void alertRisk(risk, { ...details, brand, salesperson, user, role });
 }
 
 module.exports = { audit };

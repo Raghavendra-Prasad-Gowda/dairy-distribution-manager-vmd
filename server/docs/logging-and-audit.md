@@ -113,3 +113,11 @@ The same switch also sends:
   - stock saved at a price other than the product's cost price on that date;
   - a product cost price changed;
   - the edit PIN or Profit & Loss PIN changed, or the P&L PIN switched off.
+- **Risky salesman changes**, in the same way:
+  - a collection deleted, or its amount or date changed; a top-up added, edited or deleted;
+  - a salesman's ledger reset;
+  - a stock entry deleted, cleared or its value more than halved;
+  - stock saved by an admin at a price other than the salesman's;
+  - a bill deleted.
+
+  These cards are sent one second apart, so a bulk change does not hit Slack's rate limit.

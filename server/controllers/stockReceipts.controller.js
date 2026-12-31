@@ -6,9 +6,7 @@ const { getActingUsername } = require('../utils/actor');
 const prisma = require('../lib/prisma');
 const { recalculateDairyBalance } = require('../services/balanceService');
 const { audit } = require('../utils/audit');
-const { alertRisk, alertsEnabled } = require('../utils/errorAlerts');
-const { priceMismatches } = require('../utils/riskAlerts');
-const logger = require('../config/logger');
+const { priceMismatches, flagPrices } = require('../utils/riskAlerts');
 const { getIndiaDayEnd, getIndiaDateStr, getIndiaTomorrowStr } = require('../utils/dateUtils');
 const { isLockedForAccountant } = require('../services/accountantLock');
 const { dairyPaymentLock } = require('../services/paymentLock');
@@ -159,24 +157,6 @@ const submit = asyncHandler(async (req, res) => {
   res.json({ success: true, data: { locked: true } });
 });
 
-/** A card when stock is saved at a price other than the cost price. After the save, so it never delays or fails it. */
-async function flagPriceMismatches(req, brandId, date, items) {
-  if (!alertsEnabled || !items.length) return;
-  try {
-    const differences = await priceMismatches(items, date);
-    if (!differences.length) return;
-    const [brand, user] = await Promise.all([
-      prisma.brand.findUnique({ where: { id: brandId }, select: { name: true } }),
-      getActingUsername(req, null),
-    ]);
-    await alertRisk('Stock saved at a price other than the cost price', {
-      brand: brand?.name, businessDate: date, priceMismatches: differences, user, role: req.user.role,
-    });
-  } catch (err) {
-    logger.warn(`Stock price check: ${err.message}`);
-  }
-}
-
 const bulkCreate = asyncHandler(async (req, res) => {
   const data = validate(schemas.bulkStockReceipt, req, res);
   if (!data) return;
@@ -230,7 +210,12 @@ const bulkCreate = asyncHandler(async (req, res) => {
     oldAmount:    replaced.reduce((sum, row) => sum + Number(row.quantity) * Number(row.unitPrice), 0),
     newAmount:    totalValue,
   });
-  void flagPriceMismatches(req, data.brandId, data.date, nonZeroItems);
+  if (nonZeroItems.length) {
+    void flagPrices(req, {
+      title: 'Stock saved at a price other than the cost price', brandId: data.brandId, date: data.date,
+      find: () => priceMismatches(nonZeroItems, data.date),
+    });
+  }
 
   res.json({ success: true, data: { saved: nonZeroItems.length } });
 });

@@ -52,7 +52,7 @@ flowchart LR
 | 🔴 5xx / 🟠 4xx | Any such response, with masked request and response bodies | Repeats grouped for 5 minutes; at most 20 new 4xx cards a minute |
 | 🟢 Server started / ⚫ stopping | Boot completes, or `SIGTERM` / `SIGINT` | A crash or failed boot sends none |
 | 💥 Frontend crash | `POST /errors/client` | Same crash once per 5 minutes; at most 10 a minute |
-| 🚨 Risky dairy change | A change listed in `server/utils/riskAlerts.js` (payment deleted, stock wiped, PIN changed…) | None |
+| 🚨 Risky dairy or salesman change | A change listed in `server/utils/riskAlerts.js` (payment deleted, stock wiped, PIN changed…) | Sent one second apart |
 
 An app that is down or asleep cannot alert. Details: [logging-and-audit.md](../server/docs/logging-and-audit.md).
 

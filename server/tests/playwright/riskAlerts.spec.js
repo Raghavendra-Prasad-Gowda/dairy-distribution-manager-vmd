@@ -1,7 +1,7 @@
 'use strict';
 
 const { test, expect } = require('@playwright/test');
-const { riskOf, priceMismatches } = require('../../utils/riskAlerts');
+const { riskOf, priceMismatches, salesmanPriceMismatches } = require('../../utils/riskAlerts');
 const { buildRiskCard } = require('../../utils/errorAlerts');
 const prisma = require('../../lib/prisma');
 
@@ -65,4 +65,34 @@ test('the card shows who, what and the amounts, and escapes Slack markup', () =>
   expect(card).toContain('Nandini');
   expect(card).not.toContain('<!channel>');
   expect(card).not.toContain('Previous date');
+});
+
+test('salesman money and stock removals are flagged, normal work is not', () => {
+  expect(risk('collection.deleted')).toBe('Salesman collection deleted');
+  expect(risk('collection.updated', { ...paid, newAmount: 1 })).toBe('Salesman collection amount changed');
+  expect(risk('collection.updated', paid)).toBeNull();
+  expect(risk('collection.toppedUp')).toBeTruthy();
+  expect(risk('ledger.reset')).toBeTruthy();
+  expect(risk('bill.deleted')).toBe('Bill deleted');
+  expect(risk('dispatch.deleted', { oldAmount: 10 })).toBeTruthy();
+  expect(risk('dispatch.deleted', { oldAmount: 0 })).toBeNull();
+  expect(risk('dispatch.cleared', { oldAmount: 10, newAmount: 0 })).toBeTruthy();
+  expect(risk('dispatch.saved', { oldAmount: 100, newAmount: 49 })).toBeTruthy();
+  expect(risk('dispatch.saved', { oldAmount: 100, newAmount: 60 })).toBeNull();
+  expect(risk('dispatch.saved', { newAmount: 60 })).toBeNull();
+  expect(risk('collection.created')).toBeNull();
+});
+
+test('a salesman price is accepted when it is theirs, the default, or already saved', async () => {
+  const original = { product: prisma.product.findMany, history: prisma.salespersonPrice.findMany };
+  prisma.product.findMany = async () => [1, 2, 3].map((id) => ({ id, name: `P${id}`, salespersonDefaultPrice: 30 }));
+  prisma.salespersonPrice.findMany = async () => [{ productId: 1, sellingPrice: 28 }];
+  try {
+    const items = [{ productId: 1, unitPrice: 28 }, { productId: 2, unitPrice: 30 }, { productId: 3, unitPrice: 5 }];
+    expect(await salesmanPriceMismatches(9, items, TODAY)).toEqual(['P3: saved at ₹5, their price ₹30']);
+    expect(await salesmanPriceMismatches(9, items, TODAY, [{ productId: 3, unitPrice: 5 }])).toEqual([]);
+  } finally {
+    prisma.product.findMany = original.product;
+    prisma.salespersonPrice.findMany = original.history;
+  }
 });
