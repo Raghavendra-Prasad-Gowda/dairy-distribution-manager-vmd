@@ -34,6 +34,9 @@ const heading = (title) => [
   { type: 'section', text: { type: 'mrkdwn', text: `*${escapeSlack(title)}*` } },
 ];
 
+/** Which deployment sent the card: environment, release and commit. */
+const serverLabel = () => `${env.LOKI_ENV || env.NODE_ENV} · ${appVersion.version} (${appVersion.commit})`;
+
 function nowIST() {
   return `${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'medium' })} IST`;
 }
@@ -97,7 +100,7 @@ function buildErrorCard(d) {
     field('Path', d.path.slice(0, 200)),
     field('Time', d.time),
     field('Duration', `${d.ms} ms`),
-    field('Server', `${env.LOKI_ENV || env.NODE_ENV} · ${appVersion.version} (${appVersion.commit})`),
+    field('Server', serverLabel()),
   ];
   if (d.code) fields.push(field('Code', d.code));
   const blocks = [
@@ -170,7 +173,7 @@ const MAX_CRASHES_PER_MINUTE = 10;
 function buildServerCard(state, signal) {
   const started = state === 'started';
   const title = started ? '🟢 Server started' : '⚫ Server stopping';
-  const fields = [['Server', `${env.LOKI_ENV || env.NODE_ENV} · ${appVersion.version} (${appVersion.commit})`], ['Time', nowIST()]];
+  const fields = [['Server', serverLabel()], ['Time', nowIST()]];
   if (signal) fields.push(['Signal', signal]);
   return {
     text: title,
@@ -197,7 +200,7 @@ function buildCrashCard({ message, stack, page, version, username }) {
         field('Page', String(page || 'unknown').slice(0, 200)),
         field('Time', nowIST()),
         field('App build', version || 'unknown'),
-        field('Server', env.LOKI_ENV || env.NODE_ENV),
+        field('Server', serverLabel()),
       ],
     },
   ];

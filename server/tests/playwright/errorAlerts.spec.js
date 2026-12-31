@@ -111,3 +111,9 @@ test('every card is headed with the app name', () => {
     expect(card.attachments[0].blocks[0]).toMatchObject({ type: 'header', text: { text: '🥛 Dairy Distribution Manager - VMD' } });
   }
 });
+
+test('every card says which release sent it', () => {
+  const { appVersion } = require('../../utils/version');
+  const cards = [buildErrorCard(base), buildServerCard('started'), buildCrashCard({ message: 'x' })];
+  for (const card of cards) expect(textOf(card)).toContain(`${appVersion.version} (${appVersion.commit})`);
+});
