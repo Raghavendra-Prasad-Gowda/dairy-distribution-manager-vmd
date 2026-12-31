@@ -1,7 +1,7 @@
 # 🧪 VMD API Automation Suite
 
-> Black-box **API** tests against a **deployed** VMD backend and its real database — Java 21, Maven, Cucumber 7
-> (Gherkin) and REST Assured 5. It proves what the mocked specs in `server/tests` cannot: the real system.
+> Black-box **API** tests against a **deployed** VMD backend and its real database — Java 21, Maven, Cucumber 8
+> (Gherkin) and REST Assured 7. It proves what the mocked specs in `server/tests` cannot: the real system.
 
 [⬅️ Server README](../README.md) · [Engineering contract](CLAUDE.md) · [Coverage map](COVERAGE.md)
 

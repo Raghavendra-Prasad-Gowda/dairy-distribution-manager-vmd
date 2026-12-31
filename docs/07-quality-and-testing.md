@@ -29,7 +29,7 @@ flowchart TB
 | 🔍 Static | ESLint, `check-timezone-safety.js`, Redocly, `tsc`, `mvn test-compile`, `npm audit`, CodeQL, gitleaks, dependency-review | all | every PR | style, IST-safety, contract syntax, compile, CVEs, code vulnerabilities, leaked secrets |
 | 🧩 Server | Playwright test runner + mocked Prisma, c8 | `server/tests/playwright` | every PR | unit logic, MFA, lock-out, rate limits, audit lines, forged tokens |
 | 🧩 Client | Vitest + React Testing Library, v8 | `client/src/**/*.test.jsx` | every PR | pages and components with a mocked API |
-| 🧪 API | Cucumber 7 + REST Assured 5 (Java 21) | `server/automation` | merge to `develop`; `@smoke` on `main` | real endpoints, roles, ledgers, reports |
+| 🧪 API | Cucumber 8 + REST Assured 7 (Java 21) | `server/automation` | merge to `develop`; `@smoke` on `main` | real endpoints, roles, ledgers, reports |
 | 🎭 UI | Playwright Test + TypeScript | `client/automation-ui` | merge to `develop` | real user journeys on real devices |
 
 ## 2. 🧭 Which layer should my test go in?
