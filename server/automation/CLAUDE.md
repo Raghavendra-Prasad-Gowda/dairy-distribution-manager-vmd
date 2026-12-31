@@ -28,7 +28,7 @@ are moved here, update `COVERAGE.md` in the same PR.
 
 ```
 server/automation/
-├── pom.xml                                   # Java 21, Cucumber 7, REST Assured 5, JUnit Platform
+├── pom.xml                                   # Java 21, Cucumber 8, REST Assured 7, JUnit Platform
 └── src/test/
     ├── resources/
     │   ├── junit-platform.properties         # reports → target/cucumber-reports/report.{html,json}

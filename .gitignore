@@ -41,3 +41,6 @@ server/version.json
 
 # Java automation suite
 server/automation/target/
+
+# Python cache from .github/scripts
+__pycache__/

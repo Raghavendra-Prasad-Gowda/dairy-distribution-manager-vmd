@@ -102,10 +102,10 @@ flowchart LR
     W[❌ wrong password] --> P[failedPasswordAttempts++]
     WM[❌ wrong MFA / backup code] --> MM[failedMfaAttempts++]
     P & MM --> T{≥ 5?}
-    T -- yes --> L[🔒 lockedAt = now<br/>💬 ACCOUNT_LOCKED]
+    T -- yes --> L[🔒 lockedAt = now]
     L --> X{30 min elapsed?}
     X -- yes --> U[🔓 auto-unlock on next attempt]
-    L --> SU[superadmin PUT /admin-users/:id/unlock<br/>💬 ACCOUNT_UNLOCKED]
+    L --> SU[superadmin PUT /admin-users/:id/unlock]
     OKP[✅ correct password] --> RP[reset password counter]
     OKM[✅ correct code] --> RM[reset MFA counter]
 ```
@@ -141,7 +141,7 @@ Client IP is `req.ip` with `trust proxy = 1`; `X-Forwarded-For` is never read di
 | Database link | TLS; CA certificate pinned when `DATABASE_CA_CERT` is set (warning at boot otherwise) |
 | Error responses | Production hides stacks and Prisma internals (`{ success:false, error }`) |
 | Crash reports | Public endpoint: length-capped, rate-limited, logged as data only |
-| Secrets in config | Only via `config/env.js`; production refuses to boot without `JWT_SECRET`, `DATABASE_URL`, `ADMIN_PASSWORD` |
+| Secrets in config | Only via `config/env.js`; production refuses to boot without `JWT_SECRET`, `DATABASE_URL` |
 | Repository | `.env` files are git-ignored; CI secrets live in GitHub Environments |
 
 ## 7. 🧪 How security is verified
@@ -165,7 +165,6 @@ Client IP is `req.ip` with `trust proxy = 1`; `X-Forwarded-For` is never read di
 | Malformed JSON / > 10 kb bodies return 500 | Known defect, tracked in `known-defects.feature` |
 | Impossible calendar dates (`2026-02-30`) accepted | Known defect, tracked |
 | Ids with trailing characters parsed by `parseInt` | Known defect, tracked |
-| `ADMIN_PASSWORD` required but unused | Legacy configuration, safe to keep |
 
 ## 9. 🚨 Reporting a vulnerability
 

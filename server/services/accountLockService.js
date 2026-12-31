@@ -12,9 +12,7 @@
 
 const prisma = require('../lib/prisma');
 const logger = require('../config/logger');
-const { labelForRole } = require('../utils/labelForRole');
 const { ACCOUNT_LOCK_THRESHOLD, ACCOUNT_LOCK_COOLDOWN_MS } = require('../utils/constants');
-const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
 
 // Exported (not just used internally by clearLockState below) so a caller
 // that's already writing this row for another reason — mfaLogin() consuming
@@ -53,10 +51,6 @@ async function resetPasswordAttempts(adminUserId) {
   return prisma.adminUser.update({ where: { id: adminUserId }, data: { failedPasswordAttempts: 0 } });
 }
 
-async function resetMfaAttempts(adminUserId) {
-  return prisma.adminUser.update({ where: { id: adminUserId }, data: { failedMfaAttempts: 0 } });
-}
-
 /**
  * Shared by recordFailedPassword/recordFailedMfa below — increments the
  * given counter field and, if it just crossed the threshold, locks the
@@ -77,13 +71,6 @@ async function recordFailedAttempt(adminUser, field, reason) {
 
   if (lockedNow) {
     logger.warn('Account locked', { username: adminUser.username, role: adminUser.role, reason });
-    const roleLabel =
-      labelForRole(adminUser.role);
-    void notifySlack(SLACK_EVENTS.ACCOUNT_LOCKED, {
-      username: adminUser.username,
-      role: roleLabel,
-      reason: reason === 'mfa' ? 'Too many wrong MFA codes' : 'Too many wrong passwords',
-    });
   }
 
   return { lockedNow, remaining: Math.max(0, ACCOUNT_LOCK_THRESHOLD - nextCount) };
@@ -103,7 +90,6 @@ module.exports = {
   checkLock,
   clearLockState,
   resetPasswordAttempts,
-  resetMfaAttempts,
   recordFailedPassword,
   recordFailedMfa,
   CLEAR_LOCK_DATA,

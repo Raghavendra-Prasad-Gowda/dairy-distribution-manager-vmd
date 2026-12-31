@@ -56,6 +56,6 @@ flowchart TB
 | Tool | Version |
 |---|---|
 | Java | 21 (`maven.compiler.release`) |
-| Cucumber | 7.20 (JUnit Platform engine) |
-| REST Assured | 5.5 |
+| Cucumber | 8.1 (JUnit Platform engine) |
+| REST Assured | 7.0 |
 | Build | Maven (`pom.xml`) |

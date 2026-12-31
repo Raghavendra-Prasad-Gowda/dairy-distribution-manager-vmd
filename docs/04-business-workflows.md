@@ -36,7 +36,7 @@ flowchart TD
     G --> H[Upsert receipt rows<br/>productId · date · routeId]
     H --> I[recalculateDairyBalance brand, date, tx]
     I --> J[Commit]
-    J --> K[💬 STOCK_RECEIPT_SAVED]
+    J --> K[📝 audit line]
 ```
 
 | Rule | Detail |
@@ -142,7 +142,7 @@ sequenceDiagram
     API->>DB: tx: upsert dispatch + items, totalAmount
     API->>DB: recalculateSalespersonBalance(tx)
     API-->>UI: saved dispatch
-    API-)API: 💬 DISPATCH_SAVED
+    API-)API: 📝 audit line
 ```
 
 | Rule | Detail |
@@ -259,7 +259,7 @@ flowchart LR
     U[🧑‍💼 Admin action needing PIN] --> M[PinModal]
     M -->|POST /pin/verify| V{bcrypt match<br/>AppSettings.edit_pin}
     V -- yes --> OK[✅ action proceeds]
-    V -- no --> NO[❌ 400 Incorrect PIN<br/>💬 PIN_FAILED]
+    V -- no --> NO[❌ 400 Incorrect PIN]
     PL[📈 Profit & loss report] -->|if pl_pin_enabled| M2[PinModal → /pin/verify-pl]
 ```
 

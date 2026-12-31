@@ -6,10 +6,8 @@ const prisma = require('../../lib/prisma');
 const { getIndiaDateStr } = require('../../utils/dateUtils');
 const { isDayFinalizedForDispatcher } = require('../../services/dispatchDayFinalization');
 const logger = require('../../config/logger');
-const { notifySlack, SLACK_EVENTS } = require('../../utils/slack');
 const { audit } = require('../../utils/audit');
 const { assertFullAdmin } = require('../../utils/authz');
-const { resolveActor } = require('./_shared');
 
 // Dispatcher finalizes today: force-locks any salesperson still
 // unlocked/unsubmitted, then marks the day finalized. From that point on,
@@ -36,9 +34,7 @@ const finalizeDay = asyncHandler(async (req, res) => {
   }, { isolationLevel: 'Serializable' });
 
   logger.info('Dispatch day finalized', { date: todayStr, adminUserId: req.user.adminUserId });
-  const by = await resolveActor(req);
   void audit(req, 'dispatchDay.finalized', { businessDate: todayStr });
-  void notifySlack(SLACK_EVENTS.DISPATCH_DAY_FINALIZED, { date: todayStr, by });
   res.json({ success: true, data: { message: 'Day finalized', date: todayStr } });
 });
 
@@ -60,9 +56,7 @@ const unfinalizeDay = asyncHandler(async (req, res) => {
   await prisma.dispatchDayFinalization.delete({ where: { date: new Date(todayStr) } });
 
   logger.info('Dispatch day finalization reversed', { date: todayStr, adminUserId: req.user.adminUserId });
-  const by = await resolveActor(req);
   void audit(req, 'dispatchDay.unfinalized', { businessDate: todayStr });
-  void notifySlack(SLACK_EVENTS.DISPATCH_DAY_UNFINALIZED, { date: todayStr, by });
   res.json({ success: true, data: { message: 'Finalization reversed', date: todayStr } });
 });
 

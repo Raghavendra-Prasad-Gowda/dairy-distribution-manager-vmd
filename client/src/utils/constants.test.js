@@ -1,13 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { BRANDS, PAYMENT_MODES, BRAND_COLORS, DEFAULT_BRAND_COLOR, getBrandColors, getBrandHeaderHex } from './constants';
-
-describe('constants', () => {
-  it('exposes the three known brands and standard payment modes', () => {
-    expect(BRANDS).toEqual(['Nandini', 'Jersey', 'Gowardhan']);
-    expect(PAYMENT_MODES).toContain('Cash');
-    expect(PAYMENT_MODES).toContain('UPI');
-  });
-});
+import { PAYMENT_MODES, BRAND_COLORS, DEFAULT_BRAND_COLOR, getBrandColors, getBrandHeaderHex } from './constants';
 
 describe('getBrandColors', () => {
   it('returns the custom token set for a known brand', () => {

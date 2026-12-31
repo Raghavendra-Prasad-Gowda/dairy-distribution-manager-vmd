@@ -22,16 +22,16 @@ client/
 │   │   ├── ColdStartScreen.jsx # Shown while Render's free tier wakes up
 │   │   ├── VersionTag.jsx      # Build tag + commit (sidebar footer, login page)
 │   │   ├── PinModal.jsx        # Edit-PIN / P&L-PIN prompt before protected actions
-│   │   ├── BillSheet.jsx, BalanceLedger.jsx, BalanceSummaryCard.jsx, PaymentForm.jsx, BulkTopUpModal.jsx,
+│   │   ├── BillSheet.jsx, PaymentForm.jsx, BulkTopUpModal.jsx,
 │   │   │   ResetLedgerModal.jsx, ConfirmationModal.jsx, DateSelector.jsx, BrandTabs.jsx, Pagination.jsx, ...
-│   │   └── ui/                 # BrandedLoader (+ TumblerSpinner), Modal, Button, Alert, EmptyState, LoadingOverlay
+│   │   └── ui/                 # BrandedLoader (+ TumblerSpinner), Modal, Button, LoadingOverlay
 │   ├── context/
 │   │   ├── AuthContext.jsx     # JWT auth state, session timeout (2h), useAuth()
 │   │   └── NotificationContext.jsx  # useNotification() → notify(msg, type)
 │   ├── hooks/
 │   │   ├── useApiResource.js / useApiResources.js  # declarative GET(s) with loading/error/refetch
 │   │   ├── useMutation.js      # write with loading + error toast, resolves { ok, result | error }
-│   │   ├── usePaymentFilters.js, useDisclosure.js, useDebouncedValue.js
+│   │   ├── usePaymentFilters.js, useDisclosure.js
 │   ├── pages/
 │   │   ├── Dashboard.jsx, Login.jsx (incl. MFA steps), SalespersonOutstanding.jsx
 │   │   ├── daily/              # StockReceipt
@@ -45,7 +45,7 @@ client/
 │   │   ├── salesman/           # StockEntry, SalespersonBalance, MyStatement(+Print), ChangePassword
 │   │   └── dairy/PriceSetup.jsx  # rate master — has tests but is not routed in App.jsx
 │   ├── utils/                  # dateUtils (IST), session, productLayout, billPdf, billDisplay,
-│   │                           # numberToWords, salespersonProductStatement, appVersion, constants
+│   │                           # numberToWords, salespersonProductStatement, appVersion, constants, errorReporting
 │   ├── test/setup.js           # Vitest + RTL setup
 │   ├── App.jsx                 # Routes, lazy loading, ErrorBoundary wrapper
 │   └── main.jsx
@@ -75,8 +75,10 @@ client/
 ### Error Boundary
 - `ErrorBoundary` wraps the entire app in `App.jsx`.
 - Handles `ChunkLoadError` (Vercel redeploy stale chunks) with auto-reload (one attempt, guarded by sessionStorage).
-- Shows a friendly error UI for unexpected render errors and sends a crash report (with the build version) to `POST /errors/client`.
+- Shows a friendly error UI for unexpected render errors and sends a crash report (with the build version) to `POST /errors/client`, which the server logs and, with alerts on, posts to Slack.
 - Do not remove or bypass the ErrorBoundary.
+- Errors outside rendering (click handlers, timers, unawaited promises) go to the same endpoint through
+  `utils/errorReporting.js`, started in `main.jsx`. Failed API calls are not reported (the server logs them).
 
 ### Session Timeout
 - `AuthContext` clears auth state after 2 hours (`SESSION_MS = 2 * 60 * 60 * 1000` in `src/utils/session.js`).

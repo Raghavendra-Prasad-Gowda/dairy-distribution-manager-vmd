@@ -9,7 +9,7 @@
 |---|---|
 | **Framework** | React 19 · React Router 7 |
 | **Build** | Vite 8 (code-split, lazy pages) |
-| **Styling** | Tailwind CSS 3 · clsx · tailwind-merge · lucide-react icons |
+| **Styling** | Tailwind CSS 3 · lucide-react icons |
 | **Data** | One axios instance (`src/api/axios.js`) + `useApiResource` / `useMutation` hooks |
 | **Output** | Print routes + jsPDF bills (share sheet / WhatsApp fallback) |
 | **Tests** | Vitest + React Testing Library (here) · Playwright UI suite in [`automation-ui/`](automation-ui/README.md) |
@@ -90,7 +90,7 @@ client/
 2. 🕰️ Dates through `src/utils/dateUtils.js` (IST) — never `new Date()` for a business date.
 3. 💤 Pages are `lazy()` in `App.jsx`; routes are declared only there.
 4. ⏳ `BrandedLoader` for page/section loading, `TumblerSpinner` in buttons — never `Loader2`.
-5. 🔢 Product lists sorted with `src/utils/productLayout.js`.
+5. 🔢 Product lists sorted brand → category → product order → name.
 6. 🔑 Auth is the `Authorization` header from `localStorage`; never rely on the cookie.
 
 Full rules: [CLAUDE.md](CLAUDE.md) · [root CLAUDE.md](../CLAUDE.md)

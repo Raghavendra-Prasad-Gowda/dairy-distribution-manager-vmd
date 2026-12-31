@@ -1,5 +1,3 @@
-export const BRANDS = ['Nandini', 'Jersey', 'Gowardhan'];
-
 export const PAYMENT_MODES = ['Cash', 'UPI', 'NEFT', 'RTGS', 'Cheque'];
 
 // Width of the pinned Product column in the two Brand → Category → Product

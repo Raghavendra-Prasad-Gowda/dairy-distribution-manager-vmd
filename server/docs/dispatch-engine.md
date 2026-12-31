@@ -15,7 +15,7 @@ Code: [`controllers/dispatches/`](../controllers/dispatches), [`services/dispatc
 | `dispatches/write.js` | `createOrUpdate`, `remove` | Upsert entries + salesperson cascade |
 | `dispatches/lockLifecycle.js` | `submit`, `lock`, `unlock`, `openForEntry` | Lock state machine |
 | `dispatches/dayFinalization.js` | `finalizeDay`, `unfinalizeDay` | Day close |
-| `dispatches/_shared.js` | `resolveActor`, `isEffectivelyLocked`, `resolveSalespersonItemPricing`, `assertDispatcherCanToggleLock` | Shared rules |
+| `dispatches/_shared.js` | `isEffectivelyLocked`, `resolveSalespersonItemPricing`, `assertDispatcherCanToggleLock` | Shared rules |
 
 ## 2. 💾 Save flow (`POST /dispatches`)
 
@@ -35,7 +35,7 @@ flowchart TD
     H -- no --> X4[400 product not available]
     H -- yes --> I[Serializable tx:<br/>upsert dispatch · replace items ·<br/>totalAmount = Σ qty × price]
     I --> J[recalculateSalespersonBalance tx]
-    J --> K[💬 DISPATCH_SAVED · actor = Admin / Dispatcher / Salesperson self]
+    J --> K[📝 audit line]
 ```
 
 ### Pricing resolution (`resolveSalespersonItemPricing`)
@@ -91,7 +91,7 @@ flowchart LR
     NUM -- yes --> N1[billNumber = last + 1]
     NUM -- no --> N2[AppSettings.bill_number_start or 1]
     N1 & N2 --> INS[insert Bill with lines JSON]
-    INS --> SL[💬 BILL_GENERATED]
+    INS --> SL[📝 audit line]
 ```
 
 | Rule | Implementation |

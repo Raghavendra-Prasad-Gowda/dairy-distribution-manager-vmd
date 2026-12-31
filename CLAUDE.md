@@ -71,7 +71,7 @@ dairy-distribution-manager-vmd/
 │   │   ├── accountantLock.js, paymentLock.js  # accountant's per date locks
 │   │   ├── dailyTotals.js             # Logs today's totals from the database for the Grafana dashboard
 │   │   ├── depositRules.js            # qualifiesForDeposit, calculateLineDeposit
-│   │   ├── stockGuard.js              # Dispatch stock availability check
+│   │   ├── stockGuard.js              # Dispatch stock check — deliberately not wired in (see dispatches/write.js)
 │   │   ├── dispatchDayFinalization.js # isDayFinalizedForDispatcher (past days auto-finalized)
 │   │   ├── mfaService.js              # TOTP enrolment/verification, backup codes
 │   │   └── accountLockService.js      # Wrong-password / wrong-MFA lock-out
@@ -81,7 +81,8 @@ dairy-distribution-manager-vmd/
 │   │   ├── authz.js                   # assertRole / assertAdmin — in-controller defence in depth
 │   │   ├── actor.js                   # Acting admin's username for createdBy/updatedBy
 │   │   ├── audit.js                   # One audit log line per business change, for Grafana
-│   │   ├── slack.js                   # Slack cards — kept but switched off (SLACK_CARDS_ENABLED)
+│   │   ├── errorAlerts.js             # Slack cards: 4xx/5xx, server start/stop, frontend crashes
+│   │   ├── slack.js                   # Webhook post + escaping for errorAlerts.js
 │   │   ├── dateUtils.js               # getIndiaDateStr, getIndiaTomorrowStr (IST helpers)
 │   │   ├── productLayout.js           # Canonical product sort (catOrder map, `::` key) — use it
 │   │   ├── billFormat.js              # Bill Brand → Product aggregation + rate derivation
@@ -115,10 +116,10 @@ dairy-distribution-manager-vmd/
     │   ├── api/axios.js               # Shared Axios instance — ALWAYS use this
     │   ├── api/coldStart.js           # Detects a sleeping Render backend → ColdStartScreen
     │   ├── context/                   # AuthContext (2h session, useAuth), NotificationContext (notify)
-    │   ├── hooks/                     # useApiResource(s), useMutation, useDisclosure, useDebouncedValue, ...
+    │   ├── hooks/                     # useApiResource(s), useMutation, useDisclosure, ...
     │   ├── components/                # Layout, ErrorBoundary, BrandTabs, Pagination, PinModal, BillSheet,
-    │   │   │                          # BalanceLedger, PaymentForm, BulkTopUpModal, VersionTag, ...
-    │   │   └── ui/                    # BrandedLoader (+ TumblerSpinner), Modal, Button, Alert, EmptyState
+    │   │   │                          # PaymentForm, BulkTopUpModal, VersionTag, ...
+    │   │   └── ui/                    # BrandedLoader (+ TumblerSpinner), Modal, Button, LoadingOverlay
     │   ├── pages/
     │   │   ├── Dashboard.jsx, Login.jsx, SalespersonOutstanding.jsx
     │   │   ├── daily/StockReceipt.jsx
@@ -130,7 +131,7 @@ dairy-distribution-manager-vmd/
     │   │   │   └── salesmanPrices/    # Modals/tables used by SalesmanPricesSetup (incl. ExceptionManagerModal)
     │   │   ├── salesman/              # StockEntry, SalespersonBalance, MyStatement(+Print), ChangePassword
     │   │   └── dairy/PriceSetup.jsx   # Dairy rate master — tested but NOT routed in App.jsx yet
-    │   └── utils/                     # dateUtils (IST — ALWAYS), session, productLayout, billPdf,
+    │   └── utils/                     # dateUtils (IST — ALWAYS), session, billPdf,
     │                                  # billDisplay, numberToWords, appVersion, constants
     └── automation-ui/                 # TypeScript: Playwright Test UI suite vs deployed env
         ├── CLAUDE.md                  # UI automation sub-contract
@@ -219,7 +220,7 @@ Both sign in through `POST /auth/login`.
 | `AppSettings` | Key/value app config: `edit_pin`, `pl_pin` (bcrypt hashes), `pl_pin_enabled` | `key` is the id |
 | `Bill` | Cash/credit bill issued to a salesperson | unique `billNumber`; `lines` is a frozen JSON snapshot — an array of brands, each with the individual products actually dispatched (not a generalized bucket, and not further split by category) |
 
-There is no client-error table: crash reports from `POST /errors/client` are only logged (`Client error` warning), plus a Slack card if cards are on.
+There is no client-error table: crash reports from `POST /errors/client` are only logged (`Client error` warning), plus a Slack card when alerts are on.
 
 ### Critical: `category` is a String on `Product`
 
@@ -490,7 +491,7 @@ Never swallow errors with empty `catch` blocks. Let `asyncHandler` propagate the
 
 Because `product.category` is a plain string (not a relation), Prisma cannot sort by `category.displayOrder` in one query. Every place that renders a sorted product list MUST apply this pattern.
 
-**On the server, use the shared helpers in `server/utils/productLayout.js`** (`buildCategoryOrderMap`, `getCategoryOrder`, `compareProductsByLayout`, key delimiter `::`) instead of re-writing the map + comparator; the client has the equivalent in `client/src/utils/productLayout.js`. The snippet below shows what they do:
+**On the server, use the shared helpers in `server/utils/productLayout.js`** (`buildCategoryOrderMap`, `getCategoryOrder`, `compareProductsByLayout`, key delimiter `::`) instead of re-writing the map + comparator; the client has no shared helper. The snippet below shows what they do:
 
 **Backend — catOrder Map pattern**
 ```js
@@ -540,9 +541,16 @@ const sortedGroups = Object.entries(grouped).sort(([a], [b]) => {
 Every **business change** must write one audit line. Grafana reads these lines (`config/lokiTransport.js`), and they are
 the record of who changed what.
 
-**Slack cards are switched off for now.** The code is kept (`utils/slack.js`, the `notifySlack` calls and their tests):
-leave the existing calls in place, but new writes do not need a card. `SLACK_CARDS_ENABLED=true` plus
-`SLACK_WEBHOOK_URL` turns them back on. The test-suite result cards from GitHub Actions are separate and stay on.
+**The app sends Slack cards for health and for risky changes:** every 4xx and 5xx response, server start and stop, and frontend
+crashes (`utils/errorAlerts.js`), on when `SLACK_ERROR_ALERTS_ENABLED=true`. Alerting is done in Slack only; Grafana
+is for monitoring and has no alert rules. Request and response bodies on a card are masked with `utils/maskBody.js`:
+add any new secret field name there. The test-suite result cards from GitHub Actions are separate and stay on.
+
+A business change posts a card only if `utils/riskAlerts.js` lists it (deleted or edited dairy payments, top-ups,
+stock wiped, halved or changed before yesterday, stock at a price other than cost, cost price and PIN changes, and the
+salesman equivalents: collections, top-ups, stock entries, ledger reset and bill deletion; also admin accounts and MFA,
+salesman prices and product access, deposits, and unlocks).
+`audit()` decides; add a rule there, never a card call in a controller. Normal daily entry stays quiet.
 
 ```js
 // ✅ Correct — fire-and-forget, after the change is saved (and after any $transaction)
@@ -892,7 +900,7 @@ Whenever you **add or change** an endpoint, controller, service, validation sche
 
 ### 17.2 Audit line
 - Every business change writes `void audit(req, '<record>.<pastVerb>', {...})` once it is saved — never await
-- See Section 10 for the fields, and what must never be logged. Slack cards are switched off; new writes need none
+- See Section 10 for the fields, and what must never be logged. A Slack card only for the risky changes in `utils/riskAlerts.js`
 
 ### 17.3 Product display order
 - Any new endpoint that returns products must fetch `category.findMany` and apply the catOrder Map sort
@@ -918,7 +926,6 @@ All server config is validated in `server/config/env.js` (Zod) at boot. "Prod" m
 | `DIRECT_URL` | No | Direct connection for migrations (`prisma.config.ts`) |
 | `DATABASE_CA_CERT` | No | Managed Postgres CA cert (PEM) — pins TLS verification in production. Unset falls back to unverified TLS with a boot-time warning. See `server/utils/dbUrl.js` |
 | `JWT_SECRET` | Prod | Min 32 chars. Also derives the MFA secret encryption key — rotating it invalidates every enrolled authenticator |
-| `ADMIN_PASSWORD` | Prod | Still required by `config/env.js` but no longer read by any code (legacy; the superadmin comes from the two vars below) |
 | `SUPERADMIN_USERNAME` / `SUPERADMIN_PASSWORD` | No | When both set, `seed.js` creates/syncs the superadmin on every boot; unset = no superadmin seeding |
 | `EDIT_PIN` | No | Seeds the edit PIN and P&L PIN on the **first** boot only (falls back to `123456` — set it). Afterwards PINs are changed in the superadmin UI and stored hashed in `AppSettings` |
 | `CLIENT_ORIGIN` | No | Comma-separated CORS origins (default `http://localhost:5173`) — set it in every deployed env |
@@ -928,9 +935,10 @@ All server config is validated in `server/config/env.js` (Zod) at boot. "Prod" m
 | `BULK_WRITE_RATE_LIMIT_MAX` | No | Requests per IP per minute on the bulk-write routes (default `30`). Raise only on a test environment (the UI automation drives these routes quickly) — never in production |
 | `LOKI_URL` / `LOKI_USER` / `LOKI_TOKEN` | No | All three set = request logs, audit lines, warnings and errors also go to Grafana Loki (`config/lokiTransport.js`) |
 | `LOKI_ENV` | No | `env` label on Loki logs (default `NODE_ENV`) |
-| `SLACK_CARDS_ENABLED` | No | Slack cards are off unless this is `true` (Section 10) |
-| `SLACK_WEBHOOK_URL` | No | Slack incoming webhook, used only when cards are on |
-| `APP_URL` | No | "Open App" link in Slack card footers |
+| `SLACK_WEBHOOK_URL` | No | Slack incoming webhook for the error alerts |
+| `SLACK_ERROR_ALERTS_ENABLED` | No | `true` = Slack cards for 4xx/5xx, server start/stop and frontend crashes (`utils/errorAlerts.js`) |
+| `SLACK_ALERT_WEBHOOK_URL` | No | Webhook for those alerts; falls back to `SLACK_WEBHOOK_URL` |
+| `GRAFANA_DASHBOARD_URL` | No | Dashboard address; adds an "Open in Grafana" link to those cards |
 | `APP_VERSION` | No | Overrides the build tag shown in `/health` (Section 18a) |
 
 ### Client

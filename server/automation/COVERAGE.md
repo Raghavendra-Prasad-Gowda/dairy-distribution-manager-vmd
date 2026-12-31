@@ -34,9 +34,10 @@ To avoid testing the same behaviour twice, the mocked suite was cut from 1,450 t
 |---|---:|---|
 | `validate`, `billFormat`, `depositRules`, `paymentLedger`, `pagination`, `authz`, `productLayout`, `logger`, `env` (incl. the rate-limit settings), `dbUrl`, `balanceServiceStandalone` | 117 | Unit tests that call a function directly. There is no HTTP surface to reach them through. Their behaviour is exercised indirectly: validation rules, bill lines, deposit maths, ledger cascades, paging and category ordering all have scenarios. |
 | `seed` | 6 | Superadmin sync at boot (`prisma/seed.js`): runs before the server accepts requests, so there is no HTTP surface. The "two superadmins" case that crashed a deploy cannot be created on a live environment without breaking it. Covered: create, password-only sync, either of two superadmins named by the env, deterministic rename, refusal to take over an admin/dispatcher username. |
-| `version` (6 of its 7) | 6 | Unit tests of version detection and Slack card text. The 7th (oversized `version` field is refused) is covered in `client-errors.feature`. |
+| `version` (6 of its 7) | 6 | Unit tests of version detection. The 7th (oversized `version` field is refused) is covered in `client-errors.feature`. |
 | `mfa`, `mfaService`, `accountLock` | 104 | Every sign-in attempt counts toward the 20-an-hour limit, and a lock-out locks a real account. Only the token-level behaviour is covered (`authentication.feature`). |
-| `slack`, `securityHardening` | 52 | Test the Slack card builder and escaping, which has no HTTP output. (Every write that fires a card is exercised by the other features.) |
+| `errorAlerts` | 12 | The alert goes to a Slack webhook, which has no HTTP output: card content, repeat grouping, the 4xx cap, a failing webhook, and the server and crash cards. |
+| `riskAlerts` | 11 | Which changes post a Slack card, the price check and the card itself: Slack has no HTTP output. |
 
 ## Files ported, with the exceptions inside them
 

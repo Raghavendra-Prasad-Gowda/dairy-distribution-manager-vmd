@@ -18,6 +18,7 @@ flowchart TB
 | Order matters because… |
 |---|
 | `ErrorBoundary` is outermost so a crash inside any provider is still caught and reported |
+| Errors outside rendering are reported by `utils/errorReporting.js`, started in `main.jsx` (failed API calls excluded, 10 per page load) |
 | `AuthProvider` needs the router to redirect on logout/expiry |
 | `NotificationProvider` sits inside auth so login errors can be shown |
 

@@ -35,17 +35,15 @@ Menus are defined per role in `Layout.jsx`; items can carry `superAdminOnly`. Br
 | `PinModal` | Edit/P&L PIN prompt (`verifyPath` prop) |
 | `ConfirmationModal` | Destructive-action confirm |
 | `PaymentForm`, `BulkTopUpModal`, `ResetLedgerModal` | Payment and ledger operations |
-| `BalanceLedger`, `BalanceSummaryCard` | Ledger tables and totals |
 | `ReportFilters` (`DateRange`, `SelectFilter`, `BalanceBanner`) | Report filter boxes and the outstanding-balance band |
 | `DepositSettingsModal` | A brand's deposit switch and rate (Dairy Settings → Brands, Deposit report) |
 | `BillSheet` | On-screen bill layout (matches the PDF) |
 | `DispatchStockSummary` | Per-product dispatch totals with pinned product column |
-| `SaveOverlay` | Top-right save toast (auto-dismiss on success, manual close on error) |
 | `StatusBadge` | Cleared / outstanding / partial pill |
 
 ### `components/ui/` primitives
 
-`BrandedLoader` (+ `TumblerSpinner`), `Modal`, `Button`, `Alert`, `EmptyState`, `LoadingOverlay`.
+`BrandedLoader` (+ `TumblerSpinner`), `Modal`, `Button`, `LoadingOverlay`.
 
 ## 3. 🥛 BrandedLoader
 
@@ -74,7 +72,6 @@ Menus are defined per role in `Layout.jsx`; items can carry `superAdminOnly`. Br
 | Topic | Rule |
 |---|---|
 | Framework | Tailwind CSS 3 utilities; global CSS only in `index.css` |
-| Merging | `twMerge(clsx(...))` for conditional classes |
 | Brand colours | `BRAND_COLORS`, `getBrandColors(name, index)`, `getBrandHeaderHex` in `utils/constants.js` (Nandini amber, Jersey sky, Gowardhan violet; others get a default palette) |
 | Icons | `lucide-react` |
 | Print | `.no-print` hides controls; print pages use their own stylesheet-friendly layout |
@@ -89,12 +86,6 @@ Menus are defined per role in `Layout.jsx`; items can carry `superAdminOnly`. Br
 
 ## 5. 🔢 Product lists
 
-Use `utils/productLayout.js`:
-
-| Export | Purpose |
-|---|---|
-| `buildCategoryOrderMap(categories)` | name → displayOrder |
-| `compareByLayout(a, b)` / `sortByLayout(products)` | brand → category → product order → name |
-| `sortCategoryGroups(grouped, categories)` | Order grouped sections by category |
+Sort brand → category → product order → name. There is no shared client helper.
 
 The Exception Manager relies on `categoryDisplayOrder` returned by the API.

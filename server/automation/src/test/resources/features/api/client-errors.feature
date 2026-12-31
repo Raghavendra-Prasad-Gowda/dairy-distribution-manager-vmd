@@ -34,6 +34,7 @@ Feature: Frontend crash reports
     Examples:
       | field   | length |
       | message | 2001   |
+      | device  | 61     |
       | stack   | 5001   |
       | page    | 301    |
       | version | 61     |

@@ -324,11 +324,11 @@ Feature: Stock entries (dispatches)
     And the JSON amount "data[0].totalAmount" equals "0"
     And the JSON field "data[0].isAdminUnlocked" equals "true"
 
-  Scenario: Saving as part of a submit behaves like a normal save
+  Scenario: A saved past entry can be cleared again
     Given a salesperson with a clean ledger "other"
     When admin calls "POST /api/v1/dispatches" with:
       """
-      { "salespersonId": ${other.id}, "dispatchDate": "${today-2}", "submitting": true,
+      { "salespersonId": ${other.id}, "dispatchDate": "${today-2}",
         "items": [ { "productId": ${milk.id}, "quantity": 2, "unitPrice": 10 } ] }
       """
     Then the response status is 201
@@ -337,7 +337,7 @@ Feature: Stock entries (dispatches)
       | ${today-2} | 20    | 20      |
     When admin calls "POST /api/v1/dispatches" with:
       """
-      { "salespersonId": ${other.id}, "dispatchDate": "${today-2}", "submitting": true, "items": [] }
+      { "salespersonId": ${other.id}, "dispatchDate": "${today-2}", "items": [] }
       """
     Then the JSON field "data.message" equals "Stock entry cleared"
 

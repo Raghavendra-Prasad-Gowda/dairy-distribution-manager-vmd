@@ -28,12 +28,12 @@ server/
 │   ├── balanceService.js   # Balance cascade logic (dairy + salesperson)
 │   ├── paymentLedger.js    # Shared payment date-change cascade + bulk-entity validation
 │   ├── depositRules.js     # Deposit qualification + per-line deposit
-│   ├── stockGuard.js       # Dispatch stock availability
+│   ├── stockGuard.js       # Dispatch stock check — deliberately not wired in
 │   ├── dispatchDayFinalization.js
 │   ├── mfaService.js       # TOTP + backup codes
 │   └── accountLockService.js
 ├── utils/                  # validate, AppError, authz, actor, audit, dateUtils, productLayout, billFormat,
-│                           # pagination, mfaCrypto, dbUrl, version, constants
+│                           # pagination, mfaCrypto, dbUrl, version, constants, maskBody, errorAlerts, slack
 ├── lib/
 │   └── prisma.js           # Singleton Prisma client (PrismaPg adapter)
 ├── prisma/
@@ -121,14 +121,15 @@ server/
   bcrypt-hashed and consumed on use. Never log or return a secret after enrolment.
 - Lock-out: `services/accountLockService.js` — 5 wrong passwords or MFA codes (`ACCOUNT_LOCK_THRESHOLD`) lock
   an AdminUser for 30 min (`ACCOUNT_LOCK_COOLDOWN_MS`); expiry is checked on login, no background job.
-- Untrusted text going into Slack cards (public client-error beacon) must pass through `escapeSlack`.
+- Untrusted text going into Slack alert cards must pass through `escapeSlack`.
+- Alert cards carry request and response bodies: name any new secret field so `utils/maskBody.js` masks it.
 - Client IP for logs is `req.ip` (trust proxy = 1). Never read `X-Forwarded-For` directly; it is client-spoofable.
 - Payload limit: `express.json({ limit: '10kb' })`.
 - JWT expiry: 2 hours (`JWT_EXPIRES_IN: 7200`). Client session timeout must match (`SESSION_MS = 2 * 60 * 60 * 1000`).
 - Auth is the `Authorization: Bearer` header only. Login also sets a cookie, but `authenticate` does not honour it — do not start.
 - No secrets in code, and **no insecure fallback defaults for secrets**. All config is read
   through `config/env.js`, which validates `process.env` with Zod at boot and **fails closed
-  in production** (missing/short `JWT_SECRET`, `DATABASE_URL`, `ADMIN_PASSWORD` refuse to boot).
+  in production** (missing/short `JWT_SECRET`, `DATABASE_URL` refuse to boot).
   Never read `process.env` for a secret directly — import `config/env.js`. Exceptions: `logger.js`
   and `index.js` read `NODE_ENV`, `utils/version.js` reads build metadata.
 

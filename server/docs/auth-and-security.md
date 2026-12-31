@@ -48,8 +48,8 @@ stateDiagram-v2
     MfaVerify --> MfaFail: wrong code → recordFailedMfa
     MfaSetup --> Session: /setup-required → /confirm-required
     Salesman --> Session
-    Session --> [*]: accessToken (2 h) · 💬 LOGIN
-    Fail --> [*]: 401 · 💬 FAILED_LOGIN
+    Session --> [*]: accessToken (2 h)
+    Fail --> [*]: 401
 ```
 
 ## 3. 🔐 Secrets handling
@@ -68,7 +68,7 @@ stateDiagram-v2
 |---|---|
 | `ACCOUNT_LOCK_THRESHOLD` | 5 failures (password **or** MFA counter) |
 | `ACCOUNT_LOCK_COOLDOWN_MS` | 30 minutes, evaluated on the next attempt |
-| Events | `ACCOUNT_LOCKED`, `ACCOUNT_UNLOCKED` |
+| Events | `Account locked` warning log; `adminUser.unlocked` audit line |
 
 ## 5. ⏱️ Rate limiters
 
@@ -92,7 +92,7 @@ flowchart LR
     F --> APP[imported by app, lib, utils]
 ```
 
-In production `DATABASE_URL`, `JWT_SECRET` (≥ 32) and `ADMIN_PASSWORD` are required; dev gets safe local
+In production `DATABASE_URL` and `JWT_SECRET` (≥ 32) are required; dev gets safe local
 defaults that are never used in production.
 
 ## 7. 🧱 Hardening checklist for new endpoints
