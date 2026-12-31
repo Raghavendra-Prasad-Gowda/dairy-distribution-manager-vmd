@@ -40,7 +40,7 @@ flowchart LR
 | 📝 Audit | One `audit` line per business change | Who did what, when |
 | 🧮 Daily totals | `dailyTotals` lines | Today's money, routes, submissions and locks on the Grafana dashboard |
 | 🚨 Errors | `error` lines (unexpected errors, process crash, failed boot) and `warn` lines (`Account locked`, `Client error`) | Incident investigation. |
-| 🧯 Crash reports | ErrorBoundary → `POST /errors/client` → `Client error` warning | Frontend failures with build version |
+| 🧯 Crash reports | ErrorBoundary and `utils/errorReporting.js` (click and background errors) → `POST /errors/client` → `Client error` warning | Frontend failures with build version |
 | 🔔 Alerts | Slack cards from the app (see below) | The only alerting: no alert rules are set in Grafana |
 | 📊 Pipeline | Slack API/UI result cards per staging run (sent by GitHub Actions, not the app) | Release health |
 

@@ -82,7 +82,7 @@ flowchart LR
     P[process-level crash] --> PC[logger.error · flush to Loki · exit]
 ```
 
-Warnings that matter: `Account locked` (5 wrong passwords or MFA codes) and `Client error` (a page crashed in someone's
+Warnings that matter: `Account locked` (5 wrong passwords or MFA codes) and `Client error` (a page crashed, or a click or background task failed, in someone's
 browser, with its build and page). The app sends no alerts itself; add a Grafana alert rule on these lines for that.
 
 ## 4. 💬 Error alerts (Slack)

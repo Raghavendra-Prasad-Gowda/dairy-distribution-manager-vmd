@@ -45,7 +45,7 @@ client/
 │   │   ├── salesman/           # StockEntry, SalespersonBalance, MyStatement(+Print), ChangePassword
 │   │   └── dairy/PriceSetup.jsx  # rate master — has tests but is not routed in App.jsx
 │   ├── utils/                  # dateUtils (IST), session, productLayout, billPdf, billDisplay,
-│   │                           # numberToWords, salespersonProductStatement, appVersion, constants
+│   │                           # numberToWords, salespersonProductStatement, appVersion, constants, errorReporting
 │   ├── test/setup.js           # Vitest + RTL setup
 │   ├── App.jsx                 # Routes, lazy loading, ErrorBoundary wrapper
 │   └── main.jsx
@@ -77,6 +77,8 @@ client/
 - Handles `ChunkLoadError` (Vercel redeploy stale chunks) with auto-reload (one attempt, guarded by sessionStorage).
 - Shows a friendly error UI for unexpected render errors and sends a crash report (with the build version) to `POST /errors/client`, which the server logs and, with alerts on, posts to Slack.
 - Do not remove or bypass the ErrorBoundary.
+- Errors outside rendering (click handlers, timers, unawaited promises) go to the same endpoint through
+  `utils/errorReporting.js`, started in `main.jsx`. Failed API calls are not reported (the server logs them).
 
 ### Session Timeout
 - `AuthContext` clears auth state after 2 hours (`SESSION_MS = 2 * 60 * 60 * 1000` in `src/utils/session.js`).
