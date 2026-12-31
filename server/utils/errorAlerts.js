@@ -1,8 +1,7 @@
 'use strict';
 
 /**
- * Slack alert for every 4xx and 5xx response. Separate from the business cards in utils/slack.js
- * (SLACK_CARDS_ENABLED): these need SLACK_ERROR_ALERTS_ENABLED=true and a webhook.
+ * Slack alert for every 4xx and 5xx response. The only Slack cards the app sends. Needs SLACK_ERROR_ALERTS_ENABLED=true and a webhook.
  *
  * The first failure of a kind (status + method + route) is sent at once. Repeats within 5 minutes are counted and
  * sent as one follow-up card, so a retry loop cannot flood the channel or hit Slack's rate limit. 4xx cards are
@@ -166,4 +165,4 @@ function errorAlertMiddleware(req, res, next) {
   next();
 }
 
-module.exports = { errorAlertMiddleware, errorAlertsEnabled: enabled, createErrorAlerter, buildErrorCard, detailsOf };
+module.exports = { errorAlertMiddleware, createErrorAlerter, buildErrorCard, detailsOf };

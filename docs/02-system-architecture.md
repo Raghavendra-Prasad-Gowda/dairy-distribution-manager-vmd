@@ -218,7 +218,7 @@ sequenceDiagram
 | **Single source of truth** | Ledger formula in `balanceService`, deposit rule in `depositRules`, sort in `productLayout` |
 | **Consistency over throughput** | Serializable transactions for every ledger mutation |
 | **Server is the authority** | Prices, permissions, locks and dates are decided server-side |
-| **Observable by default** | Every write produces an audit card; every crash produces an alert |
+| **Observable by default** | Every write produces an audit line; every 4xx/5xx response produces a Slack alert |
 | **Stateless API** | JWT in a header; any instance can serve any request |
 
 ➡️ Rationale for each decision: [11-architecture-decisions.md](11-architecture-decisions.md)

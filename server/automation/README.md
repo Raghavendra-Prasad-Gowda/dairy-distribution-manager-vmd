@@ -102,4 +102,4 @@ Fix the server, delete the `@known-defect` tag, and the scenario joins the gate.
 ## ⚠️ Side effects
 
 A full run performs several hundred writes, each with a request line and an audit line in the testing backend's logs. If
-Slack cards are switched on there (`SLACK_CARDS_ENABLED`), use a quiet channel.
+error alerts are switched on there (`SLACK_ERROR_ALERTS_ENABLED`), the refusal scenarios post 4xx cards: use a quiet channel.

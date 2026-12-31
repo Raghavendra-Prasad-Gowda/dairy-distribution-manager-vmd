@@ -70,13 +70,13 @@ flowchart LR
 | POST | `/mfa/setup-required` | 🌐 + `mfaToken` | `{ mfaToken }` | `{ otpauth, qrCodeDataUrl }` |
 | POST | `/mfa/confirm-required` | 🌐 + `mfaToken` | `{ mfaToken, code }` | Session + backup codes |
 | POST | `/change-password` | 🔑 | `{ currentPassword, newPassword }` | Salesman or admin |
-| POST | `/logout` | 🔑 | — | `LOGOUT` card |
+| POST | `/logout` | 🔑 | — | |
 
 ## 4. 💥 Client errors — `/errors/client`
 
 | Method | Path | Auth | Body | Notes |
 |---|---|---|---|---|
-| POST | `/` | 🌐 (30/h, always 200) | `{ message, stack?, page?, version? }` | Forwards a `CLIENT_ERROR` card |
+| POST | `/` | 🌐 (30/h, always 200) | `{ message, stack?, page?, version? }` | Logs the crash |
 
 ## 5. 📚 Catalog
 

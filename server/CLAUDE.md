@@ -121,7 +121,7 @@ server/
   bcrypt-hashed and consumed on use. Never log or return a secret after enrolment.
 - Lock-out: `services/accountLockService.js` — 5 wrong passwords or MFA codes (`ACCOUNT_LOCK_THRESHOLD`) lock
   an AdminUser for 30 min (`ACCOUNT_LOCK_COOLDOWN_MS`); expiry is checked on login, no background job.
-- Untrusted text going into Slack cards (public client-error beacon) must pass through `escapeSlack`.
+- Untrusted text going into Slack alert cards must pass through `escapeSlack`.
 - Client IP for logs is `req.ip` (trust proxy = 1). Never read `X-Forwarded-For` directly; it is client-spoofable.
 - Payload limit: `express.json({ limit: '10kb' })`.
 - JWT expiry: 2 hours (`JWT_EXPIRES_IN: 7200`). Client session timeout must match (`SESSION_MS = 2 * 60 * 60 * 1000`).

@@ -15,7 +15,7 @@ Code: [`controllers/dispatches/`](../controllers/dispatches), [`services/dispatc
 | `dispatches/write.js` | `createOrUpdate`, `remove` | Upsert entries + salesperson cascade |
 | `dispatches/lockLifecycle.js` | `submit`, `lock`, `unlock`, `openForEntry` | Lock state machine |
 | `dispatches/dayFinalization.js` | `finalizeDay`, `unfinalizeDay` | Day close |
-| `dispatches/_shared.js` | `resolveActor`, `isEffectivelyLocked`, `resolveSalespersonItemPricing`, `assertDispatcherCanToggleLock` | Shared rules |
+| `dispatches/_shared.js` | `isEffectivelyLocked`, `resolveSalespersonItemPricing`, `assertDispatcherCanToggleLock` | Shared rules |
 
 ## 2. 💾 Save flow (`POST /dispatches`)
 

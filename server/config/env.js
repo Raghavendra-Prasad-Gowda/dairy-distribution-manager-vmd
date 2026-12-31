@@ -90,13 +90,10 @@ const schema = z.object({
     (val) => val || 'http://localhost:5173',
     z.string()
   ),
-  APP_URL: z.string().optional().default(''),
 
   // Optional integrations
-  // Slack cards are off unless this is exactly 'true', even when a webhook is set.
-  SLACK_CARDS_ENABLED: z.string().optional().transform((val) => val === 'true'),
   SLACK_WEBHOOK_URL: z.string().url().optional(),
-  // 4xx/5xx alert cards (utils/errorAlerts.js), independent of SLACK_CARDS_ENABLED. The alert webhook is optional:
+  // 4xx/5xx alert cards (utils/errorAlerts.js). The alert webhook is optional:
   // set it to send alerts to their own channel, otherwise SLACK_WEBHOOK_URL is used.
   SLACK_ERROR_ALERTS_ENABLED: z.string().optional().transform((val) => val === 'true'),
   SLACK_ALERT_WEBHOOK_URL: z.string().url().optional(),

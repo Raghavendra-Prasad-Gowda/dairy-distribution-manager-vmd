@@ -6,10 +6,9 @@ const AppError = require('../../utils/AppError');
 const prisma = require('../../lib/prisma');
 const { recalculateSalespersonBalance } = require('../../services/balanceService');
 const logger = require('../../config/logger');
-const { notifySlack, SLACK_EVENTS } = require('../../utils/slack');
 const { audit } = require('../../utils/audit');
 const { assertAdmin } = require('../../utils/authz');
-const { ADMIN_TIER, resolveActor, assertDispatcherCanToggleLock, assertAccountantTodayOnly, assertAccountantDayOpen } = require('./_shared');
+const { ADMIN_TIER, assertDispatcherCanToggleLock, assertAccountantTodayOnly, assertAccountantDayOpen } = require('./_shared');
 
 // Salesman submits their entry — locks it. Admin may also call this as a
 // convenience, but dispatcher is excluded (they use lock/unlock, not submit).
@@ -38,12 +37,6 @@ const submit = asyncHandler(async (req, res) => {
   void audit(req, 'dispatch.submitted', {
     salespersonId: dispatch.salespersonId, businessDate: dateStr, newAmount: Number(dispatch.totalAmount),
   });
-  void notifySlack(SLACK_EVENTS.DISPATCH_SUBMITTED, {
-    salespersonId: dispatch.salespersonId,
-    date:          dateStr,
-    itemCount:     dispatch.items.length,
-    totalAmount:   Number(dispatch.totalAmount),
-  });
   res.json({ success: true, data: { message: 'Stock entry submitted and locked' } });
 });
 
@@ -66,15 +59,8 @@ const lock = asyncHandler(async (req, res) => {
   });
 
   logger.info('Stock entry locked by admin', { id, salespersonId: dispatch.salespersonId });
-  const by = await resolveActor(req);
   void audit(req, 'dispatch.locked', {
     salespersonId: dispatch.salespersonId, businessDate: dispatch.dispatchDate.toISOString().slice(0, 10),
-  });
-  void notifySlack(SLACK_EVENTS.DISPATCH_LOCK_CHANGED, {
-    action:        'locked',
-    salespersonId: dispatch.salespersonId,
-    date:          dispatch.dispatchDate.toISOString().slice(0, 10),
-    by,
   });
   res.json({ success: true, data: { message: 'Stock entry locked' } });
 });
@@ -99,15 +85,8 @@ const unlock = asyncHandler(async (req, res) => {
   });
 
   logger.info('Stock entry unlocked by admin', { id, salespersonId: dispatch.salespersonId });
-  const by = await resolveActor(req);
   void audit(req, 'dispatch.unlocked', {
     salespersonId: dispatch.salespersonId, businessDate: dispatch.dispatchDate.toISOString().slice(0, 10),
-  });
-  void notifySlack(SLACK_EVENTS.DISPATCH_LOCK_CHANGED, {
-    action:        'unlocked',
-    salespersonId: dispatch.salespersonId,
-    date:          dispatch.dispatchDate.toISOString().slice(0, 10),
-    by,
   });
   res.json({ success: true, data: { message: 'Stock entry unlocked' } });
 });
@@ -151,14 +130,7 @@ const openForEntry = asyncHandler(async (req, res) => {
   }, { isolationLevel: 'Serializable' });
 
   logger.info('Stock entry opened for entry by admin', { id: dispatch.id, salespersonId: data.salespersonId, date: data.dispatchDate });
-  const by = await resolveActor(req);
   void audit(req, 'dispatch.opened', { salespersonId: data.salespersonId, businessDate: data.dispatchDate });
-  void notifySlack(SLACK_EVENTS.DISPATCH_LOCK_CHANGED, {
-    action:        'opened',
-    salespersonId: data.salespersonId,
-    date:          data.dispatchDate,
-    by,
-  });
   res.json({ success: true, data: { message: 'Entry opened', dispatchId: dispatch.id } });
 });
 

@@ -549,7 +549,7 @@ test.describe('PATCH /api/v1/dispatches/:id/lock', () => {
       return { ...DISPATCH, isSubmitted: true, isAdminUnlocked: false };
     });
     // Resolves the Slack card's acting-user label — exercises the
-    // admin?.role === 'dispatcher' branch of resolveActor (_shared.js).
+    // admin?.role === 'dispatcher' branch of the acting-admin role.
     ctx.mockPrisma.adminUser.findUnique.mockResolvedValue({ username: 'dispatcher1', role: 'dispatcher' });
 
     const res = await request.patch('/api/v1/dispatches/1/lock', {
@@ -563,7 +563,7 @@ test.describe('PATCH /api/v1/dispatches/:id/lock', () => {
   test('superadmin locks the dispatch (Slack card label reads "Super Admin")', async ({ request }) => {
     ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({ ...DISPATCH, isSubmitted: false, isAdminUnlocked: true, adminUnlockedAt: new Date() });
     ctx.mockPrisma.stockDispatch.update.mockResolvedValue({ ...DISPATCH, isSubmitted: true, isAdminUnlocked: false });
-    // Exercises the admin?.role === 'superadmin' branch of resolveActor.
+    // Exercises the admin?.role === 'superadmin' branch of the acting-admin role.
     ctx.mockPrisma.adminUser.findUnique.mockResolvedValue({ username: 'root', role: 'superadmin' });
 
     const res = await request.patch('/api/v1/dispatches/1/lock', {

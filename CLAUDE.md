@@ -81,7 +81,8 @@ dairy-distribution-manager-vmd/
 │   │   ├── authz.js                   # assertRole / assertAdmin — in-controller defence in depth
 │   │   ├── actor.js                   # Acting admin's username for createdBy/updatedBy
 │   │   ├── audit.js                   # One audit log line per business change, for Grafana
-│   │   ├── slack.js                   # Slack cards — kept but switched off (SLACK_CARDS_ENABLED)
+│   │   ├── errorAlerts.js             # Slack alert for every 4xx/5xx response
+│   │   ├── slack.js                   # Webhook post + escaping for the 4xx/5xx alerts (errorAlerts.js)
 │   │   ├── dateUtils.js               # getIndiaDateStr, getIndiaTomorrowStr (IST helpers)
 │   │   ├── productLayout.js           # Canonical product sort (catOrder map, `::` key) — use it
 │   │   ├── billFormat.js              # Bill Brand → Product aggregation + rate derivation
@@ -219,7 +220,7 @@ Both sign in through `POST /auth/login`.
 | `AppSettings` | Key/value app config: `edit_pin`, `pl_pin` (bcrypt hashes), `pl_pin_enabled` | `key` is the id |
 | `Bill` | Cash/credit bill issued to a salesperson | unique `billNumber`; `lines` is a frozen JSON snapshot — an array of brands, each with the individual products actually dispatched (not a generalized bucket, and not further split by category) |
 
-There is no client-error table: crash reports from `POST /errors/client` are only logged (`Client error` warning), plus a Slack card if cards are on.
+There is no client-error table: crash reports from `POST /errors/client` are only logged (`Client error` warning).
 
 ### Critical: `category` is a String on `Product`
 
@@ -540,9 +541,8 @@ const sortedGroups = Object.entries(grouped).sort(([a], [b]) => {
 Every **business change** must write one audit line. Grafana reads these lines (`config/lokiTransport.js`), and they are
 the record of who changed what.
 
-**Slack cards are switched off for now.** The code is kept (`utils/slack.js`, the `notifySlack` calls and their tests):
-leave the existing calls in place, but new writes do not need a card. `SLACK_CARDS_ENABLED=true` plus
-`SLACK_WEBHOOK_URL` turns them back on. The test-suite result cards from GitHub Actions are separate and stay on.
+**The app sends Slack cards for errors only:** every 4xx and 5xx response (`utils/errorAlerts.js`). A business change posts
+no card, so do not add one. The test-suite result cards from GitHub Actions are separate and stay on.
 
 ```js
 // ✅ Correct — fire-and-forget, after the change is saved (and after any $transaction)
@@ -892,7 +892,7 @@ Whenever you **add or change** an endpoint, controller, service, validation sche
 
 ### 17.2 Audit line
 - Every business change writes `void audit(req, '<record>.<pastVerb>', {...})` once it is saved — never await
-- See Section 10 for the fields, and what must never be logged. Slack cards are switched off; new writes need none
+- See Section 10 for the fields, and what must never be logged. No Slack card: only 4xx/5xx responses raise one
 
 ### 17.3 Product display order
 - Any new endpoint that returns products must fetch `category.findMany` and apply the catOrder Map sort
@@ -928,11 +928,9 @@ All server config is validated in `server/config/env.js` (Zod) at boot. "Prod" m
 | `BULK_WRITE_RATE_LIMIT_MAX` | No | Requests per IP per minute on the bulk-write routes (default `30`). Raise only on a test environment (the UI automation drives these routes quickly) — never in production |
 | `LOKI_URL` / `LOKI_USER` / `LOKI_TOKEN` | No | All three set = request logs, audit lines, warnings and errors also go to Grafana Loki (`config/lokiTransport.js`) |
 | `LOKI_ENV` | No | `env` label on Loki logs (default `NODE_ENV`) |
-| `SLACK_CARDS_ENABLED` | No | Slack cards are off unless this is `true` (Section 10) |
-| `SLACK_WEBHOOK_URL` | No | Slack incoming webhook, used only when cards are on |
-| `SLACK_ERROR_ALERTS_ENABLED` | No | `true` = Slack alert for every 4xx/5xx response (`utils/errorAlerts.js`); independent of the cards switch |
+| `SLACK_WEBHOOK_URL` | No | Slack incoming webhook for the error alerts |
+| `SLACK_ERROR_ALERTS_ENABLED` | No | `true` = Slack alert for every 4xx/5xx response (`utils/errorAlerts.js`) |
 | `SLACK_ALERT_WEBHOOK_URL` | No | Webhook for those alerts; falls back to `SLACK_WEBHOOK_URL` |
-| `APP_URL` | No | "Open App" link in Slack card footers |
 | `APP_VERSION` | No | Overrides the build tag shown in `/health` (Section 18a) |
 
 ### Client

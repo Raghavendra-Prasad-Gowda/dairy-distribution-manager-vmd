@@ -1214,7 +1214,7 @@ paths:
   /errors/client:
     post:
       tags: [Client Errors]
-      summary: Report a frontend crash (public, no auth — forwarded to Slack)
+      summary: Report a frontend crash (public, no auth — logged)
       security: []
       requestBody:
         content:
