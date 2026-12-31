@@ -20,6 +20,7 @@ flowchart LR
         ALR[🚨 Warnings and errors]
         CR[🧯 Browser crash reports]
         TR[📊 Suite result cards]
+        SA[🚨 App alert cards]
     end
     API --> LOG & HL & AUD & ALR
     SPA -->|POST /errors/client| CR
@@ -27,7 +28,8 @@ flowchart LR
     LOG --> RD[Render log stream]
     HL --> PROBE[Platform probes · pipeline wait scripts]
     LOG & AUD & ALR & CR --> LK[📊 Grafana Loki]
-    TR --> SL[💬 Slack channel]
+    API --> SA
+    TR & SA --> SL[💬 Slack channel]
 ```
 
 | Signal | Where | Use |
@@ -37,9 +39,22 @@ flowchart LR
 | 💓 Readiness | `GET /health/ready` → `200` or `503` when DB unreachable | Can it serve traffic |
 | 📝 Audit | One `audit` line per business change | Who did what, when |
 | 🧮 Daily totals | `dailyTotals` lines | Today's money, routes, submissions and locks on the Grafana dashboard |
-| 🚨 Errors | `error` lines (unexpected errors, process crash, failed boot) and `warn` lines (`Account locked`, `Client error`) | Incident investigation. The app pushes no alerts; use a Grafana alert rule for that |
-| 🧯 Crash reports | ErrorBoundary → `POST /errors/client` → `Client error` warning | Frontend failures with build version |
+| 🚨 Errors | `error` lines (unexpected errors, process crash, failed boot) and `warn` lines (`Account locked`, `Client error`) | Incident investigation. |
+| 🧯 Crash reports | ErrorBoundary and `utils/errorReporting.js` (click and background errors) → `POST /errors/client` → `Client error` warning | Frontend failures with build version |
+| 🔔 Alerts | Slack cards from the app (see below) | The only alerting: no alert rules are set in Grafana |
 | 📊 Pipeline | Slack API/UI result cards per staging run (sent by GitHub Actions, not the app) | Release health |
+
+**Slack alerts** (`server/utils/errorAlerts.js`) are on when `SLACK_ERROR_ALERTS_ENABLED=true` and a webhook is set
+(`SLACK_ALERT_WEBHOOK_URL`, else `SLACK_WEBHOOK_URL`):
+
+| Card | Sent when | Limits |
+|---|---|---|
+| 🔴 5xx / 🟠 4xx | Any such response, with masked request and response bodies | Repeats grouped for 5 minutes; at most 20 new 4xx cards a minute |
+| 🟢 Server started / ⚫ stopping | Boot completes, or `SIGTERM` / `SIGINT` | A crash or failed boot sends none |
+| 💥 Frontend crash | `POST /errors/client` | Same crash once per 5 minutes; at most 10 a minute |
+| 🚨 Risky change | A change listed in `server/utils/riskAlerts.js` (payment deleted, stock wiped, PIN changed…) | Sent one second apart |
+
+An app that is down or asleep cannot alert. Details: [logging-and-audit.md](../server/docs/logging-and-audit.md).
 
 **Grafana dashboard:** import [`grafana/dairy-distribution-overview.json`](grafana/dairy-distribution-overview.json)
 (Dashboards → New → Import) and pick the Loki data source. One page for today (IST): is the app OK, is today's work done,

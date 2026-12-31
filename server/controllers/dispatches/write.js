@@ -7,9 +7,9 @@ const prisma = require('../../lib/prisma');
 const { recalculateSalespersonBalance } = require('../../services/balanceService');
 const { getIndiaDateStr } = require('../../utils/dateUtils');
 const logger = require('../../config/logger');
-const { notifySlack, SLACK_EVENTS } = require('../../utils/slack');
 const { audit } = require('../../utils/audit');
-const { resolveActor, isEffectivelyLocked, resolveSalespersonItemPricing } = require('./_shared');
+const { salesmanPriceMismatches, flagPrices } = require('../../utils/riskAlerts');
+const { isEffectivelyLocked, resolveSalespersonItemPricing } = require('./_shared');
 
 // ACCEPTED RISK (deliberate, not a TODO): stockGuard.validateDispatchStock exists
 // and is fully implemented, but is NOT called here. The dairy owner reviewed
@@ -41,7 +41,6 @@ const createOrUpdate = asyncHandler(async (req, res) => {
     salespersonId = data.salespersonId;
   }
 
-  const by = await resolveActor(req);
   const dispatchDate = new Date(data.dispatchDate);
   const today = getIndiaDateStr();
 
@@ -111,20 +110,19 @@ const createOrUpdate = asyncHandler(async (req, res) => {
     void audit(req, 'dispatch.cleared', {
       salespersonId, businessDate: data.dispatchDate, oldAmount: Number(existing.totalAmount), newAmount: 0,
     });
-    if (!data.submitting) {
-      void notifySlack(SLACK_EVENTS.DISPATCH_DELETED, {
-        salespersonId,
-        date:        data.dispatchDate,
-        totalAmount: Number(existing.totalAmount),
-        by,
-      });
-    }
     return res.json({ success: true, data: { message: 'Stock entry cleared' } });
   }
 
   // Stock-availability guard: see the ACCEPTED RISK note at the top of this
   // file — deliberately not wired in. services/stockGuard.js#validateDispatchStock
   // is fully implemented and ready to call here if this is revisited.
+
+  // Read before the items are replaced: a price kept from the saved entry is not a change.
+  const keptPrices = existing && req.user.role !== 'salesman'
+    ? await prisma.stockDispatchItem.findMany({
+        where: { dispatchId: existing.id }, select: { productId: true, unitPrice: true },
+      })
+    : [];
 
   const dispatch = await prisma.$transaction(async (tx) => {
     let saved;
@@ -177,17 +175,10 @@ const createOrUpdate = asyncHandler(async (req, res) => {
     oldAmount:    existing ? Number(existing.totalAmount) : undefined,
     newAmount:    totalAmount,
   });
-  // Skipped when this save is the internal re-save inside Save-and-Submit —
-  // the DISPATCH_SUBMITTED card that follows immediately already reports the
-  // same item count and total, so this card would just be redundant noise.
-  if (!data.submitting) {
-    void notifySlack(SLACK_EVENTS.DISPATCH_SAVED, {
-      salespersonId,
-      date:      data.dispatchDate,
-      itemCount: data.items.length,
-      totalAmount,
-      isUpdate:  !!existing,
-      by,
+  if (req.user.role !== 'salesman') {
+    void flagPrices(req, {
+      title: "Stock saved at a price other than the salesman's price", salespersonId, date: data.dispatchDate,
+      find: () => salesmanPriceMismatches(salespersonId, data.items, data.dispatchDate, keptPrices),
     });
   }
   res.status(existing ? 200 : 201).json({ success: true, data: { ...dispatch, totalAmount: Number(dispatch.totalAmount), isLocked: false } });
@@ -218,15 +209,8 @@ const remove = asyncHandler(async (req, res) => {
     await recalculateSalespersonBalance(dispatch.salespersonId, dateStr, tx);
   }, { isolationLevel: 'Serializable' });
   logger.info('Stock entry deleted', { id, salespersonId: dispatch.salespersonId, date: dateStr });
-  const by = await resolveActor(req);
   void audit(req, 'dispatch.deleted', {
     salespersonId: dispatch.salespersonId, businessDate: dateStr, oldAmount: Number(dispatch.totalAmount),
-  });
-  void notifySlack(SLACK_EVENTS.DISPATCH_DELETED, {
-    salespersonId: dispatch.salespersonId,
-    date:          dateStr,
-    totalAmount:   Number(dispatch.totalAmount),
-    by,
   });
   res.json({ success: true, data: { message: 'Stock entry deleted' } });
 });

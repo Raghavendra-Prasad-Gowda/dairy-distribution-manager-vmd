@@ -2,13 +2,15 @@
 
 /**
  * Audit trail: one structured log line per business change (who, what, business date, old and new amounts),
- * shipped to Grafana Loki by config/lokiTransport.js. Slack cards are optional and off by default; these lines are always written.
+ * shipped to Grafana Loki by config/lokiTransport.js.
  */
 
 const prisma = require('../lib/prisma');
 const logger = require('../config/logger');
 const { AUDIT_MESSAGE } = require('../config/lokiTransport');
 const { getIndiaDateStr } = require('./dateUtils');
+const { alertRisk } = require('./errorAlerts');
+const { riskOf } = require('./riskAlerts');
 const { refreshDailyTotals } = require('../services/dailyTotals');
 
 /** A failed lookup must not lose the audit line: it is then written with ids only. */
@@ -56,6 +58,9 @@ async function audit(req, action, details = {}) {
     brand,
     salesperson,
   });
+
+  const risk = riskOf(action, details, today);
+  if (risk) void alertRisk(risk, { ...details, brand, salesperson, user, role });
 }
 
 module.exports = { audit };

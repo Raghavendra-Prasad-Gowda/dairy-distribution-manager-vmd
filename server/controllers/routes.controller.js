@@ -2,7 +2,6 @@ const asyncHandler = require('../middleware/asyncHandler');
 const { validate, parseId, schemas } = require('../utils/validate');
 const AppError = require('../utils/AppError');
 const prisma = require('../lib/prisma');
-const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
 const { audit } = require('../utils/audit');
 const { getIndiaDayEnd } = require('../utils/dateUtils');
 const { assertFullAdmin } = require('../utils/authz');
@@ -46,7 +45,6 @@ const create = asyncHandler(async (req, res) => {
   if (!data) return;
   const route = await prisma.route.create({ data });
   void audit(req, 'route.created', { brandId: route.brandId, target: route.routeNumber });
-  void notifySlack(SLACK_EVENTS.ROUTE_CREATED, { brandId: route.brandId, routeNumber: route.routeNumber });
   res.status(201).json({ success: true, data: route });
 });
 
@@ -61,7 +59,6 @@ const update = asyncHandler(async (req, res) => {
   void audit(req, 'route.updated', {
     brandId: updated.brandId, target: updated.routeNumber, isActive: updated.isActive, changed: Object.keys(data).join(', '),
   });
-  void notifySlack(SLACK_EVENTS.ROUTE_UPDATED, { brandId: updated.brandId, routeNumber: updated.routeNumber, isActive: updated.isActive });
   res.json({ success: true, data: updated });
 });
 
@@ -72,7 +69,6 @@ const remove = asyncHandler(async (req, res) => {
   if (!route) throw new AppError('Route not found', 404);
   await prisma.route.delete({ where: { id } });
   void audit(req, 'route.deleted', { brandId: route.brandId, target: route.routeNumber });
-  void notifySlack(SLACK_EVENTS.ROUTE_DELETED, { brandId: route.brandId, routeNumber: route.routeNumber });
   res.json({ success: true, data: { message: 'Route deleted' } });
 });
 

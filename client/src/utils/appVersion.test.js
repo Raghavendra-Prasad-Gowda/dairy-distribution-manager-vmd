@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatVersion } from './appVersion';
+import { formatVersion, formatBuildAge } from './appVersion';
 
 describe('formatVersion', () => {
   it('joins tag and commit', () => expect(formatVersion('1.4.0', 'a3f9c21')).toBe('v1.4.0 · a3f9c21'));
@@ -27,5 +27,19 @@ describe('formatBuiltAt', () => {
   it('is empty for missing or invalid input', () => {
     expect(formatBuiltAt('')).toBe('');
     expect(formatBuiltAt('not-a-date')).toBe('');
+  });
+});
+
+describe('formatBuildAge', () => {
+  const now = Date.parse('2026-01-10T12:00:00Z');
+
+  it('counts whole days since the build', () => {
+    expect(formatBuildAge('2026-01-10T01:00:00Z', now)).toBe('built today');
+    expect(formatBuildAge('2026-01-09T12:00:00Z', now)).toBe('1 day old');
+    expect(formatBuildAge('2026-01-01T12:00:00Z', now)).toBe('9 days old');
+  });
+
+  it('is empty without a build time', () => {
+    expect(formatBuildAge('', now)).toBe('');
   });
 });

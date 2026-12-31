@@ -199,7 +199,7 @@ sequenceDiagram
 | UI framework | React | 19 | Team familiarity, ecosystem, concurrent rendering |
 | Build | Vite | 8 | Fast dev server, simple config, code-splitting |
 | Routing | React Router | 7 | Nested role-based route trees |
-| Styling | Tailwind CSS (+ clsx, tailwind-merge) | 3 | Utility-first, no CSS drift |
+| Styling | Tailwind CSS | 3 | Utility-first, no CSS drift |
 | PDF | jsPDF | 4 | Vector bill PDFs in the browser |
 | API | Express | 5 | Minimal, native async error support |
 | Validation | Zod | 4 | One schema = parse + type + message |
@@ -218,7 +218,7 @@ sequenceDiagram
 | **Single source of truth** | Ledger formula in `balanceService`, deposit rule in `depositRules`, sort in `productLayout` |
 | **Consistency over throughput** | Serializable transactions for every ledger mutation |
 | **Server is the authority** | Prices, permissions, locks and dates are decided server-side |
-| **Observable by default** | Every write produces an audit card; every crash produces an alert |
+| **Observable by default** | Every write produces an audit line; every 4xx/5xx response produces a Slack alert |
 | **Stateless API** | JWT in a header; any instance can serve any request |
 
 ➡️ Rationale for each decision: [11-architecture-decisions.md](11-architecture-decisions.md)

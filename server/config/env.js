@@ -9,8 +9,8 @@
  * than silently defaulting and breaking at request time.
  *
  * Policy:
- *  - In production, security-critical values (JWT_SECRET, EDIT_PIN, DATABASE_URL,
- *    ADMIN_PASSWORD) are REQUIRED and strong — the app refuses to boot without
+ *  - In production, security-critical values (JWT_SECRET, EDIT_PIN, DATABASE_URL)
+ *    are REQUIRED and strong — the app refuses to boot without
  *    them (fail closed). There are deliberately NO insecure defaults in prod.
  *  - In development/test, sensible defaults keep local runs and the CI test
  *    server frictionless.
@@ -53,9 +53,6 @@ const schema = z.object({
     z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
     'dev-insecure-jwt-secret-change-me-0000000000'
   ),
-  ADMIN_PASSWORD: isProd
-    ? z.string().min(1, 'ADMIN_PASSWORD is required in production')
-    : z.string().optional(),
   // EDIT_PIN is now stored as a bcrypt hash in the AppSettings DB table and
   // managed via the superadmin UI. This env var is consulted only by seed.js
   // on the very first deploy to initialise the DB row. Rotate the PIN via the
@@ -90,12 +87,15 @@ const schema = z.object({
     (val) => val || 'http://localhost:5173',
     z.string()
   ),
-  APP_URL: z.string().optional().default(''),
 
   // Optional integrations
-  // Slack cards are off unless this is exactly 'true', even when a webhook is set.
-  SLACK_CARDS_ENABLED: z.string().optional().transform((val) => val === 'true'),
   SLACK_WEBHOOK_URL: z.string().url().optional(),
+  // 4xx/5xx alert cards (utils/errorAlerts.js). The alert webhook is optional:
+  // set it to send alerts to their own channel, otherwise SLACK_WEBHOOK_URL is used.
+  SLACK_ERROR_ALERTS_ENABLED: z.string().optional().transform((val) => val === 'true'),
+  SLACK_ALERT_WEBHOOK_URL: z.string().url().optional(),
+  // Adds an "Open in Grafana" link to the alert cards. Not validated here: a typo must not stop the server booting.
+  GRAFANA_DASHBOARD_URL: z.string().optional(),
 
   // Grafana Loki log shipping (config/lokiTransport.js). Off unless all of URL, user and token are set.
   // Deliberately not validated as a URL: a typo here must not stop the server booting.

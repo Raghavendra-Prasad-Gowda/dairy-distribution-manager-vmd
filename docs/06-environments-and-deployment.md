@@ -90,7 +90,6 @@ answers.
 | `DIRECT_URL` | — | Direct connection for migrations |
 | `DATABASE_CA_CERT` | — | PEM CA certificate; pins TLS verification |
 | `JWT_SECRET` | prod | ≥ 32 chars; also keys MFA secret encryption |
-| `ADMIN_PASSWORD` | prod | Legacy, unused by code |
 | `SUPERADMIN_USERNAME` / `SUPERADMIN_PASSWORD` | — | Create/sync the superadmin on every boot |
 | `EDIT_PIN` | — | Seeds edit + P&L PIN on first boot |
 | `CLIENT_ORIGIN` | — | Comma-separated CORS origins |
@@ -100,9 +99,10 @@ answers.
 | `BULK_WRITE_RATE_LIMIT_MAX` | — | Default 30 requests/min on bulk-write routes; raise only on testing (UI automation) |
 | `LOKI_URL` / `LOKI_USER` / `LOKI_TOKEN` | — | All three set = logs also go to Grafana Loki |
 | `LOKI_ENV` | — | `env` label in Loki; defaults to `NODE_ENV` |
-| `SLACK_CARDS_ENABLED` | — | App Slack cards are off unless `true` |
-| `SLACK_WEBHOOK_URL` | — | Webhook for the app's cards; ignored while they are off |
-| `APP_URL` | — | "Open App" link in the app's Slack cards |
+| `SLACK_WEBHOOK_URL` | — | Webhook for the error alerts |
+| `SLACK_ERROR_ALERTS_ENABLED` | — | `true` sends a Slack alert for every 4xx/5xx and risky change (also crashes, start/stop) |
+| `SLACK_ALERT_WEBHOOK_URL` | — | Separate channel for those alerts; falls back to `SLACK_WEBHOOK_URL` |
+| `GRAFANA_DASHBOARD_URL` | — | Dashboard address; adds an "Open in Grafana" link to those cards |
 | `APP_VERSION` | — | Override build tag |
 
 ### 4.2 Client
@@ -150,7 +150,6 @@ flowchart LR
     TAG[git tag vX.Y.Z<br/>created by production-verify] --> S[server utils/version.js<br/>version.json or RENDER_GIT_COMMIT]
     TAG --> C[client vite.config.js<br/>__APP_VERSION__ · __APP_COMMIT__]
     S --> H["/health → version, commit, builtAt"]
-    S --> SL[💬 Server Online card]
     C --> VT[VersionTag in sidebar + login]
     C --> CR[crash reports]
 ```

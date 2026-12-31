@@ -1,6 +1,7 @@
 const asyncHandler = require('../middleware/asyncHandler');
 const { validate, parseId, schemas } = require('../utils/validate');
 const prisma = require('../lib/prisma');
+const { audit } = require('../utils/audit');
 const { assertAdmin, assertFullAdmin } = require('../utils/authz');
 const { buildCategoryOrderMap, getCategoryOrder } = require('../utils/productLayout');
 
@@ -46,6 +47,12 @@ const getProducts = asyncHandler(async (req, res) => {
   res.json({ success: true, data: result });
 });
 
+/** For the audit line: how many products were switched on and off. */
+function accessCounts(products) {
+  const enabled = products.filter((p) => p.isEnabled).length;
+  return { count: products.length, enabled, disabled: products.length - enabled };
+}
+
 // Admin only — bulk enable/disable products for a salesperson
 const bulkUpdate = asyncHandler(async (req, res) => {
   assertFullAdmin(req);
@@ -63,6 +70,7 @@ const bulkUpdate = asyncHandler(async (req, res) => {
   );
 
   await prisma.$transaction(upserts);
+  void audit(req, 'salesperson.productAccessUpdated', { salespersonId, ...accessCounts(data.products) });
   res.json({ success: true, data: { message: `${data.products.length} products updated` } });
 });
 
@@ -88,6 +96,9 @@ const bulkUpdateMultipleSalesmen = asyncHandler(async (req, res) => {
   }
 
   await prisma.$transaction(upserts);
+  void audit(req, 'salesperson.productAccessUpdated', {
+    salesmen: data.salespersonIds.length, ...accessCounts(data.products),
+  });
   res.json({
     success: true,
     data: {

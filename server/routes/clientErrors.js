@@ -3,7 +3,7 @@ const jwt     = require('jsonwebtoken');
 const rateLimit = require('express-rate-limit');
 const prisma  = require('../lib/prisma');
 const logger  = require('../config/logger');
-const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
+const { alertClientCrash } = require('../utils/errorAlerts');
 const { validate, schemas } = require('../utils/validate');
 const env = require('../config/env');
 
@@ -11,7 +11,7 @@ const router = express.Router();
 
 // Being public and unauthenticated, this endpoint has no per-user budget to
 // key off of — without its own limit it's an open, unbounded way to spam
-// the team's Slack channel (or run up the fire-and-forget webhook traffic)
+// the logs
 // from anywhere on the internet. 30/hour per IP comfortably covers a real
 // bad-deploy burst of crashes from one user while still bounding abuse.
 const clientErrorLimiter = rateLimit({
@@ -27,12 +27,12 @@ const clientErrorLimiter = rateLimit({
 });
 
 // POST /api/v1/errors/client — public, no auth required
-// Receives frontend crash reports from the ErrorBoundary and logs them (plus a Slack card).
+// Receives frontend crash reports from the ErrorBoundary and logs them.
 // If a valid session cookie is present, username is included in the alert.
 router.post('/', clientErrorLimiter, async (req, res) => {
   const data = validate(schemas.reportClientError, req, res);
   if (!data) return;
-  const { message, stack, page, version } = data;
+  const { message, stack, page, version, device } = data;
 
   let username = null;
   try {
@@ -49,8 +49,8 @@ router.post('/', clientErrorLimiter, async (req, res) => {
     }
   } catch (_) { /* no valid session — report anonymously */ }
 
-  logger.warn('Client error', { error: message, stack, page, clientVersion: version, username });
-  void notifySlack(SLACK_EVENTS.CLIENT_ERROR, { message, stack, page, version, username });
+  logger.warn('Client error', { error: message, stack, page, clientVersion: version, device, username });
+  void alertClientCrash({ message, stack, page, version, device, username });
   res.json({ success: true });
 });
 

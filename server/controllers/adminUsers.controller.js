@@ -4,17 +4,9 @@ const { validate, schemas, parseId } = require('../utils/validate');
 const { BCRYPT_ROUNDS } = require('../utils/constants');
 const AppError = require('../utils/AppError');
 const prisma = require('../lib/prisma');
-const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
 const { audit } = require('../utils/audit');
-const { getActingUsername } = require('../utils/actor');
-const { labelForRole } = require('../utils/labelForRole');
 const mfaService = require('../services/mfaService');
 const mfaCrypto = require('../utils/mfaCrypto');
-
-// Stamped on every card so the affected/superadmin roster knows who made the
-// change — this endpoint is superadmin-only, so req.user.adminUserId is
-// always the acting superadmin's own id. Falls back to 'superadmin'.
-const resolveActingUsername = (req) => getActingUsername(req, 'superadmin');
 
 const SAFE_SELECT = {
   id: true,
@@ -57,13 +49,7 @@ const create = asyncHandler(async (req, res) => {
     data: { username: data.username, passwordHash, role: data.role },
     select: SAFE_SELECT,
   });
-  const by = await resolveActingUsername(req);
   void audit(req, 'adminUser.created', { target: user.username, targetRole: user.role });
-  void notifySlack(SLACK_EVENTS.ADMIN_USER_CREATED, {
-    username: user.username,
-    role: user.role,
-    by,
-  });
   res.status(201).json({ success: true, data: user });
 });
 
@@ -115,18 +101,11 @@ const update = asyncHandler(async (req, res) => {
     data: updateData,
     select: SAFE_SELECT,
   });
-  const by = await resolveActingUsername(req);
   void audit(req, 'adminUser.updated', {
     target: user.username,
     targetRole: user.role,
     isActive: user.isActive,
     changed: Object.keys(data).join(', '),
-  });
-  void notifySlack(SLACK_EVENTS.ADMIN_USER_UPDATED, {
-    username: user.username,
-    role: user.role,
-    isActive: user.isActive,
-    by,
   });
   res.json({ success: true, data: user });
 });
@@ -150,13 +129,7 @@ const remove = asyncHandler(async (req, res) => {
   }
 
   await prisma.adminUser.delete({ where: { id } });
-  const by = await resolveActingUsername(req);
   void audit(req, 'adminUser.deleted', { target: target.username, targetRole: target.role });
-  void notifySlack(SLACK_EVENTS.ADMIN_USER_DELETED, {
-    username: target.username,
-    role: target.role,
-    by,
-  });
   res.json({ success: true, data: { message: 'Admin user deleted' } });
 });
 
@@ -218,7 +191,6 @@ const mfaConfirm = asyncHandler(async (req, res) => {
   });
 
   void audit(req, 'adminUser.mfaEnabled', { target: me.username, targetRole: me.role });
-  void notifySlack(SLACK_EVENTS.MFA_ENABLED, { username: me.username });
   // Backup codes are returned once, in plaintext — the hashed copy in the DB
   // can never be shown again after this response.
   res.json({ success: true, data: { backupCodes } });
@@ -240,7 +212,6 @@ const mfaDisable = asyncHandler(async (req, res) => {
   });
 
   void audit(req, 'adminUser.mfaDisabled', { target: me.username, targetRole: me.role });
-  void notifySlack(SLACK_EVENTS.MFA_DISABLED, { username: me.username });
   res.json({ success: true, data: { message: 'MFA disabled' } });
 });
 
@@ -279,15 +250,9 @@ const setMfaRequired = asyncHandler(async (req, res) => {
     data: updateData,
     select: SAFE_SELECT,
   });
-  const by = await resolveActingUsername(req);
-  const roleLabel = labelForRole(target.role);
   void audit(req, data.required ? 'adminUser.mfaRequired' : 'adminUser.mfaNotRequired', {
     target: target.username, targetRole: target.role,
   });
-  void notifySlack(
-    data.required ? SLACK_EVENTS.MFA_REQUIRED_SET : SLACK_EVENTS.MFA_REQUIRED_UNSET,
-    { username: target.username, role: roleLabel, by }
-  );
   res.json({ success: true, data: user });
 });
 
@@ -311,10 +276,7 @@ const unlock = asyncHandler(async (req, res) => {
     data: { failedPasswordAttempts: 0, failedMfaAttempts: 0, lockedAt: null, lockedReason: null },
     select: SAFE_SELECT,
   });
-  const by = await resolveActingUsername(req);
-  const roleLabel = labelForRole(target.role);
   void audit(req, 'adminUser.unlocked', { target: target.username, targetRole: target.role });
-  void notifySlack(SLACK_EVENTS.ACCOUNT_UNLOCKED, { username: target.username, role: roleLabel, by });
   res.json({ success: true, data: user });
 });
 

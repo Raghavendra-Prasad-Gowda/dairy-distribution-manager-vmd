@@ -5,7 +5,6 @@ import { useApiResource } from './useApiResource';
 import { useApiResources } from './useApiResources';
 import { useMutation } from './useMutation';
 import { useDisclosure } from './useDisclosure';
-import { useDebouncedValue } from './useDebouncedValue';
 
 vi.mock('../api/axios', () => ({
   default: { get: vi.fn(), post: vi.fn() },
@@ -207,20 +206,5 @@ describe('useDisclosure', () => {
     expect(result.current.isOpen).toBe(true);
     act(() => result.current.toggle());
     expect(result.current.isOpen).toBe(false);
-  });
-});
-
-describe('useDebouncedValue', () => {
-  it('updates only after the delay', async () => {
-    vi.useFakeTimers();
-    const { result, rerender } = renderHook(({ v }) => useDebouncedValue(v, 200), {
-      initialProps: { v: 'a' },
-    });
-    expect(result.current).toBe('a');
-    rerender({ v: 'b' });
-    expect(result.current).toBe('a'); // not yet
-    act(() => vi.advanceTimersByTime(200));
-    expect(result.current).toBe('b');
-    vi.useRealTimers();
   });
 });

@@ -85,8 +85,7 @@ flowchart LR
 | Review the generated SQL in the PR | Rename columns in one step on a live table |
 | Add indexes for new filter patterns (dates!) | Rely on the default sort order |
 
-Recovery helper: `resolveFailedMigrations()` in `index.js` (manual use only) marks half-applied migrations as rolled
-back so `migrate deploy` can retry.
+Recovery: `npx prisma migrate resolve --rolled-back <name>` marks a half-applied migration as rolled back.
 
 ## 5. 🌱 Seeding
 

@@ -3,7 +3,6 @@
 const { expect } = require('@playwright/test');
 const { setupSuite } = require('../helpers/test-setup');
 const { versionLabel } = require('../../utils/version');
-const { buildCard, SLACK_EVENTS } = require('../../utils/slack');
 
 const { test } = setupSuite();
 
@@ -16,17 +15,6 @@ test.describe('versionLabel', () => {
   });
   test('reports unknown when nothing could be detected', () => {
     expect(versionLabel({ version: null, commit: null })).toBe('unknown');
-  });
-});
-
-test.describe('Slack cards carry the build', () => {
-  test('server-online card shows the build', () => {
-    const json = JSON.stringify(buildCard(SLACK_EVENTS.SERVER_STARTED, { env: 'production', build: 'v1.4.0 · a3f9c21' }));
-    expect(json).toContain('v1.4.0 · a3f9c21');
-  });
-  test('client-crash card shows the (escaped) frontend build', () => {
-    const json = JSON.stringify(buildCard(SLACK_EVENTS.CLIENT_ERROR, { message: 'x', page: '/', version: 'v1.4.0 · a3f9c21' }));
-    expect(json).toContain('v1.4.0 · a3f9c21');
   });
 });
 

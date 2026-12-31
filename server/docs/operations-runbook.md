@@ -24,7 +24,7 @@ flowchart LR
     P[push] --> R[Render build] --> B[boot: listen → migrate → seed]
     B --> H{"/health commit = pushed SHA?"}
     H -- yes --> OK[✅ live]
-    H -- no --> L[check Render logs<br/>SERVER_BOOT_FAILED card]
+    H -- no --> L[check Render logs]
 ```
 
 ```bash
@@ -37,9 +37,9 @@ curl -s -o /dev/null -w '%{http_code}\n' https://<api>/health/ready
 | Symptom | Check | Fix |
 |---|---|---|
 | Boot loop | Logs: `[env] Invalid environment configuration` | Set the listed variables |
-| `migrate deploy` failed | `_prisma_migrations` row with `finished_at IS NULL` | Fix forward; if needed run `resolveFailedMigrations` logic manually, then redeploy |
+| `migrate deploy` failed | `_prisma_migrations` row with `finished_at IS NULL` | Fix forward; if needed run `npx prisma migrate resolve --rolled-back <name>`, then redeploy |
 | TLS warning at boot | `DATABASE_CA_CERT` unset | Paste the Aiven CA PEM into the env var |
-| 500s with `SERVER_ERROR` cards | Card shows method + path + message | Reproduce locally with the same payload |
+| 500s with red alert cards | Card shows route, message, bodies and stack | Reproduce locally with the same payload |
 | 429 on login from office | 20 logins/hour/IP shared by the office | Wait; never raise in production |
 | Nothing in Grafana | `LOKI_URL` / `LOKI_USER` / `LOKI_TOKEN` unset or invalid | Host logs show `[loki] …` lines |
 | Everyone's MFA fails | `JWT_SECRET` changed | Restore the previous secret |

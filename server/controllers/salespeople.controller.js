@@ -4,7 +4,6 @@ const { validate, parseId, schemas } = require('../utils/validate');
 const AppError = require('../utils/AppError');
 const prisma = require('../lib/prisma');
 const { BCRYPT_ROUNDS } = require('../utils/constants');
-const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
 const { audit } = require('../utils/audit');
 const logger = require('../config/logger');
 const { assertFullAdmin } = require('../utils/authz');
@@ -63,7 +62,6 @@ const create = asyncHandler(async (req, res) => {
 
   const sp = await prisma.salesperson.create({ data: spData, select: SP_SELECT });
   void audit(req, 'salesperson.created', { salespersonId: sp.id });
-  void notifySlack(SLACK_EVENTS.SALESPERSON_CREATED, { name: sp.name, phone: sp.phone, route: sp.route });
   res.status(201).json({ success: true, data: sp });
 });
 
@@ -95,7 +93,6 @@ const update = asyncHandler(async (req, res) => {
   void audit(req, 'salesperson.updated', {
     salespersonId: sp.id, isActive: sp.isActive, passwordChanged: Boolean(password),
   });
-  void notifySlack(SLACK_EVENTS.SALESPERSON_UPDATED, { name: sp.name, phone: sp.phone, route: sp.route, isActive: sp.isActive });
   res.json({ success: true, data: sp });
 });
 
@@ -150,7 +147,7 @@ const resetLedger = asyncHandler(async (req, res) => {
     throw new AppError(`Salesperson not found: ${missing.join(', ')}`, 404);
   }
 
-  // Stamped on the log line and Slack card so it's clear who ran an
+  // Stamped on the log line so it's clear who ran an
   // irreversible wipe, not just an opaque numeric admin id.
   const admin = await prisma.adminUser.findUnique({
     where:  { id: req.user.adminUserId },
@@ -175,11 +172,6 @@ const resetLedger = asyncHandler(async (req, res) => {
     by: resetBy,
   });
   for (const { id, name } of found) void audit(req, 'ledger.reset', { salespersonId: id, salesperson: name });
-  void notifySlack(SLACK_EVENTS.SALESPERSON_LEDGER_RESET, {
-    salespersonNames: names,
-    ...counts,
-    by: resetBy,
-  });
 
   res.json({
     success: true,

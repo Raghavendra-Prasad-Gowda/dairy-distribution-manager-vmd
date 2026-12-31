@@ -1,7 +1,7 @@
 # 🧪 VMD API Automation Suite
 
-> Black-box **API** tests against a **deployed** VMD backend and its real database — Java 21, Maven, Cucumber 7
-> (Gherkin) and REST Assured 5. It proves what the mocked specs in `server/tests` cannot: the real system.
+> Black-box **API** tests against a **deployed** VMD backend and its real database — Java 21, Maven, Cucumber 8
+> (Gherkin) and REST Assured 7. It proves what the mocked specs in `server/tests` cannot: the real system.
 
 [⬅️ Server README](../README.md) · [Engineering contract](CLAUDE.md) · [Coverage map](COVERAGE.md)
 
@@ -68,7 +68,7 @@ Open `target/cucumber-reports/report.html` — a failed scenario carries the exa
 
 | Not ported | Why |
 |---|---|
-| Unit-level specs (`env`, `dbUrl`, `logger`, `validate`, `depositRules`, `billFormat`, `paymentLedger`, `mfaService`, `slack`, `version`, `authz`, `pagination`) | They call functions directly; there is no HTTP surface on a deployed system to test them through. |
+| Unit-level specs (`env`, `dbUrl`, `logger`, `validate`, `depositRules`, `billFormat`, `paymentLedger`, `mfaService`, `errorAlerts`, `version`, `authz`, `pagination`) | They call functions directly; there is no HTTP surface on a deployed system to test them through. |
 | Rate-limit exhaustion (login, PIN, client-error beacon, bulk routes) | Tripping a limit locks the shared IP / PIN for up to an hour and would take the pipeline's own sign-in down with it. Only the limit *headers* are checked. |
 | Account lock-out and full MFA enrolment (`accountLock`, `mfa`) | Every attempt counts toward the 20-sign-ins-an-hour limit and lock-outs affect real accounts. Only the token-level 401/400 behaviour is checked. |
 | CORS allow-list | The allowed origins are environment configuration, not product behaviour. |
@@ -89,8 +89,8 @@ Open `target/cucumber-reports/report.html` — a failed scenario carries the exa
 
 Correct behaviour the API does **not** have yet; excluded from the gate with `@known-defect`:
 
-1. A request body that is not valid JSON, or is over 10 KB, returns **500** (and posts a server-error
-   Slack card) instead of 400 / 413.
+1. A request body that is not valid JSON, or is over 10 KB, returns **500** (and posts a 5xx
+   Slack alert) instead of 400 / 413.
 2. A date that does not exist on the calendar is accepted or crashes: `2026-02-30` is **stored as
    2026-03-02**, and `2026-13-45` returns 500 - the Zod schemas only check the `YYYY-MM-DD` pattern.
 3. An id with trailing characters is read as its leading digits (`/routes/12abc` is route 12, `/routes/1.5`
@@ -102,4 +102,4 @@ Fix the server, delete the `@known-defect` tag, and the scenario joins the gate.
 ## ⚠️ Side effects
 
 A full run performs several hundred writes, each with a request line and an audit line in the testing backend's logs. If
-Slack cards are switched on there (`SLACK_CARDS_ENABLED`), use a quiet channel.
+error alerts are switched on there (`SLACK_ERROR_ALERTS_ENABLED`), the refusal scenarios post 4xx cards: use a quiet channel.

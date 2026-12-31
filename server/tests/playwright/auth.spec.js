@@ -287,20 +287,6 @@ test.describe('POST /api/v1/auth/change-password', () => {
     expect(changePwRes.status()).toBe(401);
   });
 
-  test('salesman password-change Slack card falls back to name when username is null', async ({ request }) => {
-    ctx.mockPrisma.salesperson.findUnique.mockResolvedValue({ id: 5, username: null, name: 'Raju', passwordHash: 'hashed' });
-    ctx.mockBcrypt.compare = async () => true;
-    ctx.mockBcrypt.hash = async () => 'new_hashed_password';
-    ctx.mockPrisma.salesperson.update.mockResolvedValue({ id: 5, username: null, name: 'Raju' });
-
-    const res = await request.post('/api/v1/auth/change-password', {
-      headers: { Authorization: `Bearer ${makeSalesmanToken(5)}` },
-      data: { currentPassword: 'correctpass', newPassword: 'newpass123' },
-    });
-
-    expect(res.status()).toBe(200);
-  });
-
   test('returns 400 when newPassword is too short', async ({ request }) => {
     const res = await request.post('/api/v1/auth/change-password', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
@@ -414,22 +400,6 @@ test.describe('POST /api/v1/auth/logout', () => {
     expect(res.status()).toBe(200);
     const body = await res.json();
     expect(body.success).toBe(true);
-  });
-
-  test('reports "Super Admin" on the Slack logout card for a superadmin', async ({ request }) => {
-    ctx.mockPrisma.adminUser.findUnique.mockResolvedValue({ username: 'root', role: 'superadmin' });
-    const res = await request.post('/api/v1/auth/logout', {
-      headers: { Authorization: `Bearer ${makeSuperAdminToken()}`, 'x-forwarded-for': '203.0.113.1' },
-    });
-    expect(res.status()).toBe(200);
-  });
-
-  test('reports "Dispatcher" on the Slack logout card for a dispatcher', async ({ request }) => {
-    ctx.mockPrisma.adminUser.findUnique.mockResolvedValue({ username: 'dispatcher1', role: 'dispatcher' });
-    const res = await request.post('/api/v1/auth/logout', {
-      headers: { Authorization: `Bearer ${makeDispatcherToken()}` },
-    });
-    expect(res.status()).toBe(200);
   });
 
   test('returns 200 for a salesman logging out (looked up by salespersonId, username present)', async ({ request }) => {

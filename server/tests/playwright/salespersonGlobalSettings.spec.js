@@ -389,10 +389,10 @@ test.describe('PATCH /api/v1/products/salesperson-global', () => {
     expect(body.data.message).toMatch(/3 products updated/i);
   });
 
-  test('Slack enrichment uses the looked-up product name/brand/price when available', async ({ request }) => {
+  test('audit line uses the looked-up product name, brand and price', async ({ request }) => {
     ctx.mockPrisma.salesperson.findMany.mockResolvedValue([{ id: 1 }]);
     ctx.mockPrisma.$transaction.mockResolvedValue([{ id: 1, salespersonDefaultPrice: '50.00' }]);
-    // Populates `info` in the post-update Slack-enrichment lookup so both the
+    // Populates `info` in the post-update audit lookup so both the
     // truthy `info?.name`/`info?.brand?.name` branches and the
     // "defaultPrice omitted, fall back to info.salespersonDefaultPrice"
     // branch are exercised.

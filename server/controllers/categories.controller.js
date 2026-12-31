@@ -3,7 +3,6 @@ const { validate, parseId, schemas } = require('../utils/validate');
 const { depositHistory } = require('../services/depositRules');
 const AppError = require('../utils/AppError');
 const prisma = require('../lib/prisma');
-const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
 const { audit } = require('../utils/audit');
 const { assertFullAdmin } = require('../utils/authz');
 
@@ -35,7 +34,6 @@ const create = asyncHandler(async (req, res) => {
   if (!data) return;
   const category = await prisma.category.create({ data });
   void audit(req, 'category.created', { brandId: category.brandId, target: category.name });
-  void notifySlack(SLACK_EVENTS.CATEGORY_CREATED, { brandId: category.brandId, name: category.name });
   res.status(201).json({ success: true, data: category });
 });
 
@@ -51,13 +49,14 @@ const update = asyncHandler(async (req, res) => {
   const category = await prisma.category.findUnique({ where: { id } });
   if (!category) throw new AppError('Category not found', 404);
 
+  const depositChanged = depositEnabled !== undefined && depositEnabled !== category.depositEnabled;
+
   // depositEnabled-only update (no name change)
   if (depositEnabled !== undefined && !name?.trim()) {
     const updated = await prisma.category.update({ where: { id }, data: { depositEnabled, ...depositHistory(category, depositEnabled) } });
     void audit(req, 'category.updated', {
-      brandId: category.brandId, target: category.name, depositEnabled: updated.depositEnabled,
+      brandId: category.brandId, target: category.name, depositEnabled: updated.depositEnabled, depositChanged,
     });
-    void notifySlack(SLACK_EVENTS.CATEGORY_UPDATED, { brandId: category.brandId, name: category.name, depositEnabled: updated.depositEnabled });
     return res.json({ success: true, data: updated });
   }
 
@@ -70,9 +69,8 @@ const update = asyncHandler(async (req, res) => {
     prisma.product.updateMany({ where: { brandId: category.brandId, category: oldName }, data: { category: newName } }),
   ]);
   void audit(req, 'category.updated', {
-    brandId: category.brandId, target: newName, oldName, depositEnabled: updated.depositEnabled,
+    brandId: category.brandId, target: newName, oldName, depositEnabled: updated.depositEnabled, depositChanged,
   });
-  void notifySlack(SLACK_EVENTS.CATEGORY_UPDATED, { brandId: category.brandId, name: newName, depositEnabled: updated.depositEnabled });
   res.json({ success: true, data: updated });
 });
 
@@ -83,7 +81,6 @@ const remove = asyncHandler(async (req, res) => {
   if (!category) throw new AppError('Category not found', 404);
   await prisma.category.delete({ where: { id } });
   void audit(req, 'category.deleted', { brandId: category.brandId, target: category.name });
-  void notifySlack(SLACK_EVENTS.CATEGORY_DELETED, { brandId: category.brandId, name: category.name });
   res.json({ success: true, data: { message: 'Category deleted' } });
 });
 

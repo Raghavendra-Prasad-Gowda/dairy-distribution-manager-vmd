@@ -28,3 +28,17 @@ export function formatBuiltAt(iso = APP_BUILT_AT) {
 }
 
 export const APP_BUILT_AT_LABEL = formatBuiltAt();
+
+/** "built today", "1 day old" or "12 days old"; '' when the build time is missing or invalid. */
+export function formatBuildAge(iso = APP_BUILT_AT, now = Date.now()) {
+  const built = Date.parse(iso);
+  if (Number.isNaN(built)) return '';
+  const days = Math.max(0, Math.floor((now - built) / 86_400_000));
+  if (days === 0) return 'built today';
+  return `${days} day${days === 1 ? '' : 's'} old`;
+}
+
+/** The label sent with a crash report: version, commit and how old the build is. */
+export function reportVersion() {
+  return [APP_VERSION_LABEL, formatBuildAge()].filter(Boolean).join(' · ');
+}

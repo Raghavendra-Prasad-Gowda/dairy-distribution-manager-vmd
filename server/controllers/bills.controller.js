@@ -4,7 +4,6 @@ const asyncHandler = require('../middleware/asyncHandler');
 const { validate, parseId, schemas } = require('../utils/validate');
 const AppError = require('../utils/AppError');
 const prisma = require('../lib/prisma');
-const { notifySlack, SLACK_EVENTS } = require('../utils/slack');
 const { audit } = require('../utils/audit');
 const { buildBillLines } = require('../utils/billFormat');
 const { getActingUsername } = require('../utils/actor');
@@ -218,15 +217,6 @@ const create = asyncHandler(async (req, res) => {
     to: data.to,
     newAmount: Number(bill.totalAmount),
   });
-  void notifySlack(SLACK_EVENTS.BILL_GENERATED, {
-    billNumber:    bill.billNumber,
-    salespersonId: bill.salespersonId,
-    partyName:     bill.partyName,
-    from:          data.from,
-    to:            data.to,
-    totalAmount:   Number(bill.totalAmount),
-    createdBy,
-  });
 
   res.status(201).json({ success: true, data: toResponse(bill) });
 });
@@ -245,13 +235,6 @@ const remove = asyncHandler(async (req, res) => {
     billNumber: bill.billNumber,
     oldAmount: Number(bill.totalAmount),
     recordedBy: bill.createdBy,
-  });
-  void notifySlack(SLACK_EVENTS.BILL_DELETED, {
-    billNumber:    bill.billNumber,
-    salespersonId: bill.salespersonId,
-    partyName:     bill.partyName,
-    totalAmount:   Number(bill.totalAmount),
-    deletedBy:     await getActingUsername(req),
   });
 
   res.json({ success: true, data: { message: 'Bill deleted' } });

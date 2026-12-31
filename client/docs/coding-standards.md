@@ -13,12 +13,10 @@ import { useApiResource } from '../../hooks/useApiResource';
 import { useMutation } from '../../hooks/useMutation';
 import BrandedLoader, { TumblerSpinner } from '../../components/ui/BrandedLoader';
 import { getIndiaDate } from '../../utils/dateUtils';
-import { sortByLayout } from '../../utils/productLayout';
 
 export default function ExamplePage() {
   const today = getIndiaDate();
   const { data: rows = [], loading, refetch } = useApiResource('/products', { params: { date: today } });
-  const sorted = useMemo(() => sortByLayout(rows), [rows]);
   const { mutate: save, loading: saving } = useMutation(
     (body) => api.post('/products', body),
     { successMessage: 'Saved', onSuccess: refetch },
@@ -43,10 +41,8 @@ export default function ExamplePage() {
 | `lazy()` pages in `App.jsx` | eager page imports |
 | routes only in `App.jsx`, nav in `Layout.jsx` | routes elsewhere |
 | `BrandedLoader` / `TumblerSpinner` | `Loader2`, ad-hoc spinners |
-| `sortByLayout` for products | alphabetical product lists |
 | `notify(msg, type)` | `alert()` |
 | controlled inputs, validate before submit | mutate state directly |
-| `twMerge(clsx(…))` | string concatenation of class names |
 
 ## 3. 🏷️ Naming
 
