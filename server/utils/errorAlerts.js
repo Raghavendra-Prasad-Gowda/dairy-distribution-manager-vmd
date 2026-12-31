@@ -22,9 +22,15 @@ const WINDOW_MS = 5 * 60 * 1000;
 const MAX_4XX_PER_MINUTE = 20;
 const APP_NAME = 'Dairy Distribution Manager - VMD';
 
+const ICONS = {
+  Message: '📝', User: '👤', Path: '🔗', Time: '🕒', Duration: '⏱️', Server: '🖥️', Code: '🔖', Signal: '📶',
+  Page: '📄', 'App build': '📦', 'Request body': '📤', 'Response body': '📥',
+};
+const titled = (label) => `${ICONS[label]} *${label}*`;
+
 /** Every card opens with the app name, then its own title in bold. */
 const heading = (title) => [
-  { type: 'header', text: { type: 'plain_text', text: APP_NAME, emoji: true } },
+  { type: 'header', text: { type: 'plain_text', text: `🥛 ${APP_NAME}`, emoji: true } },
   { type: 'section', text: { type: 'mrkdwn', text: `*${escapeSlack(title)}*` } },
 ];
 
@@ -84,7 +90,7 @@ function appFrames(stack) {
 function buildErrorCard(d) {
   const server = d.status >= 500;
   const title = `${server ? '🔴' : '🟠'} ${d.status} ${d.method} ${d.route}`.slice(0, 150);
-  const field = (label, value) => ({ type: 'mrkdwn', text: `*${label}*\n${escapeSlack(value)}` });
+  const field = (label, value) => ({ type: 'mrkdwn', text: `${titled(label)}\n${escapeSlack(value)}` });
   const fields = [
     field('Message', causeOf(d.message).slice(0, 500)),
     field('User', d.who),
@@ -100,7 +106,7 @@ function buildErrorCard(d) {
   ];
   for (const [label, text] of [['Request body', d.reqBody], ['Response body', d.resBody]]) {
     // A section holds at most 3000 characters, and escaping can lengthen the text.
-    if (text) blocks.push({ type: 'section', text: { type: 'mrkdwn', text: `*${label}*\n\`\`\`${escapeSlack(text.slice(0, 1000))}\`\`\`` } });
+    if (text) blocks.push({ type: 'section', text: { type: 'mrkdwn', text: `${titled(label)}\n\`\`\`${escapeSlack(text.slice(0, 1000))}\`\`\`` } });
   }
   if (server && d.stack) {
     const top = appFrames(d.stack);
@@ -172,7 +178,7 @@ function buildServerCard(state, signal) {
       color: started ? '#2eb67d' : '#868686',
       blocks: [
         ...heading(title),
-        { type: 'section', fields: fields.map(([label, value]) => ({ type: 'mrkdwn', text: `*${label}*\n${escapeSlack(value)}` })) },
+        { type: 'section', fields: fields.map(([label, value]) => ({ type: 'mrkdwn', text: `${titled(label)}\n${escapeSlack(value)}` })) },
       ],
     }],
   };
@@ -180,7 +186,7 @@ function buildServerCard(state, signal) {
 
 /** The crash report comes from a public endpoint, so every value in it is escaped. */
 function buildCrashCard({ message, stack, page, version, username }) {
-  const field = (label, value) => ({ type: 'mrkdwn', text: `*${label}*\n${escapeSlack(value)}` });
+  const field = (label, value) => ({ type: 'mrkdwn', text: `${titled(label)}\n${escapeSlack(value)}` });
   const blocks = [
     ...heading('💥 Frontend crash'),
     {
