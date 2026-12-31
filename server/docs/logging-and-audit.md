@@ -98,8 +98,11 @@ numbers masked. Query strings and IPs are not sent (`utils/errorAlerts.js`).
 - Counts are held in memory, so a restart drops pending follow-ups.
 - A server that is down or sleeping cannot alert: that needs an outside uptime check.
 
+With `GRAFANA_DASHBOARD_URL` set, every card ends with an **Open in Grafana** link covering 15 minutes before to 5
+minutes after it was built.
+
 The same switch also sends:
 
 - **Server start and stop** (a stop by `SIGTERM`/`SIGINT`, as on a redeploy). A crash or a failed boot sends no card.
-- **Frontend crashes** reported to `POST /errors/client`: message, user, page, build and stack. The same crash on the
+- **Frontend crashes** reported to `POST /errors/client`: message, user, page, build, device and stack. The same crash on the
   same page is sent once per 5 minutes, and at most 10 crash cards a minute.

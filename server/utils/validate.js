@@ -490,6 +490,7 @@ const schemas = {
     stack: z.string().max(5000, 'stack is too long').optional(),
     page: z.string().max(300, 'page is too long').optional(),
     version: z.string().max(60, 'version is too long').optional(),
+    device: z.string().max(60, 'device is too long').optional(),
   }),
 };
 

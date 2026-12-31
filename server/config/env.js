@@ -94,6 +94,8 @@ const schema = z.object({
   // set it to send alerts to their own channel, otherwise SLACK_WEBHOOK_URL is used.
   SLACK_ERROR_ALERTS_ENABLED: z.string().optional().transform((val) => val === 'true'),
   SLACK_ALERT_WEBHOOK_URL: z.string().url().optional(),
+  // Adds an "Open in Grafana" link to the alert cards. Not validated here: a typo must not stop the server booting.
+  GRAFANA_DASHBOARD_URL: z.string().optional(),
 
   // Grafana Loki log shipping (config/lokiTransport.js). Off unless all of URL, user and token are set.
   // Deliberately not validated as a URL: a typo here must not stop the server booting.

@@ -76,7 +76,7 @@ flowchart LR
 
 | Method | Path | Auth | Body | Notes |
 |---|---|---|---|---|
-| POST | `/` | 🌐 (30/h, always 200) | `{ message, stack?, page?, version? }` | Logs the crash and sends a Slack card |
+| POST | `/` | 🌐 (30/h, always 200) | `{ message, stack?, page?, version?, device? }` | Logs the crash and sends a Slack card |
 
 ## 5. 📚 Catalog
 

@@ -1,5 +1,6 @@
 import { Component } from 'react';
 import api from '../api/axios';
+import { describeDevice } from '../utils/device';
 import { reportVersion } from '../utils/appVersion';
 
 // How long the app must run without crashing before a tab's one-shot
@@ -56,6 +57,7 @@ class ErrorBoundary extends Component {
       stack:   (error?.stack ?? '') + '\n\nComponent stack:' + (info?.componentStack ?? ''),
       page:    window.location.pathname,
       version: reportVersion(),
+      device: describeDevice(),
     }).catch(() => {});
   }
 

@@ -24,7 +24,7 @@ const APP_NAME = 'Dairy Distribution Manager - VMD';
 
 const ICONS = {
   Message: '📝', User: '👤', Path: '🔗', Time: '🕒', Duration: '⏱️', Server: '🖥️', Code: '🔖', Signal: '📶',
-  Page: '📄', 'App build': '📦', 'Request body': '📤', 'Response body': '📥',
+  Page: '📄', 'App build': '📦', Device: '📱', 'Request body': '📤', 'Response body': '📥',
 };
 const titled = (label) => `${ICONS[label]} *${label}*`;
 
@@ -48,6 +48,16 @@ const serverLabel = () =>
 
 function nowIST() {
   return `${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'medium' })} IST`;
+}
+
+/** A link to the dashboard around the time of the alert; nothing when the address is unset or not a web URL. */
+function grafanaLink(base = env.GRAFANA_DASHBOARD_URL, at = Date.now()) {
+  if (!base || !/^https?:\/\//.test(base) || !URL.canParse(base)) return [];
+  const url = new URL(base);
+  url.searchParams.set('from', String(at - 15 * 60 * 1000));
+  url.searchParams.set('to', String(at + 5 * 60 * 1000));
+  url.searchParams.set('var-env', env.LOKI_ENV || env.NODE_ENV);
+  return [{ type: 'context', elements: [{ type: 'mrkdwn', text: `<${url.href}|📊 Open in Grafana>` }] }];
 }
 
 function detailsOf(req, res, ms) {
@@ -125,6 +135,7 @@ function buildErrorCard(d) {
     blocks.push({ type: 'section', text: { type: 'mrkdwn', text: `\`\`\`${escapeSlack(top)}\`\`\`` } });
   }
   if (d.note) blocks.push({ type: 'context', elements: [{ type: 'mrkdwn', text: d.note }] });
+  blocks.push(...grafanaLink());
   return { text: title, attachments: [{ color: server ? '#e01e5a' : '#ecb22e', blocks }] };
 }
 
@@ -191,13 +202,14 @@ function buildServerCard(state, signal) {
       blocks: [
         ...heading(title),
         { type: 'section', fields: fields.map(([label, value]) => ({ type: 'mrkdwn', text: `${titled(label)}\n${escapeSlack(value)}` })) },
+        ...grafanaLink(),
       ],
     }],
   };
 }
 
 /** The crash report comes from a public endpoint, so every value in it is escaped. */
-function buildCrashCard({ message, stack, page, version, username }) {
+function buildCrashCard({ message, stack, page, version, device, username }) {
   const field = (label, value) => ({ type: 'mrkdwn', text: `${titled(label)}\n${escapeSlack(value)}` });
   const blocks = [
     ...heading('💥 Frontend crash'),
@@ -210,10 +222,12 @@ function buildCrashCard({ message, stack, page, version, username }) {
         field('Time', nowIST()),
         field('App build', version || 'unknown'),
         field('Server', serverLabel()),
+        field('Device', String(device || 'unknown').slice(0, 60)),
       ],
     },
   ];
   if (stack) blocks.push({ type: 'section', text: { type: 'mrkdwn', text: `\`\`\`${escapeSlack(String(stack).slice(0, 1000))}\`\`\`` } });
+  blocks.push(...grafanaLink());
   return { text: '💥 Frontend crash', attachments: [{ color: '#e01e5a', blocks }] };
 }
 
@@ -275,5 +289,5 @@ function errorAlertMiddleware(req, res, next) {
 
 module.exports = {
   errorAlertMiddleware, alertServer, alertClientCrash,
-  createErrorAlerter, createCrashAlerter, buildAge, buildErrorCard, buildServerCard, buildCrashCard, detailsOf,
+  createErrorAlerter, createCrashAlerter, buildAge, grafanaLink, buildErrorCard, buildServerCard, buildCrashCard, detailsOf,
 };

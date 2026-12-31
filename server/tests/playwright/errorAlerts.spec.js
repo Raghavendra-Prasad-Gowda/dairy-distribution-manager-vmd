@@ -126,3 +126,17 @@ test('the build age counts whole days', () => {
   expect(buildAge('2026-01-01T12:00:00Z', now)).toBe(' · 9 days old');
   expect(buildAge(undefined, now)).toBe('');
 });
+
+test('the Grafana link covers the time around the alert, and only for a web address', () => {
+  const { grafanaLink } = require('../../utils/errorAlerts');
+  const [block] = grafanaLink('https://example.grafana.net/d/vmd?orgId=1', 1_000_000_000);
+  expect(block.elements[0].text).toContain('https://example.grafana.net/d/vmd?orgId=1&from=999100000&to=1000300000&var-env=');
+  expect(grafanaLink(undefined)).toEqual([]);
+  expect(grafanaLink('not a url')).toEqual([]);
+  expect(grafanaLink('javascript:alert(1)')).toEqual([]);
+});
+
+test('the crash card names the device', () => {
+  expect(textOf(buildCrashCard({ message: 'x', device: 'iPad · Safari' }))).toContain('iPad · Safari');
+  expect(textOf(buildCrashCard({ message: 'x' }))).toContain('unknown');
+});

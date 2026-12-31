@@ -1224,6 +1224,8 @@ paths:
                 message: { type: string }
                 stack: { type: string }
                 page: { type: string }
+                version: { type: string, maxLength: 60 }
+                device: { type: string, maxLength: 60 }
       responses:
         '200': { $ref: '#/components/responses/Success' }
 

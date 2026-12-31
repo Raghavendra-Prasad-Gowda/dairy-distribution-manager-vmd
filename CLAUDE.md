@@ -932,6 +932,7 @@ All server config is validated in `server/config/env.js` (Zod) at boot. "Prod" m
 | `SLACK_WEBHOOK_URL` | No | Slack incoming webhook for the error alerts |
 | `SLACK_ERROR_ALERTS_ENABLED` | No | `true` = Slack cards for 4xx/5xx, server start/stop and frontend crashes (`utils/errorAlerts.js`) |
 | `SLACK_ALERT_WEBHOOK_URL` | No | Webhook for those alerts; falls back to `SLACK_WEBHOOK_URL` |
+| `GRAFANA_DASHBOARD_URL` | No | Dashboard address; adds an "Open in Grafana" link to those cards |
 | `APP_VERSION` | No | Overrides the build tag shown in `/health` (Section 18a) |
 
 ### Client

@@ -32,7 +32,7 @@ const clientErrorLimiter = rateLimit({
 router.post('/', clientErrorLimiter, async (req, res) => {
   const data = validate(schemas.reportClientError, req, res);
   if (!data) return;
-  const { message, stack, page, version } = data;
+  const { message, stack, page, version, device } = data;
 
   let username = null;
   try {
@@ -49,8 +49,8 @@ router.post('/', clientErrorLimiter, async (req, res) => {
     }
   } catch (_) { /* no valid session — report anonymously */ }
 
-  logger.warn('Client error', { error: message, stack, page, clientVersion: version, username });
-  void alertClientCrash({ message, stack, page, version, username });
+  logger.warn('Client error', { error: message, stack, page, clientVersion: version, device, username });
+  void alertClientCrash({ message, stack, page, version, device, username });
   res.json({ success: true });
 });
 
