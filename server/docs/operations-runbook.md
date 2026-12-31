@@ -37,7 +37,7 @@ curl -s -o /dev/null -w '%{http_code}\n' https://<api>/health/ready
 | Symptom | Check | Fix |
 |---|---|---|
 | Boot loop | Logs: `[env] Invalid environment configuration` | Set the listed variables |
-| `migrate deploy` failed | `_prisma_migrations` row with `finished_at IS NULL` | Fix forward; if needed run `resolveFailedMigrations` logic manually, then redeploy |
+| `migrate deploy` failed | `_prisma_migrations` row with `finished_at IS NULL` | Fix forward; if needed run `npx prisma migrate resolve --rolled-back <name>`, then redeploy |
 | TLS warning at boot | `DATABASE_CA_CERT` unset | Paste the Aiven CA PEM into the env var |
 | 500s with red alert cards | Card shows route, message, bodies and stack | Reproduce locally with the same payload |
 | 429 on login from office | 20 logins/hour/IP shared by the office | Wait; never raise in production |

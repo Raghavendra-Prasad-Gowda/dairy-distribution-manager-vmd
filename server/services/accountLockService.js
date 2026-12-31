@@ -51,10 +51,6 @@ async function resetPasswordAttempts(adminUserId) {
   return prisma.adminUser.update({ where: { id: adminUserId }, data: { failedPasswordAttempts: 0 } });
 }
 
-async function resetMfaAttempts(adminUserId) {
-  return prisma.adminUser.update({ where: { id: adminUserId }, data: { failedMfaAttempts: 0 } });
-}
-
 /**
  * Shared by recordFailedPassword/recordFailedMfa below — increments the
  * given counter field and, if it just crossed the threshold, locks the
@@ -94,7 +90,6 @@ module.exports = {
   checkLock,
   clearLockState,
   resetPasswordAttempts,
-  resetMfaAttempts,
   recordFailedPassword,
   recordFailedMfa,
   CLEAR_LOCK_DATA,

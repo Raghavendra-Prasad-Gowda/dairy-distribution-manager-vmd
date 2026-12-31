@@ -199,7 +199,7 @@ sequenceDiagram
 | UI framework | React | 19 | Team familiarity, ecosystem, concurrent rendering |
 | Build | Vite | 8 | Fast dev server, simple config, code-splitting |
 | Routing | React Router | 7 | Nested role-based route trees |
-| Styling | Tailwind CSS (+ clsx, tailwind-merge) | 3 | Utility-first, no CSS drift |
+| Styling | Tailwind CSS | 3 | Utility-first, no CSS drift |
 | PDF | jsPDF | 4 | Vector bill PDFs in the browser |
 | API | Express | 5 | Minimal, native async error support |
 | Validation | Zod | 4 | One schema = parse + type + message |

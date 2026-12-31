@@ -116,10 +116,10 @@ dairy-distribution-manager-vmd/
     │   ├── api/axios.js               # Shared Axios instance — ALWAYS use this
     │   ├── api/coldStart.js           # Detects a sleeping Render backend → ColdStartScreen
     │   ├── context/                   # AuthContext (2h session, useAuth), NotificationContext (notify)
-    │   ├── hooks/                     # useApiResource(s), useMutation, useDisclosure, useDebouncedValue, ...
+    │   ├── hooks/                     # useApiResource(s), useMutation, useDisclosure, ...
     │   ├── components/                # Layout, ErrorBoundary, BrandTabs, Pagination, PinModal, BillSheet,
-    │   │   │                          # BalanceLedger, PaymentForm, BulkTopUpModal, VersionTag, ...
-    │   │   └── ui/                    # BrandedLoader (+ TumblerSpinner), Modal, Button, Alert, EmptyState
+    │   │   │                          # PaymentForm, BulkTopUpModal, VersionTag, ...
+    │   │   └── ui/                    # BrandedLoader (+ TumblerSpinner), Modal, Button, LoadingOverlay
     │   ├── pages/
     │   │   ├── Dashboard.jsx, Login.jsx, SalespersonOutstanding.jsx
     │   │   ├── daily/StockReceipt.jsx
@@ -131,7 +131,7 @@ dairy-distribution-manager-vmd/
     │   │   │   └── salesmanPrices/    # Modals/tables used by SalesmanPricesSetup (incl. ExceptionManagerModal)
     │   │   ├── salesman/              # StockEntry, SalespersonBalance, MyStatement(+Print), ChangePassword
     │   │   └── dairy/PriceSetup.jsx   # Dairy rate master — tested but NOT routed in App.jsx yet
-    │   └── utils/                     # dateUtils (IST — ALWAYS), session, productLayout, billPdf,
+    │   └── utils/                     # dateUtils (IST — ALWAYS), session, billPdf,
     │                                  # billDisplay, numberToWords, appVersion, constants
     └── automation-ui/                 # TypeScript: Playwright Test UI suite vs deployed env
         ├── CLAUDE.md                  # UI automation sub-contract
@@ -491,7 +491,7 @@ Never swallow errors with empty `catch` blocks. Let `asyncHandler` propagate the
 
 Because `product.category` is a plain string (not a relation), Prisma cannot sort by `category.displayOrder` in one query. Every place that renders a sorted product list MUST apply this pattern.
 
-**On the server, use the shared helpers in `server/utils/productLayout.js`** (`buildCategoryOrderMap`, `getCategoryOrder`, `compareProductsByLayout`, key delimiter `::`) instead of re-writing the map + comparator; the client has the equivalent in `client/src/utils/productLayout.js`. The snippet below shows what they do:
+**On the server, use the shared helpers in `server/utils/productLayout.js`** (`buildCategoryOrderMap`, `getCategoryOrder`, `compareProductsByLayout`, key delimiter `::`) instead of re-writing the map + comparator; the client has no shared helper. The snippet below shows what they do:
 
 **Backend — catOrder Map pattern**
 ```js
@@ -919,7 +919,6 @@ All server config is validated in `server/config/env.js` (Zod) at boot. "Prod" m
 | `DIRECT_URL` | No | Direct connection for migrations (`prisma.config.ts`) |
 | `DATABASE_CA_CERT` | No | Managed Postgres CA cert (PEM) — pins TLS verification in production. Unset falls back to unverified TLS with a boot-time warning. See `server/utils/dbUrl.js` |
 | `JWT_SECRET` | Prod | Min 32 chars. Also derives the MFA secret encryption key — rotating it invalidates every enrolled authenticator |
-| `ADMIN_PASSWORD` | Prod | Still required by `config/env.js` but no longer read by any code (legacy; the superadmin comes from the two vars below) |
 | `SUPERADMIN_USERNAME` / `SUPERADMIN_PASSWORD` | No | When both set, `seed.js` creates/syncs the superadmin on every boot; unset = no superadmin seeding |
 | `EDIT_PIN` | No | Seeds the edit PIN and P&L PIN on the **first** boot only (falls back to `123456` — set it). Afterwards PINs are changed in the superadmin UI and stored hashed in `AppSettings` |
 | `CLIENT_ORIGIN` | No | Comma-separated CORS origins (default `http://localhost:5173`) — set it in every deployed env |

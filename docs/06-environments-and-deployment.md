@@ -90,7 +90,6 @@ answers.
 | `DIRECT_URL` | — | Direct connection for migrations |
 | `DATABASE_CA_CERT` | — | PEM CA certificate; pins TLS verification |
 | `JWT_SECRET` | prod | ≥ 32 chars; also keys MFA secret encryption |
-| `ADMIN_PASSWORD` | prod | Legacy, unused by code |
 | `SUPERADMIN_USERNAME` / `SUPERADMIN_PASSWORD` | — | Create/sync the superadmin on every boot |
 | `EDIT_PIN` | — | Seeds edit + P&L PIN on first boot |
 | `CLIENT_ORIGIN` | — | Comma-separated CORS origins |

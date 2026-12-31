@@ -22,16 +22,16 @@ client/
 │   │   ├── ColdStartScreen.jsx # Shown while Render's free tier wakes up
 │   │   ├── VersionTag.jsx      # Build tag + commit (sidebar footer, login page)
 │   │   ├── PinModal.jsx        # Edit-PIN / P&L-PIN prompt before protected actions
-│   │   ├── BillSheet.jsx, BalanceLedger.jsx, BalanceSummaryCard.jsx, PaymentForm.jsx, BulkTopUpModal.jsx,
+│   │   ├── BillSheet.jsx, PaymentForm.jsx, BulkTopUpModal.jsx,
 │   │   │   ResetLedgerModal.jsx, ConfirmationModal.jsx, DateSelector.jsx, BrandTabs.jsx, Pagination.jsx, ...
-│   │   └── ui/                 # BrandedLoader (+ TumblerSpinner), Modal, Button, Alert, EmptyState, LoadingOverlay
+│   │   └── ui/                 # BrandedLoader (+ TumblerSpinner), Modal, Button, LoadingOverlay
 │   ├── context/
 │   │   ├── AuthContext.jsx     # JWT auth state, session timeout (2h), useAuth()
 │   │   └── NotificationContext.jsx  # useNotification() → notify(msg, type)
 │   ├── hooks/
 │   │   ├── useApiResource.js / useApiResources.js  # declarative GET(s) with loading/error/refetch
 │   │   ├── useMutation.js      # write with loading + error toast, resolves { ok, result | error }
-│   │   ├── usePaymentFilters.js, useDisclosure.js, useDebouncedValue.js
+│   │   ├── usePaymentFilters.js, useDisclosure.js
 │   ├── pages/
 │   │   ├── Dashboard.jsx, Login.jsx (incl. MFA steps), SalespersonOutstanding.jsx
 │   │   ├── daily/              # StockReceipt

@@ -55,7 +55,7 @@ timeline
 ## ADR-003 — `Product.category` stays a string
 
 - **Context:** Historically products stored a category name. Categories are unique per brand.
-- **Decision:** Keep the string; sort by category order via a lookup map (`utils/productLayout.js`) on both tiers.
+- **Decision:** Keep the string; sort by category order via a lookup map (`server/utils/productLayout.js` on the server).
 - **Consequences:** ✅ no risky data migration. ⚠️ Prisma cannot `ORDER BY category.displayOrder`; every product list
   must use the helper. Renaming a category must also update products.
 

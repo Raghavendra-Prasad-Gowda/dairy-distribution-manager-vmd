@@ -33,13 +33,13 @@ function loadEnv(overrides) {
 test.describe('config/env.js', () => {
   test('throws in production when JWT_SECRET is missing', () => {
     expect(() =>
-      loadEnv({ NODE_ENV: 'production', DATABASE_URL: 'postgres://x', EDIT_PIN: '654321', ADMIN_PASSWORD: 'x', JWT_SECRET: undefined })
+      loadEnv({ NODE_ENV: 'production', DATABASE_URL: 'postgres://x', EDIT_PIN: '654321', JWT_SECRET: undefined })
     ).toThrow(/Invalid environment configuration/);
   });
 
   test('throws in production when JWT_SECRET is too short', () => {
     expect(() =>
-      loadEnv({ NODE_ENV: 'production', DATABASE_URL: 'postgres://x', EDIT_PIN: '654321', ADMIN_PASSWORD: 'x', JWT_SECRET: 'short' })
+      loadEnv({ NODE_ENV: 'production', DATABASE_URL: 'postgres://x', EDIT_PIN: '654321', JWT_SECRET: 'short' })
     ).toThrow(/Invalid environment configuration/);
   });
 
@@ -48,7 +48,7 @@ test.describe('config/env.js', () => {
     // stored as a bcrypt hash in AppSettings. The env var is only used by
     // seed.js on the very first deploy to initialise the DB row.
     expect(() =>
-      loadEnv({ NODE_ENV: 'production', DATABASE_URL: 'postgres://x', ADMIN_PASSWORD: 'x', JWT_SECRET: 'a'.repeat(32), EDIT_PIN: undefined })
+      loadEnv({ NODE_ENV: 'production', DATABASE_URL: 'postgres://x', JWT_SECRET: 'a'.repeat(32), EDIT_PIN: undefined })
     ).not.toThrow();
   });
 
@@ -56,7 +56,6 @@ test.describe('config/env.js', () => {
     const env = loadEnv({
       NODE_ENV: 'production',
       DATABASE_URL: 'postgres://x',
-      ADMIN_PASSWORD: 'x',
       JWT_SECRET: 'a'.repeat(32),
       EDIT_PIN: '654321',
     });
@@ -79,7 +78,6 @@ test.describe('config/env.js', () => {
     const env = loadEnv({
       NODE_ENV: 'production',
       DATABASE_URL: 'postgres://x',
-      ADMIN_PASSWORD: 'x',
       JWT_SECRET: 'a'.repeat(32),
       EDIT_PIN: '654321',
       SUPERADMIN_USERNAME: undefined,

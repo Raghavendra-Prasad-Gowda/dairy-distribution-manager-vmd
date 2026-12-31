@@ -128,7 +128,7 @@ server/
 - Auth is the `Authorization: Bearer` header only. Login also sets a cookie, but `authenticate` does not honour it — do not start.
 - No secrets in code, and **no insecure fallback defaults for secrets**. All config is read
   through `config/env.js`, which validates `process.env` with Zod at boot and **fails closed
-  in production** (missing/short `JWT_SECRET`, `DATABASE_URL`, `ADMIN_PASSWORD` refuse to boot).
+  in production** (missing/short `JWT_SECRET`, `DATABASE_URL` refuse to boot).
   Never read `process.env` for a secret directly — import `config/env.js`. Exceptions: `logger.js`
   and `index.js` read `NODE_ENV`, `utils/version.js` reads build metadata.
 

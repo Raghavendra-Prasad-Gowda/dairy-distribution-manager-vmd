@@ -67,16 +67,15 @@ flowchart TD
     A[require dotenv] --> B[require app.js → config/env.js<br/>Zod validates · freezes · fails closed in prod]
     B --> C[app.listen PORT]
     C --> D[runMigrations: npx prisma migrate deploy]
-    D -- error --> X[💬 SERVER_BOOT_FAILED · exit 1]
+    D -- error --> X[📝 log · exit 1]
     D --> E[seedFoundationData]
     E -- error --> X
-    E --> F[💬 SERVER_STARTED with build label]
-    F --> G[register SIGTERM/SIGINT → SERVER_SHUTDOWN]
-    H[uncaughtException / unhandledRejection] --> Y[💬 PROCESS_CRASH · exit]
+    E --> F[💬 Server started card]
+    F --> G[register SIGTERM/SIGINT → server stopping card]
+    H[uncaughtException / unhandledRejection] --> Y[📝 log · exit]
 ```
 
-`resolveFailedMigrations()` exists in `index.js` as a manual recovery helper (marks half-applied migrations as rolled
-back) but is intentionally **not** wired into boot.
+A half-applied migration is resolved by hand with `npx prisma migrate resolve --rolled-back <name>`.
 
 ## 4. 🧩 Module map
 

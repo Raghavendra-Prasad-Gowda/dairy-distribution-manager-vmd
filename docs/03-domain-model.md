@@ -192,7 +192,7 @@ erDiagram
 | I5 | One dispatch per salesperson per day | DB unique constraint |
 | I6 | One receipt row per product/day/route | DB unique constraint (upsert) |
 | I7 | Bill numbers are strictly increasing | Serializable transaction on create |
-| I8 | Every product list sorts brand → category → product order → name | `utils/productLayout.js` (both tiers) |
+| I8 | Every product list sorts brand → category → product order → name | `server/utils/productLayout.js`; page code on the client |
 | I9 | Business dates are `DATE` columns interpreted in IST | `dateUtils` + CI timezone lint |
 
 ## 5. 🔢 Money & quantity precision

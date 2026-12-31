@@ -8,39 +8,6 @@ const { alertServer } = require('./utils/errorAlerts');
 const { startRuntimeStats } = require('./config/runtimeStats');
 const { startDailyTotals } = require('./services/dailyTotals');
 const { versionLabel } = require('./utils/version');
-const { stripSslParams, buildProdSsl } = require('./utils/dbUrl');
-
-/**
- * Resolve any migrations that started but never finished.
- * Retained as an operational recovery helper; not wired into the default boot
- * path (Render/Aiven handle uptime). Kept exported-in-spirit for manual use.
- */
-// eslint-disable-next-line no-unused-vars
-async function resolveFailedMigrations() {
-  const { Client } = require('pg');
-  const client = new Client({
-    // See utils/dbUrl.js — a plain `ssl:` option is silently clobbered by
-    // node-postgres's own sslmode parsing unless sslmode is stripped first.
-    connectionString: env.isProd ? stripSslParams(env.DATABASE_URL) : env.DATABASE_URL,
-    ssl: env.isProd ? buildProdSsl(env.DATABASE_CA_CERT, logger) : undefined,
-    connectionTimeoutMillis: 5000,
-  });
-  try {
-    await client.connect();
-    const { rows } = await client.query(
-      `SELECT migration_name FROM "_prisma_migrations"
-       WHERE finished_at IS NULL AND rolled_back_at IS NULL AND started_at IS NOT NULL`
-    );
-    await client.end();
-    for (const { migration_name } of rows) {
-      logger.warn(`Resolving failed migration as rolled-back: ${migration_name}`);
-      execSync(`npx prisma migrate resolve --rolled-back ${migration_name}`, { stdio: 'inherit' });
-    }
-  } catch (err) {
-    await client.end().catch(() => {});
-    logger.warn('Could not check for failed migrations (table may not exist yet).', { message: err.message });
-  }
-}
 
 /** Run prisma migrate deploy. */
 async function runMigrations() {

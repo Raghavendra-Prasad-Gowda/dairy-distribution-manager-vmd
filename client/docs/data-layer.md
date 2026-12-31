@@ -59,7 +59,6 @@ while `Waking`. Once that screen hides it disarms, so ordinary slow requests lat
 | `useMutation(fn, opts)` | Writes | `{ mutate, loading, error }`; `mutate` resolves `{ ok, result }` / `{ ok:false, error }` |
 | `useDisclosure(initial)` | Modal open state | `{ isOpen, open, close, toggle }` |
 | `usePaymentFilters(payments, opts)` | Payment list filters + paging | filters, `pagedPayments`, `clearFilters`… |
-| `useDebouncedValue(value, ms)` | Search inputs | debounced value |
 
 `useApiResource` options: `params`, `enabled` (skip when false / url null), `initialData`, `notifyOnError` (default
 true), `select`. A monotonic request id drops stale responses when url/params change quickly.
