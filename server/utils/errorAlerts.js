@@ -57,12 +57,25 @@ async function whoIs({ user, attempted }) {
   }
 }
 
+/** Prisma puts a code excerpt first and the cause on the last line, so keep the cause. */
+function causeOf(message) {
+  const text = String(message ?? 'No message').trim();
+  return /^Invalid `.+` invocation/.test(text) ? text.slice(text.lastIndexOf('\n') + 1) : text;
+}
+
+/** Where it failed: the app's own frames, without library and Node internals. */
+function appFrames(stack) {
+  const frames = stack.split('\n').filter((line) => /^\s+at /.test(line));
+  const own = frames.filter((line) => !/node_modules|node:/.test(line));
+  return (own.length ? own : frames).slice(0, 8).join('\n').slice(0, 1500);
+}
+
 function buildErrorCard(d) {
   const server = d.status >= 500;
   const title = `${server ? '🔴' : '🟠'} ${d.status} ${d.method} ${d.route}`.slice(0, 150);
   const field = (label, value) => ({ type: 'mrkdwn', text: `*${label}*\n${escapeSlack(value)}` });
   const fields = [
-    field('Message', String(d.message ?? 'No message').slice(0, 500)),
+    field('Message', causeOf(d.message).slice(0, 500)),
     field('User', d.who),
     field('Path', d.path.slice(0, 200)),
     field('Time', d.time),
@@ -75,7 +88,7 @@ function buildErrorCard(d) {
     { type: 'section', fields },
   ];
   if (server && d.stack) {
-    const top = d.stack.split('\n').slice(0, 8).join('\n').slice(0, 1500);
+    const top = appFrames(d.stack);
     blocks.push({ type: 'section', text: { type: 'mrkdwn', text: `\`\`\`${escapeSlack(top)}\`\`\`` } });
   }
   if (d.note) blocks.push({ type: 'context', elements: [{ type: 'mrkdwn', text: d.note }] });

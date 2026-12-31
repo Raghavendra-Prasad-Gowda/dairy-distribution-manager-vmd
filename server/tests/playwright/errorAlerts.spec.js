@@ -53,3 +53,13 @@ test('a failing webhook does not throw', async () => {
   const alert = createErrorAlerter({ send: async () => { throw new Error('down'); } });
   await expect(alert(base)).resolves.toBeUndefined();
 });
+
+test('a Prisma error shows its cause and the app frames, not the code excerpt', () => {
+  const message = 'Invalid `tx.x.aggregate()` invocation in\n/srv/a.js:1:1\n\n  99 }),\nTransaction expired.';
+  const stack = `Error: ${message}\n    at run (/srv/node_modules/p.js:1:1)\n    at calc (/srv/services/balanceService.js:87:53)`;
+  const text = textOf(buildErrorCard({ ...base, status: 500, message, stack }));
+  expect(text).toContain('Transaction expired.');
+  expect(text).toContain('balanceService.js:87');
+  expect(text).not.toContain('99 }),');
+  expect(text).not.toContain('node_modules');
+});
