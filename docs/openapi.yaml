@@ -834,7 +834,6 @@ paths:
                       quantity: { type: number, minimum: 0, exclusiveMinimum: true }
                       unitPrice: { type: number, minimum: 0 }
                 notes: { type: string, maxLength: 500 }
-                submitting: { type: boolean, default: false }
       responses:
         '200': { $ref: '#/components/responses/Success' }
         '201': { $ref: '#/components/responses/Success' }

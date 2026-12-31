@@ -16,11 +16,7 @@ const submit = asyncHandler(async (req, res) => {
   if (req.user.role === 'dispatcher') throw new AppError('Access denied.', 403);
 
   const id = parseId(req.params.id, 'Dispatch ID');
-  // items included so the card can report itemCount — this is now the only
-  // notification on the common Save-then-Submit path (the intermediate save's
-  // own card is suppressed via `submitting`), so it needs to carry what that
-  // card used to show.
-  const dispatch = await prisma.stockDispatch.findUnique({ where: { id }, include: { items: true } });
+  const dispatch = await prisma.stockDispatch.findUnique({ where: { id } });
   if (!dispatch) throw new AppError('Stock entry not found', 404);
 
   if (req.user.role === 'salesman' && dispatch.salespersonId !== req.user.salespersonId) {

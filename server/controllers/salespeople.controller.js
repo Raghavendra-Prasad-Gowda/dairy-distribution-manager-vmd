@@ -147,7 +147,7 @@ const resetLedger = asyncHandler(async (req, res) => {
     throw new AppError(`Salesperson not found: ${missing.join(', ')}`, 404);
   }
 
-  // Stamped on the log line and Slack card so it's clear who ran an
+  // Stamped on the log line so it's clear who ran an
   // irreversible wipe, not just an opaque numeric admin id.
   const admin = await prisma.adminUser.findUnique({
     where:  { id: req.user.adminUserId },

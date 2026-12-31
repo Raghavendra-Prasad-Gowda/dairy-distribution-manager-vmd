@@ -2,7 +2,7 @@
 
 /**
  * Audit trail: one structured log line per business change (who, what, business date, old and new amounts),
- * shipped to Grafana Loki by config/lokiTransport.js. Slack cards are optional and off by default; these lines are always written.
+ * shipped to Grafana Loki by config/lokiTransport.js.
  */
 
 const prisma = require('../lib/prisma');

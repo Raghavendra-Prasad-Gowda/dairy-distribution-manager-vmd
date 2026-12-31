@@ -122,10 +122,6 @@ const myStatement = asyncHandler(async (req, res) => {
     };
   });
 
-  // This handler already 403s for anyone but a salesman above, and is called
-  // from exactly one place client-side (MyStatement.jsx) — safe to notify
-  // unconditionally, no extra role gate needed.
-
   res.json({ success: true, data: rows });
 });
 

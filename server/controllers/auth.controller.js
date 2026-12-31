@@ -53,7 +53,7 @@ function setCookie(res, token) {
 
 /**
  * Issues the real session for an AdminUser (admin/superadmin/dispatcher) —
- * signs the full JWT, sets the cookie, fires the LOGIN Slack card, and
+ * signs the full JWT, sets the cookie, and
  * writes the response. Shared by the plain login path, the MFA-verify path
  * (mfaLogin), and completing a forced enrollment (mfaConfirmRequired) — all
  * three end at "credentials are now fully proven". `extraData` is merged
@@ -155,8 +155,8 @@ const login = asyncHandler(async (req, res) => {
     }
 
     // Password is proven — but the session isn't issued yet in either MFA
-    // case below, so no LOGIN card fires until mfaLogin() or
-    // mfaConfirmRequired() completes it. The short-lived mfaToken carries
+    // case below, until mfaLogin() or mfaConfirmRequired()
+    // completes it. The short-lived mfaToken carries
     // only enough to resume (adminUserId + mfaPending) and is rejected by
     // `authenticate` since it has no `role` claim.
     if (adminUser.mfaEnabled) {
