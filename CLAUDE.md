@@ -71,7 +71,7 @@ dairy-distribution-manager-vmd/
 │   │   ├── accountantLock.js, paymentLock.js  # accountant's per date locks
 │   │   ├── dailyTotals.js             # Logs today's totals from the database for the Grafana dashboard
 │   │   ├── depositRules.js            # qualifiesForDeposit, calculateLineDeposit
-│   │   ├── stockGuard.js              # Dispatch stock availability check
+│   │   ├── stockGuard.js              # Dispatch stock check — deliberately not wired in (see dispatches/write.js)
 │   │   ├── dispatchDayFinalization.js # isDayFinalizedForDispatcher (past days auto-finalized)
 │   │   ├── mfaService.js              # TOTP enrolment/verification, backup codes
 │   │   └── accountLockService.js      # Wrong-password / wrong-MFA lock-out
@@ -81,8 +81,8 @@ dairy-distribution-manager-vmd/
 │   │   ├── authz.js                   # assertRole / assertAdmin — in-controller defence in depth
 │   │   ├── actor.js                   # Acting admin's username for createdBy/updatedBy
 │   │   ├── audit.js                   # One audit log line per business change, for Grafana
-│   │   ├── errorAlerts.js             # Slack alert for every 4xx/5xx response
-│   │   ├── slack.js                   # Webhook post + escaping for the 4xx/5xx alerts (errorAlerts.js)
+│   │   ├── errorAlerts.js             # Slack cards: 4xx/5xx, server start/stop, frontend crashes
+│   │   ├── slack.js                   # Webhook post + escaping for errorAlerts.js
 │   │   ├── dateUtils.js               # getIndiaDateStr, getIndiaTomorrowStr (IST helpers)
 │   │   ├── productLayout.js           # Canonical product sort (catOrder map, `::` key) — use it
 │   │   ├── billFormat.js              # Bill Brand → Product aggregation + rate derivation
@@ -220,7 +220,7 @@ Both sign in through `POST /auth/login`.
 | `AppSettings` | Key/value app config: `edit_pin`, `pl_pin` (bcrypt hashes), `pl_pin_enabled` | `key` is the id |
 | `Bill` | Cash/credit bill issued to a salesperson | unique `billNumber`; `lines` is a frozen JSON snapshot — an array of brands, each with the individual products actually dispatched (not a generalized bucket, and not further split by category) |
 
-There is no client-error table: crash reports from `POST /errors/client` are only logged (`Client error` warning).
+There is no client-error table: crash reports from `POST /errors/client` are only logged (`Client error` warning), plus a Slack card when alerts are on.
 
 ### Critical: `category` is a String on `Product`
 
@@ -542,8 +542,9 @@ Every **business change** must write one audit line. Grafana reads these lines (
 the record of who changed what.
 
 **The app sends Slack cards for health only:** every 4xx and 5xx response, server start and stop, and frontend
-crashes (`utils/errorAlerts.js`). A business change posts
-no card, so do not add one. The test-suite result cards from GitHub Actions are separate and stay on.
+crashes (`utils/errorAlerts.js`), on when `SLACK_ERROR_ALERTS_ENABLED=true`. Alerting is done in Slack only; Grafana
+is for monitoring and has no alert rules. Request and response bodies on a card are masked with `utils/maskBody.js`:
+add any new secret field name there. A business change posts no card, so do not add one. The test-suite result cards from GitHub Actions are separate and stay on.
 
 ```js
 // ✅ Correct — fire-and-forget, after the change is saved (and after any $transaction)
@@ -929,7 +930,7 @@ All server config is validated in `server/config/env.js` (Zod) at boot. "Prod" m
 | `LOKI_URL` / `LOKI_USER` / `LOKI_TOKEN` | No | All three set = request logs, audit lines, warnings and errors also go to Grafana Loki (`config/lokiTransport.js`) |
 | `LOKI_ENV` | No | `env` label on Loki logs (default `NODE_ENV`) |
 | `SLACK_WEBHOOK_URL` | No | Slack incoming webhook for the error alerts |
-| `SLACK_ERROR_ALERTS_ENABLED` | No | `true` = Slack alert for every 4xx/5xx response (`utils/errorAlerts.js`) |
+| `SLACK_ERROR_ALERTS_ENABLED` | No | `true` = Slack cards for 4xx/5xx, server start/stop and frontend crashes (`utils/errorAlerts.js`) |
 | `SLACK_ALERT_WEBHOOK_URL` | No | Webhook for those alerts; falls back to `SLACK_WEBHOOK_URL` |
 | `APP_VERSION` | No | Overrides the build tag shown in `/health` (Section 18a) |
 

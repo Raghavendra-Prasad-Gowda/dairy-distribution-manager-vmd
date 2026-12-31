@@ -52,6 +52,7 @@ flowchart LR
 | 🧾 **Bills** | Numbered, frozen cash/credit bills generated for a salesperson and period, printed as PDF |
 | 📊 **Reports** | Statements, stock summaries, dispatch sheet, deposit, outstanding, profit & loss |
 | 🔐 **Governance** | Four roles, TOTP MFA, account lock-out, edit PIN, audit log line for every change |
+| 🚨 **Alerting** | Slack cards for every 4xx/5xx response, server start and stop, and frontend crashes; Grafana is for monitoring only |
 
 ➡️ Full business description: [docs/01-product-overview.md](docs/01-product-overview.md)
 
@@ -80,11 +81,13 @@ flowchart TB
     end
 
     LOKI[📊 Grafana Loki]
+    SLACK[💬 Slack alerts]
 
     A & DSP & SM -->|HTTPS| SPA
     SPA -->|JSON + Bearer JWT| API
     API -->|Prisma · serializable tx| DB
     API -. request, audit and error lines .-> LOKI
+    API -. 4xx/5xx, start/stop, crashes .-> SLACK
     SPA -. crash beacon .-> API
 ```
 
@@ -138,7 +141,7 @@ flowchart TD
 | 06 | [☁️ Environments & deployment](docs/06-environments-and-deployment.md) | Hosting topology, configuration, boot, cold starts, versioning |
 | 07 | [🧪 Quality & testing strategy](docs/07-quality-and-testing.md) | Test pyramid, what runs where, coverage gates |
 | 08 | [🚀 CI/CD & release management](docs/08-ci-cd-and-release.md) | Pipelines, quality gates, release and hotfix flow |
-| 09 | [📡 Observability & operations](docs/09-observability-and-operations.md) | Logging, audit lines, Grafana, health probes, incident runbook |
+| 09 | [📡 Observability & operations](docs/09-observability-and-operations.md) | Logging, audit lines, Grafana monitoring, Slack alerts, health probes, incident runbook |
 | 10 | [🤝 Contributing guide](docs/10-contributing.md) | Branching, commits, PR checklist, definition of done |
 | 11 | [🧭 Architecture decisions](docs/11-architecture-decisions.md) | ADR log — why the system is built the way it is |
 | 12 | [📖 Glossary](docs/12-glossary.md) | Business and technical vocabulary |

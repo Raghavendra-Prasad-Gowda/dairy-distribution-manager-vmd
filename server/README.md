@@ -12,6 +12,7 @@
 | **Security** | JWT (2 h) · bcrypt · TOTP MFA (otplib) · helmet · express-rate-limit |
 | **Validation** | Zod 4 schemas in `utils/validate.js` |
 | **Observability** | Winston + morgan · audit lines · Grafana Loki · `/health`, `/health/ready` |
+| **Alerting** | Slack cards for 4xx/5xx, server start/stop and frontend crashes ([details](docs/logging-and-audit.md)) |
 | **Tests** | Playwright (mocked Prisma, c8) here · Java API suite in [`automation/`](automation/README.md) |
 | **Base URL** | `/api/v1` |
 

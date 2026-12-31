@@ -75,7 +75,7 @@ client/
 ### Error Boundary
 - `ErrorBoundary` wraps the entire app in `App.jsx`.
 - Handles `ChunkLoadError` (Vercel redeploy stale chunks) with auto-reload (one attempt, guarded by sessionStorage).
-- Shows a friendly error UI for unexpected render errors and sends a crash report (with the build version) to `POST /errors/client`.
+- Shows a friendly error UI for unexpected render errors and sends a crash report (with the build version) to `POST /errors/client`, which the server logs and, with alerts on, posts to Slack.
 - Do not remove or bypass the ErrorBoundary.
 
 ### Session Timeout
