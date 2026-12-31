@@ -100,7 +100,7 @@ answers.
 | `LOKI_URL` / `LOKI_USER` / `LOKI_TOKEN` | — | All three set = logs also go to Grafana Loki |
 | `LOKI_ENV` | — | `env` label in Loki; defaults to `NODE_ENV` |
 | `SLACK_WEBHOOK_URL` | — | Webhook for the error alerts |
-| `SLACK_ERROR_ALERTS_ENABLED` | — | `true` sends a Slack alert for every 4xx/5xx |
+| `SLACK_ERROR_ALERTS_ENABLED` | — | `true` sends a Slack alert for every 4xx/5xx and risky dairy change (also crashes, start/stop) |
 | `SLACK_ALERT_WEBHOOK_URL` | — | Separate channel for those alerts; falls back to `SLACK_WEBHOOK_URL` |
 | `GRAFANA_DASHBOARD_URL` | — | Dashboard address; adds an "Open in Grafana" link to those cards |
 | `APP_VERSION` | — | Override build tag |

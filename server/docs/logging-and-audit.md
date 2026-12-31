@@ -106,3 +106,10 @@ The same switch also sends:
 - **Server start and stop** (a stop by `SIGTERM`/`SIGINT`, as on a redeploy). A crash or a failed boot sends no card.
 - **Frontend crashes** reported to `POST /errors/client`: message, user, page, build, device and stack. The same crash on the
   same page is sent once per 5 minutes, and at most 10 crash cards a minute.
+- **Risky dairy changes** (`utils/riskAlerts.js`), one card each with who, brand, date and old and new amounts:
+  - a dairy payment deleted, or its amount or date changed;
+  - a top-up (old dues) added, edited or deleted;
+  - a saved stock receipt wiped or more than halved, or stock changed for a date before yesterday;
+  - stock saved at a price other than the product's cost price on that date;
+  - a product cost price changed;
+  - the edit PIN or Profit & Loss PIN changed, or the P&L PIN switched off.

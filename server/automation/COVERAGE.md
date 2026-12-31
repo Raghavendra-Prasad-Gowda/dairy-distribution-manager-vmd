@@ -37,6 +37,7 @@ To avoid testing the same behaviour twice, the mocked suite was cut from 1,450 t
 | `version` (6 of its 7) | 6 | Unit tests of version detection. The 7th (oversized `version` field is refused) is covered in `client-errors.feature`. |
 | `mfa`, `mfaService`, `accountLock` | 104 | Every sign-in attempt counts toward the 20-an-hour limit, and a lock-out locks a real account. Only the token-level behaviour is covered (`authentication.feature`). |
 | `errorAlerts` | 12 | The alert goes to a Slack webhook, which has no HTTP output: card content, repeat grouping, the 4xx cap, a failing webhook, and the server and crash cards. |
+| `riskAlerts` | 6 | Which dairy changes post a Slack card, the price check and the card itself: Slack has no HTTP output. |
 
 ## Files ported, with the exceptions inside them
 

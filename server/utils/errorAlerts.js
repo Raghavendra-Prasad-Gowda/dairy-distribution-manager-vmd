@@ -1,8 +1,8 @@
 'use strict';
 
 /**
- * The only Slack cards the app sends: every 4xx and 5xx response, server start and stop, and frontend crashes.
- * Needs SLACK_ERROR_ALERTS_ENABLED=true and a webhook.
+ * The Slack cards the app sends: every 4xx and 5xx response, server start and stop, frontend crashes, and the risky
+ * dairy changes listed in utils/riskAlerts.js. Needs SLACK_ERROR_ALERTS_ENABLED=true and a webhook.
  *
  * The first failure of a kind (status + method + route) is sent at once. Repeats within 5 minutes are counted and
  * sent as one follow-up card, so a retry loop cannot flood the channel or hit Slack's rate limit. 4xx cards are
@@ -24,6 +24,8 @@ const APP_NAME = 'Dairy Distribution Manager - VMD';
 
 const ICONS = {
   Message: '📝', User: '👤', Path: '🔗', Time: '🕒', Duration: '⏱️', Server: '🖥️', Code: '🔖', Signal: '📶',
+  Brand: '🏷️', 'Business date': '📅', 'Previous date': '↩️', Amount: '💰', 'Recorded by': '✍️', Route: '🚚',
+  Product: '🧴', 'Cost price': '💲', 'Price differences': '⚠️',
   Page: '📄', 'App build': '📦', Device: '📱', 'Request body': '📤', 'Response body': '📥',
 };
 const titled = (label) => `${ICONS[label]} *${label}*`;
@@ -231,6 +233,43 @@ function buildCrashCard({ message, stack, page, version, device, username }) {
   return { text: '💥 Frontend crash', attachments: [{ color: '#e01e5a', blocks }] };
 }
 
+const rupees = (n) => (n === undefined || n === null ? undefined : `₹${Number(n).toLocaleString('en-IN')}`);
+
+/** `before → after`, one value when only one side exists, undefined when neither does. */
+const change = (before, after) =>
+  [before, after].filter((v) => v !== undefined).join(' → ') || undefined;
+
+/** A change someone should check: `title` comes from riskOf(), `details` are the audit line's fields. */
+function buildRiskCard(title, { user, role, ...d }) {
+  const values = [
+    ['User', `${user ?? 'unknown'} (${role ?? 'unknown'})`],
+    ['Brand', d.brand],
+    ['Product', d.product],
+    ['Business date', d.businessDate],
+    ['Previous date', d.previousDate === d.businessDate ? undefined : d.previousDate],
+    ['Route', d.routeNumber ?? undefined],
+    ['Amount', change(rupees(d.oldAmount), rupees(d.newAmount))],
+    ['Cost price', change(rupees(d.oldCostPrice), rupees(d.newCostPrice))],
+    ['Recorded by', d.recordedBy ?? undefined],
+    ['Time', nowIST()],
+    ['Server', serverLabel()],
+  ].filter(([, value]) => value !== undefined);
+  const blocks = [
+    ...heading(`🚨 ${title}`),
+    {
+      type: 'section',
+      fields: values.map(([label, value]) => ({ type: 'mrkdwn', text: `${titled(label)}\n${escapeSlack(value)}` })),
+    },
+  ];
+  if (d.priceMismatches) {
+    const text = escapeSlack(d.priceMismatches.join('\n').slice(0, 1000));
+    blocks.push({ type: 'section', text: { type: 'mrkdwn', text: `${titled('Price differences')}\n${text}` } });
+  }
+  blocks.push({ type: 'context', elements: [{ type: 'mrkdwn', text: 'Check that this change is genuine.' }] });
+  blocks.push(...grafanaLink());
+  return { text: `🚨 ${title}`, attachments: [{ color: '#e8710a', blocks }] };
+}
+
 /** The same crash on the same page is sent once per 5 minutes, and at most 10 crash cards go out a minute. */
 function createCrashAlerter({ send }) {
   const recent = new Set();
@@ -266,6 +305,16 @@ async function alertClientCrash(report) {
   if (enabled) await crashAlert(report);
 }
 
+/** Never rejects. */
+async function alertRisk(title, details) {
+  if (!enabled) return;
+  try {
+    await postToSlack(buildRiskCard(title, details), webhook);
+  } catch (err) {
+    logger.warn(`Slack risk alert: ${err.message}`);
+  }
+}
+
 /** Never rejects. Await it on shutdown, or the process exits before the card is sent. */
 async function alertServer(state, signal) {
   if (!enabled) return;
@@ -288,6 +337,6 @@ function errorAlertMiddleware(req, res, next) {
 }
 
 module.exports = {
-  errorAlertMiddleware, alertServer, alertClientCrash,
+  errorAlertMiddleware, alertServer, alertClientCrash, alertRisk, buildRiskCard, alertsEnabled: enabled,
   createErrorAlerter, createCrashAlerter, buildAge, grafanaLink, buildErrorCard, buildServerCard, buildCrashCard, detailsOf,
 };

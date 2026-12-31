@@ -1,0 +1,68 @@
+'use strict';
+
+const { test, expect } = require('@playwright/test');
+const { riskOf, priceMismatches } = require('../../utils/riskAlerts');
+const { buildRiskCard } = require('../../utils/errorAlerts');
+const prisma = require('../../lib/prisma');
+
+const TODAY = '2026-12-31';
+const risk = (action, details = {}) => riskOf(action, details, TODAY);
+const paid = { oldAmount: 100, newAmount: 100, businessDate: TODAY, previousDate: TODAY };
+const stock = { oldAmount: 1000, newAmount: 900, businessDate: TODAY };
+
+test('payment deletes, top-ups and PIN changes are flagged', () => {
+  expect(risk('dairyPayment.deleted')).toBe('Dairy payment deleted');
+  expect(risk('dairyPayment.deleted', { isTopUp: true })).toBe('Top-up (old dues) deleted');
+  expect(risk('dairyPayment.toppedUp')).toBe('Top-up (old dues) added');
+  expect(risk('pin.editPinChanged')).toBeTruthy();
+  expect(risk('pin.plPinChanged')).toBeTruthy();
+  expect(risk('pin.settingsChanged', { plPinEnabled: false })).toBeTruthy();
+  expect(risk('pin.settingsChanged', { plPinEnabled: true })).toBeNull();
+});
+
+test('a payment edit is flagged for amount, date or top-up, not for notes', () => {
+  expect(risk('dairyPayment.updated', paid)).toBeNull();
+  expect(risk('dairyPayment.updated', { ...paid, newAmount: 50 })).toBe('Dairy payment amount changed');
+  expect(risk('dairyPayment.updated', { ...paid, previousDate: '2026-12-30' })).toBe('Dairy payment date changed');
+  expect(risk('dairyPayment.updated', { ...paid, isTopUp: true })).toBe('Top-up (old dues) edited');
+});
+
+test('stock is flagged when wiped, more than halved or changed before yesterday', () => {
+  expect(risk('stockReceipt.saved', stock)).toBeNull();
+  expect(risk('stockReceipt.saved', { ...stock, oldAmount: 0 })).toBeNull();
+  expect(risk('stockReceipt.saved', { ...stock, newAmount: 0 })).toBe('Saved stock receipt wiped');
+  expect(risk('stockReceipt.saved', { ...stock, newAmount: 499 })).toBe('Stock receipt value more than halved');
+  expect(risk('stockReceipt.saved', { ...stock, businessDate: '2026-12-30' })).toBeNull();
+  expect(risk('stockReceipt.saved', { ...stock, businessDate: '2026-12-29' })).toBe('Stock changed for an older date');
+  expect(risk('stockReceipt.saved', { ...stock, businessDate: '2026-12-29', newAmount: 1000 })).toBeNull();
+});
+
+test('only a cost price change flags a product, and everyday actions are quiet', () => {
+  expect(risk('product.updated', { newCostPrice: 24 })).toBe('Product cost price changed');
+  expect(risk('product.updated', { newSellingPrice: 30 })).toBeNull();
+  expect(risk('dairyPayment.created')).toBeNull();
+});
+
+test('price differences use the price on that date, else the current one', async () => {
+  const original = { product: prisma.product.findMany, history: prisma.productCostPrice.findMany };
+  prisma.product.findMany = async () => [{ id: 1, name: 'Milk', costPrice: 26 }, { id: 2, name: 'Curd', costPrice: 30 }];
+  prisma.productCostPrice.findMany = async () => [{ productId: 1, costPrice: 24 }];
+  try {
+    const items = [{ productId: 1, unitPrice: 24 }, { productId: 2, unitPrice: 10 }];
+    expect(await priceMismatches(items, TODAY)).toEqual(['Curd: saved at ₹10, cost price ₹30']);
+  } finally {
+    prisma.product.findMany = original.product;
+    prisma.productCostPrice.findMany = original.history;
+  }
+});
+
+test('the card shows who, what and the amounts, and escapes Slack markup', () => {
+  const card = JSON.stringify(buildRiskCard('Dairy payment amount changed', {
+    user: '<!channel>', role: 'admin', brand: 'Nandini', businessDate: TODAY, previousDate: TODAY,
+    oldAmount: 50000, newAmount: 5000, recordedBy: 'ravi',
+  }));
+  expect(card).toContain('₹50,000 → ₹5,000');
+  expect(card).toContain('Nandini');
+  expect(card).not.toContain('<!channel>');
+  expect(card).not.toContain('Previous date');
+});

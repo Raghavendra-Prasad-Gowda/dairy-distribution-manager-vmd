@@ -541,10 +541,14 @@ const sortedGroups = Object.entries(grouped).sort(([a], [b]) => {
 Every **business change** must write one audit line. Grafana reads these lines (`config/lokiTransport.js`), and they are
 the record of who changed what.
 
-**The app sends Slack cards for health only:** every 4xx and 5xx response, server start and stop, and frontend
+**The app sends Slack cards for health and for risky dairy changes:** every 4xx and 5xx response, server start and stop, and frontend
 crashes (`utils/errorAlerts.js`), on when `SLACK_ERROR_ALERTS_ENABLED=true`. Alerting is done in Slack only; Grafana
 is for monitoring and has no alert rules. Request and response bodies on a card are masked with `utils/maskBody.js`:
-add any new secret field name there. A business change posts no card, so do not add one. The test-suite result cards from GitHub Actions are separate and stay on.
+add any new secret field name there. The test-suite result cards from GitHub Actions are separate and stay on.
+
+A business change posts a card only if `utils/riskAlerts.js` lists it (deleted or edited dairy payments, top-ups,
+stock wiped, halved or changed before yesterday, stock at a price other than cost, cost price and PIN changes).
+`audit()` decides; add a rule there, never a card call in a controller. Normal daily entry stays quiet.
 
 ```js
 // ✅ Correct — fire-and-forget, after the change is saved (and after any $transaction)
@@ -894,7 +898,7 @@ Whenever you **add or change** an endpoint, controller, service, validation sche
 
 ### 17.2 Audit line
 - Every business change writes `void audit(req, '<record>.<pastVerb>', {...})` once it is saved — never await
-- See Section 10 for the fields, and what must never be logged. No Slack card for a business change
+- See Section 10 for the fields, and what must never be logged. A Slack card only for the risky changes in `utils/riskAlerts.js`
 
 ### 17.3 Product display order
 - Any new endpoint that returns products must fetch `category.findMany` and apply the catOrder Map sort
