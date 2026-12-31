@@ -541,14 +541,15 @@ const sortedGroups = Object.entries(grouped).sort(([a], [b]) => {
 Every **business change** must write one audit line. Grafana reads these lines (`config/lokiTransport.js`), and they are
 the record of who changed what.
 
-**The app sends Slack cards for health and for risky dairy and salesman changes:** every 4xx and 5xx response, server start and stop, and frontend
+**The app sends Slack cards for health and for risky changes:** every 4xx and 5xx response, server start and stop, and frontend
 crashes (`utils/errorAlerts.js`), on when `SLACK_ERROR_ALERTS_ENABLED=true`. Alerting is done in Slack only; Grafana
 is for monitoring and has no alert rules. Request and response bodies on a card are masked with `utils/maskBody.js`:
 add any new secret field name there. The test-suite result cards from GitHub Actions are separate and stay on.
 
 A business change posts a card only if `utils/riskAlerts.js` lists it (deleted or edited dairy payments, top-ups,
 stock wiped, halved or changed before yesterday, stock at a price other than cost, cost price and PIN changes, and the
-salesman equivalents: collections, top-ups, stock entries, ledger reset and bill deletion).
+salesman equivalents: collections, top-ups, stock entries, ledger reset and bill deletion; also admin accounts and MFA,
+salesman prices and product access, deposits, and unlocks).
 `audit()` decides; add a rule there, never a card call in a controller. Normal daily entry stays quiet.
 
 ```js

@@ -120,4 +120,12 @@ The same switch also sends:
   - stock saved by an admin at a price other than the salesman's;
   - a bill deleted.
 
+- **Account, price, deposit and lock changes**:
+  - an admin user created, changed, deleted or unlocked, or their password changed;
+  - two-step sign-in (MFA) turned off or no longer required;
+  - a salesman's price, default price or product access changed, or prices copied or cleared;
+  - a deposit top-up added or deleted, or a brand, category or product deposit setting changed;
+  - dairy payments, stock receipts or collections unlocked, a past stock entry unlocked or opened, or a finalised
+    day reversed.
+
   These cards are sent one second apart, so a bulk change does not hit Slack's rate limit.

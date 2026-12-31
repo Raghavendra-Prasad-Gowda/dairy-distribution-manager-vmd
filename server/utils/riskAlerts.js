@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Which dairy and salesman changes deserve a Slack card, so someone can check they are genuine. audit() asks for every business
+ * Which dairy, salesman, account and lock changes deserve a Slack card, so someone can check they are genuine. audit() asks for every business
  * change; anything not listed here (normal daily entry, payments and collections) stays in the audit log only.
  */
 
@@ -24,7 +24,35 @@ const editedMoney = (noun, topUp) => (d) => {
 const stockRemoved = (title) => (d) => (d.oldAmount > 0 ? title : null);
 const SALESMAN_TOP_UP = 'Salesman top-up (old dues)';
 
+/** Reopening today's entry is routine for the dispatcher; only a past date is worth a card. */
+const pastReopened = (title) => (d, today) => (d.businessDate < today ? title : null);
+const always = (title) => () => title;
+
 const rules = {
+  'adminUser.created': always('Admin user created'),
+  'adminUser.updated': always('Admin user changed'),
+  'adminUser.deleted': always('Admin user deleted'),
+  'adminUser.passwordChanged': always('Admin password changed'),
+  'adminUser.unlocked': always('Locked admin account unlocked'),
+  'adminUser.mfaDisabled': always('Two-step sign-in (MFA) turned off'),
+  'adminUser.mfaNotRequired': always('Two-step sign-in (MFA) no longer required'),
+  'salespersonPrices.updated': always('Salesman price changed'),
+  'salespersonPrices.copied': always('Salesman prices copied'),
+  'salespersonPrices.bulkUpdated': always('Price changed for several salesmen'),
+  'product.salespersonAccessUpdated': always('Salesman default price or access changed'),
+  'product.salespersonPricesCleared': (d) => (d.count > 0 ? 'Salesman prices cleared' : null),
+  'salesperson.productAccessUpdated': always('Salesman product access changed'),
+  'depositTopUp.created': always('Deposit top-up added'),
+  'depositTopUp.deleted': always('Deposit top-up deleted'),
+  'brand.updated': (d) => (/\bdeposit/.test(d.changed ?? '') ? 'Brand deposit settings changed' : null),
+  'category.updated': (d) => (d.depositChanged ? 'Category deposit setting changed' : null),
+  'dairyPayment.unlocked': always('Dairy payments unlocked'),
+  'stockReceipt.unlocked': always('Stock receipt unlocked'),
+  'collection.unlocked': always('Salesman collections unlocked'),
+  'collection.unlockedAll': always('Collections unlocked for all salesmen'),
+  'dispatch.unlocked': pastReopened('Past stock entry unlocked'),
+  'dispatch.opened': pastReopened('Past date opened for stock entry'),
+  'dispatchDay.unfinalized': always('Finalised day reversed'),
   'dairyPayment.deleted': (d) => (d.isTopUp ? 'Top-up (old dues) deleted' : 'Dairy payment deleted'),
   'dairyPayment.updated': editedMoney('Dairy payment', 'Top-up (old dues)'),
   'dairyPayment.toppedUp': () => 'Top-up (old dues) added',
@@ -41,7 +69,10 @@ const rules = {
     if (d.newAmount < d.oldAmount / 2) return 'Stock receipt value more than halved';
     return d.businessDate < dayBefore(today) && d.oldAmount !== d.newAmount ? 'Stock changed for an older date' : null;
   },
-  'product.updated': (d) => (d.newCostPrice === undefined ? null : 'Product cost price changed'),
+  'product.updated': (d) => {
+    if (d.newCostPrice !== undefined) return 'Product cost price changed';
+    return d.depositChanged ? 'Product deposit setting changed' : null;
+  },
   'pin.editPinChanged': () => 'Edit PIN changed',
   'pin.plPinChanged': () => 'Profit & Loss PIN changed',
   'pin.settingsChanged': (d) => (d.plPinEnabled === false ? 'Profit & Loss PIN switched off' : null),
@@ -74,28 +105,52 @@ async function priceMismatches(items, date) {
   });
 }
 
+/** What a salesman pays per product on a date: their own latest price, else the product default. */
+async function salesmanPrices(salespersonId, productIds, date) {
+  const [products, history] = await Promise.all([
+    prisma.product.findMany({ where: { id: { in: productIds } }, select: { id: true, name: true, salespersonDefaultPrice: true } }),
+    prisma.salespersonPrice.findMany({
+      where: { salespersonId, productId: { in: productIds }, effectiveFrom: { lte: new Date(date) } },
+      orderBy: { effectiveFrom: 'desc' },
+    }),
+  ]);
+  return new Map(products.map((p) => {
+    const own = history.find((row) => row.productId === p.id);
+    return [p.id, { name: p.name, price: Number(own ? own.sellingPrice : p.salespersonDefaultPrice) }];
+  }));
+}
+
+/**
+ * `Milk: ₹28 → ₹26` for each price about to change. Call it before the save. Undefined while alerts are off or if
+ * the lookup fails: it only adds detail to the card, so it must never fail the change.
+ */
+async function describePriceChanges(salespersonId, items, date) {
+  if (!alertsEnabled) return undefined;
+  try {
+    const old = await salesmanPrices(salespersonId, items.map((item) => item.productId), date);
+    return items.flatMap(({ productId, sellingPrice }) => {
+      const before = old.get(productId);
+      return before && before.price !== sellingPrice ? [`${before.name}: ₹${before.price} → ₹${sellingPrice}`] : [];
+    });
+  } catch (err) {
+    logger.warn(`Price change lookup: ${err.message}`);
+    return undefined;
+  }
+}
+
 /**
  * Prices an admin saved for a salesman that are neither their price on that date (their own, else the product
  * default) nor the price already saved on the entry. Salesmen need no check: the server sets their prices.
  */
 async function salesmanPriceMismatches(salespersonId, items, date, saved = []) {
-  const ids = items.map((item) => item.productId);
-  const [products, history] = await Promise.all([
-    prisma.product.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, salespersonDefaultPrice: true } }),
-    prisma.salespersonPrice.findMany({
-      where: { salespersonId, productId: { in: ids }, effectiveFrom: { lte: new Date(date) } },
-      orderBy: { effectiveFrom: 'desc' },
-    }),
-  ]);
-  const same = (a, b) => Math.abs(Number(a) - b) < 0.0001;
+  const prices = await salesmanPrices(salespersonId, items.map((item) => item.productId), date);
+  const same = (x, y) => Math.abs(Number(x) - y) < 0.0001;
   return items.flatMap((item) => {
-    const product = products.find((p) => p.id === item.productId);
-    if (!product) return [];
-    const own = history.find((row) => row.productId === item.productId);
-    const price = own ? own.sellingPrice : product.salespersonDefaultPrice;
+    const theirs = prices.get(item.productId);
+    if (!theirs) return [];
     const kept = saved.some((row) => row.productId === item.productId && same(row.unitPrice, item.unitPrice));
-    if (kept || same(price, item.unitPrice)) return [];
-    return [`${product.name}: saved at ₹${item.unitPrice}, their price ₹${Number(price)}`];
+    if (kept || same(theirs.price, item.unitPrice)) return [];
+    return [`${theirs.name}: saved at ₹${item.unitPrice}, their price ₹${theirs.price}`];
   });
 }
 
@@ -122,4 +177,4 @@ async function flagPrices(req, { title, brandId, salespersonId, date, find }) {
   }
 }
 
-module.exports = { riskOf, priceMismatches, salesmanPriceMismatches, flagPrices };
+module.exports = { riskOf, priceMismatches, salesmanPriceMismatches, describePriceChanges, flagPrices };

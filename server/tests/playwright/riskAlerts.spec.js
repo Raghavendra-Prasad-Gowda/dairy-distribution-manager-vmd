@@ -96,3 +96,37 @@ test('a salesman price is accepted when it is theirs, the default, or already sa
     prisma.salespersonPrice.findMany = original.history;
   }
 });
+
+test('account, price, deposit and unlock changes are flagged', () => {
+  for (const action of [
+    'adminUser.created', 'adminUser.updated', 'adminUser.deleted', 'adminUser.passwordChanged', 'adminUser.unlocked',
+    'adminUser.mfaDisabled', 'adminUser.mfaNotRequired', 'salespersonPrices.updated', 'salespersonPrices.copied',
+    'salespersonPrices.bulkUpdated', 'product.salespersonAccessUpdated', 'salesperson.productAccessUpdated',
+    'depositTopUp.created', 'depositTopUp.deleted', 'dairyPayment.unlocked', 'stockReceipt.unlocked',
+    'collection.unlocked', 'collection.unlockedAll', 'dispatchDay.unfinalized',
+  ]) expect(risk(action), action).toBeTruthy();
+  expect(risk('adminUser.mfaEnabled')).toBeNull();
+  expect(risk('collection.locked')).toBeNull();
+});
+
+test('deposit and reopening rules ignore routine changes', () => {
+  expect(risk('brand.updated', { changed: 'depositPerLitre' })).toBeTruthy();
+  expect(risk('brand.updated', { changed: 'name' })).toBeNull();
+  expect(risk('category.updated', { depositChanged: true })).toBeTruthy();
+  expect(risk('category.updated', { depositChanged: false })).toBeNull();
+  expect(risk('product.updated', { depositChanged: true })).toBe('Product deposit setting changed');
+  expect(risk('dispatch.unlocked', { businessDate: '2026-12-30' })).toBeTruthy();
+  expect(risk('dispatch.unlocked', { businessDate: TODAY })).toBeNull();
+  expect(risk('dispatch.opened', { businessDate: TODAY })).toBeNull();
+  expect(risk('product.salespersonPricesCleared', { count: 0 })).toBeNull();
+});
+
+test('account and price details appear on the card', () => {
+  const card = JSON.stringify(buildRiskCard('Admin user changed', {
+    user: 'a', role: 'superadmin', target: 'ravi', targetRole: 'admin', changed: 'role', isActive: false,
+    priceChanges: ['Milk: ₹28 → ₹2'],
+  }));
+  expect(card).toContain('ravi (admin)');
+  expect(card).toContain('Milk: ₹28 → ₹2');
+  expect(card).not.toContain('undefined');
+});

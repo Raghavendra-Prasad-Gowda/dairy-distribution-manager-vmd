@@ -25,7 +25,10 @@ const APP_NAME = 'Dairy Distribution Manager - VMD';
 
 const ICONS = {
   Message: '📝', User: '👤', Path: '🔗', Time: '🕒', Duration: '⏱️', Server: '🖥️', Code: '🔖', Signal: '📶',
-  Brand: '🏷️', Salesman: '🧑', 'Bill no.': '🧾', 'Business date': '📅', 'Previous date': '↩️', Amount: '💰', 'Recorded by': '✍️', Route: '🚚',
+  Account: '🔐', Changed: '✏️', Active: '🔌', Salesmen: '👥', Items: '🔢', 'Copied from': '📋', Price: '💲',
+  'Effective from': '📆', 'For salesmen': '👁️', Deposit: '🫙', 'New prices': '💲', Brand: '🏷️',
+  Salesman: '🧑', 'Bill no.': '🧾', 'Business date': '📅', 'Previous date': '↩️', Amount: '💰', 'Recorded by': '✍️',
+  Route: '🚚',
   Product: '🧴', 'Cost price': '💲', 'Price differences': '⚠️',
   Page: '📄', 'App build': '📦', Device: '📱', 'Request body': '📤', 'Response body': '📥',
 };
@@ -244,6 +247,9 @@ const change = (before, after) =>
 function buildRiskCard(title, { user, role, ...d }) {
   const values = [
     ['User', `${user ?? 'unknown'} (${role ?? 'unknown'})`],
+    ['Account', d.targetRole ? `${d.target} (${d.targetRole})` : undefined],
+    ['Changed', d.targetRole ? d.changed : undefined],
+    ['Active', d.targetRole && d.isActive !== undefined ? (d.isActive ? 'Yes' : 'No') : undefined],
     ['Brand', d.brand],
     ['Salesman', d.salesperson],
     ['Bill no.', d.billNumber],
@@ -253,6 +259,14 @@ function buildRiskCard(title, { user, role, ...d }) {
     ['Route', d.routeNumber ?? undefined],
     ['Amount', change(rupees(d.oldAmount), rupees(d.newAmount))],
     ['Cost price', change(rupees(d.oldCostPrice), rupees(d.newCostPrice))],
+    ['Price', change(rupees(d.oldPrice), rupees(d.newPrice))],
+    ['Effective from', d.effectiveFrom],
+    ['Copied from', d.copiedFrom],
+    ['Salesmen', d.salesmen],
+    ['Items', d.count],
+    ['For salesmen', d.isEnabled === undefined ? undefined : d.isEnabled ? 'Available' : 'Hidden'],
+    ['Deposit', d.depositEnabled === undefined ? undefined
+      : d.depositEnabled ? `On${d.depositPerLitre ? ` · ₹${d.depositPerLitre}/L` : ''}` : 'Off'],
     ['Recorded by', d.recordedBy ?? undefined],
     ['Time', nowIST()],
     ['Server', serverLabel()],
@@ -264,9 +278,10 @@ function buildRiskCard(title, { user, role, ...d }) {
       fields: values.map(([label, value]) => ({ type: 'mrkdwn', text: `${titled(label)}\n${escapeSlack(value)}` })),
     },
   ];
-  if (d.priceMismatches) {
-    const text = escapeSlack(d.priceMismatches.join('\n').slice(0, 1000));
-    blocks.push({ type: 'section', text: { type: 'mrkdwn', text: `${titled('Price differences')}\n${text}` } });
+  for (const [label, lines] of [['Price differences', d.priceMismatches], ['New prices', d.priceChanges]]) {
+    if (!lines?.length) continue;
+    const text = escapeSlack(lines.join('\n').slice(0, 1000));
+    blocks.push({ type: 'section', text: { type: 'mrkdwn', text: `${titled(label)}\n${text}` } });
   }
   blocks.push({ type: 'context', elements: [{ type: 'mrkdwn', text: 'Check that this change is genuine.' }] });
   blocks.push(...grafanaLink());

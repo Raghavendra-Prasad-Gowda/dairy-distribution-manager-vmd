@@ -366,11 +366,15 @@ const update = asyncHandler(async (req, res) => {
 
   // The edit form always sends both prices, so the audit line compares each with the one in force on its start date.
   const oldPrices = {};
+  let depositChanged = false;
 
   const product = await prisma.$transaction(async (tx) => {
     if (productData.depositEnabled !== undefined) {
       const current = await tx.product.findUnique({ where: { id }, select: { depositEnabled: true, depositPeriods: true } });
-      if (current) Object.assign(productData, depositHistory(current, productData.depositEnabled));
+      if (current) {
+        depositChanged = current.depositEnabled !== productData.depositEnabled;
+        Object.assign(productData, depositHistory(current, productData.depositEnabled));
+      }
     }
     let updated = await tx.product.update({ where: { id }, data: productData });
 
@@ -426,6 +430,7 @@ const update = asyncHandler(async (req, res) => {
     brandId: product.brandId,
     product: product.name,
     isActive: product.isActive,
+    ...(depositChanged && { depositChanged, depositEnabled: product.depositEnabled }),
     ...(denormCost !== undefined && denormCost !== oldPrices.cost && {
       oldCostPrice: oldPrices.cost, newCostPrice: denormCost, costFrom: effectiveFromStr,
     }),

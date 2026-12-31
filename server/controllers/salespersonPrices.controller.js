@@ -4,6 +4,7 @@ const AppError = require('../utils/AppError');
 const prisma = require('../lib/prisma');
 const { getIndiaDateStr, getIndiaDayEnd } = require('../utils/dateUtils');
 const { audit } = require('../utils/audit');
+const { describePriceChanges } = require('../utils/riskAlerts');
 const { assertFullAdmin } = require('../utils/authz');
 const { buildCategoryOrderMap, getCategoryOrder } = require('../utils/productLayout');
 
@@ -192,9 +193,12 @@ const bulkSave = asyncHandler(async (req, res) => {
     ];
   });
 
+  // Read before the save overwrites them.
+  const priceChanges = await describePriceChanges(salespersonId, data.prices, data.effectiveFrom);
+
   await prisma.$transaction(ops);
   void audit(req, 'salespersonPrices.updated', {
-    salespersonId, count: data.prices.length, effectiveFrom: data.effectiveFrom,
+    salespersonId, count: data.prices.length, effectiveFrom: data.effectiveFrom, priceChanges,
   });
   res.json({ success: true, data: { message: `${data.prices.length} prices saved` } });
 });
