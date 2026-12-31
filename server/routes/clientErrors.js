@@ -3,6 +3,7 @@ const jwt     = require('jsonwebtoken');
 const rateLimit = require('express-rate-limit');
 const prisma  = require('../lib/prisma');
 const logger  = require('../config/logger');
+const { alertClientCrash } = require('../utils/errorAlerts');
 const { validate, schemas } = require('../utils/validate');
 const env = require('../config/env');
 
@@ -49,6 +50,7 @@ router.post('/', clientErrorLimiter, async (req, res) => {
   } catch (_) { /* no valid session — report anonymously */ }
 
   logger.warn('Client error', { error: message, stack, page, clientVersion: version, username });
+  void alertClientCrash({ message, stack, page, version, username });
   res.json({ success: true });
 });
 

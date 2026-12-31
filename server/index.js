@@ -4,6 +4,7 @@ const { execSync } = require('child_process');
 const app = require('./app');
 const env = require('./config/env');
 const logger = require('./config/logger');
+const { alertServer } = require('./utils/errorAlerts');
 const { startRuntimeStats } = require('./config/runtimeStats');
 const { startDailyTotals } = require('./services/dailyTotals');
 const { versionLabel } = require('./utils/version');
@@ -95,9 +96,12 @@ async function boot() {
   if (logger.shipsToLoki) startDailyTotals();
 
   logger.info(`Startup complete — server ready (${versionLabel()}).`);
+  void alertServer('started');
 
   const shutdown = async (signal) => {
     logger.info(`Received ${signal}. Gracefully shutting down...`);
+    // Sent before closing: the host may kill the process while open connections drain.
+    await alertServer('stopped', signal);
     server.close(async () => {
       logger.info('HTTP server closed.');
       await logger.flushBeforeExit();

@@ -541,7 +541,8 @@ const sortedGroups = Object.entries(grouped).sort(([a], [b]) => {
 Every **business change** must write one audit line. Grafana reads these lines (`config/lokiTransport.js`), and they are
 the record of who changed what.
 
-**The app sends Slack cards for errors only:** every 4xx and 5xx response (`utils/errorAlerts.js`). A business change posts
+**The app sends Slack cards for health only:** every 4xx and 5xx response, server start and stop, and frontend
+crashes (`utils/errorAlerts.js`). A business change posts
 no card, so do not add one. The test-suite result cards from GitHub Actions are separate and stay on.
 
 ```js
@@ -892,7 +893,7 @@ Whenever you **add or change** an endpoint, controller, service, validation sche
 
 ### 17.2 Audit line
 - Every business change writes `void audit(req, '<record>.<pastVerb>', {...})` once it is saved — never await
-- See Section 10 for the fields, and what must never be logged. No Slack card: only 4xx/5xx responses raise one
+- See Section 10 for the fields, and what must never be logged. No Slack card for a business change
 
 ### 17.3 Product display order
 - Any new endpoint that returns products must fetch `category.findMany` and apply the catOrder Map sort

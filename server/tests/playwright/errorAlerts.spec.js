@@ -1,7 +1,9 @@
 'use strict';
 
 const { test, expect } = require('@playwright/test');
-const { createErrorAlerter, buildErrorCard, detailsOf } = require('../../utils/errorAlerts');
+const {
+  createErrorAlerter, createCrashAlerter, buildErrorCard, buildServerCard, buildCrashCard, detailsOf,
+} = require('../../utils/errorAlerts');
 
 const base = {
   status: 404, method: 'GET', path: '/api/v1/bills/7', route: '/api/v1/bills/:id',
@@ -78,4 +80,27 @@ test('bodies are on the card, with secrets masked and long ones cut', () => {
   expect(text).not.toContain('987654');
   expect(text).not.toContain('hunter2');
   for (const block of card.attachments[0].blocks) expect((block.text?.text ?? '').length).toBeLessThanOrEqual(3000);
+});
+
+test('server cards say started or stopping, with the signal', () => {
+  expect(buildServerCard('started').text).toContain('Server started');
+  const stopped = textOf(buildServerCard('stopped', 'SIGTERM'));
+  expect(stopped).toContain('Server stopping');
+  expect(stopped).toContain('SIGTERM');
+});
+
+test('a crash card escapes the public report', () => {
+  const text = textOf(buildCrashCard({ message: '<!channel>', page: '<@U1>', username: '<!here>', stack: '``` <!channel>' }));
+  for (const raw of ['<!channel>', '<@U1>', '<!here>']) expect(text).not.toContain(raw);
+  expect(text).toContain('&lt;!channel&gt;');
+});
+
+test('the same crash is sent once, and crash cards are capped per minute', async () => {
+  const sent = [];
+  const alert = createCrashAlerter({ send: async (c) => sent.push(c) });
+  await alert({ message: 'boom', page: '/' });
+  await alert({ message: 'boom', page: '/' });
+  expect(sent).toHaveLength(1);
+  for (let i = 0; i < 20; i += 1) await alert({ message: `m${i}`, page: '/' });
+  expect(sent).toHaveLength(10);
 });

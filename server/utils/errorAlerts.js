@@ -1,7 +1,8 @@
 'use strict';
 
 /**
- * Slack alert for every 4xx and 5xx response. The only Slack cards the app sends. Needs SLACK_ERROR_ALERTS_ENABLED=true and a webhook.
+ * The only Slack cards the app sends: every 4xx and 5xx response, server start and stop, and frontend crashes.
+ * Needs SLACK_ERROR_ALERTS_ENABLED=true and a webhook.
  *
  * The first failure of a kind (status + method + route) is sent at once. Repeats within 5 minutes are counted and
  * sent as one follow-up card, so a retry loop cannot flood the channel or hit Slack's rate limit. 4xx cards are
@@ -150,9 +151,91 @@ function createErrorAlerter({ send }) {
   };
 }
 
+const MAX_CRASHES_PER_MINUTE = 10;
+
+/** `state` is 'started' or 'stopped'. */
+function buildServerCard(state, signal) {
+  const started = state === 'started';
+  const title = started ? '🟢 Server started' : '⚫ Server stopping';
+  const fields = [['Server', `${env.LOKI_ENV || env.NODE_ENV} · ${appVersion.version} (${appVersion.commit})`], ['Time', nowIST()]];
+  if (signal) fields.push(['Signal', signal]);
+  return {
+    text: title,
+    attachments: [{
+      color: started ? '#2eb67d' : '#868686',
+      blocks: [
+        { type: 'header', text: { type: 'plain_text', text: title, emoji: true } },
+        { type: 'section', fields: fields.map(([label, value]) => ({ type: 'mrkdwn', text: `*${label}*\n${escapeSlack(value)}` })) },
+      ],
+    }],
+  };
+}
+
+/** The crash report comes from a public endpoint, so every value in it is escaped. */
+function buildCrashCard({ message, stack, page, version, username }) {
+  const field = (label, value) => ({ type: 'mrkdwn', text: `*${label}*\n${escapeSlack(value)}` });
+  const blocks = [
+    { type: 'header', text: { type: 'plain_text', text: '💥 Frontend crash', emoji: true } },
+    {
+      type: 'section',
+      fields: [
+        field('Message', String(message).slice(0, 500)),
+        field('User', username || 'Not signed in'),
+        field('Page', String(page || 'unknown').slice(0, 200)),
+        field('Time', nowIST()),
+        field('App build', version || 'unknown'),
+        field('Server', env.LOKI_ENV || env.NODE_ENV),
+      ],
+    },
+  ];
+  if (stack) blocks.push({ type: 'section', text: { type: 'mrkdwn', text: `\`\`\`${escapeSlack(String(stack).slice(0, 1000))}\`\`\`` } });
+  return { text: '💥 Frontend crash', attachments: [{ color: '#e01e5a', blocks }] };
+}
+
+/** The same crash on the same page is sent once per 5 minutes, and at most 10 crash cards go out a minute. */
+function createCrashAlerter({ send }) {
+  const recent = new Set();
+  let minuteStart = 0;
+  let sent = 0;
+
+  return async function alertCrash(report) {
+    const key = `${report.page} ${report.message}`;
+    if (recent.has(key)) return;
+    if (Date.now() - minuteStart >= 60_000) {
+      minuteStart = Date.now();
+      sent = 0;
+    }
+    if (sent >= MAX_CRASHES_PER_MINUTE) return;
+    sent += 1;
+    recent.add(key);
+    setTimeout(() => recent.delete(key), WINDOW_MS).unref();
+    try {
+      await send(buildCrashCard(report));
+    } catch (err) {
+      logger.warn(`Slack crash alert: ${err.message}`);
+    }
+  };
+}
+
 const webhook = env.SLACK_ALERT_WEBHOOK_URL || env.SLACK_WEBHOOK_URL;
 const enabled = Boolean(env.SLACK_ERROR_ALERTS_ENABLED && webhook);
 const alert = createErrorAlerter({ send: (card) => postToSlack(card, webhook) });
+
+const crashAlert = createCrashAlerter({ send: (card) => postToSlack(card, webhook) });
+
+async function alertClientCrash(report) {
+  if (enabled) await crashAlert(report);
+}
+
+/** Never rejects. Await it on shutdown, or the process exits before the card is sent. */
+async function alertServer(state, signal) {
+  if (!enabled) return;
+  try {
+    await postToSlack(buildServerCard(state, signal), webhook);
+  } catch (err) {
+    logger.warn(`Slack server alert: ${err.message}`);
+  }
+}
 
 /** Mounted before CORS and the rate limiters, so their refusals are alerted too. */
 function errorAlertMiddleware(req, res, next) {
@@ -165,4 +248,7 @@ function errorAlertMiddleware(req, res, next) {
   next();
 }
 
-module.exports = { errorAlertMiddleware, createErrorAlerter, buildErrorCard, detailsOf };
+module.exports = {
+  errorAlertMiddleware, alertServer, alertClientCrash,
+  createErrorAlerter, createCrashAlerter, buildErrorCard, buildServerCard, buildCrashCard, detailsOf,
+};
