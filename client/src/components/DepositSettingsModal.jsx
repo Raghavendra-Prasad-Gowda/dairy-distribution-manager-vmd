@@ -12,11 +12,11 @@ function DepositToggle({ enabled, onToggle }) {
       role="switch"
       aria-checked={enabled}
       onClick={onToggle}
-      className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none flex-shrink-0 cursor-pointer ${
+      className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-hidden shrink-0 cursor-pointer ${
         enabled ? 'bg-emerald-500' : 'bg-slate-300'
       }`}
     >
-      <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${enabled ? 'translate-x-[1.125rem]' : 'translate-x-0.5'}`} />
+      <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-sm transition-transform ${enabled ? 'translate-x-4.5' : 'translate-x-0.5'}`} />
     </button>
   );
 }
@@ -50,7 +50,7 @@ export default function DepositSettingsModal({ brand, onClose, onSaved }) {
   return (
     <>
       <LoadingOverlay open={saving} message="Saving deposit settings…" />
-      <div role="dialog" aria-label="Deposit Settings" className="modal-overlay fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+      <div role="dialog" aria-label="Deposit Settings" className="modal-overlay fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
         <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto" style={{ animation: 'popIn 0.2s ease' }}>
 
           <div className="dialog-header flex items-center justify-between px-5 py-4 bg-emerald-800 rounded-t-2xl">

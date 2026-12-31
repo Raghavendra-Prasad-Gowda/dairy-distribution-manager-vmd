@@ -99,15 +99,15 @@ export default function RouteSetup({ shellActiveBrandId, shellBrands } = {}) {
 
       {/* Header — hidden in shell mode */}
       {!inShell && (
-        <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
+        <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 shrink-0">
           <div className="flex items-center gap-2.5">
-            <Navigation size={17} className="text-emerald-300 flex-shrink-0" />
+            <Navigation size={17} className="text-emerald-300 shrink-0" />
             <div>
               <h1 className="text-sm font-bold text-white leading-tight">Route Setup</h1>
               <p className="text-emerald-300 text-xs">Manage delivery route numbers per brand</p>
             </div>
           </div>
-          <button onClick={openAdd} className="flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-white hover:bg-emerald-50 px-3 py-1.5 rounded-lg transition flex-shrink-0">
+          <button onClick={openAdd} className="flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-white hover:bg-emerald-50 px-3 py-1.5 rounded-lg transition shrink-0">
             <Plus size={14} /> Add Route
           </button>
         </div>
@@ -138,7 +138,7 @@ export default function RouteSetup({ shellActiveBrandId, shellBrands } = {}) {
           </div>
 
           {/* Route list */}
-          <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div className="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden">
             <div className="table-scroll">
               <table className="min-w-full divide-y divide-slate-200">
                 <thead className="bg-emerald-700">
@@ -164,7 +164,7 @@ export default function RouteSetup({ shellActiveBrandId, shellBrands } = {}) {
                         <td className="px-6 py-4 text-xs font-bold text-slate-400 tabular-nums">{idx + 1}</td>
                         <td className="px-6 py-4">
                           <span className="inline-flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full bg-emerald-400 flex-shrink-0" />
+                            <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
                             <span className="text-sm font-bold text-slate-800">Route {route.routeNumber}</span>
                           </span>
                         </td>
@@ -191,7 +191,7 @@ export default function RouteSetup({ shellActiveBrandId, shellBrands } = {}) {
 
       {/* Add / Edit Modal */}
       {modal.isOpen && (
-        <div className="modal-overlay fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div className="modal-overlay fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto" style={{ animation: 'popIn 0.2s ease' }}>
             <div className="dialog-header flex items-center justify-between px-5 py-4 bg-emerald-800 rounded-t-2xl">
               <div className="flex items-center gap-2.5">

@@ -1,8 +1,122 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+
+@config '../tailwind.config.js';
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+}
+
+@utility ddm-gradient {
+  /* ── Sidebar gradient — indigo ─────────────────────────── */
+  background: linear-gradient(180deg, #065f46 0%, #022c22 100%);
+}
+
+@utility ddm-card {
+  /* ── Cards ─────────────────────────────────────────────── */
+  @apply bg-white border border-slate-200 rounded-2xl shadow-xs;
+}
+
+@utility ddm-card-flat {
+  @apply bg-white border border-slate-200 rounded-xl;
+}
+
+@utility ddm-btn-primary {
+  /* ── Buttons ────────────────────────────────────────────── */
+  @apply flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 disabled:bg-emerald-300
+           text-white font-semibold px-4 py-2.5 rounded-xl transition text-sm shadow-xs;
+}
+
+@utility ddm-btn-ghost {
+  @apply flex items-center gap-2 bg-transparent border border-slate-200 hover:bg-slate-50
+           text-slate-700 font-medium px-4 py-2.5 rounded-xl transition text-sm;
+}
+
+@utility ddm-btn-secondary {
+  @apply flex items-center gap-2 bg-white border border-slate-200 hover:bg-slate-50
+           text-slate-700 font-medium px-4 py-2.5 rounded-xl transition text-sm;
+}
+
+@utility ddm-input {
+  /* ── Form inputs ────────────────────────────────────────── */
+  @apply w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white
+           focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:border-transparent
+           placeholder:text-slate-300;
+}
+
+@utility ddm-table-header {
+  /* ── Table utilities ────────────────────────────────────── */
+  @apply grid bg-white border-b border-slate-200 px-5 py-3;
+}
+
+@utility ddm-th {
+  @apply text-xs font-semibold text-slate-500 uppercase tracking-wider;
+}
+
+@utility ddm-table-row {
+  @apply grid items-center px-5 py-3 border-b border-slate-100 hover:bg-slate-50/80 transition-colors;
+}
+
+@utility ddm-section-label {
+  /* Section label inside a page / card */
+  @apply text-xs font-bold uppercase tracking-wider text-slate-500;
+}
+
+@utility ddm-stat-value {
+  /* Stat value */
+  @apply text-2xl font-bold text-slate-900 tabular-nums leading-none;
+}
+
+@utility ddm-amount-red {
+  /* Amount helpers */
+  @apply text-red-600 font-bold tabular-nums;
+}
+
+@utility ddm-amount-green {
+  @apply text-emerald-600 font-bold tabular-nums;
+}
+
+@utility badge-red {
+  /* Balance badges */
+  @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700;
+}
+
+@utility badge-green {
+  @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700;
+}
+
+@utility badge-amber {
+  @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700;
+}
+
+@utility badge-blue {
+  @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-700;
+}
+
+@utility price-missing {
+  /* Missing price warning row */
+  @apply bg-amber-50/60;
+}
+
+@utility ddm-page-header {
+  /* Page header bar */
+  @apply flex items-center justify-between gap-3 px-5 md:px-6 pt-5 pb-4 border-b border-slate-200 bg-white;
+}
 
 @layer base {
   :root {
@@ -32,95 +146,6 @@
   input[type="date"] {
     -webkit-appearance: none;
     appearance: none;
-  }
-}
-
-@layer utilities {
-  /* ── Sidebar gradient — indigo ─────────────────────────── */
-  .ddm-gradient {
-    background: linear-gradient(180deg, #065f46 0%, #022c22 100%);
-  }
-
-  /* ── Cards ─────────────────────────────────────────────── */
-  .ddm-card {
-    @apply bg-white border border-slate-200 rounded-2xl shadow-sm;
-  }
-  .ddm-card-flat {
-    @apply bg-white border border-slate-200 rounded-xl;
-  }
-
-  /* ── Buttons ────────────────────────────────────────────── */
-  .ddm-btn-primary {
-    @apply flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 disabled:bg-emerald-300
-           text-white font-semibold px-4 py-2.5 rounded-xl transition text-sm shadow-sm;
-  }
-  .ddm-btn-ghost {
-    @apply flex items-center gap-2 bg-transparent border border-slate-200 hover:bg-slate-50
-           text-slate-700 font-medium px-4 py-2.5 rounded-xl transition text-sm;
-  }
-  .ddm-btn-secondary {
-    @apply flex items-center gap-2 bg-white border border-slate-200 hover:bg-slate-50
-           text-slate-700 font-medium px-4 py-2.5 rounded-xl transition text-sm;
-  }
-
-  /* ── Form inputs ────────────────────────────────────────── */
-  .ddm-input {
-    @apply w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white
-           focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent
-           placeholder:text-slate-300;
-  }
-
-  /* ── Table utilities ────────────────────────────────────── */
-  .ddm-table-header {
-    @apply grid bg-white border-b border-slate-200 px-5 py-3;
-  }
-  .ddm-th {
-    @apply text-xs font-semibold text-slate-500 uppercase tracking-wider;
-  }
-  .ddm-table-row {
-    @apply grid items-center px-5 py-3 border-b border-slate-100 hover:bg-slate-50/80 transition-colors;
-  }
-
-  /* Section label inside a page / card */
-  .ddm-section-label {
-    @apply text-xs font-bold uppercase tracking-wider text-slate-500;
-  }
-
-  /* Stat value */
-  .ddm-stat-value {
-    @apply text-2xl font-bold text-slate-900 tabular-nums leading-none;
-  }
-
-  /* Amount helpers */
-  .ddm-amount-red {
-    @apply text-red-600 font-bold tabular-nums;
-  }
-  .ddm-amount-green {
-    @apply text-emerald-600 font-bold tabular-nums;
-  }
-
-  /* Balance badges */
-  .badge-red {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700;
-  }
-  .badge-green {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700;
-  }
-  .badge-amber {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700;
-  }
-  .badge-blue {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-700;
-  }
-
-  /* Missing price warning row */
-  .price-missing {
-    @apply bg-amber-50/60;
-  }
-
-  /* Page header bar */
-  .ddm-page-header {
-    @apply flex items-center justify-between gap-3 px-5 md:px-6 pt-5 pb-4 border-b border-slate-200 bg-white;
   }
 }
 

@@ -45,7 +45,7 @@ export default function PriceTable({
 
       {/* Salesman-centric view table */}
       {!isGlobal && (
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <div className="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden">
         <div className="table-scroll table-pin">
           <table className="min-w-full divide-y divide-slate-200">
             <thead className="bg-emerald-700 sticky top-0 z-10">
@@ -103,10 +103,10 @@ export default function PriceTable({
                                 <span className="badge-amber text-[10px]">No price</span>
                               )}
                               {!p.salespersonEnabled && p.isEnabled && (
-                                <span className="text-[10px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-semibold" title="Globally disabled but enabled as exception for this salesperson">Exception</span>
+                                <span className="text-[10px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-sm font-semibold" title="Globally disabled but enabled as exception for this salesperson">Exception</span>
                               )}
                               {!p.salespersonEnabled && !p.isEnabled && (
-                                <span className="text-[10px] bg-slate-200 text-slate-500 px-1.5 py-0.5 rounded font-semibold">Global off</span>
+                                <span className="text-[10px] bg-slate-200 text-slate-500 px-1.5 py-0.5 rounded-sm font-semibold">Global off</span>
                               )}
                               {isToggleDirty && (
                                 <span className="text-[10px] text-amber-600 font-bold">unsaved</span>
@@ -184,7 +184,7 @@ export default function PriceTable({
 
       {/* Global settings table */}
       {isGlobal && (
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <div className="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden">
         <div className="table-scroll table-pin">
           <table className="min-w-full divide-y divide-slate-200">
             <thead className="bg-emerald-700 sticky top-0 z-10">
@@ -238,7 +238,7 @@ export default function PriceTable({
                               <span className={`text-sm font-semibold ${isEnabled ? 'text-slate-800' : 'text-slate-400'}`}>
                                 {p.productName}
                               </span>
-                              {priceInvalid && <span className="text-[10px] bg-red-200 text-red-700 px-1.5 py-0.5 rounded font-semibold">No price</span>}
+                              {priceInvalid && <span className="text-[10px] bg-red-200 text-red-700 px-1.5 py-0.5 rounded-sm font-semibold">No price</span>}
                               {isDirty && !priceInvalid && <span className="text-[10px] text-amber-600 font-bold">unsaved</span>}
                             </div>
                           </td>
@@ -258,7 +258,7 @@ export default function PriceTable({
                                 value={priceValue ?? ''}
                                 onChange={e => handleGlobalPriceChange(p.productId, e.target.value)}
                                 placeholder="Required"
-                                className={`w-full pl-5 pr-2 py-2 text-xs text-right font-semibold tabular-nums border rounded-lg focus:outline-none focus:ring-2 focus:border-transparent ${
+                                className={`w-full pl-5 pr-2 py-2 text-xs text-right font-semibold tabular-nums border rounded-lg focus:outline-hidden focus:ring-2 focus:border-transparent ${
                                   priceInvalid
                                     ? 'border-red-400 bg-red-50 focus:ring-red-400 text-red-700'
                                     : 'border-slate-200 focus:ring-emerald-400'

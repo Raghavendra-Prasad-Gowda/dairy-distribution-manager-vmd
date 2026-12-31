@@ -257,9 +257,9 @@ export default function DairyPayments() {
       <LoadingOverlay open={saving} message="Recording payment…" />
 
       {/* Page header */}
-      <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
+      <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 shrink-0">
         <div className="flex items-center gap-3">
-          <CreditCard size={17} className="text-emerald-300 flex-shrink-0" />
+          <CreditCard size={17} className="text-emerald-300 shrink-0" />
           <div>
             <h1 className="text-sm font-bold text-white leading-tight">Dairy Payments</h1>
             <p className="text-emerald-300 text-xs">Record payments to dairy suppliers</p>
@@ -272,7 +272,7 @@ export default function DairyPayments() {
           light toolbar convention used for bulk actions elsewhere (e.g.
           Bulk Update Prices on the salesman pricing page). */}
       {isSuperAdmin && (
-        <div className="flex items-center justify-end gap-2 px-4 md:px-6 py-2.5 bg-white border-b border-slate-200 flex-shrink-0 flex-wrap">
+        <div className="flex items-center justify-end gap-2 px-4 md:px-6 py-2.5 bg-white border-b border-slate-200 shrink-0 flex-wrap">
           <Button variant="soft-warning" size="sm" icon={Wallet} onClick={topUpModal.open}>
             Bulk Top-up
           </Button>
@@ -366,7 +366,7 @@ export default function DairyPayments() {
                               return (
                                 <tr key={row.routeId} className={`${c.bg} border-b border-white`}>
                                   <td className={`py-1.5 px-2 text-xs font-semibold ${c.text} flex items-center gap-1.5`}>
-                                    <span className={`inline-block w-2 h-2 rounded-full flex-shrink-0 ${c.dot}`} />
+                                    <span className={`inline-block w-2 h-2 rounded-full shrink-0 ${c.dot}`} />
                                     {row.routeNumber}
                                   </td>
                                   <td className={`py-1.5 px-2 text-right font-mono text-xs tabular-nums font-semibold ${c.text}`}>{formatCurrency(row.totalAmount)}</td>
@@ -386,7 +386,7 @@ export default function DairyPayments() {
                                 </tr>
                                 <tr className="bg-orange-50">
                                   <td className="py-1.5 px-2 text-xs font-semibold text-orange-700 flex items-center gap-1.5">
-                                    <span className="inline-block w-2 h-2 rounded-full flex-shrink-0 bg-orange-400" />
+                                    <span className="inline-block w-2 h-2 rounded-full shrink-0 bg-orange-400" />
                                     Based on today's crate receipts
                                   </td>
                                   <td className="py-1.5 px-2 text-right font-mono text-xs tabular-nums font-semibold text-orange-700">{formatCurrency(depositValue)}</td>
@@ -469,7 +469,7 @@ export default function DairyPayments() {
                         value={history.searchQuery}
                         onChange={e => history.setSearchQuery(e.target.value)}
                         placeholder="Search by amount, mode, reference, date…"
-                        className="w-full pl-8 pr-8 py-2 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-slate-50 placeholder:text-slate-400"
+                        className="w-full pl-8 pr-8 py-2 border border-slate-200 rounded-lg text-xs focus:outline-hidden focus:ring-2 focus:ring-emerald-400 bg-slate-50 placeholder:text-slate-400"
                       />
                       {history.hasSearch && (
                         <button onClick={() => history.setSearchQuery('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
@@ -487,7 +487,7 @@ export default function DairyPayments() {
                         <div className="relative">
                           <CalendarDays size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                           <input type="date" value={history.filterFrom} onChange={e => history.setFilterFrom(e.target.value)} max={today}
-                            className="w-full pl-7 pr-2 py-2 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-white appearance-none min-h-[34px]" />
+                            className="w-full pl-7 pr-2 py-2 border border-slate-200 rounded-lg text-xs focus:outline-hidden focus:ring-2 focus:ring-emerald-400 bg-white appearance-none min-h-[34px]" />
                         </div>
                       </div>
                       <div>
@@ -495,13 +495,13 @@ export default function DairyPayments() {
                         <div className="relative">
                           <CalendarDays size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                           <input type="date" value={history.filterTo} onChange={e => history.setFilterTo(e.target.value)} max={today}
-                            className="w-full pl-7 pr-2 py-2 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-white appearance-none min-h-[34px]" />
+                            className="w-full pl-7 pr-2 py-2 border border-slate-200 rounded-lg text-xs focus:outline-hidden focus:ring-2 focus:ring-emerald-400 bg-white appearance-none min-h-[34px]" />
                         </div>
                       </div>
                       <div>
                         <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide block mb-1">Mode</label>
                         <select value={history.filterMode} onChange={e => history.setFilterMode(e.target.value)}
-                          className="w-full px-2 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-white">
+                          className="w-full px-2 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-hidden focus:ring-2 focus:ring-emerald-400 bg-white">
                           <option value="">All</option>
                           {PAYMENT_MODES.map(m => <option key={m} value={m}>{m}</option>)}
                         </select>
@@ -510,7 +510,7 @@ export default function DairyPayments() {
                         <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide block mb-1">Reference</label>
                         <div className="relative">
                           <input type="text" value={history.filterRef} onChange={e => history.setFilterRef(e.target.value)} placeholder="Search…"
-                            className="w-full pl-2 pr-6 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-white" />
+                            className="w-full pl-2 pr-6 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-hidden focus:ring-2 focus:ring-emerald-400 bg-white" />
                           {history.filterRef && (
                             <button onClick={() => history.setFilterRef('')} className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
                               <X size={11} />
@@ -565,7 +565,7 @@ export default function DairyPayments() {
                                   </span>
                                 </td>
                                 <td className="px-4 py-3 text-xs text-slate-400" style={{ verticalAlign: 'top' }}>
-                                  <div className="max-w-[8rem] truncate">{p.reference || <span className="text-slate-300">—</span>}</div>
+                                  <div className="max-w-32 truncate">{p.reference || <span className="text-slate-300">—</span>}</div>
                                 </td>
                                 <td className="px-4 py-3 whitespace-nowrap" style={{ verticalAlign: 'top' }}>
                                   {(!isAccountant || p.canModify) && (
@@ -627,7 +627,7 @@ export default function DairyPayments() {
 
       {/* ── Edit payment modal ───────────────────────────────── */}
       {editPayment && (
-        <div className="modal-overlay fixed inset-0 z-[150] flex items-center justify-center bg-black/40 backdrop-blur-sm px-4"
+        <div className="modal-overlay fixed inset-0 z-150 flex items-center justify-center bg-black/40 backdrop-blur-xs px-4"
           onClick={() => setEditPayment(null)}>
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto"
             style={{ animation: 'popIn 0.2s ease' }}
@@ -659,7 +659,7 @@ export default function DairyPayments() {
                     type="number" step="0.01" min="0.01" required
                     value={editForm.amount}
                     onChange={e => setEditForm(f => ({ ...f, amount: e.target.value }))}
-                    className="w-full pl-8 pr-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-white tabular-nums"
+                    className="w-full pl-8 pr-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-400 bg-white tabular-nums"
                   />
                 </div>
                 {parseFloat(editForm.amount) > 0 && (
@@ -678,7 +678,7 @@ export default function DairyPayments() {
                       onClick={() => setEditForm(f => ({ ...f, paymentMode: mode }))}
                       className={`px-3 py-2 rounded-xl text-xs font-bold border transition ${
                         editForm.paymentMode === mode
-                          ? 'bg-emerald-700 text-white border-emerald-700 shadow-sm'
+                          ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
                           : 'bg-white text-slate-500 border-slate-200 hover:border-emerald-300 hover:text-emerald-700'
                       }`}>
                       {mode}
@@ -701,7 +701,7 @@ export default function DairyPayments() {
                   max={isAccountant ? today : undefined}
                   value={editForm.paymentDate}
                   onChange={e => setEditForm(f => ({ ...f, paymentDate: e.target.value }))}
-                  className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-white appearance-none"
+                  className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-400 bg-white appearance-none"
                 />
               </div>
 
@@ -711,7 +711,7 @@ export default function DairyPayments() {
                 <input type="text" placeholder="Txn / cheque no."
                   value={editForm.reference}
                   onChange={e => setEditForm(f => ({ ...f, reference: e.target.value }))}
-                  className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-white"
+                  className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-400 bg-white"
                 />
               </div>
             </div>

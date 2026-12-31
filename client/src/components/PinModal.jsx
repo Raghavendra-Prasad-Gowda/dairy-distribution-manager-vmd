@@ -153,7 +153,7 @@ export default function PinModal({ isOpen, onClose, onSuccess, title = 'Enter PI
 
   return (
     <div
-      className="modal-overlay fixed inset-0 z-[200] flex items-center justify-center bg-black/50 backdrop-blur-sm px-4"
+      className="modal-overlay fixed inset-0 z-200 flex items-center justify-center bg-black/50 backdrop-blur-xs px-4"
       onClick={onClose}
     >
       <div
@@ -208,7 +208,7 @@ export default function PinModal({ isOpen, onClose, onSuccess, title = 'Enter PI
                   onChange={() => {}}
                   onKeyDown={e => handleKey(e, i)}
                   disabled={loading}
-                  className={`w-10 h-12 text-center text-lg font-bold border-2 rounded-xl outline-none transition
+                  className={`w-10 h-12 text-center text-lg font-bold border-2 rounded-xl outline-hidden transition
                     ${d ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-slate-50 text-slate-800'}
                     ${error ? 'border-red-400 bg-red-50' : ''}
                     focus:border-emerald-500 focus:bg-emerald-50

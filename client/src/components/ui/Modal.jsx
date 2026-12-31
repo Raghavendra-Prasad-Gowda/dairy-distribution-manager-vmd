@@ -92,7 +92,7 @@ export default function Modal({
       role="dialog"
       aria-modal="true"
       aria-labelledby={title ? 'modal-title' : undefined}
-      className="modal-overlay fixed inset-0 z-[200] flex items-center justify-center px-4 bg-black/50 backdrop-blur-sm"
+      className="modal-overlay fixed inset-0 z-200 flex items-center justify-center px-4 bg-black/50 backdrop-blur-xs"
       onClick={closeOnBackdrop ? onClose : undefined}
       style={{ animation: 'fadeIn 0.15s ease' }}
     >
@@ -110,10 +110,10 @@ export default function Modal({
       >
         {accentCls ? (
           (title || showClose) && (
-            <div className={`flex-shrink-0 flex items-center justify-between gap-3 px-5 py-4 ${accentCls.band}`}>
+            <div className={`shrink-0 flex items-center justify-between gap-3 px-5 py-4 ${accentCls.band}`}>
               <div className="flex items-center gap-2.5 min-w-0">
                 {Icon && (
-                  <div className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 ${accentCls.box}`}>
+                  <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${accentCls.box}`}>
                     <Icon size={15} className={accentCls.subtitle} />
                   </div>
                 )}
@@ -127,7 +127,7 @@ export default function Modal({
                   type="button"
                   onClick={onClose}
                   aria-label="Close dialog"
-                  className={`flex-shrink-0 p-1.5 rounded-lg transition ${accentCls.close}`}
+                  className={`shrink-0 p-1.5 rounded-lg transition ${accentCls.close}`}
                 >
                   <X size={16} />
                 </button>
@@ -136,14 +136,14 @@ export default function Modal({
           )
         ) : (
           (title || showClose) && (
-            <div className="flex-shrink-0 flex items-start justify-between gap-3 px-6 pt-5 pb-3">
+            <div className="shrink-0 flex items-start justify-between gap-3 px-6 pt-5 pb-3">
               <h3 id="modal-title" className="text-base font-bold text-slate-900 leading-tight">{title}</h3>
               {showClose && (
                 <button
                   type="button"
                   onClick={onClose}
                   aria-label="Close dialog"
-                  className="text-slate-400 hover:text-slate-600 flex-shrink-0 p-1 -m-1 rounded"
+                  className="text-slate-400 hover:text-slate-600 shrink-0 p-1 -m-1 rounded-sm"
                 >
                   <X size={16} />
                 </button>
@@ -160,7 +160,7 @@ export default function Modal({
           {children}
         </div>
         {footer && (
-          <div className="flex-shrink-0 bg-white px-5 py-3 flex justify-end gap-3 border-t border-slate-100">
+          <div className="shrink-0 bg-white px-5 py-3 flex justify-end gap-3 border-t border-slate-100">
             {footer}
           </div>
         )}

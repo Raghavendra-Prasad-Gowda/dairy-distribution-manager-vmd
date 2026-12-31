@@ -212,9 +212,9 @@ export default function StockBalanceSummary() {
     <div className="flex flex-col h-full bg-slate-100">
 
       {/* Header */}
-      <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
+      <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 shrink-0">
         <div className="flex items-center gap-2.5">
-          <Warehouse size={17} className="text-emerald-300 flex-shrink-0" />
+          <Warehouse size={17} className="text-emerald-300 shrink-0" />
           <div>
             <h1 className="text-sm font-bold text-white leading-tight">Stock Balance</h1>
             <p className="text-emerald-300 text-xs">Received vs dispatched for the day</p>
@@ -224,13 +224,13 @@ export default function StockBalanceSummary() {
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 bg-red-50 border-b border-red-200 text-red-700 px-4 py-2.5 text-sm flex-shrink-0">
-          <AlertCircle size={14} className="flex-shrink-0" /> {error}
+        <div className="flex items-center gap-2 bg-red-50 border-b border-red-200 text-red-700 px-4 py-2.5 text-sm shrink-0">
+          <AlertCircle size={14} className="shrink-0" /> {error}
         </div>
       )}
 
       {/* Brand strip */}
-      <div className="bg-white border-b border-slate-200 px-4 py-2 flex-shrink-0">
+      <div className="bg-white border-b border-slate-200 px-4 py-2 shrink-0">
         <BrandTabs brands={brands} activeBrandId={activeBrandId} onChange={setSelectedBrandId} />
       </div>
 
@@ -245,7 +245,7 @@ export default function StockBalanceSummary() {
         <div className="flex flex-col flex-1 min-h-0">
 
           {/* Summary chips */}
-          <div className="flex gap-2 px-4 pt-3 pb-2 flex-wrap flex-shrink-0">
+          <div className="flex gap-2 px-4 pt-3 pb-2 flex-wrap shrink-0">
             <div className="flex items-center gap-1.5 bg-blue-50 border border-blue-200 rounded-lg px-3 py-1.5">
               <span className="text-[10px] font-bold text-blue-500 uppercase tracking-wide">Supply</span>
               <span className="text-sm font-extrabold text-blue-700 tabular-nums">{grandTotals.received || '—'}</span>
@@ -304,7 +304,7 @@ export default function StockBalanceSummary() {
             </div>
           ) : (
           <div className="flex-1 min-h-0 px-4 pb-4">
-            <div className="h-full bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div className="h-full bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden">
               {/* Single overflow:auto container so sticky top + sticky left both work */}
               <div className="h-full overflow-auto">
                 <table
@@ -328,7 +328,7 @@ export default function StockBalanceSummary() {
                           colSpan={g.count}
                           className={`bg-emerald-800 px-2 py-1.5 text-center text-[10px] font-bold text-emerald-300 uppercase tracking-widest border-r border-emerald-700 border-b border-emerald-600 ${!g.category ? 'opacity-0' : ''}`}
                         >
-                          <span className="sticky left-[11rem] inline-block">{g.category ?? ''}</span>
+                          <span className="sticky left-44 inline-block">{g.category ?? ''}</span>
                         </th>
                       ))}
                       <th
@@ -365,7 +365,7 @@ export default function StockBalanceSummary() {
                     {spRows.map((row, idx) => (
                       <tr key={row.salespersonId} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/60'}>
                         <td
-                          className={`sticky left-0 z-[1] px-3 py-2 text-sm font-semibold text-slate-800 border-b border-r border-slate-100 whitespace-nowrap ${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50'}`}
+                          className={`sticky left-0 z-1 px-3 py-2 text-sm font-semibold text-slate-800 border-b border-r border-slate-100 whitespace-nowrap ${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50'}`}
                           style={{ minWidth: 160 }}
                         >
                           {row.salespersonName}

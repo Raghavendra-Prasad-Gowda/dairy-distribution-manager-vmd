@@ -157,15 +157,15 @@ function SidebarLink({ item, compact, setMobileOpen }) {
           compact ? 'justify-center p-3' : 'gap-3 px-3 py-2'
         } ${
           isActive
-            ? 'bg-white/20 text-white shadow-sm'
+            ? 'bg-white/20 text-white shadow-xs'
             : 'text-emerald-200 hover:bg-white/10 hover:text-white'
         }`
       }
       end={item.to === '/' || !!item.end}
     >
       {item.dot
-        ? <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${item.dot}`} />
-        : Icon && <Icon size={16} className="flex-shrink-0" />
+        ? <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${item.dot}`} />
+        : Icon && <Icon size={16} className="shrink-0" />
       }
       {!compact && <span className="text-sm font-medium">{item.label}</span>}
     </NavLink>
@@ -220,7 +220,7 @@ function Sidebar({ compact = false, setMobileOpen, onLogoutRequest, user }) {
         ) : user?.role === 'salesman' ? (
           /* ── Salesman: name is the headline ── */
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0 ring-2 ring-white/30">
+            <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center shrink-0 ring-2 ring-white/30">
               <span className="text-white font-bold text-sm">{getInitials(user.salespersonName)}</span>
             </div>
             <div className="min-w-0">
@@ -235,7 +235,7 @@ function Sidebar({ compact = false, setMobileOpen, onLogoutRequest, user }) {
         ) : (
           /* ── Admin: business name is the headline ── */
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-emerald-600 flex items-center justify-center flex-shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-emerald-600 flex items-center justify-center shrink-0">
               <Milk className="text-white" size={18} />
             </div>
             <div>
@@ -353,7 +353,7 @@ export default function Layout() {
     // drifting when the page's internal content scrolls.
     <div className="fixed inset-0 flex bg-slate-100">
       {/* Desktop sidebar */}
-      <aside className="hidden lg:flex flex-col w-56 flex-shrink-0">
+      <aside className="hidden lg:flex flex-col w-56 shrink-0">
         <Sidebar compact={false} onLogoutRequest={() => setShowLogoutConfirm(true)} user={user} />
       </aside>
 
@@ -369,7 +369,7 @@ export default function Layout() {
 
       {/* Sign out confirmation */}
       {showLogoutConfirm && (
-        <div className="fixed inset-0 z-[100] bg-black/50 flex items-center justify-center" style={{ animation: 'fadeIn 0.2s ease' }}>
+        <div className="fixed inset-0 z-100 bg-black/50 flex items-center justify-center" style={{ animation: 'fadeIn 0.2s ease' }}>
           <div className="bg-white rounded-2xl shadow-2xl p-6 mx-4 w-full max-w-sm" style={{ animation: 'popIn 0.25s ease' }}>
             <h3 className="text-lg font-bold text-slate-900 mb-2">Sign out?</h3>
             <p className="text-slate-500 text-sm mb-6">You'll need your password to access the app again.</p>
@@ -385,7 +385,7 @@ export default function Layout() {
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Mobile topbar — salesman has no hamburger (uses bottom nav instead) */}
         <header
-          className={`lg:hidden flex items-center gap-3 px-4 py-3 shadow-sm relative z-10 ${
+          className={`lg:hidden flex items-center gap-3 px-4 py-3 shadow-xs relative z-10 ${
             user?.role === 'salesman' ? 'bg-emerald-50' : 'bg-white border-b border-slate-200'
           }`}
           style={user?.role === 'salesman' ? {
@@ -396,7 +396,7 @@ export default function Layout() {
           {user?.role === 'salesman' ? (
             /* Salesman: full-width identity bar, no hamburger */
             <div className="flex items-center gap-3 min-w-0 flex-1">
-              <div className="w-11 h-11 rounded-full bg-emerald-600 flex items-center justify-center flex-shrink-0 ring-2 ring-emerald-200">
+              <div className="w-11 h-11 rounded-full bg-emerald-600 flex items-center justify-center shrink-0 ring-2 ring-emerald-200">
                 <span className="text-white font-bold text-base">{getInitials(user.salespersonName)}</span>
               </div>
               <div className="min-w-0 flex-1">
@@ -410,7 +410,7 @@ export default function Layout() {
               {/* Sign out button — deliberately red, distinct from the green theme */}
               <button
                 onClick={() => setShowLogoutConfirm(true)}
-                className="flex items-center justify-center w-10 h-10 rounded-full bg-white border-2 border-red-200 text-red-500 shadow-sm active:bg-red-50 active:border-red-300 active:text-red-600 active:scale-95 transition flex-shrink-0"
+                className="flex items-center justify-center w-10 h-10 rounded-full bg-white border-2 border-red-200 text-red-500 shadow-xs active:bg-red-50 active:border-red-300 active:text-red-600 active:scale-95 transition shrink-0"
                 title="Sign out"
               >
                 <LogOut size={18} strokeWidth={2.5} />
@@ -440,7 +440,7 @@ export default function Layout() {
              never fights with a page's own internal scroll container. ──────── */}
         {user?.role === 'salesman' && (
           <nav
-            className="lg:hidden flex-shrink-0 bg-emerald-50 flex items-stretch relative z-10"
+            className="lg:hidden shrink-0 bg-emerald-50 flex items-stretch relative z-10"
             style={{
               paddingBottom: 'env(safe-area-inset-bottom)',
               border: '3px solid #059669',

@@ -754,8 +754,8 @@ export default function SalesmanPricesSetup() {
       <LoadingOverlay open={saving} message="Saving…" />
 
       {/* Page header */}
-      <div className="flex items-center gap-2.5 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
-        <IndianRupee size={17} className="text-emerald-300 flex-shrink-0" />
+      <div className="flex items-center gap-2.5 px-4 md:px-6 py-3.5 bg-emerald-800 shrink-0">
+        <IndianRupee size={17} className="text-emerald-300 shrink-0" />
         <div>
           <h1 className="text-sm font-bold text-white leading-tight">Products &amp; Prices</h1>
           <p className="text-emerald-300 text-xs">Enable products and set selling prices per salesperson</p>
@@ -788,7 +788,7 @@ export default function SalesmanPricesSetup() {
               {/* Global mode banner */}
               {isGlobal && (
                 <div className="flex items-center gap-2.5 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
-                  <Globe size={15} className="text-amber-600 flex-shrink-0" />
+                  <Globe size={15} className="text-amber-600 shrink-0" />
                   <p className="text-sm text-amber-800">
                     Changes here apply to <span className="font-bold">all salespeople by default</span>. Disabled products are hidden from all salespeople, but you can still enable them individually per salesperson as exceptions.
                   </p>

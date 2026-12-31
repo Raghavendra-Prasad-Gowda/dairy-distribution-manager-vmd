@@ -88,7 +88,7 @@ export default function BrandedLoader({
         <div
           role="status"
           aria-live="polite"
-          className="fixed inset-0 z-[200] flex items-center justify-center bg-gradient-to-b from-emerald-700 to-emerald-900"
+          className="fixed inset-0 z-200 flex items-center justify-center bg-linear-to-b from-emerald-700 to-emerald-900"
         >
           <LoaderCore label={label} hideBrand={hideBrand} size={size === 'md' ? 'lg' : size} light lively={lively} />
         </div>
@@ -99,7 +99,7 @@ export default function BrandedLoader({
         <div
           role="status"
           aria-live="polite"
-          className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 backdrop-blur-sm"
+          className="fixed inset-0 z-200 flex items-center justify-center bg-black/50 backdrop-blur-xs"
         >
           <LoaderCore label={label} hideBrand={hideBrand} size={size} light />
         </div>
@@ -110,7 +110,7 @@ export default function BrandedLoader({
       <div
         role="status"
         aria-live="polite"
-        className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 backdrop-blur-sm"
+        className="fixed inset-0 z-200 flex items-center justify-center bg-black/50 backdrop-blur-xs"
       >
         <div className="bg-white rounded-3xl shadow-2xl px-10 py-8">
           <LoaderCore label={label} hideBrand={hideBrand} size={size} />

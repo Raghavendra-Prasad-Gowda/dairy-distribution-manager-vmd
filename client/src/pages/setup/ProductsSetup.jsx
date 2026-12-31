@@ -210,15 +210,15 @@ export default function ProductsSetup() {
       <LoadingOverlay open={submitting} message={busyMsg} />
 
       {/* Header */}
-      <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
+      <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 shrink-0">
         <div className="flex items-center gap-2.5">
-          <Package size={17} className="text-emerald-300 flex-shrink-0" />
+          <Package size={17} className="text-emerald-300 shrink-0" />
           <div>
             <h1 className="text-sm font-bold text-white leading-tight">Product Setup</h1>
             <p className="text-emerald-300 text-xs">Manage products per dairy brand</p>
           </div>
         </div>
-        <button onClick={openAdd} className="flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-white hover:bg-emerald-50 px-3 py-1.5 rounded-lg transition flex-shrink-0">
+        <button onClick={openAdd} className="flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-white hover:bg-emerald-50 px-3 py-1.5 rounded-lg transition shrink-0">
           <Plus size={14} /> Add Product
         </button>
       </div>
@@ -239,7 +239,7 @@ export default function ProductsSetup() {
             placeholder="Search by name or category…"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="w-full pl-9 pr-9 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+            className="w-full pl-9 pr-9 py-2 border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
           />
           {search && (
             <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
@@ -256,7 +256,7 @@ export default function ProductsSetup() {
       />
 
       {/* Table */}
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <div className="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden">
         {/* Outside the wide table, so the loader is centred on screen rather than off to the right. */}
         {(brandsLoading || loading) ? <BrandedLoader size="sm" hideBrand inlinePadY="py-12" /> : (
         <div className="table-scroll table-pin">
@@ -267,13 +267,13 @@ export default function ProductsSetup() {
                 <th className="px-6 py-3 text-center text-xs font-bold text-white uppercase tracking-wider">Category</th>
                 <th className="px-6 py-3 text-center text-xs font-bold text-white uppercase tracking-wider">Unit</th>
                 <th className="px-6 py-3 text-center text-xs font-bold text-white uppercase tracking-wider">Container</th>
-                <th className="px-6 py-3 text-right text-xs font-bold text-white uppercase tracking-wider min-w-[9rem]">Cost Price</th>
-                <th className="px-6 py-3 text-center text-xs font-bold text-white uppercase tracking-wider min-w-[7rem]">Cost From</th>
-                <th className="px-4 py-3 text-right text-xs font-bold text-amber-200 uppercase tracking-wider min-w-[8rem]">Upcoming Cost</th>
-                <th className="px-4 py-3 text-center text-xs font-bold text-amber-200 uppercase tracking-wider min-w-[7rem]">Cost From</th>
-                <th className="px-6 py-3 text-right text-xs font-bold text-white uppercase tracking-wider min-w-[9rem]">Sell Price</th>
-                <th className="px-4 py-3 text-right text-xs font-bold text-amber-200 uppercase tracking-wider min-w-[8rem]">Upcoming Sell</th>
-                <th className="px-4 py-3 text-center text-xs font-bold text-amber-200 uppercase tracking-wider min-w-[7rem]">Sell From</th>
+                <th className="px-6 py-3 text-right text-xs font-bold text-white uppercase tracking-wider min-w-36">Cost Price</th>
+                <th className="px-6 py-3 text-center text-xs font-bold text-white uppercase tracking-wider min-w-28">Cost From</th>
+                <th className="px-4 py-3 text-right text-xs font-bold text-amber-200 uppercase tracking-wider min-w-32">Upcoming Cost</th>
+                <th className="px-4 py-3 text-center text-xs font-bold text-amber-200 uppercase tracking-wider min-w-28">Cost From</th>
+                <th className="px-6 py-3 text-right text-xs font-bold text-white uppercase tracking-wider min-w-36">Sell Price</th>
+                <th className="px-4 py-3 text-right text-xs font-bold text-amber-200 uppercase tracking-wider min-w-32">Upcoming Sell</th>
+                <th className="px-4 py-3 text-center text-xs font-bold text-amber-200 uppercase tracking-wider min-w-28">Sell From</th>
                 <th className="px-6 py-3 text-center text-xs font-bold text-white uppercase tracking-wider">Show in Receipt</th>
                 <th className="px-6 py-3 text-center text-xs font-bold text-white uppercase tracking-wider w-24">Actions</th>
               </tr>
@@ -355,10 +355,10 @@ export default function ProductsSetup() {
                         <td className="px-6 py-4 text-center">
                           <button
                             onClick={() => toggleShowInReceipt(p)}
-                            className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none ${p.showInStockReceipt ? 'bg-emerald-500' : 'bg-slate-300'}`}
+                            className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-hidden ${p.showInStockReceipt ? 'bg-emerald-500' : 'bg-slate-300'}`}
                             title={p.showInStockReceipt ? 'Hide from Stock Receipt' : 'Show in Stock Receipt'}
                           >
-                            <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${p.showInStockReceipt ? 'translate-x-4' : 'translate-x-0.5'}`} />
+                            <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-sm transition-transform ${p.showInStockReceipt ? 'translate-x-4' : 'translate-x-0.5'}`} />
                           </button>
                         </td>
                         <td className="px-6 py-4 text-center">
@@ -384,11 +384,11 @@ export default function ProductsSetup() {
 
       {/* Add / Edit Modal */}
       {modal.isOpen && (
-        <div className="modal-overlay fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div className="modal-overlay fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md flex flex-col max-h-[calc(100dvh-2rem)]" style={{ animation: 'popIn 0.2s ease' }}>
 
             {/* Modal header */}
-            <div className="dialog-header flex items-center justify-between px-5 py-4 bg-emerald-800 rounded-t-2xl flex-shrink-0">
+            <div className="dialog-header flex items-center justify-between px-5 py-4 bg-emerald-800 rounded-t-2xl shrink-0">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-emerald-700 flex items-center justify-center">
                   <Package size={15} className="text-emerald-300" />
@@ -457,7 +457,7 @@ export default function ProductsSetup() {
                         onClick={() => setForm(f => ({ ...f, unitType: u, unitSize: u !== 'piece' ? (f.unitSize || '500') : '' }))}
                         className={`flex-1 py-2 rounded-xl text-xs font-bold border transition ${
                           form.unitType === u
-                            ? 'bg-emerald-700 text-white border-emerald-700 shadow-sm'
+                            ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
                             : 'bg-white text-slate-500 border-slate-200 hover:border-emerald-300 hover:text-emerald-700'
                         }`}
                       >
@@ -494,7 +494,7 @@ export default function ProductsSetup() {
                         onClick={() => setForm(f => ({ ...f, containerType: val, unitsPerContainer: val ? f.unitsPerContainer : '' }))}
                         className={`flex-1 py-2 rounded-xl text-xs font-bold border transition ${
                           form.containerType === val
-                            ? 'bg-emerald-700 text-white border-emerald-700 shadow-sm'
+                            ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
                             : 'bg-white text-slate-500 border-slate-200 hover:border-emerald-300 hover:text-emerald-700'
                         }`}
                       >
@@ -545,7 +545,7 @@ export default function ProductsSetup() {
                           value={form[key]}
                           onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))}
                           placeholder="0.00"
-                          className="w-full pl-7 pr-2 py-2 border border-slate-200 rounded-lg text-sm font-bold text-right tabular-nums bg-white focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                          className="w-full pl-7 pr-2 py-2 border border-slate-200 rounded-lg text-sm font-bold text-right tabular-nums bg-white focus:outline-hidden focus:ring-2 focus:ring-emerald-400"
                         />
                       </div>
                     </div>
@@ -561,7 +561,7 @@ export default function ProductsSetup() {
                     value={form.effectiveFrom}
                     onChange={e => setForm(f => ({ ...f, effectiveFrom: e.target.value }))}
                     min={getIndiaDate()}
-                    className="w-full px-3 py-2 border border-amber-200 rounded-lg text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                    className="w-full px-3 py-2 border border-amber-200 rounded-lg text-sm font-semibold bg-white focus:outline-hidden focus:ring-2 focus:ring-amber-400"
                   />
                   {form.effectiveFrom && form.effectiveFrom > getIndiaDate() && (
                     <p className="text-[10px] text-amber-700 font-semibold mt-1.5">
@@ -572,7 +572,7 @@ export default function ProductsSetup() {
               </div>
 
               {/* Footer */}
-              <div className="flex gap-3 px-5 py-4 border-t border-slate-100 flex-shrink-0">
+              <div className="flex gap-3 px-5 py-4 border-t border-slate-100 shrink-0">
                 <button
                   type="button" onClick={closeModal}
                   className="flex-1 px-4 py-2.5 text-sm font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 rounded-xl transition"

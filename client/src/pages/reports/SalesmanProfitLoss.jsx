@@ -138,8 +138,8 @@ export default function SalesmanProfitLoss() {
     <div className="flex flex-col h-full">
 
       {/* Page header */}
-      <div className="flex items-center gap-2.5 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
-        <TrendingUp size={17} className="text-emerald-300 flex-shrink-0" />
+      <div className="flex items-center gap-2.5 px-4 md:px-6 py-3.5 bg-emerald-800 shrink-0">
+        <TrendingUp size={17} className="text-emerald-300 shrink-0" />
         <div>
           <h1 className="text-sm font-bold text-white leading-tight">Profit &amp; Loss</h1>
           <p className="text-emerald-300 text-xs">Margin earned on stock given to each salesman</p>
@@ -147,7 +147,7 @@ export default function SalesmanProfitLoss() {
       </div>
 
       {/* Date range */}
-      <div className="flex flex-wrap items-center gap-4 px-4 md:px-6 py-2.5 bg-white border-b border-slate-200 flex-shrink-0">
+      <div className="flex flex-wrap items-center gap-4 px-4 md:px-6 py-2.5 bg-white border-b border-slate-200 shrink-0">
         <DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} fromMax={to} toMin={from} />
         <span className="text-xs text-slate-400">
           {from === to ? 'Showing a single day' : 'Showing a date range'}
@@ -156,7 +156,7 @@ export default function SalesmanProfitLoss() {
 
       {/* Summary cards — the overall figure for the selected period */}
       {!loading && data && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 px-4 md:px-6 py-3 bg-slate-50 border-b border-slate-200 flex-shrink-0">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 px-4 md:px-6 py-3 bg-slate-50 border-b border-slate-200 shrink-0">
           {[
             // Not "Dairy Paid"/"Dairy Earned": cost here is the dairy's cost
             // price for the units DISPATCHED, while the money actually paid to
@@ -180,7 +180,7 @@ export default function SalesmanProfitLoss() {
           same range — the two never claim to be the same figure, so show the
           difference instead of leaving people to hand-add three brand tabs. */}
       {!loading && data?.reconciliation && (
-        <div className="px-4 md:px-6 py-2 bg-white border-b border-slate-200 flex-shrink-0">
+        <div className="px-4 md:px-6 py-2 bg-white border-b border-slate-200 shrink-0">
           <button
             onClick={() => setShowRecon(v => !v)}
             className="flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-700"
@@ -219,8 +219,8 @@ export default function SalesmanProfitLoss() {
           its entire revenue lands in profit. Say so plainly rather than let the
           margin above read high for an unexplained reason. */}
       {!loading && data?.unpriced?.length > 0 && (
-        <div className="flex items-start gap-2 px-4 md:px-6 py-2.5 bg-amber-50 border-b border-amber-200 flex-shrink-0">
-          <AlertTriangle size={14} className="text-amber-600 flex-shrink-0 mt-0.5" />
+        <div className="flex items-start gap-2 px-4 md:px-6 py-2.5 bg-amber-50 border-b border-amber-200 shrink-0">
+          <AlertTriangle size={14} className="text-amber-600 shrink-0 mt-0.5" />
           <p className="text-xs text-amber-800">
             <span className="font-bold">
               {data.unpriced.length} product{data.unpriced.length !== 1 ? 's' : ''} had no cost price
@@ -240,7 +240,7 @@ export default function SalesmanProfitLoss() {
         <div className="flex flex-1 overflow-hidden">
 
           {/* ── Left sidebar — same structure as Collections ──────────── */}
-          <div className="flex flex-col w-64 flex-shrink-0 border-r border-slate-200 bg-white">
+          <div className="flex flex-col w-64 shrink-0 border-r border-slate-200 bg-white">
             <div className="p-3 border-b border-slate-100">
               <div className="relative">
                 <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -249,7 +249,7 @@ export default function SalesmanProfitLoss() {
                   value={search}
                   onChange={e => setSearch(e.target.value)}
                   placeholder="Search name or route…"
-                  className="w-full pl-8 pr-7 py-2 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-slate-50"
+                  className="w-full pl-8 pr-7 py-2 border border-slate-200 rounded-lg text-xs focus:outline-hidden focus:ring-2 focus:ring-emerald-400 bg-slate-50"
                 />
                 {search && (
                   <button onClick={() => setSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
@@ -293,7 +293,7 @@ export default function SalesmanProfitLoss() {
                     }`}
                   >
                     <div className="flex items-center gap-2 mb-0.5">
-                      <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0 ${
+                      <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${
                         isSelected ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'
                       }`}>
                         {getInitials(sp.name)}
@@ -304,14 +304,14 @@ export default function SalesmanProfitLoss() {
                       {/* Listed because they were dispatched to in this range;
                           their figures are part of the totals above. */}
                       {sp.isActive === false && (
-                        <span className="text-[9px] font-bold uppercase tracking-wider text-slate-500 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded-full flex-shrink-0">
+                        <span className="text-[9px] font-bold uppercase tracking-wider text-slate-500 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded-full shrink-0">
                           Inactive
                         </span>
                       )}
                     </div>
                     <div className="flex items-center justify-between pl-8">
                       {sp.route && <p className="text-xs text-slate-400 truncate">{sp.route}</p>}
-                      <span className={`text-xs font-bold tabular-nums flex-shrink-0 ml-auto ${tone.text}`}>
+                      <span className={`text-xs font-bold tabular-nums shrink-0 ml-auto ${tone.text}`}>
                         {formatCurrency(sp.profit)}
                       </span>
                     </div>
@@ -348,7 +348,7 @@ function OverallPanel({ daily, totals }) {
   }
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+    <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
       <div className="px-4 py-3 bg-slate-700">
         <h2 className="text-sm font-bold text-white">Daily Profit &amp; Loss</h2>
         <p className="text-xs text-slate-400">{daily.length} day{daily.length !== 1 ? 's' : ''} with dispatches</p>
@@ -410,7 +410,7 @@ function SalespersonPanel({ sp }) {
   const tone = toneFor(sp.profit);
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+    <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
       <div className="px-4 py-3 bg-slate-700 flex items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-bold text-white">{sp.name}</h2>

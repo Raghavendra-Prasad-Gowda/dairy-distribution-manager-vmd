@@ -44,10 +44,10 @@ export default function SalespersonSidebar({
   onSelect,
 }) {
   return (
-    <aside className="flex flex-col w-[220px] flex-shrink-0 border-r border-slate-200 bg-white">
+    <aside className="flex flex-col w-[220px] shrink-0 border-r border-slate-200 bg-white">
 
       {/* Search */}
-      <div className="p-3 border-b border-slate-100 flex-shrink-0">
+      <div className="p-3 border-b border-slate-100 shrink-0">
         <div className="relative">
           <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
@@ -55,7 +55,7 @@ export default function SalespersonSidebar({
             value={spSearch}
             onChange={e => setSpSearch(e.target.value)}
             placeholder="Search salesperson…"
-            className="w-full pl-8 pr-7 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400"
+            className="w-full pl-8 pr-7 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-hidden focus:ring-2 focus:ring-emerald-400"
           />
           {spSearch && (
             <button onClick={() => setSpSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">

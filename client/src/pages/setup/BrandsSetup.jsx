@@ -132,8 +132,8 @@ export default function BrandsSetup({ shellActiveBrandId } = {}) {
 
       {/* Header — hidden in shell mode */}
       {!inShell && (
-        <div className="flex items-center gap-2.5 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
-          <Store size={17} className="text-emerald-300 flex-shrink-0" />
+        <div className="flex items-center gap-2.5 px-4 md:px-6 py-3.5 bg-emerald-800 shrink-0">
+          <Store size={17} className="text-emerald-300 shrink-0" />
           <div>
             <h1 className="text-sm font-bold text-white leading-tight">Brands</h1>
             <p className="text-emerald-300 text-xs">Add, rename and configure deposit for dairy brands</p>
@@ -147,14 +147,14 @@ export default function BrandsSetup({ shellActiveBrandId } = {}) {
           <BrandedLoader />
         ) : (
           <div className="max-w-xl">
-            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
               <div className="flex items-center justify-between px-5 py-3 bg-emerald-700">
                 <p className="text-xs font-bold text-white uppercase tracking-wider">Dairy Brands</p>
                 {isSuperAdmin && (
                   <button
                     type="button"
                     onClick={openAdd}
-                    className="flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-white hover:bg-emerald-50 px-3 py-1.5 rounded-lg shadow-sm transition flex-shrink-0"
+                    className="flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-white hover:bg-emerald-50 px-3 py-1.5 rounded-lg shadow-xs transition shrink-0"
                   >
                     <Plus size={13} />
                     Add Brand
@@ -168,7 +168,7 @@ export default function BrandsSetup({ shellActiveBrandId } = {}) {
                   const disabled = b.isActive === false;
                   return (
                     <li key={b.id} className={`flex items-center gap-3 px-5 py-3 ${disabled ? 'opacity-50' : ''}`}>
-                      <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${colors.dot}`} />
+                      <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${colors.dot}`} />
                       <span className={`flex-1 text-sm font-medium ${disabled ? 'text-slate-400 line-through' : 'text-slate-700'}`}>
                         {b.name}
                       </span>
@@ -191,7 +191,7 @@ export default function BrandsSetup({ shellActiveBrandId } = {}) {
                         <button
                           type="button"
                           onClick={() => setDepositBrand(b)}
-                          className={`flex items-center justify-center gap-1 min-w-[6.5rem] text-xs font-bold rounded-full border px-2.5 py-1 whitespace-nowrap transition ${
+                          className={`flex items-center justify-center gap-1 min-w-26 text-xs font-bold rounded-full border px-2.5 py-1 whitespace-nowrap transition ${
                             b.depositEnabled
                               ? 'text-teal-700 bg-teal-50 border-teal-200 hover:bg-teal-100'
                               : 'text-slate-500 border-slate-200 hover:text-teal-700 hover:bg-teal-50'
@@ -255,7 +255,7 @@ export default function BrandsSetup({ shellActiveBrandId } = {}) {
 
       {/* ── Add / Rename Modal ────────────────────────────────────────────────── */}
       {modal.isOpen && (
-        <div className="modal-overlay fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div className="modal-overlay fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto" style={{ animation: 'popIn 0.2s ease' }}>
 
             {/* Modal header */}

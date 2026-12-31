@@ -18,7 +18,7 @@ export default function BrandTabs({ brands, activeBrandId, onChange }) {
               }`}
             >
               <span
-                className={`w-2 h-2 rounded-full flex-shrink-0 ${
+                className={`w-2 h-2 rounded-full shrink-0 ${
                   isActive ? colors.dot : 'bg-slate-300'
                 }`}
               />

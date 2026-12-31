@@ -59,7 +59,7 @@ function PinInputRow({ value, onChange, disabled, hasError, label }) {
             onChange={() => {}}
             onKeyDown={e => handleKey(e, i)}
             disabled={disabled}
-            className={`w-10 h-12 text-center text-lg font-bold border-2 rounded-xl outline-none transition
+            className={`w-10 h-12 text-center text-lg font-bold border-2 rounded-xl outline-hidden transition
               ${d ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-slate-50 text-slate-800'}
               ${hasError ? 'border-red-400 bg-red-50' : ''}
               focus:border-emerald-500 focus:bg-emerald-50
@@ -146,7 +146,7 @@ function ChangePinSection() {
     <>
       <div className="ddm-card p-5">
         <div className="flex items-center gap-2.5 mb-4 pb-3.5 border-b border-slate-100">
-          <div className="w-8 h-8 rounded-xl bg-emerald-100 flex items-center justify-center flex-shrink-0">
+          <div className="w-8 h-8 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0">
             <Lock size={15} className="text-emerald-700" />
           </div>
           <div>
@@ -223,7 +223,7 @@ function PlPinToggleSection() {
     <>
       <div className="ddm-card p-5">
         <div className="flex items-center gap-2.5 mb-4 pb-3.5 border-b border-slate-100">
-          <div className="w-8 h-8 rounded-xl bg-amber-100 flex items-center justify-center flex-shrink-0">
+          <div className="w-8 h-8 rounded-xl bg-amber-100 flex items-center justify-center shrink-0">
             <Lock size={15} className="text-amber-700" />
           </div>
           <div>
@@ -250,9 +250,9 @@ function PlPinToggleSection() {
                 disabled={saving}
                 aria-pressed={enabled}
                 aria-label={enabled ? 'Disable P&L PIN gate' : 'Enable P&L PIN gate'}
-                className={`relative w-10 h-5 rounded-full transition-colors flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-1 disabled:opacity-50 ${enabled ? 'bg-emerald-500' : 'bg-slate-300'}`}
+                className={`relative w-10 h-5 rounded-full transition-colors shrink-0 focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:ring-offset-1 disabled:opacity-50 ${enabled ? 'bg-emerald-500' : 'bg-slate-300'}`}
               >
-                <span className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${enabled ? 'translate-x-5' : ''}`} />
+                <span className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow-sm transition-transform ${enabled ? 'translate-x-5' : ''}`} />
               </button>
             </div>
 
@@ -380,7 +380,7 @@ function MfaSection() {
   return (
     <div className="ddm-card p-5">
       <div className="flex items-center gap-2.5 mb-4 pb-3.5 border-b border-slate-100">
-        <div className="w-8 h-8 rounded-xl bg-emerald-100 flex items-center justify-center flex-shrink-0">
+        <div className="w-8 h-8 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0">
           <ShieldCheck size={15} className="text-emerald-700" />
         </div>
         <div>
@@ -394,7 +394,7 @@ function MfaSection() {
       ) : backupCodes ? (
         <div className="space-y-4">
           <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 text-amber-700 px-4 py-3 rounded-lg text-xs">
-            <AlertTriangle size={14} className="flex-shrink-0 mt-0.5" />
+            <AlertTriangle size={14} className="shrink-0 mt-0.5" />
             <span>Save these one-time backup codes somewhere safe. Each works once if you lose access to your authenticator app. They won&apos;t be shown again.</span>
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -433,7 +433,7 @@ function MfaSection() {
               onChange={e => setConfirmCode(e.target.value)}
               placeholder="123456"
               maxLength={6}
-              className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm text-center tracking-[0.3em] font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50"
+              className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm text-center tracking-[0.3em] font-semibold focus:outline-hidden focus:ring-2 focus:ring-emerald-500 bg-slate-50"
               autoFocus
             />
           </div>
@@ -491,7 +491,7 @@ function MfaSection() {
               type="password"
               value={disablePassword}
               onChange={e => setDisablePassword(e.target.value)}
-              className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500 bg-slate-50"
+              className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-red-500 bg-slate-50"
               autoFocus
             />
           </div>
@@ -694,9 +694,9 @@ export default function AdminUsersSetup() {
 
 
       {/* Header */}
-      <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
+      <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 shrink-0">
         <div className="flex items-center gap-2.5">
-          <ShieldCheck size={17} className="text-emerald-300 flex-shrink-0" />
+          <ShieldCheck size={17} className="text-emerald-300 shrink-0" />
           <div>
             <h1 className="text-sm font-bold text-white leading-tight">Admin Users</h1>
             <p className="text-emerald-300 text-xs">Manage admin, super admin, accountant and dispatcher accounts</p>
@@ -713,7 +713,7 @@ export default function AdminUsersSetup() {
       </div>
 
       {/* Tab bar */}
-      <div className="flex-shrink-0 px-4 md:px-6 pt-3 bg-white border-b border-slate-200">
+      <div className="shrink-0 px-4 md:px-6 pt-3 bg-white border-b border-slate-200">
         <div className="flex gap-1 max-w-3xl mx-auto">
           {TABS.map(tab => (
             <button
@@ -740,14 +740,14 @@ export default function AdminUsersSetup() {
         {activeTab === 'users' && (
           <>
             {/* Search — never scrolls away */}
-            <div className="relative flex-shrink-0">
+            <div className="relative shrink-0">
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 placeholder="Search by username or role…"
-                className="w-full pl-9 pr-8 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full pl-9 pr-8 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
               />
               {search && (
                 <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
@@ -760,7 +760,7 @@ export default function AdminUsersSetup() {
             {loading ? (
               <BrandedLoader />
             ) : (
-              <div className="table-pin min-h-0 overflow-auto overscroll-contain bg-white rounded-xl border border-slate-200 shadow-sm">
+              <div className="table-pin min-h-0 overflow-auto overscroll-contain bg-white rounded-xl border border-slate-200 shadow-xs">
                 {filtered.length === 0 ? (
                   <p className="text-center text-slate-400 text-sm py-10">No admin users found</p>
                 ) : (
@@ -932,7 +932,7 @@ export default function AdminUsersSetup() {
               value={newUser.username}
               onChange={e => setNewUser(p => ({ ...p, username: e.target.value }))}
               placeholder="e.g. john_admin"
-              className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50"
+              className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 bg-slate-50"
               autoFocus
             />
           </div>
@@ -944,7 +944,7 @@ export default function AdminUsersSetup() {
                 value={newUser.password}
                 onChange={e => setNewUser(p => ({ ...p, password: e.target.value }))}
                 placeholder="Min 6 characters"
-                className="w-full px-3 py-2.5 pr-10 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50"
+                className="w-full px-3 py-2.5 pr-10 border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 bg-slate-50"
               />
               <button type="button" onClick={() => setShowNewPw(v => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
                 {showNewPw ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -956,7 +956,7 @@ export default function AdminUsersSetup() {
             <select
               value={newUser.role}
               onChange={e => setNewUser(p => ({ ...p, role: e.target.value }))}
-              className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50"
+              className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 bg-slate-50"
             >
               <option value="admin">Admin</option>
               <option value="superadmin">Super Admin</option>
@@ -993,7 +993,7 @@ export default function AdminUsersSetup() {
               type="text"
               value={editForm.username}
               onChange={e => setEditForm(p => ({ ...p, username: e.target.value }))}
-              className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50"
+              className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 bg-slate-50"
             />
           </div>
           <div>
@@ -1006,7 +1006,7 @@ export default function AdminUsersSetup() {
                 value={editForm.password}
                 onChange={e => setEditForm(p => ({ ...p, password: e.target.value }))}
                 placeholder="Min 6 characters"
-                className="w-full px-3 py-2.5 pr-10 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50"
+                className="w-full px-3 py-2.5 pr-10 border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 bg-slate-50"
               />
               <button type="button" onClick={() => setShowEditPw(v => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
                 {showEditPw ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -1019,7 +1019,7 @@ export default function AdminUsersSetup() {
               value={editForm.role}
               onChange={e => setEditForm(p => ({ ...p, role: e.target.value }))}
               disabled={editUser?.id === me?.adminUserId}
-              className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50 disabled:opacity-60"
+              className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 bg-slate-50 disabled:opacity-60"
             >
               <option value="admin">Admin</option>
               <option value="superadmin">Super Admin</option>
@@ -1035,7 +1035,7 @@ export default function AdminUsersSetup() {
               disabled={editUser?.id === me?.adminUserId}
               className={`relative w-10 h-5 rounded-full transition-colors ${editForm.isActive ? 'bg-emerald-500' : 'bg-slate-300'} disabled:opacity-50`}
             >
-              <span className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${editForm.isActive ? 'translate-x-5' : ''}`} />
+              <span className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow-sm transition-transform ${editForm.isActive ? 'translate-x-5' : ''}`} />
             </button>
           </div>
         </form>
@@ -1058,7 +1058,7 @@ export default function AdminUsersSetup() {
         }
       >
         <div className="flex items-start gap-3">
-          <AlertTriangle size={20} className="text-red-500 flex-shrink-0 mt-0.5" />
+          <AlertTriangle size={20} className="text-red-500 shrink-0 mt-0.5" />
           <p className="text-sm text-slate-600">
             Delete <span className="font-semibold text-slate-800">{deleteTarget?.username}</span>?
             This action cannot be undone.

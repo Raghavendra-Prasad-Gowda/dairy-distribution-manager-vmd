@@ -180,7 +180,7 @@ export default function BulkTopUpModal({
     >
       {/* What this does — a top-up is a debit, so make that unmissable */}
       <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5 mb-3">
-        <AlertTriangle size={14} className="text-amber-600 flex-shrink-0 mt-0.5" />
+        <AlertTriangle size={14} className="text-amber-600 shrink-0 mt-0.5" />
         <p className="text-[11px] text-amber-800 leading-relaxed">
           {warning ?? (
             <>
@@ -201,7 +201,7 @@ export default function BulkTopUpModal({
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder={searchPlaceholder}
-              className="w-full pl-8 pr-7 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-slate-50"
+              className="w-full pl-8 pr-7 py-2 border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-400 bg-slate-50"
             />
             {search && (
               <button onClick={() => setSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
@@ -238,7 +238,7 @@ export default function BulkTopUpModal({
                   onClick={() => toggle(e.id)}
                   className={`w-full flex items-center gap-3 px-3 py-2.5 text-left transition ${on ? 'bg-emerald-50' : 'hover:bg-slate-50'}`}
                 >
-                  <span className={`w-4 h-4 rounded flex items-center justify-center flex-shrink-0 border ${
+                  <span className={`w-4 h-4 rounded flex items-center justify-center shrink-0 border ${
                     on ? 'bg-emerald-600 border-emerald-600' : 'border-slate-300 bg-white'
                   }`}>
                     {on && <Check size={11} className="text-white" />}
@@ -262,7 +262,7 @@ export default function BulkTopUpModal({
                 value={date}
                 max={getIndiaDate()}
                 onChange={e => setDate(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-400"
               />
             </div>
             <div>
@@ -272,7 +272,7 @@ export default function BulkTopUpModal({
                 value={notes}
                 onChange={e => setNotes(e.target.value)}
                 placeholder="e.g. Opening dues as of Mar 2026"
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-400"
               />
             </div>
           </div>
@@ -292,7 +292,7 @@ export default function BulkTopUpModal({
                   value={amounts[e.id] ?? ''}
                   onChange={ev => setAmounts(a => ({ ...a, [e.id]: ev.target.value }))}
                   placeholder="0.00"
-                  className="w-32 px-3 py-2 border border-slate-200 rounded-lg text-sm text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                  className="w-32 px-3 py-2 border border-slate-200 rounded-lg text-sm text-right tabular-nums focus:outline-hidden focus:ring-2 focus:ring-emerald-400"
                 />
               </div>
             ))}

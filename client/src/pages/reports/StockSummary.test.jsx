@@ -348,8 +348,8 @@ describe('StockSummary — sticky brand row', () => {
     render(<StockSummary />);
     await screen.findByText('Toned Milk');
     const cells = [...screen.getByText('Nandini').closest('tr').querySelectorAll('td')];
-    expect(cells[0]).toHaveClass('left-0', 'z-[6]');
-    cells.slice(1).forEach((cell) => expect(cell).toHaveClass('z-[5]'));
+    expect(cells[0]).toHaveClass('left-0', 'z-6');
+    cells.slice(1).forEach((cell) => expect(cell).toHaveClass('z-5'));
   });
 
   it('locks the header row height the brand row offset is measured against', async () => {

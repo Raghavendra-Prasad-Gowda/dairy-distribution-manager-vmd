@@ -55,11 +55,11 @@ export default function BulkUpdatePricesModal({
   };
 
   return (
-    <div className="modal-overlay fixed inset-0 z-[150] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" onClick={closeModal}>
+    <div className="modal-overlay fixed inset-0 z-150 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" onClick={closeModal}>
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="bg-emerald-800 px-5 py-4 flex items-center justify-between rounded-t-2xl sticky top-0 z-10">
           <div className="flex items-center gap-3 min-w-0">
-            <IndianRupee size={18} className="text-emerald-200 flex-shrink-0" />
+            <IndianRupee size={18} className="text-emerald-200 shrink-0" />
             <div>
               <h3 className="text-base font-bold text-white leading-tight">Bulk Update Prices</h3>
               <p className="text-[11px] text-emerald-200 mt-0.5">Apply the same price to multiple salespeople</p>
@@ -96,7 +96,7 @@ export default function BulkUpdatePricesModal({
                 placeholder="Search products to add…"
                 value={bulkUpdateProductSearch}
                 onChange={e => setBulkUpdateProductSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent"
+                className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-emerald-400 focus:border-transparent"
               />
             </div>
             <div className="bg-slate-50 border border-slate-200 rounded-lg max-h-48 overflow-y-auto">
@@ -167,7 +167,7 @@ export default function BulkUpdatePricesModal({
                                   setBulkUpdateForm(prev => ({ ...prev, productPrices: updated }));
                                 }}
                                 placeholder="0.00"
-                                className={`w-28 pl-6 pr-2 py-1.5 text-xs text-right font-semibold tabular-nums border rounded focus:outline-none focus:ring-2 focus:border-transparent ${
+                                className={`w-28 pl-6 pr-2 py-1.5 text-xs text-right font-semibold tabular-nums border rounded focus:outline-hidden focus:ring-2 focus:border-transparent ${
                                   salespersonInvalid
                                     ? 'border-red-300 bg-red-50 focus:ring-red-400'
                                     : 'border-slate-200 focus:ring-emerald-400'
@@ -179,7 +179,7 @@ export default function BulkUpdatePricesModal({
                             <button
                               type="button"
                               onClick={() => removeProductFromUpdate(idx)}
-                              className="p-1 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded transition"
+                              className="p-1 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-sm transition"
                               title="Remove"
                             >
                               <X size={14} />
@@ -204,7 +204,7 @@ export default function BulkUpdatePricesModal({
               value={bulkUpdateForm.effectiveFrom}
               onChange={e => setBulkUpdateForm(f => ({ ...f, effectiveFrom: e.target.value }))}
               min={getIndiaDate()}
-              className="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent"
+              className="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-emerald-400 focus:border-transparent"
             />
             <p className="text-[10px] text-slate-400 mt-1">
               Pick today to make it the current price, or a future date to schedule the change.
@@ -246,7 +246,7 @@ export default function BulkUpdatePricesModal({
                 placeholder="Search salespeople…"
                 value={bulkUpdateSalesmenSearch}
                 onChange={e => setBulkUpdateSalesmenSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent"
+                className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-emerald-400 focus:border-transparent"
               />
             </div>
             <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 max-h-64 overflow-y-auto space-y-2">
@@ -254,12 +254,12 @@ export default function BulkUpdatePricesModal({
                 <p className="text-xs text-slate-400">No salespeople found</p>
               ) : (
                 filteredSalesmen.map(sp => (
-                  <label key={sp.id} className="flex items-center gap-2 cursor-pointer hover:bg-slate-100 p-1.5 rounded transition">
+                  <label key={sp.id} className="flex items-center gap-2 cursor-pointer hover:bg-slate-100 p-1.5 rounded-sm transition">
                     <input
                       type="checkbox"
                       checked={bulkUpdateForm.selectedSalesmen.has(sp.id)}
                       onChange={() => handleBulkSalesmenToggle(sp.id)}
-                      className="w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500 flex-shrink-0"
+                      className="w-4 h-4 text-emerald-600 rounded-sm border-slate-300 focus:ring-emerald-500 shrink-0"
                     />
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-medium text-slate-700 truncate">{sp.name}</div>
@@ -283,7 +283,7 @@ export default function BulkUpdatePricesModal({
             <button
               onClick={onSubmit}
               disabled={updatingBulkPrices || bulkUpdateForm.selectedSalesmen.size === 0 || bulkUpdateForm.productPrices.length === 0}
-              className="flex-1 px-4 py-2.5 text-sm font-semibold bg-emerald-700 hover:bg-emerald-800 disabled:bg-emerald-300 text-white rounded-xl transition flex items-center justify-center gap-2 shadow-sm"
+              className="flex-1 px-4 py-2.5 text-sm font-semibold bg-emerald-700 hover:bg-emerald-800 disabled:bg-emerald-300 text-white rounded-xl transition flex items-center justify-center gap-2 shadow-xs"
             >
               {updatingBulkPrices ? <TumblerSpinner size={14} /> : <IndianRupee size={14} />}
               {updatingBulkPrices ? 'Updating…' : `Update (${bulkUpdateForm.selectedSalesmen.size} salesmen, ${bulkUpdateForm.productPrices.length} products)`}

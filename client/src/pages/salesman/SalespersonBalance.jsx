@@ -68,8 +68,8 @@ export default function SalespersonBalance() {
     <div className="flex flex-col h-full bg-slate-100">
 
       {/* ── Header ────────────────────────────────────────────────── */}
-      <div className="flex-shrink-0 flex items-center gap-2.5 px-4 py-3.5 bg-emerald-800">
-        <TrendingUp size={17} className="text-emerald-300 flex-shrink-0" />
+      <div className="shrink-0 flex items-center gap-2.5 px-4 py-3.5 bg-emerald-800">
+        <TrendingUp size={17} className="text-emerald-300 shrink-0" />
         <div className="min-w-0">
           <h1 className="text-sm font-bold text-white leading-tight truncate">
             My Balance
@@ -84,7 +84,7 @@ export default function SalespersonBalance() {
 
           {error && (
             <div className="flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-2xl text-sm">
-              <AlertCircle size={15} className="flex-shrink-0" /> {error}
+              <AlertCircle size={15} className="shrink-0" /> {error}
             </div>
           )}
 
@@ -93,10 +93,10 @@ export default function SalespersonBalance() {
           ) : (
             <>
               {/* ── Main Balance Card ──────────────────────────────── */}
-              <div className="bg-white rounded-2xl shadow-sm border-2 border-slate-300 overflow-hidden">
+              <div className="bg-white rounded-2xl shadow-xs border-2 border-slate-300 overflow-hidden">
 
                 {/* Status badge row */}
-                <div className="px-4 py-3 bg-gradient-to-r from-emerald-50 to-blue-50 border-b-2 border-emerald-200 flex items-center justify-between">
+                <div className="px-4 py-3 bg-linear-to-r from-emerald-50 to-blue-50 border-b-2 border-emerald-200 flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <TrendingUp size={14} className="text-emerald-600" />
                     <span className="text-xs font-bold uppercase tracking-widest text-slate-600">Current Balance</span>
@@ -138,7 +138,7 @@ export default function SalespersonBalance() {
               </div>
 
               {/* ── Date Range Filter ──────────────────────────────── */}
-              <div className="bg-white rounded-2xl shadow-sm p-4 border-2 border-slate-300">
+              <div className="bg-white rounded-2xl shadow-xs p-4 border-2 border-slate-300">
                 <div className="flex items-center gap-2 mb-3">
                   <Calendar size={14} className="text-slate-600" />
                   <span className="text-xs font-bold uppercase tracking-widest text-slate-600">History Range</span>
@@ -150,7 +150,7 @@ export default function SalespersonBalance() {
                       type="date"
                       value={fromDate}
                       onChange={(e) => { setFromDate(e.target.value); setPagination(p => ({ ...p, page: 1 })); }}
-                      className="w-full min-w-0 px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 appearance-none"
+                      className="w-full min-w-0 px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-400 appearance-none"
                       style={{ WebkitAppearance: 'none' }}
                     />
                   </div>
@@ -160,7 +160,7 @@ export default function SalespersonBalance() {
                       type="date"
                       value={toDate}
                       onChange={(e) => { setToDate(e.target.value); setPagination(p => ({ ...p, page: 1 })); }}
-                      className="w-full min-w-0 px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 appearance-none"
+                      className="w-full min-w-0 px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-400 appearance-none"
                       style={{ WebkitAppearance: 'none' }}
                     />
                   </div>
@@ -173,7 +173,7 @@ export default function SalespersonBalance() {
               </div>
 
               {/* ── Payment History ────────────────────────────────── */}
-              <div className="bg-white rounded-2xl shadow-sm border-2 border-slate-300 overflow-hidden">
+              <div className="bg-white rounded-2xl shadow-xs border-2 border-slate-300 overflow-hidden">
                 <div className="px-4 py-3 bg-slate-50 border-b-2 border-slate-200 flex items-center gap-2">
                   <Calendar size={14} className="text-slate-600" />
                   <span className="text-xs font-bold uppercase tracking-widest text-slate-600">Payment History</span>
@@ -189,7 +189,7 @@ export default function SalespersonBalance() {
                         return (
                           <div key={idx} className="px-4 py-3.5 flex items-center gap-3">
                             {/* Date pill — same style as My Statement */}
-                            <div className="w-12 flex-shrink-0 bg-slate-100 rounded-xl py-2 text-center">
+                            <div className="w-12 shrink-0 bg-slate-100 rounded-xl py-2 text-center">
                               <p className="text-base font-extrabold text-slate-800 leading-none tabular-nums">
                                 {new Date(entry.balanceDate).toLocaleDateString('en-IN', { day: '2-digit' })}
                               </p>
@@ -236,7 +236,7 @@ export default function SalespersonBalance() {
                                   knows where a jump in balance came from. */}
                               {(entry.topUps ?? []).map((t, ti) => (
                                 <div key={ti} className="mt-2 flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
-                                  <Wallet size={12} className="text-amber-600 flex-shrink-0 mt-0.5" />
+                                  <Wallet size={12} className="text-amber-600 shrink-0 mt-0.5" />
                                   <div className="min-w-0 flex-1">
                                     <p className="text-[11px] font-bold text-amber-800 tabular-nums">
                                       Old balance added: {formatCurrency(t.amount)}
@@ -323,7 +323,7 @@ export default function SalespersonBalance() {
                                 <tr key={`${idx}-topup-${ti}`} className="bg-amber-50">
                                   <td colSpan={5} className="px-4 py-2">
                                     <span className="sticky left-4 inline-flex items-center gap-1.5 text-xs text-amber-800">
-                                      <Wallet size={12} className="text-amber-600 flex-shrink-0" />
+                                      <Wallet size={12} className="text-amber-600 shrink-0" />
                                       <span className="font-bold tabular-nums">
                                         Old balance added: {formatCurrency(t.amount)}
                                       </span>

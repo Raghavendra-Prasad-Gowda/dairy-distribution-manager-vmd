@@ -74,7 +74,7 @@ export default function BulkProductAccessModal({
                 <p className="text-sm text-slate-400">No salesmen available</p>
               ) : (
                 salespeople.map(sp => (
-                  <label key={sp.id} className="flex items-center gap-2 cursor-pointer hover:bg-white p-2 rounded">
+                  <label key={sp.id} className="flex items-center gap-2 cursor-pointer hover:bg-white p-2 rounded-sm">
                     <input
                       type="checkbox"
                       checked={bulkProductForm.selectedSalesmen.has(sp.id)}
@@ -87,7 +87,7 @@ export default function BulkProductAccessModal({
                         }
                         setBulkProductForm(f => ({ ...f, selectedSalesmen: updated }));
                       }}
-                      className="w-4 h-4 rounded border-slate-300 text-emerald-600"
+                      className="w-4 h-4 rounded-sm border-slate-300 text-emerald-600"
                     />
                     <span className="text-sm font-medium text-slate-700">{sp.name}</span>
                   </label>
@@ -120,7 +120,7 @@ export default function BulkProductAccessModal({
               placeholder="Search products..."
               value={bulkProductSearch}
               onChange={e => setBulkProductSearch(e.target.value)}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm mb-3 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
             />
             <div className="flex-1 overflow-y-auto space-y-1 min-h-0">
               {globalProducts.length === 0 ? (
@@ -130,7 +130,7 @@ export default function BulkProductAccessModal({
               ) : (
                 <div className="space-y-0.5">
                   {filteredProducts.map(prod => (
-                    <label key={prod.productId} className="flex items-center gap-2 cursor-pointer hover:bg-white p-2 rounded">
+                    <label key={prod.productId} className="flex items-center gap-2 cursor-pointer hover:bg-white p-2 rounded-sm">
                       <input
                         type="checkbox"
                         checked={bulkProductForm.selectedProducts.has(prod.productId)}
@@ -143,7 +143,7 @@ export default function BulkProductAccessModal({
                           }
                           setBulkProductForm(f => ({ ...f, selectedProducts: updated }));
                         }}
-                        className="w-4 h-4 rounded border-slate-300 text-emerald-600"
+                        className="w-4 h-4 rounded-sm border-slate-300 text-emerald-600"
                       />
                       <span className="text-sm text-slate-700">{prod.productName}</span>
                     </label>
@@ -162,7 +162,7 @@ export default function BulkProductAccessModal({
           <select
             value={bulkProductForm.action}
             onChange={e => setBulkProductForm(f => ({ ...f, action: e.target.value }))}
-            className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
           >
             <option value="enable">Enable for selected salesmen</option>
             <option value="disable">Disable for selected salesmen</option>

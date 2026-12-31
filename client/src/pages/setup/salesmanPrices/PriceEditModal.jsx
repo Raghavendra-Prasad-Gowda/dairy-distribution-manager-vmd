@@ -29,12 +29,12 @@ export default function PriceEditModal({
     : null;
 
   return (
-    <div className="modal-overlay fixed inset-0 z-[150] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
+    <div className="modal-overlay fixed inset-0 z-150 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" onClick={onClose}>
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto" onClick={e => e.stopPropagation()}>
         {/* Emerald header bar — matches the app's page-header chrome */}
         <div className="dialog-header bg-emerald-800 px-5 py-4 flex items-center justify-between rounded-t-2xl">
           <div className="flex items-center gap-3 min-w-0">
-            <Edit2 size={18} className="text-emerald-200 flex-shrink-0" />
+            <Edit2 size={18} className="text-emerald-200 shrink-0" />
             <div>
               <h3 className="text-base font-bold text-white leading-tight">Edit Price</h3>
               <p className="text-[11px] text-emerald-200 mt-0.5">Update salesperson selling price</p>
@@ -53,10 +53,10 @@ export default function PriceEditModal({
               <p className="text-sm font-bold text-slate-900 leading-tight">{editingPrice.productName}</p>
               <div className="flex items-center gap-2 mt-1">
                 {editingPrice.brandName && (
-                  <span className="text-[10px] font-semibold bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded">{editingPrice.brandName}</span>
+                  <span className="text-[10px] font-semibold bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-sm">{editingPrice.brandName}</span>
                 )}
                 {editingPrice.category && (
-                  <span className="text-[10px] font-semibold bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded">{editingPrice.category}</span>
+                  <span className="text-[10px] font-semibold bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded-sm">{editingPrice.category}</span>
                 )}
               </div>
             </div>
@@ -117,7 +117,7 @@ export default function PriceEditModal({
                 value={priceForm.sellingPrice}
                 onChange={e => setPriceForm(f => ({ ...f, sellingPrice: e.target.value }))}
                 placeholder="0.00"
-                className="w-full pl-7 pr-3 py-2.5 text-sm text-right font-semibold tabular-nums border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent"
+                className="w-full pl-7 pr-3 py-2.5 text-sm text-right font-semibold tabular-nums border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-emerald-400 focus:border-transparent"
                 required
               />
             </div>
@@ -136,7 +136,7 @@ export default function PriceEditModal({
               value={priceForm.effectiveFrom}
               onChange={e => setPriceForm(f => ({ ...f, effectiveFrom: e.target.value }))}
               min={getIndiaDate()}
-              className="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent"
+              className="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-emerald-400 focus:border-transparent"
               required
             />
             <p className="text-[10px] text-slate-400 mt-1">
@@ -151,7 +151,7 @@ export default function PriceEditModal({
             <button type="button" onClick={onClose} className="flex-1 px-4 py-2.5 text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition">
               Cancel
             </button>
-            <button type="submit" disabled={savingPrice} className="flex-1 px-4 py-2.5 text-sm font-semibold bg-emerald-700 hover:bg-emerald-800 disabled:bg-emerald-300 text-white rounded-xl transition flex items-center justify-center gap-2 shadow-sm">
+            <button type="submit" disabled={savingPrice} className="flex-1 px-4 py-2.5 text-sm font-semibold bg-emerald-700 hover:bg-emerald-800 disabled:bg-emerald-300 text-white rounded-xl transition flex items-center justify-center gap-2 shadow-xs">
               {savingPrice ? <TumblerSpinner size={14} /> : <Save size={14} />}
               {savingPrice ? 'Saving…' : 'Save Price'}
             </button>

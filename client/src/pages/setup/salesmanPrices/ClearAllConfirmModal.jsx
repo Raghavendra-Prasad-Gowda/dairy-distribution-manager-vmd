@@ -17,11 +17,11 @@ export default function ClearAllConfirmModal({
   if (!show) return null;
 
   return (
-    <div className="modal-overlay fixed inset-0 z-[150] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
+    <div className="modal-overlay fixed inset-0 z-150 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" onClick={onClose}>
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="dialog-header bg-red-700 px-5 py-4 flex items-center justify-between rounded-t-2xl">
           <div className="flex items-center gap-3 min-w-0">
-            <Trash2 size={18} className="text-red-200 flex-shrink-0" />
+            <Trash2 size={18} className="text-red-200 shrink-0" />
             <div>
               <h3 className="text-base font-bold text-white leading-tight">Clear All Salesman Prices?</h3>
               <p className="text-[11px] text-red-200 mt-0.5">This action cannot be undone</p>
@@ -58,7 +58,7 @@ export default function ClearAllConfirmModal({
             <button
               onClick={onConfirm}
               disabled={clearingAllPrices}
-              className="flex-1 px-4 py-2.5 text-sm font-semibold bg-red-700 hover:bg-red-800 disabled:bg-red-300 text-white rounded-xl transition flex items-center justify-center gap-2 shadow-sm"
+              className="flex-1 px-4 py-2.5 text-sm font-semibold bg-red-700 hover:bg-red-800 disabled:bg-red-300 text-white rounded-xl transition flex items-center justify-center gap-2 shadow-xs"
             >
               {clearingAllPrices ? <TumblerSpinner size={14} /> : <AlertCircle size={14} />}
               {clearingAllPrices ? 'Clearing…' : 'Clear All Prices'}

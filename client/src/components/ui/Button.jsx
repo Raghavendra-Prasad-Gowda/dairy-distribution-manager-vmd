@@ -1,11 +1,11 @@
 import { TumblerSpinner } from './BrandedLoader';
 
 const VARIANT_CLASSES = {
-  primary:   'bg-emerald-700 hover:bg-emerald-800 disabled:bg-emerald-300 text-white border border-transparent shadow-sm',
+  primary:   'bg-emerald-700 hover:bg-emerald-800 disabled:bg-emerald-300 text-white border border-transparent shadow-xs',
   secondary: 'bg-white border border-slate-200 hover:bg-slate-50 text-slate-700',
   ghost:     'bg-transparent border border-slate-200 hover:bg-slate-50 text-slate-700',
-  danger:    'bg-red-600 hover:bg-red-700 disabled:bg-red-300 text-white border border-transparent shadow-sm',
-  success:   'bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 text-white border border-transparent shadow-sm',
+  danger:    'bg-red-600 hover:bg-red-700 disabled:bg-red-300 text-white border border-transparent shadow-xs',
+  success:   'bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 text-white border border-transparent shadow-xs',
   // Soft pill variants — light tinted background, colored text, no shadow.
   // For small inline status/action chips (e.g. "Lock", "Unlock", "Submitted").
   'soft-info':    'bg-blue-50    hover:bg-blue-100    text-blue-700    border border-blue-100',
@@ -13,7 +13,7 @@ const VARIANT_CLASSES = {
   'soft-warning': 'bg-amber-50   hover:bg-amber-100   text-amber-700   border border-amber-100',
   'soft-success': 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-100',
   'soft-slate':   'bg-slate-100  hover:bg-slate-200   text-slate-600   border border-slate-200',
-  'solid-amber':  'bg-amber-700   hover:bg-amber-800   text-white       border border-transparent shadow-sm',
+  'solid-amber':  'bg-amber-700   hover:bg-amber-800   text-white       border border-transparent shadow-xs',
   'soft-teal':    'bg-teal-50    hover:bg-teal-100    text-teal-700    border border-teal-100',
 };
 

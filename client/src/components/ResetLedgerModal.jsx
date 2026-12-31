@@ -132,7 +132,7 @@ export default function ResetLedgerModal({ open, onClose, salespeople, onConfirm
       }
     >
       <div className="flex items-start gap-2 bg-red-50 border border-red-200 rounded-xl px-3 py-2.5 mb-3">
-        <AlertTriangle size={14} className="text-red-600 flex-shrink-0 mt-0.5" />
+        <AlertTriangle size={14} className="text-red-600 shrink-0 mt-0.5" />
         <div className="text-[11px] text-red-800 leading-relaxed space-y-1">
           <p>
             This permanently deletes the selected salespeople&apos;s payments, admin
@@ -153,7 +153,7 @@ export default function ResetLedgerModal({ open, onClose, salespeople, onConfirm
           value={search}
           onChange={e => setSearch(e.target.value)}
           placeholder="Search name or route…"
-          className="w-full pl-8 pr-7 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-400 bg-slate-50"
+          className="w-full pl-8 pr-7 py-2 border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-red-400 bg-slate-50"
         />
         {search && (
           <button onClick={() => setSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
@@ -190,7 +190,7 @@ export default function ResetLedgerModal({ open, onClose, salespeople, onConfirm
               onClick={() => toggle(sp.id)}
               className={`w-full flex items-center gap-3 px-3 py-2.5 text-left transition ${on ? 'bg-red-50' : 'hover:bg-slate-50'}`}
             >
-              <span className={`w-4 h-4 rounded flex items-center justify-center flex-shrink-0 border ${
+              <span className={`w-4 h-4 rounded flex items-center justify-center shrink-0 border ${
                 on ? 'bg-red-600 border-red-600' : 'border-slate-300 bg-white'
               }`}>
                 {on && <Check size={11} className="text-white" />}

@@ -63,13 +63,13 @@ function BrandHeader({ brand, collapsed, totalValue, totalCrates, crateLabel, to
       className="w-full flex items-center gap-3 bg-emerald-800 active:bg-emerald-700 px-4 py-4 text-left select-none transition-colors"
     >
       {collapsed
-        ? <ChevronRight size={16} className="text-emerald-300 flex-shrink-0" />
-        : <ChevronDown  size={16} className="text-emerald-300 flex-shrink-0" />
+        ? <ChevronRight size={16} className="text-emerald-300 shrink-0" />
+        : <ChevronDown  size={16} className="text-emerald-300 shrink-0" />
       }
       <span className="flex-1 text-base font-extrabold text-white uppercase tracking-wide leading-tight">
         {brand.brandName}
       </span>
-      <div className="text-right flex-shrink-0">
+      <div className="text-right shrink-0">
         {totalValue > 0 && (
           <p className="text-sm font-bold text-amber-300 tabular-nums leading-tight">
             {formatCurrency(totalValue)}
@@ -113,8 +113,8 @@ function CategoryHeader({ name, collapsed, totalUnits, totalAmount, totalCrates 
       className="w-full flex items-center gap-2 bg-slate-50 active:bg-slate-100 border-l-4 border-emerald-400 px-4 py-3 text-left select-none transition-colors"
     >
       {collapsed
-        ? <ChevronRight size={13} className="text-slate-400 flex-shrink-0" />
-        : <ChevronDown  size={13} className="text-slate-400 flex-shrink-0" />
+        ? <ChevronRight size={13} className="text-slate-400 shrink-0" />
+        : <ChevronDown  size={13} className="text-slate-400 shrink-0" />
       }
       <span className="flex-1 text-xs font-bold uppercase tracking-wider text-slate-600 leading-tight">
         {name}
@@ -409,9 +409,9 @@ export default function SalespersonStockEntry() {
       <LoadingOverlay open={isBusy} message={submitting ? 'Submitting entry…' : 'Saving entry…'} />
 
       {/* ── Header ──────────────────────────────────────────────────────────── */}
-      <div className="flex-shrink-0 flex items-center justify-between gap-3 px-4 py-3.5 bg-emerald-800">
+      <div className="shrink-0 flex items-center justify-between gap-3 px-4 py-3.5 bg-emerald-800">
         <div className="flex items-center gap-2.5 min-w-0">
-          <ShoppingCart size={17} className="text-emerald-300 flex-shrink-0" />
+          <ShoppingCart size={17} className="text-emerald-300 shrink-0" />
           <div className="min-w-0">
             <h1 className="text-sm font-bold text-white leading-tight truncate">
               Stock Entry
@@ -459,7 +459,7 @@ export default function SalespersonStockEntry() {
                 {brandTotals.map((b, idx) => (
                   <React.Fragment key={b.brandId}>
                     {idx > 0 && (
-                      <span className="flex-shrink-0 text-amber-700 font-bold text-base self-center px-0.5">+</span>
+                      <span className="shrink-0 text-amber-700 font-bold text-base self-center px-0.5">+</span>
                     )}
                     <div className="flex-1 min-w-0 bg-amber-300/60 rounded-lg px-3 py-2">
                       <p className="text-xs font-bold text-amber-800 mb-1 truncate">{b.brandName}</p>
@@ -502,7 +502,7 @@ export default function SalespersonStockEntry() {
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 placeholder="Search product, category or brand…"
-                className="w-full pl-10 pr-9 py-3 bg-white border border-slate-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 placeholder:text-slate-300 shadow-sm"
+                className="w-full pl-10 pr-9 py-3 bg-white border border-slate-200 rounded-2xl text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 placeholder:text-slate-300 shadow-xs"
               />
               {search && (
                 <button
@@ -535,7 +535,7 @@ export default function SalespersonStockEntry() {
           <BrandedLoader />
         ) : products.length === 0 ? (
           <div className="mx-3 mt-3 bg-white rounded-2xl border border-amber-200 px-5 py-8 flex items-start gap-3">
-            <AlertCircle size={20} className="text-amber-500 flex-shrink-0 mt-0.5" />
+            <AlertCircle size={20} className="text-amber-500 shrink-0 mt-0.5" />
             <div>
               <p className="text-sm font-bold text-slate-800">No products enabled for your account</p>
               <p className="text-xs text-slate-500 mt-1">Ask your admin to enable products in the salesperson setup.</p>
@@ -546,7 +546,7 @@ export default function SalespersonStockEntry() {
             No products match your search.
           </div>
         ) : (
-          <div className="mx-3 mt-3 mb-2 bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+          <div className="mx-3 mt-3 mb-2 bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
             {hierarchy.map(brand => {
               const bt             = brandTotals.find(b => b.brandId === brand.brandId);
               const brandCollapsed = collapsedBrands[brand.brandId] ?? false;
@@ -629,7 +629,7 @@ export default function SalespersonStockEntry() {
                                   </p>
                                 </div>
                                 {qtyNum > 0 && (
-                                  <div className="text-right flex-shrink-0">
+                                  <div className="text-right shrink-0">
                                     <p className="text-sm font-extrabold text-emerald-700 tabular-nums leading-tight">
                                       {formatCurrency(amount)}
                                     </p>
@@ -671,7 +671,7 @@ export default function SalespersonStockEntry() {
                                   min="0"
                                   placeholder="0"
                                   disabled={noPrice || isLocked}
-                                  className={`flex-1 h-11 text-center font-bold text-lg border-2 rounded-xl focus:outline-none focus:border-emerald-500 tabular-nums border-slate-200 bg-white ${
+                                  className={`flex-1 h-11 text-center font-bold text-lg border-2 rounded-xl focus:outline-hidden focus:border-emerald-500 tabular-nums border-slate-200 bg-white ${
                                     isLocked && qtyNum > 0
                                       ? 'text-slate-900 disabled:text-slate-900 disabled:bg-emerald-50 disabled:border-emerald-200 disabled:opacity-100'
                                       : 'text-slate-900 disabled:bg-slate-50 disabled:text-slate-300'
@@ -731,10 +731,10 @@ export default function SalespersonStockEntry() {
       {products.length > 0 && (
         isLocked ? (
           <div
-            className="flex-shrink-0 bg-emerald-50 border-t-2 border-emerald-300 px-4 py-4 flex items-center gap-3.5 shadow-[0_-4px_12px_-2px_rgba(16,185,129,0.15)]"
+            className="shrink-0 bg-emerald-50 border-t-2 border-emerald-300 px-4 py-4 flex items-center gap-3.5 shadow-[0_-4px_12px_-2px_rgba(16,185,129,0.15)]"
             style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
           >
-            <div className="w-11 h-11 rounded-full bg-red-100 ring-2 ring-red-200 flex items-center justify-center flex-shrink-0">
+            <div className="w-11 h-11 rounded-full bg-red-100 ring-2 ring-red-200 flex items-center justify-center shrink-0">
               <Lock size={22} className="text-red-600" strokeWidth={2.5} />
             </div>
             <div className="min-w-0">
@@ -750,7 +750,7 @@ export default function SalespersonStockEntry() {
           </div>
         ) : (
           <div
-            className="flex-shrink-0 bg-white border-t border-slate-200 px-3 py-3 space-y-2"
+            className="shrink-0 bg-white border-t border-slate-200 px-3 py-3 space-y-2"
             style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
           >
             {filledCount > 0 && (
@@ -763,7 +763,7 @@ export default function SalespersonStockEntry() {
               <button
                 onClick={handleSave}
                 disabled={loading || isBusy || (filledCount === 0 && !dispatch)}
-                className="flex-1 flex items-center justify-center gap-2 h-13 min-h-[52px] rounded-2xl bg-slate-800 text-white font-bold text-sm disabled:bg-slate-300 disabled:text-slate-500 hover:bg-slate-900 active:bg-slate-900 transition shadow-sm"
+                className="flex-1 flex items-center justify-center gap-2 h-13 min-h-[52px] rounded-2xl bg-slate-800 text-white font-bold text-sm disabled:bg-slate-300 disabled:text-slate-500 hover:bg-slate-900 active:bg-slate-900 transition shadow-xs"
               >
                 {saving ? <TumblerSpinner size={16} /> : <Save size={16} />}
                 {filledCount === 0 && dispatch ? 'Clear' : 'Save'}
@@ -771,7 +771,7 @@ export default function SalespersonStockEntry() {
               <button
                 onClick={() => setShowSubmitConfirm(true)}
                 disabled={loading || isBusy || filledCount === 0}
-                className="flex-1 flex items-center justify-center gap-2 h-13 min-h-[52px] rounded-2xl bg-emerald-700 text-white font-bold text-sm disabled:bg-emerald-300 active:bg-emerald-800 transition shadow-sm"
+                className="flex-1 flex items-center justify-center gap-2 h-13 min-h-[52px] rounded-2xl bg-emerald-700 text-white font-bold text-sm disabled:bg-emerald-300 active:bg-emerald-800 transition shadow-xs"
               >
                 {submitting ? <TumblerSpinner size={16} /> : <Lock size={16} strokeWidth={2.5} />}
                 Finalize &amp; Submit

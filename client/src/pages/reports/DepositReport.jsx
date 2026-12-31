@@ -130,7 +130,7 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
       {/* Header — hidden in shell mode */}
       {!inShell && (
         <div className="flex items-center gap-3 px-4 md:px-6 py-3.5 bg-emerald-800">
-          <Droplets size={17} className="text-emerald-300 flex-shrink-0" />
+          <Droplets size={17} className="text-emerald-300 shrink-0" />
           <div>
             <h1 className="text-sm font-bold text-white leading-tight">Deposit Report</h1>
             <p className="text-emerald-300 text-xs">Deposit per litre over time</p>
@@ -155,7 +155,7 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
         )}
         <div className="ml-auto self-stretch flex items-stretch gap-2">
           {isSuperAdmin && activeBrand?.depositEnabled && (
-            <Button variant="soft-teal" size="sm" icon={Landmark} className="min-h-[3.5rem]" onClick={() => setTopUpOpen(true)}>
+            <Button variant="soft-teal" size="sm" icon={Landmark} className="min-h-14" onClick={() => setTopUpOpen(true)}>
               Deposit Top-up
             </Button>
           )}
@@ -230,7 +230,7 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
       {/* Deposit not enabled */}
       {!loading && data && !data.depositEnabled && (
         <div className="mx-4 mt-4 bg-white border border-amber-200 rounded-2xl px-5 py-6 flex items-start gap-3">
-          <AlertCircle size={20} className="text-amber-500 flex-shrink-0 mt-0.5" />
+          <AlertCircle size={20} className="text-amber-500 shrink-0 mt-0.5" />
           <div>
             <p className="text-sm font-bold text-slate-800">{hasHistory ? 'Deposit is off' : 'Deposit not enabled'} for {data.brandName}</p>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -240,7 +240,7 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
                 : 'An admin can switch it on under Dairy Settings → Brands.'}
             </p>
             {canConfigure && activeBrand && (
-              <Button variant="soft-teal" size="sm" icon={Landmark} className="min-h-[3.5rem]" className="mt-3" onClick={() => setConfiguring(true)}>
+              <Button variant="soft-teal" size="sm" icon={Landmark} className="min-h-14" className="mt-3" onClick={() => setConfiguring(true)}>
                 Set up deposit
               </Button>
             )}
@@ -273,7 +273,7 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
               No stock receipts found for this period.
             </div>
           ) : (
-            <div className="mx-4 mt-4 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="mx-4 mt-4 bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
               <div className="px-4 py-3 bg-slate-700 flex items-center justify-between gap-3">
                 <div>
                   <h2 className="text-sm font-bold text-white">Deposit Details</h2>
@@ -284,7 +284,7 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
                 {depositRows.length > 0 && (
                   <button
                     onClick={allCollapsed ? expandAll : collapseAll}
-                    className="flex items-center gap-1 text-xs font-semibold text-slate-300 hover:text-white transition whitespace-nowrap flex-shrink-0"
+                    className="flex items-center gap-1 text-xs font-semibold text-slate-300 hover:text-white transition whitespace-nowrap shrink-0"
                   >
                     {allCollapsed
                       ? <><ChevronDown  size={13} /> Expand All</>
@@ -348,8 +348,8 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
                               <td className="px-3 py-2.5 border-r border-slate-100 whitespace-nowrap">
                                 <div className="flex items-center gap-1.5">
                                   {isCollapsed
-                                    ? <ChevronRight size={13} className="text-slate-400 flex-shrink-0" />
-                                    : <ChevronDown  size={13} className="text-slate-400 flex-shrink-0" />
+                                    ? <ChevronRight size={13} className="text-slate-400 shrink-0" />
+                                    : <ChevronDown  size={13} className="text-slate-400 shrink-0" />
                                   }
                                   <span className="text-xs font-bold text-slate-700">{dateStr}</span>
                                 </div>
