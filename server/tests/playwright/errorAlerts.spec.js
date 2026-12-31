@@ -104,3 +104,10 @@ test('the same crash is sent once, and crash cards are capped per minute', async
   for (let i = 0; i < 20; i += 1) await alert({ message: `m${i}`, page: '/' });
   expect(sent).toHaveLength(10);
 });
+
+test('every card is headed with the app name', () => {
+  const cards = [buildErrorCard(base), buildServerCard('started'), buildCrashCard({ message: 'x' })];
+  for (const card of cards) {
+    expect(card.attachments[0].blocks[0]).toMatchObject({ type: 'header', text: { text: 'Dairy Distribution Manager - VMD' } });
+  }
+});

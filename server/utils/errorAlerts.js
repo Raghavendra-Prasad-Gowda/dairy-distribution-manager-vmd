@@ -20,6 +20,13 @@ const { maskBody } = require('./maskBody');
 
 const WINDOW_MS = 5 * 60 * 1000;
 const MAX_4XX_PER_MINUTE = 20;
+const APP_NAME = 'Dairy Distribution Manager - VMD';
+
+/** Every card opens with the app name, then its own title in bold. */
+const heading = (title) => [
+  { type: 'header', text: { type: 'plain_text', text: APP_NAME, emoji: true } },
+  { type: 'section', text: { type: 'mrkdwn', text: `*${escapeSlack(title)}*` } },
+];
 
 function nowIST() {
   return `${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'medium' })} IST`;
@@ -88,7 +95,7 @@ function buildErrorCard(d) {
   ];
   if (d.code) fields.push(field('Code', d.code));
   const blocks = [
-    { type: 'header', text: { type: 'plain_text', text: title, emoji: true } },
+    ...heading(title),
     { type: 'section', fields },
   ];
   for (const [label, text] of [['Request body', d.reqBody], ['Response body', d.resBody]]) {
@@ -164,7 +171,7 @@ function buildServerCard(state, signal) {
     attachments: [{
       color: started ? '#2eb67d' : '#868686',
       blocks: [
-        { type: 'header', text: { type: 'plain_text', text: title, emoji: true } },
+        ...heading(title),
         { type: 'section', fields: fields.map(([label, value]) => ({ type: 'mrkdwn', text: `*${label}*\n${escapeSlack(value)}` })) },
       ],
     }],
@@ -175,7 +182,7 @@ function buildServerCard(state, signal) {
 function buildCrashCard({ message, stack, page, version, username }) {
   const field = (label, value) => ({ type: 'mrkdwn', text: `*${label}*\n${escapeSlack(value)}` });
   const blocks = [
-    { type: 'header', text: { type: 'plain_text', text: '💥 Frontend crash', emoji: true } },
+    ...heading('💥 Frontend crash'),
     {
       type: 'section',
       fields: [

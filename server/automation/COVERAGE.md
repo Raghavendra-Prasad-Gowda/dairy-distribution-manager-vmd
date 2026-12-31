@@ -36,7 +36,7 @@ To avoid testing the same behaviour twice, the mocked suite was cut from 1,450 t
 | `seed` | 6 | Superadmin sync at boot (`prisma/seed.js`): runs before the server accepts requests, so there is no HTTP surface. The "two superadmins" case that crashed a deploy cannot be created on a live environment without breaking it. Covered: create, password-only sync, either of two superadmins named by the env, deterministic rename, refusal to take over an admin/dispatcher username. |
 | `version` (6 of its 7) | 6 | Unit tests of version detection. The 7th (oversized `version` field is refused) is covered in `client-errors.feature`. |
 | `mfa`, `mfaService`, `accountLock` | 104 | Every sign-in attempt counts toward the 20-an-hour limit, and a lock-out locks a real account. Only the token-level behaviour is covered (`authentication.feature`). |
-| `errorAlerts` | 11 | The alert goes to a Slack webhook, which has no HTTP output: card content, repeat grouping, the 4xx cap, a failing webhook, and the server and crash cards. |
+| `errorAlerts` | 12 | The alert goes to a Slack webhook, which has no HTTP output: card content, repeat grouping, the 4xx cap, a failing webhook, and the server and crash cards. |
 
 ## Files ported, with the exceptions inside them
 
