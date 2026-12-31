@@ -3,7 +3,7 @@
  * `POST /errors/client` beacon. Failed API calls are left out: the server already logs those requests.
  */
 import api from '../api/axios';
-import { APP_VERSION_LABEL } from './appVersion';
+import { reportVersion } from './appVersion';
 
 // Per page load, so a repeating error cannot use up the server's limit of 30 reports an hour.
 const MAX_REPORTS = 10;
@@ -22,7 +22,7 @@ export function startErrorReporting(target = window) {
       message,
       stack: String(error?.stack ?? '').slice(0, 5000),
       page: page.slice(0, 300),
-      version: APP_VERSION_LABEL,
+      version: reportVersion(),
     }).catch(() => {}); // nothing useful to do, and it must not raise another report
   };
 

@@ -117,3 +117,12 @@ test('every card says which release sent it', () => {
   const cards = [buildErrorCard(base), buildServerCard('started'), buildCrashCard({ message: 'x' })];
   for (const card of cards) expect(textOf(card)).toContain(`${appVersion.version} (${appVersion.commit})`);
 });
+
+test('the build age counts whole days', () => {
+  const { buildAge } = require('../../utils/errorAlerts');
+  const now = Date.parse('2026-01-10T12:00:00Z');
+  expect(buildAge('2026-01-10T01:00:00Z', now)).toBe(' · built today');
+  expect(buildAge('2026-01-09T12:00:00Z', now)).toBe(' · 1 day old');
+  expect(buildAge('2026-01-01T12:00:00Z', now)).toBe(' · 9 days old');
+  expect(buildAge(undefined, now)).toBe('');
+});

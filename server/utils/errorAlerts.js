@@ -34,8 +34,17 @@ const heading = (title) => [
   { type: 'section', text: { type: 'mrkdwn', text: `*${escapeSlack(title)}*` } },
 ];
 
-/** Which deployment sent the card: environment, release and commit. */
-const serverLabel = () => `${env.LOKI_ENV || env.NODE_ENV} · ${appVersion.version} (${appVersion.commit})`;
+function buildAge(iso, now = Date.now()) {
+  const built = Date.parse(iso);
+  if (Number.isNaN(built)) return '';
+  const days = Math.max(0, Math.floor((now - built) / 86_400_000));
+  if (days === 0) return ' · built today';
+  return ` · ${days} day${days === 1 ? '' : 's'} old`;
+}
+
+/** Which deployment sent the card: environment, release, commit and build age. */
+const serverLabel = () =>
+  `${env.LOKI_ENV || env.NODE_ENV} · ${appVersion.version} (${appVersion.commit})${buildAge(appVersion.builtAt)}`;
 
 function nowIST() {
   return `${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'medium' })} IST`;
@@ -266,5 +275,5 @@ function errorAlertMiddleware(req, res, next) {
 
 module.exports = {
   errorAlertMiddleware, alertServer, alertClientCrash,
-  createErrorAlerter, createCrashAlerter, buildErrorCard, buildServerCard, buildCrashCard, detailsOf,
+  createErrorAlerter, createCrashAlerter, buildAge, buildErrorCard, buildServerCard, buildCrashCard, detailsOf,
 };
