@@ -58,8 +58,8 @@ function ProductRow({ item, tone }) {
   return (
     <div className="px-3 py-2.5 border-b border-slate-100 last:border-b-0">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="text-sm font-semibold text-slate-800 min-w-0 wrap-break-word">{item.productName}</span>
-        <span className={`text-sm font-bold tabular-nums shrink-0 ${tone === 'over' ? 'text-red-600' : 'text-amber-700'}`}>
+        <span className="text-sm font-semibold text-slate-800 min-w-0 break-words">{item.productName}</span>
+        <span className={`text-sm font-bold tabular-nums flex-shrink-0 ${tone === 'over' ? 'text-red-600' : 'text-amber-700'}`}>
           {formatCurrency(item.value)}
         </span>
       </div>
@@ -67,7 +67,7 @@ function ProductRow({ item, tone }) {
         <span>Supply <b className="font-bold text-slate-700">{formatQty(item.supply)}</b></span>
         <span className="text-slate-300">→</span>
         <span>Dispatched <b className="font-bold text-slate-700">{formatQty(item.dispatched)}</b></span>
-        <span className={`ml-0.5 rounded-sm border px-1.5 py-0.5 font-bold ${leftCls}`}>
+        <span className={`ml-0.5 rounded border px-1.5 py-0.5 font-bold ${leftCls}`}>
           {tone === 'over' ? 'Extra' : 'Left'} {formatQty(leftUnits)}
         </span>
         {crates ? <span className="text-slate-400">{formatCrates(crates)} crates</span> : null}
@@ -93,7 +93,7 @@ function Section({ heading, hint, items, tone, total, first = false }) {
           <p className="text-xs font-bold uppercase tracking-wide leading-tight">{heading}</p>
           {hint && <p className="text-[10px] opacity-80 leading-tight mt-0.5">{hint}</p>}
         </div>
-        <span className="text-sm font-extrabold tabular-nums shrink-0">{formatCurrency(total)}</span>
+        <span className="text-sm font-extrabold tabular-nums flex-shrink-0">{formatCurrency(total)}</span>
       </div>
       {groups.map(group => (
         <div key={group.category}>
@@ -103,7 +103,7 @@ function Section({ heading, hint, items, tone, total, first = false }) {
             <span className="text-[10px] font-bold uppercase tracking-widest text-slate-600 truncate">
               {group.category}
             </span>
-            <span className="text-[10px] font-semibold text-slate-400 tabular-nums shrink-0">
+            <span className="text-[10px] font-semibold text-slate-400 tabular-nums flex-shrink-0">
               {group.items.length} {group.items.length === 1 ? 'product' : 'products'}
             </span>
           </div>

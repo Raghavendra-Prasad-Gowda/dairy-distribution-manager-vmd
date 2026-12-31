@@ -64,7 +64,7 @@ flowchart LR
 
 | Container | Technology | Responsibility | Docs |
 |---|---|---|---|
-| ⚛️ SPA | React 19, Vite 8, React Router 7, Tailwind 4 | UI, role-based routing, print/PDF | [client/README.md](../client/README.md) |
+| ⚛️ SPA | React 19, Vite 8, React Router 7, Tailwind 3 | UI, role-based routing, print/PDF | [client/README.md](../client/README.md) |
 | 🟩 REST API | Express 5, Node 22, Zod 4, jsonwebtoken, otplib | Validation, authorization, business rules, ledgers | [server/README.md](../server/README.md) |
 | 🐘 Database | PostgreSQL 16 via Prisma 7 | System of record | [03-domain-model.md](03-domain-model.md) |
 | 📊 Grafana Loki | Hosted log store (optional) | Request, audit and error lines; dashboards | [09-observability-and-operations.md](09-observability-and-operations.md) |

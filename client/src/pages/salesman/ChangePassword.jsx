@@ -82,8 +82,8 @@ export default function ChangePassword() {
   return (
     <div className="flex flex-col h-full bg-slate-100">
       {/* Header */}
-      <div className="shrink-0 flex items-center gap-3 px-4 py-3.5 bg-emerald-800">
-        <Lock size={17} className="text-emerald-300 shrink-0" />
+      <div className="flex-shrink-0 flex items-center gap-3 px-4 py-3.5 bg-emerald-800">
+        <Lock size={17} className="text-emerald-300 flex-shrink-0" />
         <div>
           <h1 className="text-sm font-bold text-white leading-tight">Change Password</h1>
           <p className="text-emerald-300 text-xs">Update your account password</p>
@@ -93,7 +93,7 @@ export default function ChangePassword() {
       {/* Content */}
       <div className="flex-1 overflow-y-auto">
         <div className="max-w-md mx-auto p-4">
-          <div className="bg-white rounded-2xl shadow-xs overflow-hidden">
+          <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
             <form onSubmit={handleSubmit} className="p-6 space-y-5">
               {/* Current Password */}
               <div>
@@ -106,7 +106,7 @@ export default function ChangePassword() {
                     value={form.currentPassword}
                     onChange={e => setForm(prev => ({ ...prev, currentPassword: e.target.value }))}
                     placeholder="Enter current password"
-                    className="w-full px-3 py-2.5 pr-10 border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                    className="w-full px-3 py-2.5 pr-10 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
                   />
                   <button
                     type="button"
@@ -129,7 +129,7 @@ export default function ChangePassword() {
                     value={form.newPassword}
                     onChange={handlePasswordChange}
                     placeholder="Enter new password"
-                    className="w-full px-3 py-2.5 pr-10 border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                    className="w-full px-3 py-2.5 pr-10 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
                   />
                   <button
                     type="button"
@@ -152,9 +152,9 @@ export default function ChangePassword() {
                     ].map((req, idx) => (
                       <div key={idx} className="flex items-center gap-2 text-xs">
                         {req.check ? (
-                          <CheckCircle size={14} className="text-emerald-600 shrink-0" />
+                          <CheckCircle size={14} className="text-emerald-600 flex-shrink-0" />
                         ) : (
-                          <AlertCircle size={14} className="text-slate-300 shrink-0" />
+                          <AlertCircle size={14} className="text-slate-300 flex-shrink-0" />
                         )}
                         <span className={req.check ? 'text-emerald-700' : 'text-slate-500'}>
                           {req.label}
@@ -176,7 +176,7 @@ export default function ChangePassword() {
                     value={form.confirmPassword}
                     onChange={e => setForm(prev => ({ ...prev, confirmPassword: e.target.value }))}
                     placeholder="Confirm new password"
-                    className={`w-full px-3 py-2.5 pr-10 border rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:border-transparent ${
+                    className={`w-full px-3 py-2.5 pr-10 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent ${
                       form.confirmPassword && !passwordsMatch
                         ? 'border-red-300 bg-red-50 focus:ring-red-500'
                         : 'border-slate-200 focus:ring-emerald-500'

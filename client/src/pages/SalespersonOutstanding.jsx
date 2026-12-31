@@ -37,7 +37,7 @@ function SpCard({ sp }) {
       {/* Card header */}
       <div className="flex items-start justify-between mb-4">
         <div className="flex items-center gap-3">
-          <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold text-white shrink-0 ${avatarBg}`}>
+          <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold text-white flex-shrink-0 ${avatarBg}`}>
             {getInitials(sp.salespersonName)}
           </div>
           <div>
@@ -48,7 +48,7 @@ function SpCard({ sp }) {
             }
           </div>
         </div>
-        <span className={`text-xs font-semibold px-2.5 py-1 rounded-full shrink-0 ${badgeCls}`}>
+        <span className={`text-xs font-semibold px-2.5 py-1 rounded-full flex-shrink-0 ${badgeCls}`}>
           {isCredit ? 'Credit' : isCleared ? 'Cleared' : 'Outstanding'}
         </span>
       </div>
@@ -124,7 +124,7 @@ export default function SalespersonOutstanding() {
 
       {error && (
         <div className="flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm">
-          <AlertCircle size={15} className="shrink-0" /> {error}
+          <AlertCircle size={15} className="flex-shrink-0" /> {error}
         </div>
       )}
 

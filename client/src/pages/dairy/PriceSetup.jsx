@@ -160,7 +160,7 @@ export default function DairyPriceSetup() {
 
       {/* Info */}
       <div className="flex items-start gap-2 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-3 rounded-xl text-xs">
-        <Info size={13} className="shrink-0 mt-0.5" />
+        <Info size={13} className="flex-shrink-0 mt-0.5" />
         <span>
           <strong>Rate Master:</strong> Cost Price is what you pay the dairy. Selling Price is what you charge customers.
           Changes apply to future receipts only.
@@ -180,7 +180,7 @@ export default function DairyPriceSetup() {
             placeholder="Search by name or category…"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="w-full pl-9 pr-9 py-2 border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+            className="w-full pl-9 pr-9 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
           />
           {search && (
             <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
@@ -197,7 +197,7 @@ export default function DairyPriceSetup() {
       />
 
       {/* Table */}
-      <div className="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden">
+      <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
         <div className="table-scroll">
           <table className="min-w-full divide-y divide-slate-200">
             <thead className="bg-emerald-700">
@@ -260,7 +260,7 @@ export default function DairyPriceSetup() {
 
       {/* Edit Price Modal */}
       {isModalOpen && (
-        <div className="modal-overlay fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+        <div className="modal-overlay fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto" style={{ animation: 'popIn 0.2s ease' }}>
             <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-slate-100">
               <h3 className="text-base font-bold text-slate-900">Edit Price</h3>

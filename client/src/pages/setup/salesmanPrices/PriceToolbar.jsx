@@ -35,7 +35,7 @@ export default function PriceToolbar({
           placeholder="Search by product name or category…"
           value={search}
           onChange={e => setSearch(e.target.value)}
-          className="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+          className="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
         />
         {search && (
           <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
@@ -50,7 +50,7 @@ export default function PriceToolbar({
               localStorage.setItem('sp_showEnabledOnly', String(!v));
               return !v;
             })}
-            className={`text-xs font-semibold px-3 py-2 rounded-xl border transition whitespace-nowrap shrink-0 ${
+            className={`text-xs font-semibold px-3 py-2 rounded-xl border transition whitespace-nowrap flex-shrink-0 ${
               showEnabledOnly
                 ? 'bg-emerald-600 border-emerald-600 text-white'
                 : 'bg-white border-slate-200 text-slate-500 hover:border-emerald-300 hover:text-emerald-600'
@@ -123,7 +123,7 @@ export default function PriceToolbar({
       <button
         onClick={onSave}
         disabled={saving || !hasDirty}
-        className="flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold px-4 py-2 rounded-xl transition text-sm shadow-xs whitespace-nowrap"
+        className="flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold px-4 py-2 rounded-xl transition text-sm shadow-sm whitespace-nowrap"
       >
         {saving ? <TumblerSpinner size={14} /> : <Save size={14} />}
         {saving ? 'Saving…' : 'Save'}

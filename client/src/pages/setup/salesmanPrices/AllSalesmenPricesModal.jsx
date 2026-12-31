@@ -39,7 +39,7 @@ export default function AllSalesmenPricesModal({ show, salespeople, productView,
                   <span className={`text-xs font-semibold tabular-nums ${priceInfo.isEnabled ? 'text-slate-800' : 'text-slate-400'}`}>
                     {priceInfo.sellingPrice != null ? `₹${Number(priceInfo.sellingPrice).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'Not set'}
                   </span>
-                  {!priceInfo.isEnabled && <span className="text-[9px] bg-slate-200 text-slate-500 px-1 py-0.5 rounded-sm">disabled</span>}
+                  {!priceInfo.isEnabled && <span className="text-[9px] bg-slate-200 text-slate-500 px-1 py-0.5 rounded">disabled</span>}
                 </div>
               ) : (
                 <span className="text-xs text-slate-300">—</span>
@@ -52,11 +52,11 @@ export default function AllSalesmenPricesModal({ show, salespeople, productView,
   }
 
   return (
-    <div className="modal-overlay fixed inset-0 z-150 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" onClick={onClose}>
+    <div className="modal-overlay fixed inset-0 z-[150] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[calc(100dvh-2rem)] flex flex-col" onClick={e => e.stopPropagation()}>
-        <div className="bg-emerald-800 px-5 py-4 flex items-center justify-between rounded-t-2xl shrink-0">
+        <div className="bg-emerald-800 px-5 py-4 flex items-center justify-between rounded-t-2xl flex-shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <Eye size={18} className="text-emerald-200 shrink-0" />
+            <Eye size={18} className="text-emerald-200 flex-shrink-0" />
             <div>
               <h3 className="text-base font-bold text-white leading-tight">Salesperson Price List</h3>
               <p className="text-[11px] text-emerald-200 mt-0.5">View all salespeople's prices for each product</p>
@@ -92,7 +92,7 @@ export default function AllSalesmenPricesModal({ show, salespeople, productView,
           </table>
         </div>
         {/* Close button — pinned at bottom, never scrolls */}
-        <div className="shrink-0 px-5 py-3 border-t border-slate-100">
+        <div className="flex-shrink-0 px-5 py-3 border-t border-slate-100">
           <button
             type="button"
             onClick={onClose}

@@ -57,7 +57,7 @@ export default function ExceptionManagerModal({
 
   return (
     <div
-      className="modal-overlay fixed inset-0 z-150 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+      className="modal-overlay fixed inset-0 z-[150] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
       onClick={onClose}
     >
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[calc(100dvh-2rem)] overflow-y-auto" onClick={e => e.stopPropagation()}>
@@ -65,7 +65,7 @@ export default function ExceptionManagerModal({
         {/* Header */}
         <div className="bg-violet-700 px-5 py-4 flex items-center justify-between rounded-t-2xl sticky top-0 z-10">
           <div className="flex items-center gap-3 min-w-0">
-            <Unlock size={18} className="text-violet-200 shrink-0" />
+            <Unlock size={18} className="text-violet-200 flex-shrink-0" />
             <div>
               <h3 className="text-base font-bold text-white leading-tight">Exception Manager</h3>
               <p className="text-[11px] text-violet-200 mt-0.5">Enable globally-disabled products for specific salespeople only</p>
@@ -141,7 +141,7 @@ export default function ExceptionManagerModal({
                 placeholder="Search disabled products…"
                 value={exProductSearch}
                 onChange={e => setExProductSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-violet-400 focus:border-transparent"
+                className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-400 focus:border-transparent"
               />
             </div>
             {disabled.length === 0 ? (
@@ -201,7 +201,7 @@ export default function ExceptionManagerModal({
                                         if (s.has(p.productId)) s.delete(p.productId); else s.add(p.productId);
                                         return { ...f, selectedProducts: s };
                                       })}
-                                      className="w-4 h-4 rounded-sm border-slate-300 text-violet-600 shrink-0"
+                                      className="w-4 h-4 rounded border-slate-300 text-violet-600 flex-shrink-0"
                                     />
                                     <div className="flex-1 min-w-0">
                                       <p className="text-sm font-medium text-slate-800 truncate">{p.productName}</p>
@@ -218,7 +218,7 @@ export default function ExceptionManagerModal({
                                     </div>
                                     {/* Inline price input — only when enabling this product */}
                                     {showPrice && (
-                                      <div className="relative shrink-0" onClick={e => e.preventDefault()}>
+                                      <div className="relative flex-shrink-0" onClick={e => e.preventDefault()}>
                                         <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 text-xs">₹</span>
                                         <input
                                           type="number"
@@ -228,7 +228,7 @@ export default function ExceptionManagerModal({
                                           onChange={e => setExceptionForm(f => ({ ...f, prices: { ...f.prices, [p.productId]: e.target.value } }))}
                                           onClick={e => e.stopPropagation()}
                                           placeholder={p.dairySellingPrice > 0 ? String(p.dairySellingPrice) : 'Price'}
-                                          className="w-24 pl-5 pr-2 py-1.5 text-xs text-right font-semibold border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-violet-400"
+                                          className="w-24 pl-5 pr-2 py-1.5 text-xs text-right font-semibold border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-400"
                                         />
                                       </div>
                                     )}
@@ -260,7 +260,7 @@ export default function ExceptionManagerModal({
                     });
                     setExceptionForm(f => ({ ...f, prices: newPrices }));
                   }}
-                  className="shrink-0 text-[10px] font-semibold text-emerald-600 hover:text-emerald-700 underline underline-offset-2 whitespace-nowrap"
+                  className="flex-shrink-0 text-[10px] font-semibold text-emerald-600 hover:text-emerald-700 underline underline-offset-2 whitespace-nowrap"
                 >
                   Use dairy MRP for all
                 </button>
@@ -278,7 +278,7 @@ export default function ExceptionManagerModal({
                 value={exceptionForm.effectiveFrom}
                 onChange={e => setExceptionForm(f => ({ ...f, effectiveFrom: e.target.value }))}
                 min={getIndiaDate()}
-                className="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-violet-400"
+                className="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-400"
               />
               <p className="text-[10px] text-slate-400 mt-1">
                 Today = immediate; future date = schedule the price change.
@@ -314,7 +314,7 @@ export default function ExceptionManagerModal({
                 placeholder="Search salespeople…"
                 value={exSpSearch}
                 onChange={e => setExSpSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-violet-400"
+                className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-400"
               />
             </div>
             <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 max-h-52 overflow-y-auto space-y-1">
@@ -322,7 +322,7 @@ export default function ExceptionManagerModal({
                 <p className="text-xs text-slate-400 text-center py-4">No salespeople found</p>
               ) : (
                 filteredSp.map(sp => (
-                  <label key={sp.id} className="flex items-center gap-2 cursor-pointer hover:bg-white p-1.5 rounded-sm transition">
+                  <label key={sp.id} className="flex items-center gap-2 cursor-pointer hover:bg-white p-1.5 rounded transition">
                     <input
                       type="checkbox"
                       checked={exceptionForm.selectedSalesmen.has(sp.id)}
@@ -331,7 +331,7 @@ export default function ExceptionManagerModal({
                         if (s.has(sp.id)) s.delete(sp.id); else s.add(sp.id);
                         return { ...f, selectedSalesmen: s };
                       })}
-                      className="w-4 h-4 rounded-sm border-slate-300 text-violet-600 shrink-0"
+                      className="w-4 h-4 rounded border-slate-300 text-violet-600 flex-shrink-0"
                     />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-slate-800 truncate">{sp.name}</p>
@@ -359,7 +359,7 @@ export default function ExceptionManagerModal({
                 exceptionForm.selectedProducts.size === 0 ||
                 exceptionForm.selectedSalesmen.size === 0
               }
-              className="flex-1 px-4 py-2.5 text-sm font-semibold bg-violet-700 hover:bg-violet-800 disabled:bg-violet-300 text-white rounded-xl transition flex items-center justify-center gap-2 shadow-xs"
+              className="flex-1 px-4 py-2.5 text-sm font-semibold bg-violet-700 hover:bg-violet-800 disabled:bg-violet-300 text-white rounded-xl transition flex items-center justify-center gap-2 shadow-sm"
             >
               {savingExceptions
                 ? <TumblerSpinner size={14} />

@@ -8,11 +8,11 @@ export default function PriceHistoryModal({ show, editingPrice, onClose }) {
   if (!show || !editingPrice) return null;
 
   return (
-    <div className="modal-overlay fixed inset-0 z-200 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" onClick={onClose}>
+    <div className="modal-overlay fixed inset-0 z-[200] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="bg-emerald-800 px-5 py-4 flex items-center justify-between rounded-t-2xl sticky top-0 z-10">
           <div className="flex items-center gap-3 min-w-0">
-            <Clock size={18} className="text-emerald-200 shrink-0" />
+            <Clock size={18} className="text-emerald-200 flex-shrink-0" />
             <div>
               <h3 className="text-base font-bold text-white leading-tight">Price Schedule</h3>
               <p className="text-[11px] text-emerald-200 mt-0.5">{editingPrice.productName}</p>
@@ -29,7 +29,7 @@ export default function PriceHistoryModal({ show, editingPrice, onClose }) {
             <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4">
               <div className="flex items-center justify-between mb-1">
                 <p className="text-xs font-semibold text-emerald-700 uppercase tracking-wider">Current Price</p>
-                <span className="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-1 rounded-sm font-semibold">Active</span>
+                <span className="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-1 rounded font-semibold">Active</span>
               </div>
               <p className="text-2xl font-bold text-emerald-900 tabular-nums">
                 ₹{Number(editingPrice.currentPrice).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -45,7 +45,7 @@ export default function PriceHistoryModal({ show, editingPrice, onClose }) {
             <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
               <div className="flex items-center justify-between mb-1">
                 <p className="text-xs font-semibold text-amber-700 uppercase tracking-wider">Upcoming Price</p>
-                <span className="text-[10px] bg-amber-100 text-amber-700 px-2 py-1 rounded-sm font-semibold">Scheduled</span>
+                <span className="text-[10px] bg-amber-100 text-amber-700 px-2 py-1 rounded font-semibold">Scheduled</span>
               </div>
               <p className="text-2xl font-bold text-amber-900 tabular-nums">
                 ₹{Number(editingPrice.upcomingPrice).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}

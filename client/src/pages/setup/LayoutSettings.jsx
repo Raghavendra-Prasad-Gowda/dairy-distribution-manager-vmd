@@ -80,12 +80,12 @@ function SortableProductRow({ product }) {
         {...attributes}
         {...listeners}
         style={{ touchAction: 'none' }}
-        className="text-slate-300 hover:text-slate-500 cursor-grab active:cursor-grabbing p-0.5 shrink-0"
+        className="text-slate-300 hover:text-slate-500 cursor-grab active:cursor-grabbing p-0.5 flex-shrink-0"
       >
         <GripVertical size={14} />
       </button>
       <span className="flex-1 text-sm text-slate-700">{product.name}</span>
-      <span className="text-[10px] text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded-full shrink-0">
+      <span className="text-[10px] text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded-full flex-shrink-0">
         {product.unitType === 'ml'
           ? `${product.unitSize ?? '?'}ml`
           : product.unitType === 'gram'
@@ -210,8 +210,8 @@ export default function LayoutSettings({ shellActiveBrandId, shellBrands } = {})
 
       {/* ── Page header — hidden in shell mode ───────────────────────────────── */}
       {!inShell && (
-        <div className="flex items-center gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 shrink-0">
-          <LayoutGrid size={17} className="text-emerald-300 shrink-0" />
+        <div className="flex items-center gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
+          <LayoutGrid size={17} className="text-emerald-300 flex-shrink-0" />
           <div>
             <h1 className="text-sm font-bold text-white leading-tight">Layout Settings</h1>
             <p className="text-emerald-300 text-xs">Drag to reorder categories and visible products.</p>
@@ -221,7 +221,7 @@ export default function LayoutSettings({ shellActiveBrandId, shellBrands } = {})
 
       {/* ── Brand selector — hidden in shell mode ────────────────────────────── */}
       {!inShell && brands.length > 0 && (
-        <div className="bg-white border-b border-slate-200 px-4 pt-3 pb-0 shrink-0">
+        <div className="bg-white border-b border-slate-200 px-4 pt-3 pb-0 flex-shrink-0">
           <BrandTabs brands={brands} activeBrandId={activeBrandId} onChange={setActiveBrandId} />
           <div className="h-3" />
         </div>
@@ -280,7 +280,7 @@ export default function LayoutSettings({ shellActiveBrandId, shellBrands } = {})
           <button
             onClick={handleSave}
             disabled={saving || !dirty}
-            className="flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold px-5 py-2.5 rounded-xl transition text-sm shadow-xs"
+            className="flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold px-5 py-2.5 rounded-xl transition text-sm shadow-sm"
           >
             {saving ? <TumblerSpinner size={15} /> : <Save size={15} />}
             {saving ? 'Saving…' : 'Save Layout'}

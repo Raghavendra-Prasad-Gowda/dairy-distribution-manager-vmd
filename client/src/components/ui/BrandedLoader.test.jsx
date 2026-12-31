@@ -52,7 +52,7 @@ describe('BrandedLoader — overlay mode', () => {
 
   it('tone="brand" renders the emerald gradient background', () => {
     const { container } = render(<BrandedLoader overlay tone="brand" />);
-    expect(container.querySelector('.bg-linear-to-b')).toBeInTheDocument();
+    expect(container.querySelector('.bg-gradient-to-b')).toBeInTheDocument();
   });
 
   it('tone="transparent" renders a dim backdrop with no white card', () => {

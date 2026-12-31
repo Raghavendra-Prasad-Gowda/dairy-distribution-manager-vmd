@@ -48,7 +48,7 @@ function SpBalanceCard({ sp, balance }) {
       {/* Header band */}
       <div className="px-4 py-3 flex items-center justify-between bg-emerald-700">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-white text-xs font-bold shrink-0">
+          <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
             {getInitials(sp.name)}
           </div>
           <div>
@@ -280,9 +280,9 @@ export default function SalespersonCollections() {
     <div className="flex flex-col h-full">
 
       {/* Page header */}
-      <div className="flex items-center justify-between gap-3 flex-wrap px-4 md:px-6 py-3.5 bg-emerald-800 shrink-0">
+      <div className="flex items-center justify-between gap-3 flex-wrap px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
         <div className="flex items-center gap-2.5">
-          <Users size={17} className="text-emerald-300 shrink-0" />
+          <Users size={17} className="text-emerald-300 flex-shrink-0" />
           <div>
             <h1 className="text-sm font-bold text-white leading-tight">Collections</h1>
             <p className="text-emerald-300 text-xs">Record cash / UPI collected from salespeople</p>
@@ -306,7 +306,7 @@ export default function SalespersonCollections() {
           Update Prices on the salesman pricing page). Bulk Top-up is
           admin-accessible; Reset Ledger stays superadmin-only. */}
       {isAdmin && (
-        <div className={`${mobileDetail ? 'hidden md:flex' : 'flex'} items-center justify-end gap-2 px-4 md:px-6 py-2.5 bg-white border-b border-slate-200 shrink-0 flex-wrap`}>
+        <div className={`${mobileDetail ? 'hidden md:flex' : 'flex'} items-center justify-end gap-2 px-4 md:px-6 py-2.5 bg-white border-b border-slate-200 flex-shrink-0 flex-wrap`}>
           {!isAccountant && (
             <Button variant="soft-warning" size="sm" icon={Wallet} onClick={topUpModal.open}>
               Bulk Top-up
@@ -322,7 +322,7 @@ export default function SalespersonCollections() {
 
       {/* ── Accountant access (admin/superadmin) ── */}
       {mobileDetail && selectedSp && (
-        <div className="md:hidden flex items-center gap-2 px-4 py-2 bg-white border-b border-slate-200 shrink-0">
+        <div className="md:hidden flex items-center gap-2 px-4 py-2 bg-white border-b border-slate-200 flex-shrink-0">
           <Button variant="ghost" size="sm" icon={ChevronLeft} onClick={() => setMobileDetail(false)}>Back</Button>
           <span className="text-sm font-bold text-slate-800 truncate">{selectedSp.name}</span>
         </div>
@@ -333,7 +333,7 @@ export default function SalespersonCollections() {
       <div className="flex flex-1 overflow-hidden">
 
         {/* ── Left panel: always visible ──────────────────────── */}
-        <div className={`${mobileDetail ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-64 shrink-0 border-r border-slate-200 bg-white`}>
+        <div className={`${mobileDetail ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-64 flex-shrink-0 border-r border-slate-200 bg-white`}>
           {/* Search + filter */}
           <div className="p-3 border-b border-slate-100 space-y-2">
             <div className="relative">
@@ -343,7 +343,7 @@ export default function SalespersonCollections() {
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 placeholder="Search name or route…"
-                className="w-full pl-8 pr-7 py-2 border border-slate-200 rounded-lg text-xs focus:outline-hidden focus:ring-2 focus:ring-emerald-400 bg-slate-50"
+                className="w-full pl-8 pr-7 py-2 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-slate-50"
               />
               {search && (
                 <button onClick={() => setSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
@@ -390,7 +390,7 @@ export default function SalespersonCollections() {
                   }`}
                 >
                   <div className="flex items-center gap-2 mb-0.5">
-                    <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${
+                    <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0 ${
                       isSelected ? 'bg-emerald-600 text-white' : owing ? 'bg-red-100 text-red-600' : isCredit ? 'bg-violet-100 text-violet-600' : 'bg-emerald-100 text-emerald-600'
                     }`}>
                       {getInitials(sp.name)}
@@ -402,7 +402,7 @@ export default function SalespersonCollections() {
                   <div className="flex items-center justify-between pl-8">
                     {sp.route && <p className="text-xs text-slate-400 truncate">{sp.route}</p>}
                     {bal && (
-                      <span className={`text-xs font-bold tabular-nums shrink-0 ml-auto ${owing ? 'text-red-600' : isCredit ? 'text-violet-600' : 'text-emerald-600'}`}>
+                      <span className={`text-xs font-bold tabular-nums flex-shrink-0 ml-auto ${owing ? 'text-red-600' : isCredit ? 'text-violet-600' : 'text-emerald-600'}`}>
                         {owing ? formatCurrency(closing) : isCredit ? `+${formatCurrency(Math.abs(closing))}` : '✓'}
                       </span>
                     )}
@@ -479,7 +479,7 @@ export default function SalespersonCollections() {
                           <div className="relative">
                             <CalendarDays size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                             <input type="date" value={history.filterFrom} onChange={e => history.setFilterFrom(e.target.value)} max={today}
-                              className="w-full pl-7 pr-2 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-hidden focus:ring-2 focus:ring-emerald-400 bg-white" />
+                              className="w-full pl-7 pr-2 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-white" />
                           </div>
                         </div>
                         <div>
@@ -487,13 +487,13 @@ export default function SalespersonCollections() {
                           <div className="relative">
                             <CalendarDays size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                             <input type="date" value={history.filterTo} onChange={e => history.setFilterTo(e.target.value)} max={today}
-                              className="w-full pl-7 pr-2 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-hidden focus:ring-2 focus:ring-emerald-400 bg-white" />
+                              className="w-full pl-7 pr-2 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-white" />
                           </div>
                         </div>
                         <div>
                           <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide block mb-1">Mode</label>
                           <select value={history.filterMode} onChange={e => history.setFilterMode(e.target.value)}
-                            className="w-full px-2 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-hidden focus:ring-2 focus:ring-emerald-400 bg-white">
+                            className="w-full px-2 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-white">
                             <option value="">All</option>
                             {PAYMENT_MODES.map(m => <option key={m} value={m}>{m}</option>)}
                           </select>
@@ -502,7 +502,7 @@ export default function SalespersonCollections() {
                           <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide block mb-1">Reference</label>
                           <div className="relative">
                             <input type="text" value={history.filterRef} onChange={e => history.setFilterRef(e.target.value)} placeholder="Search…"
-                              className="w-full pl-2 pr-6 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-hidden focus:ring-2 focus:ring-emerald-400 bg-white" />
+                              className="w-full pl-2 pr-6 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-white" />
                             {history.filterRef && (
                               <button onClick={() => history.setFilterRef('')} className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
                                 <X size={11} />
@@ -552,7 +552,7 @@ export default function SalespersonCollections() {
                                       {p.paymentMode || 'Cash'}
                                     </span>
                                   </td>
-                                  <td className="px-4 py-3 text-xs text-slate-400 max-w-32 truncate">
+                                  <td className="px-4 py-3 text-xs text-slate-400 max-w-[8rem] truncate">
                                     {p.reference || <span className="text-slate-300">—</span>}
                                   </td>
                                   <td className="px-4 py-3">
@@ -675,7 +675,7 @@ export default function SalespersonCollections() {
                 step="0.01"
                 value={editForm.amount}
                 onChange={e => setEditForm(f => ({ ...f, amount: e.target.value }))}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-400"
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
               />
             </div>
 
@@ -688,7 +688,7 @@ export default function SalespersonCollections() {
                 value={editForm.paymentDate}
                 max={today}
                 onChange={e => setEditForm(f => ({ ...f, paymentDate: e.target.value }))}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-400"
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
               />
             </div>
 
@@ -698,7 +698,7 @@ export default function SalespersonCollections() {
               <select
                 value={editForm.paymentMode}
                 onChange={e => setEditForm(f => ({ ...f, paymentMode: e.target.value }))}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-400"
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
               >
                 {PAYMENT_MODES.map(m => <option key={m} value={m}>{m}</option>)}
               </select>
@@ -712,7 +712,7 @@ export default function SalespersonCollections() {
                 value={editForm.reference}
                 onChange={e => setEditForm(f => ({ ...f, reference: e.target.value }))}
                 placeholder="UPI ref / cheque no."
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-400"
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
               />
             </div>
 

@@ -103,7 +103,7 @@ export default function PaymentForm({
             step="0.01"
             min="0.01"
             required
-            className={`w-full pl-8 pr-3 py-2.5 border rounded-lg text-sm focus:outline-hidden focus:ring-2 bg-white tabular-nums ${paymentState === 'normal' ? 'border-slate-200 focus:ring-emerald-400' : 'border-amber-300 focus:ring-amber-400'}`}
+            className={`w-full pl-8 pr-3 py-2.5 border rounded-lg text-sm focus:outline-none focus:ring-2 bg-white tabular-nums ${paymentState === 'normal' ? 'border-slate-200 focus:ring-emerald-400' : 'border-amber-300 focus:ring-amber-400'}`}
           />
         </div>
 
@@ -117,7 +117,7 @@ export default function PaymentForm({
         {/* Excess payment notice — paying more than owed creates a credit */}
         {paymentState !== 'normal' && (
           <p className="mt-1.5 text-xs font-semibold text-violet-700 flex items-center gap-1.5 bg-violet-50 border border-violet-200 rounded-lg px-2.5 py-1.5">
-            <CreditCard size={12} className="shrink-0" />
+            <CreditCard size={12} className="flex-shrink-0" />
             {paymentState === 'overpay'
               ? `This pays ${formatCurrency(enteredAmount - outstanding)} more than the ${formatCurrency(outstanding)} owed — the extra creates a credit that reduces future bills.`
               : `This creates a credit of ${formatCurrency(enteredAmount)} that will reduce future bills.`}
@@ -182,14 +182,14 @@ export default function PaymentForm({
         <input type="date" name="paymentDate" value={form.paymentDate} onChange={handleChange} required
           max={maxDate}
           aria-label="Payment date"
-          className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-400 bg-white appearance-none" />
+          className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-white appearance-none" />
       </div>
 
       {/* Reference */}
       <div>
         <label className="ddm-section-label block mb-1.5">Reference</label>
         <input type="text" name="reference" value={form.reference} onChange={handleChange} placeholder="Txn / cheque no."
-          className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-400 bg-white" />
+          className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-white" />
       </div>
 
       {!form.paymentDate && (

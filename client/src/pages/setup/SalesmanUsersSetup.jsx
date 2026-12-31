@@ -38,7 +38,7 @@ function SortableSpRow({ sp }) {
         <p className="text-sm font-semibold text-slate-800 truncate">{sp.name}</p>
         {sp.route && <p className="text-xs text-slate-400 truncate">{sp.route}</p>}
       </div>
-      {!sp.isActive && <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide shrink-0">Inactive</span>}
+      {!sp.isActive && <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide flex-shrink-0">Inactive</span>}
     </div>
   );
 }
@@ -215,9 +215,9 @@ export default function SalesmanUsersSetup() {
 
       {/* Add salesperson modal */}
       {addModal.isOpen && (
-        <div className="modal-overlay fixed inset-0 z-100 bg-black/50 flex items-center justify-center p-4">
+        <div className="modal-overlay fixed inset-0 z-[100] bg-black/50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md flex flex-col max-h-[calc(100dvh-2rem)]" style={{ animation: 'popIn 0.2s ease' }}>
-            <div className="dialog-header flex items-center justify-between px-5 py-4 bg-emerald-800 rounded-t-2xl shrink-0">
+            <div className="dialog-header flex items-center justify-between px-5 py-4 bg-emerald-800 rounded-t-2xl flex-shrink-0">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-emerald-700 flex items-center justify-center">
                   <Users size={15} className="text-emerald-300" />
@@ -302,7 +302,7 @@ export default function SalesmanUsersSetup() {
 
       {/* Edit credentials modal */}
       {pwModal.isOpen && editingSp && (
-        <div className="modal-overlay fixed inset-0 z-100 bg-black/50 flex items-center justify-center p-4">
+        <div className="modal-overlay fixed inset-0 z-[100] bg-black/50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto" style={{ animation: 'popIn 0.2s ease' }}>
             <div className="dialog-header flex items-center justify-between px-5 py-4 bg-emerald-800 rounded-t-2xl">
               <div className="flex items-center gap-2.5">
@@ -373,7 +373,7 @@ export default function SalesmanUsersSetup() {
 
       {/* Delete confirmation modal */}
       {deleteModal.isOpen && deletingSp && (
-        <div className="modal-overlay fixed inset-0 z-100 bg-black/50 flex items-center justify-center p-4">
+        <div className="modal-overlay fixed inset-0 z-[100] bg-black/50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto" style={{ animation: 'popIn 0.2s ease' }}>
             <div className="px-6 pt-6 pb-4 flex flex-col items-center text-center gap-3">
               <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center">
@@ -420,9 +420,9 @@ export default function SalesmanUsersSetup() {
       />
 
       {/* Page header */}
-      <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 shrink-0">
+      <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
         <div className="flex items-center gap-2.5">
-          <Users size={17} className="text-emerald-300 shrink-0" />
+          <Users size={17} className="text-emerald-300 flex-shrink-0" />
           <div>
             <h1 className="text-sm font-bold text-white leading-tight">Salesman Users</h1>
             <p className="text-emerald-300 text-xs">
@@ -431,7 +431,7 @@ export default function SalesmanUsersSetup() {
           </div>
         </div>
         {reorderMode ? (
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 flex-shrink-0">
             <button
               onClick={() => setReorderMode(false)}
               className="flex items-center gap-1.5 text-xs font-bold text-white border border-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-lg transition"
@@ -448,7 +448,7 @@ export default function SalesmanUsersSetup() {
             </button>
           </div>
         ) : (
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 flex-shrink-0">
             <button
               onClick={enterReorderMode}
               className="flex items-center gap-1.5 text-xs font-bold text-white border border-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-lg transition"
@@ -494,7 +494,7 @@ export default function SalesmanUsersSetup() {
                 placeholder="Search by name, route, phone or username…"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                className="w-full pl-9 pr-9 py-2 border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                className="w-full pl-9 pr-9 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
               />
               {search && (
                 <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
@@ -510,7 +510,7 @@ export default function SalesmanUsersSetup() {
             onPageChange={setCurrentPage}
           />
 
-          <div className="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden">
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
             <div className="table-scroll">
               <table className="min-w-full divide-y divide-slate-200">
                 <thead className="bg-emerald-700 sticky top-0 z-10">

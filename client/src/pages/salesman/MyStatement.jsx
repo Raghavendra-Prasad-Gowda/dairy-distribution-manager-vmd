@@ -57,13 +57,13 @@ function BreakdownPanel({ row }) {
   }), [row.items]);
 
   return (
-    <div className="rounded-2xl overflow-hidden shadow-xs border border-slate-200 divide-y divide-slate-100">
+    <div className="rounded-2xl overflow-hidden shadow-sm border border-slate-200 divide-y divide-slate-100">
 
       {row.items?.length > 0 && (
         <div>
           <div className="flex items-center justify-between px-4 py-2.5 bg-blue-600">
             <div className="flex items-center gap-2">
-              <Package size={13} className="text-blue-200 shrink-0" />
+              <Package size={13} className="text-blue-200 flex-shrink-0" />
               <span className="text-[10px] font-bold text-white uppercase tracking-widest">Stock Received</span>
             </div>
             <span className="text-sm font-bold text-white tabular-nums">{formatCurrency(row.stockGiven)}</span>
@@ -113,7 +113,7 @@ function BreakdownPanel({ row }) {
                         </div>
                       )}
                     </div>
-                    <span className="text-xs font-bold text-blue-700 tabular-nums whitespace-nowrap shrink-0">
+                    <span className="text-xs font-bold text-blue-700 tabular-nums whitespace-nowrap flex-shrink-0">
                       {formatCurrency(item.totalAmount)}
                     </span>
                   </div>
@@ -143,7 +143,7 @@ function BreakdownPanel({ row }) {
         <div>
           <div className="flex items-center justify-between px-4 py-2.5 bg-amber-600">
             <div className="flex items-center gap-2">
-              <Wallet size={13} className="text-amber-200 shrink-0" />
+              <Wallet size={13} className="text-amber-200 flex-shrink-0" />
               <span className="text-[10px] font-bold text-white uppercase tracking-widest">Old Balance Added</span>
             </div>
             <span className="text-sm font-bold text-white tabular-nums">
@@ -161,7 +161,7 @@ function BreakdownPanel({ row }) {
                     <p className="text-[10px] text-slate-400 leading-tight mt-0.5 truncate">{t.notes}</p>
                   )}
                 </div>
-                <span className="text-xs font-bold text-amber-700 tabular-nums whitespace-nowrap shrink-0">
+                <span className="text-xs font-bold text-amber-700 tabular-nums whitespace-nowrap flex-shrink-0">
                   {formatCurrency(t.amount)}
                 </span>
               </div>
@@ -174,7 +174,7 @@ function BreakdownPanel({ row }) {
         <div>
           <div className="flex items-center justify-between px-4 py-2.5 bg-emerald-600">
             <div className="flex items-center gap-2">
-              <BadgeCheck size={13} className="text-emerald-200 shrink-0" />
+              <BadgeCheck size={13} className="text-emerald-200 flex-shrink-0" />
               <span className="text-[10px] font-bold text-white uppercase tracking-widest">Payments Made</span>
             </div>
             <span className="text-sm font-bold text-white tabular-nums">
@@ -184,7 +184,7 @@ function BreakdownPanel({ row }) {
           <div className="bg-white divide-y divide-slate-50">
             {row.payments.map((p, i) => (
               <div key={i} className="flex items-center justify-between gap-3 px-4 py-2.5">
-                <span className="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 uppercase tracking-wide shrink-0">
+                <span className="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 uppercase tracking-wide flex-shrink-0">
                   {p.mode || 'Cash'}
                 </span>
                 <span className="text-xs font-bold text-emerald-700 tabular-nums">
@@ -307,9 +307,9 @@ export default function MyStatement() {
     <div className="flex flex-col h-full">
 
       {/* ── Page header ─────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between gap-3 px-4 py-3.5 bg-emerald-800 shrink-0">
+      <div className="flex items-center justify-between gap-3 px-4 py-3.5 bg-emerald-800 flex-shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          <FileText size={17} className="text-emerald-300 shrink-0" />
+          <FileText size={17} className="text-emerald-300 flex-shrink-0" />
           <div className="min-w-0">
             <h1 className="text-sm font-bold text-white leading-tight">My Statement</h1>
             <p className="text-emerald-300 text-xs truncate">Account statement</p>
@@ -320,7 +320,7 @@ export default function MyStatement() {
             onClick={() =>
               window.open(`/print/salesman-my-statement?from=${from}&to=${to}&type=${view}`, '_blank')
             }
-            className="flex items-center gap-1.5 text-xs font-semibold text-emerald-200 hover:text-white border border-emerald-600 hover:border-emerald-400 px-3 py-1.5 rounded-lg transition shrink-0"
+            className="flex items-center gap-1.5 text-xs font-semibold text-emerald-200 hover:text-white border border-emerald-600 hover:border-emerald-400 px-3 py-1.5 rounded-lg transition flex-shrink-0"
           >
             <Printer size={13} /> Print
           </button>
@@ -332,7 +332,7 @@ export default function MyStatement() {
         <div className="p-3 md:p-6 max-w-4xl mx-auto space-y-3">
 
           {/* ── Date filters ────────────────────────────────────────── */}
-          <div className="bg-white border-2 border-slate-300 rounded-2xl shadow-xs p-4">
+          <div className="bg-white border-2 border-slate-300 rounded-2xl shadow-sm p-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {[
                 ['from', 'From', from, setFrom],
@@ -347,7 +347,7 @@ export default function MyStatement() {
                     value={val}
                     onChange={(e) => setter(e.target.value)}
                     max={getIndiaDate()}
-                    className="w-full min-w-0 px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-400 bg-white appearance-none"
+                    className="w-full min-w-0 px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-white appearance-none"
                     style={{ WebkitAppearance: 'none' }}
                   />
                 </div>
@@ -356,7 +356,7 @@ export default function MyStatement() {
           </div>
 
           {/* ── View switcher ───────────────────────────────────────── */}
-          <div className="flex bg-white border-2 border-slate-300 rounded-2xl shadow-xs p-1 gap-1">
+          <div className="flex bg-white border-2 border-slate-300 rounded-2xl shadow-sm p-1 gap-1">
             <button
               onClick={() => setView('balance')}
               className={`flex-1 flex items-center justify-center gap-1.5 text-xs font-bold py-2 rounded-xl transition ${
@@ -386,19 +386,19 @@ export default function MyStatement() {
           {/* ── Summary cards ───────────────────────────────────────── */}
           {rows.length > 0 && (
             <div className="grid grid-cols-3 gap-2">
-              <div className="bg-white border-2 border-slate-300 rounded-2xl shadow-xs p-3 text-center">
+              <div className="bg-white border-2 border-slate-300 rounded-2xl shadow-sm p-3 text-center">
                 <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400 mb-1">Billed</p>
                 <p className="text-sm font-bold text-blue-600 tabular-nums leading-tight">
                   {formatCurrency(totalGiven)}
                 </p>
               </div>
-              <div className="bg-white border-2 border-slate-300 rounded-2xl shadow-xs p-3 text-center">
+              <div className="bg-white border-2 border-slate-300 rounded-2xl shadow-sm p-3 text-center">
                 <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400 mb-1">Paid</p>
                 <p className="text-sm font-bold text-emerald-600 tabular-nums leading-tight">
                   {formatCurrency(totalCollected)}
                 </p>
               </div>
-              <div className={`rounded-2xl shadow-xs border-2 p-3 text-center ${
+              <div className={`rounded-2xl shadow-sm border-2 p-3 text-center ${
                 isOwing  ? 'bg-red-50 border-red-200'
                 : isCredit ? 'bg-violet-50 border-violet-200'
                 : 'bg-emerald-50 border-emerald-200'
@@ -417,7 +417,7 @@ export default function MyStatement() {
 
           {rows.length > 0 && (totalCrates > 0 || totalLitres > 0) && (
             <div className="grid grid-cols-2 gap-2">
-              <div className="bg-amber-50 border-2 border-amber-200 rounded-2xl shadow-xs p-3 text-center">
+              <div className="bg-amber-50 border-2 border-amber-200 rounded-2xl shadow-sm p-3 text-center">
                 <p className="text-[9px] font-bold uppercase tracking-widest text-amber-700/70 mb-1 flex items-center justify-center gap-1">
                   <Box size={11} /> Total Crates
                 </p>
@@ -425,7 +425,7 @@ export default function MyStatement() {
                   {formatCrates(totalCrates)}
                 </p>
               </div>
-              <div className="bg-sky-50 border-2 border-sky-200 rounded-2xl shadow-xs p-3 text-center">
+              <div className="bg-sky-50 border-2 border-sky-200 rounded-2xl shadow-sm p-3 text-center">
                 <p className="text-[9px] font-bold uppercase tracking-widest text-sky-700/70 mb-1 flex items-center justify-center gap-1">
                   <Droplet size={11} /> Total Litres
                 </p>
@@ -438,17 +438,17 @@ export default function MyStatement() {
 
           {error && (
             <div className="flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-2xl text-sm">
-              <AlertCircle size={15} className="shrink-0" /> {error}
+              <AlertCircle size={15} className="flex-shrink-0" /> {error}
             </div>
           )}
 
           {/* ── Statement content ─────────────────────────────────────── */}
           {loading ? (
-            <div className="bg-white border-2 border-slate-300 rounded-2xl shadow-xs py-12">
+            <div className="bg-white border-2 border-slate-300 rounded-2xl shadow-sm py-12">
               <BrandedLoader size="sm" hideBrand inlinePadY="py-0" />
             </div>
           ) : rows.length === 0 && !error ? (
-            <div className="bg-white border-2 border-slate-300 rounded-2xl shadow-xs py-12 text-center text-slate-400 text-sm">
+            <div className="bg-white border-2 border-slate-300 rounded-2xl shadow-sm py-12 text-center text-slate-400 text-sm">
               No data for this period
             </div>
           ) : rows.length > 0 && (
@@ -471,7 +471,7 @@ export default function MyStatement() {
               )}
 
               {/* ══ MOBILE: card list (hidden on md+) ══════════════════ */}
-              <div className="md:hidden bg-white border-2 border-slate-300 rounded-2xl shadow-xs overflow-hidden divide-y divide-slate-100">
+              <div className="md:hidden bg-white border-2 border-slate-300 rounded-2xl shadow-sm overflow-hidden divide-y divide-slate-100">
                 {rows.map((row, i) => {
                   const rowOwing  = row.closingBalance > 0;
                   const rowCredit = row.closingBalance < 0;
@@ -485,7 +485,7 @@ export default function MyStatement() {
                         }`}
                       >
                         {/* Date pill */}
-                        <div className="w-12 shrink-0 bg-slate-100 rounded-xl py-2 text-center">
+                        <div className="w-12 flex-shrink-0 bg-slate-100 rounded-xl py-2 text-center">
                           <p className="text-base font-extrabold text-slate-800 leading-none tabular-nums">
                             {new Date(row.date).toLocaleDateString('en-IN', { day: '2-digit' })}
                           </p>
@@ -510,7 +510,7 @@ export default function MyStatement() {
                         </div>
 
                         {/* Balance + chevron */}
-                        <div className="flex items-center gap-1 shrink-0">
+                        <div className="flex items-center gap-1 flex-shrink-0">
                           <span className={`text-sm font-bold tabular-nums ${
                             rowOwing ? 'text-red-600' : rowCredit ? 'text-violet-600' : 'text-emerald-600'
                           }`}>
@@ -555,7 +555,7 @@ export default function MyStatement() {
               </div>
 
               {/* ══ DESKTOP: table (hidden below md) ═══════════════════ */}
-              <div className="hidden md:block bg-white border-2 border-slate-300 rounded-2xl shadow-xs overflow-hidden">
+              <div className="hidden md:block bg-white border-2 border-slate-300 rounded-2xl shadow-sm overflow-hidden">
                 <div className="px-4 py-3 bg-slate-700 flex items-center justify-between gap-3">
                   <div>
                     <h2 className="text-sm font-bold text-white">Account Statement</h2>
@@ -566,7 +566,7 @@ export default function MyStatement() {
                   {expandableIndices.length > 0 && (
                     <button
                       onClick={allExpanded ? collapseAll : expandAll}
-                      className="flex items-center gap-1 text-xs font-semibold text-slate-300 hover:text-white transition whitespace-nowrap shrink-0"
+                      className="flex items-center gap-1 text-xs font-semibold text-slate-300 hover:text-white transition whitespace-nowrap flex-shrink-0"
                     >
                       {allExpanded
                         ? <><ChevronRight size={13} /> Collapse All</>

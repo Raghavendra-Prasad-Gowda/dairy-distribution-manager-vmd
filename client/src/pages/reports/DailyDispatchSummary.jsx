@@ -219,9 +219,9 @@ export default function DailyDispatchSummary() {
             </p>
             {row.dispatchId && (
               row.isLocked
-                ? <Lock size={10} className="text-slate-400 shrink-0" />
+                ? <Lock size={10} className="text-slate-400 flex-shrink-0" />
                 : row.isSubmitted
-                ? <Lock size={10} className="text-emerald-500 shrink-0" />
+                ? <Lock size={10} className="text-emerald-500 flex-shrink-0" />
                 : null
             )}
           </div>
@@ -237,9 +237,9 @@ export default function DailyDispatchSummary() {
     <div className="flex flex-col h-full">
 
       {/* ── Header ── */}
-      <div className="flex items-center justify-between gap-3 px-6 py-3.5 bg-emerald-800 shrink-0">
+      <div className="flex items-center justify-between gap-3 px-6 py-3.5 bg-emerald-800 flex-shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          <LayoutGrid size={17} className="text-emerald-300 shrink-0" />
+          <LayoutGrid size={17} className="text-emerald-300 flex-shrink-0" />
           <div className="min-w-0">
             <h1 className="text-sm font-bold text-white leading-tight">Daily Dispatch Sheet</h1>
             {data && !loading && (
@@ -249,7 +249,7 @@ export default function DailyDispatchSummary() {
             )}
           </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 flex-shrink-0">
           <DateSelector date={date} onChange={d => { setDate(d); setSelectedSpId(null); setCollapsedBrands({}); }} dark />
         </div>
       </div>
@@ -257,12 +257,12 @@ export default function DailyDispatchSummary() {
       {/* ── Dispatcher action bar (today only) ── */}
       {isDispatcher && isToday && (
         dayFinalized ? (
-          <div className="flex items-center justify-center gap-2 bg-emerald-50 border-b border-emerald-200 px-4 py-2.5 shrink-0">
+          <div className="flex items-center justify-center gap-2 bg-emerald-50 border-b border-emerald-200 px-4 py-2.5 flex-shrink-0">
             <Lock size={13} className="text-emerald-600" />
             <span className="text-sm font-semibold text-emerald-700">Day Finalized — entries are locked</span>
           </div>
         ) : (
-          <div className="flex items-center justify-between gap-3 bg-amber-50 border-b border-amber-200 px-4 py-2 shrink-0">
+          <div className="flex items-center justify-between gap-3 bg-amber-50 border-b border-amber-200 px-4 py-2 flex-shrink-0">
             <p className="text-xs text-amber-700 leading-snug">
               When all salespersons are done for today, finalize the day to lock entries.
             </p>
@@ -281,10 +281,10 @@ export default function DailyDispatchSummary() {
 
       {/* ── Admin info bar: shown when dispatcher has finalized the day ── */}
       {!isDispatcher && dayFinalized && isToday && (
-        <div className="shrink-0 bg-amber-50 border-b border-amber-200 px-4 py-2.5">
+        <div className="flex-shrink-0 bg-amber-50 border-b border-amber-200 px-4 py-2.5">
           <div className="flex items-center gap-3">
             {/* Lock icon in amber circle */}
-            <div className="w-8 h-8 rounded-full bg-amber-100 border border-amber-200 flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-full bg-amber-100 border border-amber-200 flex items-center justify-center flex-shrink-0">
               <Lock size={14} className="text-amber-600" />
             </div>
 
@@ -304,7 +304,7 @@ export default function DailyDispatchSummary() {
                 type="button"
                 onClick={() => setUnfinalizeConfirm(true)}
                 disabled={unfinalizeLoading}
-                className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white text-[11px] font-bold rounded-xl shadow-xs transition-colors disabled:opacity-50 whitespace-nowrap"
+                className="flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-2 bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white text-[11px] font-bold rounded-xl shadow-sm transition-colors disabled:opacity-50 whitespace-nowrap"
               >
                 <RotateCcw size={11} />
                 Undo Finalization
@@ -316,8 +316,8 @@ export default function DailyDispatchSummary() {
 
       {/* ── Error banner ── */}
       {error && (
-        <div className="flex items-center gap-2 bg-red-50 border-b border-red-200 text-red-700 px-4 py-2.5 text-sm shrink-0">
-          <AlertCircle size={14} className="shrink-0" /> {error}
+        <div className="flex items-center gap-2 bg-red-50 border-b border-red-200 text-red-700 px-4 py-2.5 text-sm flex-shrink-0">
+          <AlertCircle size={14} className="flex-shrink-0" /> {error}
         </div>
       )}
 
@@ -325,10 +325,10 @@ export default function DailyDispatchSummary() {
       <div className="flex flex-1 min-h-0 overflow-hidden">
 
         {/* ── LEFT PANEL — always visible ── */}
-        <aside className="flex flex-col w-[220px] shrink-0 border-r border-slate-200 bg-white">
+        <aside className="flex flex-col w-[220px] flex-shrink-0 border-r border-slate-200 bg-white">
 
           {/* Search */}
-          <div className="p-3 border-b border-slate-100 shrink-0">
+          <div className="p-3 border-b border-slate-100 flex-shrink-0">
             <div className="relative">
               <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
@@ -336,7 +336,7 @@ export default function DailyDispatchSummary() {
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 placeholder="Search salesperson…"
-                className="w-full pl-8 pr-7 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-hidden focus:ring-2 focus:ring-emerald-400"
+                className="w-full pl-8 pr-7 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400"
               />
               {search && (
                 <button onClick={() => setSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
@@ -374,28 +374,28 @@ export default function DailyDispatchSummary() {
             <div className="flex flex-col flex-1 min-h-0">
 
               {/* Sub-header: name + lock/unlock + expand/collapse + toggle */}
-              <div className="bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-2 shrink-0">
+              <div className="bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-2 flex-shrink-0">
                 <div className="flex items-center gap-2 min-w-0">
                   <p className="text-sm font-bold text-slate-700 truncate">{selectedRow.salespersonName}</p>
                   {selectedRow.dispatchId ? (
                     selectedRow.isLocked
-                      ? <span className="flex items-center gap-1 text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
+                      ? <span className="flex items-center gap-1 text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full whitespace-nowrap flex-shrink-0">
                           <Lock size={9} /> Locked
                         </span>
                       : selectedRow.isSubmitted
-                      ? <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
+                      ? <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full whitespace-nowrap flex-shrink-0">
                           <Lock size={9} /> Submitted
                         </span>
-                      : <span className="text-[10px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
+                      : <span className="text-[10px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full whitespace-nowrap flex-shrink-0">
                           Draft
                         </span>
                   ) : isPastDate && (
-                    <span className="flex items-center gap-1 text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
+                    <span className="flex items-center gap-1 text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full whitespace-nowrap flex-shrink-0">
                       <Lock size={9} /> No entry — locked
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0">
+                <div className="flex items-center gap-1.5 flex-shrink-0">
                   {tableData.length > 1 && (
                     <>
                       <button
@@ -464,7 +464,7 @@ export default function DailyDispatchSummary() {
                     )}
                   </div>
                 ) : (
-                  <div className="h-full flex flex-col bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden">
+                  <div className="h-full flex flex-col bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
                     <div className="overflow-auto flex-1 table-pin">
                       <table className="min-w-full">
                         <thead className="sticky top-0 z-10">
@@ -491,8 +491,8 @@ export default function DailyDispatchSummary() {
                                       {/* Stays put while the table scrolls sideways */}
                                       <span className="sticky left-3 flex items-center gap-1.5">
                                         {isCollapsed
-                                          ? <ChevronRight size={13} className="text-slate-400 shrink-0" />
-                                          : <ChevronDown size={13} className="text-slate-400 shrink-0" />}
+                                          ? <ChevronRight size={13} className="text-slate-400 flex-shrink-0" />
+                                          : <ChevronDown size={13} className="text-slate-400 flex-shrink-0" />}
                                         <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">{brand.brandName}</span>
                                       </span>
                                       {isCollapsed && brand.brandQtyTotal > 0 && (
@@ -583,7 +583,7 @@ export default function DailyDispatchSummary() {
               </div>
 
               {/* Grand total bar */}
-              <div className="shrink-0 bg-white border-t-2 border-emerald-200 px-4 py-3 flex items-center justify-between gap-2">
+              <div className="flex-shrink-0 bg-white border-t-2 border-emerald-200 px-4 py-3 flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Grand Total</p>
                   <p className="text-xs text-slate-500 mt-0.5 truncate">
@@ -592,7 +592,7 @@ export default function DailyDispatchSummary() {
                     {tableTotals.crates > 0 && <span className="font-semibold text-amber-600"> · {formatCrates(tableTotals.crates)} crates</span>}
                   </p>
                 </div>
-                <p className="text-lg font-extrabold text-emerald-700 tabular-nums shrink-0">
+                <p className="text-lg font-extrabold text-emerald-700 tabular-nums flex-shrink-0">
                   {formatCurrency(selectedRow.totalAmount)}
                 </p>
               </div>

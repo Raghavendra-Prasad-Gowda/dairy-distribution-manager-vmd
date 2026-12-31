@@ -71,7 +71,7 @@ Menus are defined per role in `Layout.jsx`; items can carry `superAdminOnly`. Br
 
 | Topic | Rule |
 |---|---|
-| Framework | Tailwind CSS 4 utilities; global CSS only in `index.css` |
+| Framework | Tailwind CSS 3 utilities; global CSS only in `index.css` |
 | Brand colours | `BRAND_COLORS`, `getBrandColors(name, index)`, `getBrandHeaderHex` in `utils/constants.js` (Nandini amber, Jersey sky, Gowardhan violet; others get a default palette) |
 | Icons | `lucide-react` |
 | Print | `.no-print` hides controls; print pages use their own stylesheet-friendly layout |

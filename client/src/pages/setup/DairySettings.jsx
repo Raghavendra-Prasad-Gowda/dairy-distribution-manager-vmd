@@ -38,8 +38,8 @@ export default function DairySettings() {
     <div className="flex flex-col h-full">
 
       {/* Page header */}
-      <div className="flex items-center gap-2.5 px-4 md:px-6 py-3.5 bg-emerald-800 shrink-0">
-        <Settings size={17} className="text-emerald-300 shrink-0" />
+      <div className="flex items-center gap-2.5 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
+        <Settings size={17} className="text-emerald-300 flex-shrink-0" />
         <div>
           <h1 className="text-sm font-bold text-white leading-tight">Dairy Settings</h1>
           <p className="text-emerald-300 text-xs">Brands, routes, categories and layout</p>
@@ -48,7 +48,7 @@ export default function DairySettings() {
 
       {/* Brand tabs */}
       {!loading && brands.length > 0 && (
-        <div className="bg-white border-b border-slate-200 px-4 md:px-6 pt-3 pb-0 shrink-0">
+        <div className="bg-white border-b border-slate-200 px-4 md:px-6 pt-3 pb-0 flex-shrink-0">
           <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
             <div className="flex gap-1.5 pb-0.5">
               {brands.map((brand, index) => {
@@ -64,7 +64,7 @@ export default function DairySettings() {
                         : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50 border border-transparent'
                     }`}
                   >
-                    <span className={`w-2 h-2 rounded-full shrink-0 ${isActive ? colors.dot : 'bg-slate-300'}`} />
+                    <span className={`w-2 h-2 rounded-full flex-shrink-0 ${isActive ? colors.dot : 'bg-slate-300'}`} />
                     {brand.name}
                   </button>
                 );
@@ -76,7 +76,7 @@ export default function DairySettings() {
 
       {/* Section tabs */}
       {!loading && (
-        <div className="bg-white border-b border-slate-100 px-4 md:px-6 py-2 shrink-0">
+        <div className="bg-white border-b border-slate-100 px-4 md:px-6 py-2 flex-shrink-0">
           <div className="flex gap-1.5">
             {SECTIONS.map(s => (
               <button

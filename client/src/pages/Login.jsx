@@ -185,7 +185,7 @@ export default function Login() {
                   <p className="text-slate-700 text-sm font-semibold">MFA enabled — save your backup codes</p>
                 </div>
                 <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 text-amber-700 px-4 py-3 rounded-lg text-xs mt-4 mb-4">
-                  <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                  <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
                   <span>
                     Save these one-time codes somewhere safe. Each works once if you lose access to
                     your authenticator app. They won&apos;t be shown again.
@@ -222,7 +222,7 @@ export default function Login() {
                 <form onSubmit={handleSetupConfirm} className="space-y-4">
                   {error && (
                     <div className="flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
-                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      <AlertCircle className="w-4 h-4 flex-shrink-0" />
                       <span>{error}</span>
                     </div>
                   )}
@@ -268,7 +268,7 @@ export default function Login() {
                         onChange={(e) => setSetupCode(e.target.value)}
                         placeholder="123456"
                         required
-                        className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-lg text-sm text-center tracking-[0.3em] font-semibold focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition bg-slate-50"
+                        className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-lg text-sm text-center tracking-[0.3em] font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition bg-slate-50"
                         autoFocus
                       />
                     </div>
@@ -306,7 +306,7 @@ export default function Login() {
                 <form onSubmit={handleMfaSubmit} className="space-y-4">
                   {error && (
                     <div className="flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
-                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      <AlertCircle className="w-4 h-4 flex-shrink-0" />
                       <span>{error}</span>
                     </div>
                   )}
@@ -326,7 +326,7 @@ export default function Login() {
                         onChange={(e) => setMfaCode(e.target.value)}
                         placeholder="123456"
                         required
-                        className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-lg text-sm text-center tracking-[0.3em] font-semibold focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition bg-slate-50"
+                        className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-lg text-sm text-center tracking-[0.3em] font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition bg-slate-50"
                         autoFocus
                       />
                     </div>
@@ -358,14 +358,14 @@ export default function Login() {
                 <form onSubmit={handleSubmit} className="space-y-4">
                   {notice && !error && (
                     <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 text-amber-700 px-4 py-3 rounded-lg text-sm">
-                      <Info className="w-4 h-4 shrink-0" />
+                      <Info className="w-4 h-4 flex-shrink-0" />
                       <span>{notice}</span>
                     </div>
                   )}
 
                   {error && (
                     <div className="flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
-                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      <AlertCircle className="w-4 h-4 flex-shrink-0" />
                       <span>{error}</span>
                     </div>
                   )}
@@ -383,7 +383,7 @@ export default function Login() {
                         onChange={(e) => setUsername(e.target.value)}
                         placeholder="Enter your username"
                         required
-                        className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition bg-slate-50"
+                        className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition bg-slate-50"
                         autoFocus
                       />
                     </div>
@@ -402,7 +402,7 @@ export default function Login() {
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Enter your password"
                         required
-                        className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition bg-slate-50"
+                        className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition bg-slate-50"
                       />
                     </div>
                   </div>

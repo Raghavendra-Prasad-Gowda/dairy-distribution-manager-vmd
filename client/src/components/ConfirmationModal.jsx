@@ -45,7 +45,7 @@ export default function ConfirmationModal({
       }
     >
       <div className="flex items-start gap-4">
-        <div className={`p-3 rounded-full shrink-0 ${iconClasses}`}>
+        <div className={`p-3 rounded-full flex-shrink-0 ${iconClasses}`}>
           <Icon className="w-5 h-5" />
         </div>
         <div className="flex-1 min-w-0">

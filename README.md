@@ -11,7 +11,7 @@
 | | |
 |---|---|
 | **Status** | 🟢 In production |
-| **Frontend** | React 19 · Vite 8 · Tailwind CSS 4 → **Vercel** |
+| **Frontend** | React 19 · Vite 8 · Tailwind CSS 3 → **Vercel** |
 | **Backend** | Node.js 22 · Express 5 · Prisma 7 → **Render** |
 | **Database** | PostgreSQL → **Aiven** |
 | **Quality gates** | ESLint · Vitest · Playwright (mocked API) · Cucumber + REST Assured (live API) · Playwright (live UI) |

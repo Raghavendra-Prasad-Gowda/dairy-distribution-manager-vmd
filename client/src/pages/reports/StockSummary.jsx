@@ -200,8 +200,8 @@ export default function StockSummary({ shellActiveBrandId, inShell } = {}) {
     <div className="flex flex-col h-full">
 
       {!isShell && (
-        <div className="flex items-center gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 shrink-0">
-          <Package size={17} className="text-emerald-300 shrink-0" />
+        <div className="flex items-center gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
+          <Package size={17} className="text-emerald-300 flex-shrink-0" />
           <div>
             <h1 className="text-sm font-bold text-white leading-tight">Stock Summary</h1>
             <p className="text-emerald-300 text-xs">Stock received by product for any date range</p>
@@ -277,7 +277,7 @@ export default function StockSummary({ shellActiveBrandId, inShell } = {}) {
 
           {error && (
             <div className="flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm">
-              <AlertCircle size={15} className="shrink-0" /> {error}
+              <AlertCircle size={15} className="flex-shrink-0" /> {error}
             </div>
           )}
 
@@ -293,7 +293,7 @@ export default function StockSummary({ shellActiveBrandId, inShell } = {}) {
                   <p className="text-sm text-slate-400">No data for this period</p>
                 </div>
               ) : (
-                <div className="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden">
+                <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
                   <div className="px-4 py-3 bg-slate-700">
                     <h2 className="text-sm font-bold text-white">Period Summary</h2>
                     <p className="text-xs text-slate-400">
@@ -355,12 +355,12 @@ export default function StockSummary({ shellActiveBrandId, inShell } = {}) {
                                   colors.header. The pinned Product cell
                                   outranks its siblings (z-[6] vs z-[5]) so it
                                   stays on top when they scroll underneath it;
-                                  both outrank the z-1 cells pinned in the
+                                  both outrank the z-[1] cells pinned in the
                                   rows below, and both stay under the z-10
                                   thead. */}
                               <tr className={colors.header}>
                                 <td
-                                  className={`${brandCell} left-0 z-6 px-4 py-2 text-xs font-bold text-white uppercase tracking-wider`}
+                                  className={`${brandCell} left-0 z-[6] px-4 py-2 text-xs font-bold text-white uppercase tracking-wider`}
                                   style={{ minWidth: PRODUCT_COL_MIN_WIDTH }}
                                 >
                                   {brand.brandName}
@@ -368,25 +368,25 @@ export default function StockSummary({ shellActiveBrandId, inShell } = {}) {
                                     {productCount} product{productCount !== 1 ? 's' : ''}
                                   </span>
                                 </td>
-                                <td className={`${brandCell} z-5`} />
-                                <td className={`${brandCell} z-5 px-3 py-2 text-center text-xs font-bold text-slate-200 tabular-nums`}>
+                                <td className={`${brandCell} z-[5]`} />
+                                <td className={`${brandCell} z-[5] px-3 py-2 text-center text-xs font-bold text-slate-200 tabular-nums`}>
                                   {brand.hasCrates
                                     ? (Number.isInteger(brand.totalCrates) ? brand.totalCrates : brand.totalCrates.toFixed(2))
                                     : <span className="text-slate-500">—</span>}
                                 </td>
-                                <td className={`${brandCell} z-5 px-3 py-2 text-center text-xs font-bold text-slate-200 tabular-nums`}>{brand.totalQty}</td>
-                                <td className={`${brandCell} z-5 px-3 py-2 text-center text-xs font-bold text-slate-200 tabular-nums`}>
+                                <td className={`${brandCell} z-[5] px-3 py-2 text-center text-xs font-bold text-slate-200 tabular-nums`}>{brand.totalQty}</td>
+                                <td className={`${brandCell} z-[5] px-3 py-2 text-center text-xs font-bold text-slate-200 tabular-nums`}>
                                   {brand.totalLiters != null
                                     ? (Number.isInteger(brand.totalLiters) ? brand.totalLiters : brand.totalLiters.toFixed(2))
                                     : <span className="text-slate-500">—</span>}
                                 </td>
-                                <td className={`${brandCell} z-5 px-3 py-2 text-center text-xs font-bold text-slate-200 tabular-nums`}>
+                                <td className={`${brandCell} z-[5] px-3 py-2 text-center text-xs font-bold text-slate-200 tabular-nums`}>
                                   {brand.totalKgs != null
                                     ? (Number.isInteger(brand.totalKgs) ? brand.totalKgs : brand.totalKgs.toFixed(2))
                                     : <span className="text-slate-500">—</span>}
                                 </td>
-                                <td className={`${brandCell} z-5 px-3 py-2 text-center text-xs text-slate-500`}>—</td>
-                                <td className={`${brandCell} z-5 px-3 py-2 text-center text-xs font-bold text-slate-200 tabular-nums`}>{formatCurrency(brand.totalValue)}</td>
+                                <td className={`${brandCell} z-[5] px-3 py-2 text-center text-xs text-slate-500`}>—</td>
+                                <td className={`${brandCell} z-[5] px-3 py-2 text-center text-xs font-bold text-slate-200 tabular-nums`}>{formatCurrency(brand.totalValue)}</td>
                               </tr>
 
                               {brand.categories.map(cat => (
@@ -395,7 +395,7 @@ export default function StockSummary({ shellActiveBrandId, inShell } = {}) {
                                   {multiCategory && (
                                     <tr className="bg-slate-100 border-b border-slate-200">
                                       <td
-                                        className="sticky left-0 z-1 bg-slate-100 px-4 py-2 text-left text-xs font-bold text-slate-700"
+                                        className="sticky left-0 z-[1] bg-slate-100 px-4 py-2 text-left text-xs font-bold text-slate-700"
                                         style={{ minWidth: PRODUCT_COL_MIN_WIDTH }}
                                       >
                                         {cat.name}
@@ -419,15 +419,15 @@ export default function StockSummary({ shellActiveBrandId, inShell } = {}) {
                                           className={`group border-b border-slate-100 ${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/60'} ${multiRoute ? 'cursor-pointer hover:bg-emerald-50/40' : ''}`}
                                         >
                                           <td
-                                            className={`sticky left-0 z-1 ${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50'} ${multiRoute ? 'group-hover:bg-emerald-50' : ''} px-4 py-2.5 pl-5 border-r border-slate-100`}
+                                            className={`sticky left-0 z-[1] ${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50'} ${multiRoute ? 'group-hover:bg-emerald-50' : ''} px-4 py-2.5 pl-5 border-r border-slate-100`}
                                             style={{ minWidth: PRODUCT_COL_MIN_WIDTH }}
                                           >
                                             <div className="flex items-center gap-1.5">
                                               {multiRoute
                                                 ? (isOpen
-                                                    ? <ChevronDown  size={13} className="text-emerald-500 shrink-0" />
-                                                    : <ChevronRight size={13} className="text-emerald-500 shrink-0" />)
-                                                : <span className="w-[13px] shrink-0" />}
+                                                    ? <ChevronDown  size={13} className="text-emerald-500 flex-shrink-0" />
+                                                    : <ChevronRight size={13} className="text-emerald-500 flex-shrink-0" />)
+                                                : <span className="w-[13px] flex-shrink-0" />}
                                               <span className="text-sm font-medium text-slate-800">{p.productName}</span>
                                             </div>
                                           </td>
@@ -463,7 +463,7 @@ export default function StockSummary({ shellActiveBrandId, inShell } = {}) {
                                             className="bg-emerald-50/60 border-b border-emerald-100"
                                           >
                                             <td
-                                              className="sticky left-0 z-1 bg-emerald-50 px-4 py-2 pl-10 text-xs text-slate-500 italic border-r border-emerald-100"
+                                              className="sticky left-0 z-[1] bg-emerald-50 px-4 py-2 pl-10 text-xs text-slate-500 italic border-r border-emerald-100"
                                               style={{ minWidth: PRODUCT_COL_MIN_WIDTH }}
                                             >
                                               {p.productName}
@@ -501,7 +501,7 @@ export default function StockSummary({ shellActiveBrandId, inShell } = {}) {
                       <tfoot>
                         <tr className="bg-slate-800">
                           <td
-                            className="sticky left-0 z-1 bg-slate-800 px-4 py-3 text-xs font-bold text-slate-300 uppercase tracking-wider"
+                            className="sticky left-0 z-[1] bg-slate-800 px-4 py-3 text-xs font-bold text-slate-300 uppercase tracking-wider"
                             style={{ minWidth: PRODUCT_COL_MIN_WIDTH }}
                           >
                             Grand Total

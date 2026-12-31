@@ -29,11 +29,11 @@ export default function CopyPricesModal({
     });
 
   return (
-    <div className="modal-overlay fixed inset-0 z-150 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" onClick={onClose}>
+    <div className="modal-overlay fixed inset-0 z-[150] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="dialog-header bg-emerald-800 px-5 py-4 flex items-center justify-between rounded-t-2xl">
           <div className="flex items-center gap-3 min-w-0">
-            <Copy size={18} className="text-emerald-200 shrink-0" />
+            <Copy size={18} className="text-emerald-200 flex-shrink-0" />
             <div>
               <h3 className="text-base font-bold text-white leading-tight">Copy Prices</h3>
               <p className="text-[11px] text-emerald-200 mt-0.5">Copy prices from another salesman for this brand</p>
@@ -54,7 +54,7 @@ export default function CopyPricesModal({
                 placeholder="Search salespeople…"
                 value={copyPricesSearch}
                 onChange={e => setCopyPricesSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-emerald-400 focus:border-transparent"
+                className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent"
               />
             </div>
             <div className="bg-slate-50 border border-slate-200 rounded-lg max-h-48 overflow-y-auto">
@@ -98,7 +98,7 @@ export default function CopyPricesModal({
             <button
               onClick={onCopy}
               disabled={copyingPrices || !copyFromSpId}
-              className="flex-1 px-4 py-2.5 text-sm font-semibold bg-emerald-700 hover:bg-emerald-800 disabled:bg-emerald-300 text-white rounded-xl transition flex items-center justify-center gap-2 shadow-xs"
+              className="flex-1 px-4 py-2.5 text-sm font-semibold bg-emerald-700 hover:bg-emerald-800 disabled:bg-emerald-300 text-white rounded-xl transition flex items-center justify-center gap-2 shadow-sm"
             >
               {copyingPrices ? <TumblerSpinner size={14} /> : <Copy size={14} />}
               {copyingPrices ? 'Copying…' : 'Copy Prices'}

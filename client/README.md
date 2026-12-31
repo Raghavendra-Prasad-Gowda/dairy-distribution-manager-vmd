@@ -9,7 +9,7 @@
 |---|---|
 | **Framework** | React 19 · React Router 7 |
 | **Build** | Vite 8 (code-split, lazy pages) |
-| **Styling** | Tailwind CSS 4 · lucide-react icons |
+| **Styling** | Tailwind CSS 3 · lucide-react icons |
 | **Data** | One axios instance (`src/api/axios.js`) + `useApiResource` / `useMutation` hooks |
 | **Output** | Print routes + jsPDF bills (share sheet / WhatsApp fallback) |
 | **Tests** | Vitest + React Testing Library (here) · Playwright UI suite in [`automation-ui/`](automation-ui/README.md) |

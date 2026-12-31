@@ -22,7 +22,7 @@ function DairyPayableCard({ brandId, brandName, opening, stockValue, depositValu
       <div className={`px-4 py-3.5 flex items-center justify-between gap-3 ${colors.bg} border-b ${colors.border}`}>
         <div className="flex flex-col items-start gap-1.5 min-w-0">
           <div className="flex items-center gap-2">
-            <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${colors.dot}`} />
+            <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${colors.dot}`} />
             <span className={`font-bold text-base ${colors.text}`}>{brandName}</span>
           </div>
           <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
@@ -87,9 +87,9 @@ export default function Dashboard() {
     <div className="flex flex-col h-full">
 
       {/* ── Header ───────────────────────────────────────────── */}
-      <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 shrink-0">
+      <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
         <div className="flex items-center gap-2.5">
-          <LayoutDashboard size={17} className="text-emerald-300 shrink-0" />
+          <LayoutDashboard size={17} className="text-emerald-300 flex-shrink-0" />
           <div>
             <h1 className="text-sm font-bold text-white leading-tight">Dashboard</h1>
             <p className="text-emerald-300 text-xs">Vikas Milk Dairy · Distribution Manager</p>
@@ -103,7 +103,7 @@ export default function Dashboard() {
 
       {error && (
         <div className="flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm">
-          <AlertCircle size={15} className="shrink-0" /> {error}
+          <AlertCircle size={15} className="flex-shrink-0" /> {error}
         </div>
       )}
 
@@ -121,7 +121,7 @@ export default function Dashboard() {
               to={to}
               className="ddm-card p-3 md:p-4 flex flex-col items-center gap-2.5 hover:shadow-md hover:-translate-y-0.5 transition-all group text-center"
             >
-              <span className={`w-11 h-11 rounded-2xl ${color} flex items-center justify-center shrink-0 shadow-xs`}>
+              <span className={`w-11 h-11 rounded-2xl ${color} flex items-center justify-center flex-shrink-0 shadow-sm`}>
                 <Icon className="text-white" size={19} />
               </span>
               <p className="font-semibold text-xs md:text-sm text-slate-700 group-hover:text-blue-700 transition-colors leading-tight">

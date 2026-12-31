@@ -254,8 +254,8 @@ export default function DairyStatement({ shellActiveBrandId, shellBrands } = {})
 
       {/* ── Page header — hidden in shell mode ──────────────────────── */}
       {!inShell && (
-        <div className="flex items-center gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 shrink-0">
-          <FileText size={17} className="text-emerald-300 shrink-0" />
+        <div className="flex items-center gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
+          <FileText size={17} className="text-emerald-300 flex-shrink-0" />
           <div>
             <h1 className="text-sm font-bold text-white leading-tight">Dairy Statement</h1>
             <p className="text-emerald-300 text-xs">Account statement per dairy brand</p>
@@ -299,7 +299,7 @@ export default function DairyStatement({ shellActiveBrandId, shellBrands } = {})
 
       {error && (
         <div className="flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm">
-          <AlertCircle size={15} className="shrink-0" /> {error}
+          <AlertCircle size={15} className="flex-shrink-0" /> {error}
         </div>
       )}
 
@@ -315,7 +315,7 @@ export default function DairyStatement({ shellActiveBrandId, shellBrands } = {})
           {expandableDates.length > 0 && (
             <button
               onClick={allExpanded ? collapseAll : expandAll}
-              className="flex items-center gap-1 text-xs font-semibold text-slate-300 hover:text-white transition whitespace-nowrap shrink-0"
+              className="flex items-center gap-1 text-xs font-semibold text-slate-300 hover:text-white transition whitespace-nowrap flex-shrink-0"
             >
               {allExpanded
                 ? <><ChevronRight size={13} /> Collapse All</>

@@ -38,7 +38,7 @@ function NotificationModal({ type, message, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-200 flex items-center justify-center bg-black/50 backdrop-blur-xs"
+      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 backdrop-blur-sm"
       onClick={onClose}
       style={{ animation: 'ntFadeIn 0.2s ease' }}
     >
@@ -48,7 +48,7 @@ function NotificationModal({ type, message, onClose }) {
         onClick={e => e.stopPropagation()}
       >
         {/* Icon circle */}
-        <div className={`mx-auto w-20 h-20 rounded-full bg-linear-to-br ${iconBg} flex items-center justify-center mb-4`}
+        <div className={`mx-auto w-20 h-20 rounded-full bg-gradient-to-br ${iconBg} flex items-center justify-center mb-4`}
           style={{ animation: 'ntScaleIn 0.4s cubic-bezier(0.34,1.56,0.64,1) 0.05s both' }}
         >
           <Icon className="w-10 h-10 text-white" />

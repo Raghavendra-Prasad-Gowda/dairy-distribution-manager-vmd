@@ -17,11 +17,11 @@ import BrandedLoader from '../../components/ui/BrandedLoader';
 
 // Colour palette cycling across route pills
 const ROUTE_COLORS = [
-  { pill: 'bg-sky-500 text-white border-sky-500 shadow-xs',       pillInactive: 'bg-white text-sky-600 border-sky-200 hover:border-sky-400',     dot: 'bg-sky-400',     ring: 'focus:ring-sky-400' },
-  { pill: 'bg-violet-500 text-white border-violet-500 shadow-xs', pillInactive: 'bg-white text-violet-600 border-violet-200 hover:border-violet-400', dot: 'bg-violet-400', ring: 'focus:ring-violet-400' },
-  { pill: 'bg-amber-500 text-white border-amber-500 shadow-xs',   pillInactive: 'bg-white text-amber-600 border-amber-200 hover:border-amber-400',   dot: 'bg-amber-400',   ring: 'focus:ring-amber-400' },
-  { pill: 'bg-rose-500 text-white border-rose-500 shadow-xs',     pillInactive: 'bg-white text-rose-600 border-rose-200 hover:border-rose-400',     dot: 'bg-rose-400',   ring: 'focus:ring-rose-400' },
-  { pill: 'bg-emerald-500 text-white border-emerald-500 shadow-xs', pillInactive: 'bg-white text-emerald-600 border-emerald-200 hover:border-emerald-400', dot: 'bg-emerald-400', ring: 'focus:ring-emerald-400' },
+  { pill: 'bg-sky-500 text-white border-sky-500 shadow-sm',       pillInactive: 'bg-white text-sky-600 border-sky-200 hover:border-sky-400',     dot: 'bg-sky-400',     ring: 'focus:ring-sky-400' },
+  { pill: 'bg-violet-500 text-white border-violet-500 shadow-sm', pillInactive: 'bg-white text-violet-600 border-violet-200 hover:border-violet-400', dot: 'bg-violet-400', ring: 'focus:ring-violet-400' },
+  { pill: 'bg-amber-500 text-white border-amber-500 shadow-sm',   pillInactive: 'bg-white text-amber-600 border-amber-200 hover:border-amber-400',   dot: 'bg-amber-400',   ring: 'focus:ring-amber-400' },
+  { pill: 'bg-rose-500 text-white border-rose-500 shadow-sm',     pillInactive: 'bg-white text-rose-600 border-rose-200 hover:border-rose-400',     dot: 'bg-rose-400',   ring: 'focus:ring-rose-400' },
+  { pill: 'bg-emerald-500 text-white border-emerald-500 shadow-sm', pillInactive: 'bg-white text-emerald-600 border-emerald-200 hover:border-emerald-400', dot: 'bg-emerald-400', ring: 'focus:ring-emerald-400' },
 ];
 
 function calcContainerDisplay(units, containerType, unitsPerContainer) {
@@ -394,7 +394,7 @@ export default function StockReceipt() {
       {/* Page header */}
       <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-3.5 bg-emerald-800">
         <div className="flex items-center gap-2.5">
-          <Package size={17} className="text-emerald-300 shrink-0" />
+          <Package size={17} className="text-emerald-300 flex-shrink-0" />
           <div>
             <h1 className="text-sm font-bold text-white leading-tight">
               {activeBrand ? `${activeBrand.name} Stock Receipt` : 'Stock Receipt'}
@@ -463,7 +463,7 @@ export default function StockReceipt() {
                       <p className="text-sm font-bold text-amber-900 tabular-nums">{formatCurrency(liveDepositValue)}</p>
                     </div>
                     <span className="text-amber-700 font-bold text-sm">=</span>
-                    <p className="text-base font-bold text-amber-900 tabular-nums shrink-0">{formatCurrency(totalAmount + liveDepositValue)}</p>
+                    <p className="text-base font-bold text-amber-900 tabular-nums flex-shrink-0">{formatCurrency(totalAmount + liveDepositValue)}</p>
                   </>
                 )}
               </div>
@@ -551,7 +551,7 @@ export default function StockReceipt() {
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 placeholder="Search product or category…"
-                className="w-full pl-8 pr-7 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:border-transparent placeholder:text-slate-300"
+                className="w-full pl-8 pr-7 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent placeholder:text-slate-300"
               />
               {search && (
                 <button onClick={() => setSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
@@ -576,7 +576,7 @@ export default function StockReceipt() {
             <button
               onClick={handleSave}
               disabled={dateLocked || saving || loading || !activeRoute || (displayTotalUnits === 0 && !savedRouteIds.has(activeRoute?.id))}
-              className="flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold px-4 py-1.5 rounded-xl transition text-sm shadow-xs whitespace-nowrap"
+              className="flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold px-4 py-1.5 rounded-xl transition text-sm shadow-sm whitespace-nowrap"
             >
               {saving ? <TumblerSpinner size={14} /> : <Save size={14} />}
               {saving ? 'Saving…' : `Save Route ${activeRoute?.routeNumber ?? '—'}`}
@@ -606,7 +606,7 @@ export default function StockReceipt() {
       {/* ── No routes configured ── */}
       {!routesPending && activeBrand && !hasRoutes && (
         <div className="mx-4 mt-4 bg-white rounded-2xl border border-amber-200 px-5 py-6 flex items-start gap-3">
-          <AlertCircle size={20} className="text-amber-500 shrink-0 mt-0.5" />
+          <AlertCircle size={20} className="text-amber-500 flex-shrink-0 mt-0.5" />
           <div>
             <p className="text-sm font-bold text-slate-800">No routes configured for {activeBrand.name}</p>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -619,7 +619,7 @@ export default function StockReceipt() {
       {/* ── No active products ── */}
       {!loading && !routesPending && activeBrand && hasRoutes && products.length === 0 && (
         <div className="mx-4 mt-4 bg-white rounded-2xl border border-amber-200 px-5 py-6 flex items-start gap-3">
-          <AlertCircle size={20} className="text-amber-500 shrink-0 mt-0.5" />
+          <AlertCircle size={20} className="text-amber-500 flex-shrink-0 mt-0.5" />
           <div>
             <p className="text-sm font-bold text-slate-800">No active products for {activeBrand.name}</p>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -631,7 +631,7 @@ export default function StockReceipt() {
 
       {/* ── Table ── */}
       {hasRoutes && products.length > 0 && (
-        <div className="mx-4 mb-4 mt-3 bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
+        <div className="mx-4 mb-4 mt-3 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
           <div className="overflow-x-auto overflow-y-auto max-h-[65vh]" style={{ WebkitOverflowScrolling: 'touch' }}>
             <table className="w-full text-sm border-separate border-spacing-0" style={{ minWidth: 560 }}>
               <colgroup>
@@ -681,7 +681,7 @@ export default function StockReceipt() {
                           <td colSpan={COL_COUNT} className="border-l-4 border-emerald-500 bg-gray-50 border-b border-gray-200 px-4 py-2.5">
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="sticky left-4 flex items-center gap-2">
-                                {isCollapsed ? <ChevronRight size={13} className="text-slate-400 shrink-0" /> : <ChevronDown size={13} className="text-slate-400 shrink-0" />}
+                                {isCollapsed ? <ChevronRight size={13} className="text-slate-400 flex-shrink-0" /> : <ChevronDown size={13} className="text-slate-400 flex-shrink-0" />}
                                 <span className="text-xs font-bold uppercase tracking-wide text-gray-800">{category}</span>
                               </span>
                               <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-normal">{items.length} items</span>
@@ -734,7 +734,7 @@ export default function StockReceipt() {
                                     }}
                                     onKeyDown={e => handleKeyDown(e, p.id)}
                                     step="1" min="0" placeholder="0"
-                                    className={`w-16 text-center px-1.5 py-1.5 border rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:border-transparent tabular-nums transition-all placeholder:text-gray-300 bg-white border-gray-200 ${activeColor.ring} ${locked ? 'font-extrabold text-black disabled:opacity-100 disabled:[-webkit-text-fill-color:#000] disabled:placeholder:[-webkit-text-fill-color:#d1d5db]' : 'font-bold text-gray-800'}`}
+                                    className={`w-16 text-center px-1.5 py-1.5 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent tabular-nums transition-all placeholder:text-gray-300 bg-white border-gray-200 ${activeColor.ring} ${locked ? 'font-extrabold text-black disabled:opacity-100 disabled:[-webkit-text-fill-color:#000] disabled:placeholder:[-webkit-text-fill-color:#d1d5db]' : 'font-bold text-gray-800'}`}
                                   />
                                   <span className="text-xs text-gray-400">
                                     {p.unitType === 'piece' ? 'pcs' : p.unitType === 'gram' ? 'pkts' : 'units'}

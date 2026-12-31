@@ -111,9 +111,9 @@ export default function SalesmanDayBalance() {
     <div className="flex flex-col h-full bg-slate-100">
 
       {/* Page header */}
-      <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 shrink-0">
+      <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
         <div className="flex items-center gap-2.5">
-          <Wallet size={17} className="text-emerald-300 shrink-0" />
+          <Wallet size={17} className="text-emerald-300 flex-shrink-0" />
           <div>
             <h1 className="text-sm font-bold text-white leading-tight">Day Balance</h1>
             <p className="text-emerald-300 text-xs">Outstanding, paid and remaining per salesman</p>
@@ -123,8 +123,8 @@ export default function SalesmanDayBalance() {
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 bg-red-50 border-b border-red-200 text-red-700 px-4 py-2.5 text-sm shrink-0">
-          <AlertCircle size={14} className="shrink-0" /> {error}
+        <div className="flex items-center gap-2 bg-red-50 border-b border-red-200 text-red-700 px-4 py-2.5 text-sm flex-shrink-0">
+          <AlertCircle size={14} className="flex-shrink-0" /> {error}
         </div>
       )}
 
@@ -139,14 +139,14 @@ export default function SalesmanDayBalance() {
         <div className="flex flex-col flex-1 min-h-0 p-4 gap-3">
 
           {/* Search */}
-          <div className="relative max-w-sm shrink-0">
+          <div className="relative max-w-sm flex-shrink-0">
             <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Search name or route…"
-              className="w-full pl-8 pr-7 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:border-transparent placeholder:text-slate-300"
+              className="w-full pl-8 pr-7 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent placeholder:text-slate-300"
             />
             {search && (
               <button onClick={() => setSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
@@ -156,7 +156,7 @@ export default function SalesmanDayBalance() {
           </div>
 
           {/* Table */}
-          <div className="flex-1 min-h-0 bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden">
+          <div className="flex-1 min-h-0 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
             <div className="h-full overflow-auto">
               <table className="min-w-full text-sm border-separate border-spacing-0">
                 <thead className="sticky top-0 z-10">
@@ -192,7 +192,7 @@ export default function SalesmanDayBalance() {
                   ) : (
                     decorated.map((r, idx) => (
                       <tr key={r.salespersonId} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/60'}>
-                        <td className={`px-4 py-2.5 border-b border-r border-slate-100 sticky left-0 z-5 ${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50'}`}>
+                        <td className={`px-4 py-2.5 border-b border-r border-slate-100 sticky left-0 z-[5] ${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50'}`}>
                           <p className="text-sm font-semibold text-slate-800 leading-tight">{r.salespersonName}</p>
                           {r.route && <p className="text-xs text-slate-400 leading-tight mt-0.5">{r.route}</p>}
                         </td>

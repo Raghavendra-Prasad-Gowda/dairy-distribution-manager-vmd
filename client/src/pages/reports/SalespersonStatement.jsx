@@ -519,9 +519,9 @@ export default function SalespersonStatement() {
     <div className="flex flex-col h-full">
 
       {/* ── Page header ────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 shrink-0">
+      <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
         <div className="flex items-center gap-2.5">
-          <User size={17} className="text-emerald-300 shrink-0" />
+          <User size={17} className="text-emerald-300 flex-shrink-0" />
           <div>
             <h1 className="text-sm font-bold text-white leading-tight">Salesperson Statement</h1>
             <p className="text-emerald-300 text-xs">Account statement per salesperson</p>
@@ -534,7 +534,7 @@ export default function SalespersonStatement() {
 
       {/* ── Left panel: salesperson list, collapsible ────────────────── */}
       <div
-        className={`flex flex-col shrink-0 border-r border-slate-200 bg-white overflow-hidden transition-all duration-200 ${
+        className={`flex flex-col flex-shrink-0 border-r border-slate-200 bg-white overflow-hidden transition-all duration-200 ${
           sidebarCollapsed ? 'w-0 border-r-0' : 'w-64'
         }`}
       >
@@ -548,7 +548,7 @@ export default function SalespersonStatement() {
                   value={search}
                   onChange={e => setSearch(e.target.value)}
                   placeholder="Search name or route…"
-                  className="w-full pl-8 pr-7 py-2 border border-slate-200 rounded-lg text-xs focus:outline-hidden focus:ring-2 focus:ring-emerald-400 bg-slate-50"
+                  className="w-full pl-8 pr-7 py-2 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-slate-50"
                 />
                 {search && (
                   <button onClick={() => setSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
@@ -617,7 +617,7 @@ export default function SalespersonStatement() {
           <>
           {selectedSpObj && (
             <div className="flex items-center gap-2.5 px-5 py-3 bg-emerald-700">
-              <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-white text-xs font-bold shrink-0">
+              <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
                 {getInitials(selectedSpObj.name)}
               </div>
               <div>
@@ -641,7 +641,7 @@ export default function SalespersonStatement() {
             </div>
 
             {/* ── View switcher ───────────────────────────────────────── */}
-            <div className="flex flex-wrap bg-white border border-slate-200 rounded-xl shadow-xs p-1 gap-1 max-w-xl">
+            <div className="flex flex-wrap bg-white border border-slate-200 rounded-xl shadow-sm p-1 gap-1 max-w-xl">
               <button
                 onClick={() => setView('balance')}
                 className={`flex-1 flex items-center justify-center gap-1.5 text-xs font-bold py-2 rounded-lg transition ${
@@ -670,7 +670,7 @@ export default function SalespersonStatement() {
 
             {error && (
               <div className="flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm">
-                <AlertCircle size={15} className="shrink-0" /> {error}
+                <AlertCircle size={15} className="flex-shrink-0" /> {error}
               </div>
             )}
 
@@ -697,7 +697,7 @@ export default function SalespersonStatement() {
                 {expandableIndices.length > 0 && (
                   <button
                     onClick={allExpanded ? collapseAll : expandAll}
-                    className="flex items-center gap-1 text-xs font-semibold text-slate-300 hover:text-white transition whitespace-nowrap shrink-0"
+                    className="flex items-center gap-1 text-xs font-semibold text-slate-300 hover:text-white transition whitespace-nowrap flex-shrink-0"
                   >
                     {allExpanded
                       ? <><ChevronRight size={13} /> Collapse All</>

@@ -21,7 +21,7 @@ export default function DateSelector({ date, onChange, showNavigation = true, da
   const pill    = dark
     ? 'relative flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-700/50 border border-emerald-600 hover:border-emerald-400 cursor-pointer transition select-none group'
     : 'relative flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 cursor-pointer transition select-none group';
-  const calIcon = dark ? 'text-emerald-300 shrink-0' : 'text-slate-400 group-hover:text-emerald-500 transition shrink-0';
+  const calIcon = dark ? 'text-emerald-300 flex-shrink-0' : 'text-slate-400 group-hover:text-emerald-500 transition flex-shrink-0';
   const dateText = dark ? 'text-sm font-semibold text-white whitespace-nowrap' : 'text-sm font-semibold text-slate-700 whitespace-nowrap';
   const todayBtn = dark
     ? 'ml-1 text-xs font-semibold text-emerald-200 hover:text-white px-2 py-1.5 rounded-lg hover:bg-emerald-700 transition whitespace-nowrap'
