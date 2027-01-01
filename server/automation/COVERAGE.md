@@ -3,8 +3,8 @@
 Every test in `server/tests/playwright` (**1,450 tests in 54 spec files**) was reviewed against this
 suite. This page says, file by file, where each one is covered and what is deliberately not.
 
-The suite has **908 scenarios** in 27 features (outline rows counted). Of those, 894 run in the staging
-gate; 10 are `@known-defect` and 4 are `@shared-state` (see the README).
+The suite has **1,133 scenarios** in 30 features (outline rows counted). Of those, 1,128 run in the staging
+gate and 5 are `@shared-state` (see the README).
 
 Legend: **Covered** = the behaviour is exercised against the real database. **Not ported** = see the
 reason in the last column; those tests stay in `server/tests` and still run on every PR.
@@ -70,13 +70,13 @@ To avoid testing the same behaviour twice, the mocked suite was cut from 1,450 t
 | `accountant` | 31 | `accountant`, `accountant-date-limits` (real accountant session; every refused endpoint, the reads still allowed, creating one via Admin Users; stock receipts and dairy refused, no stock entry add/change/delete, today-only lock/unlock and payments,  bill delete, bulk top-up or un-finalize) | Nothing structural: the mocked spec only repeats the 403 gating and checks the `assertFullAdmin` unit and the `accountant` Zod enum value. The 12 AM (midnight) IST expiry of unlocks needs a controlled clock, so it stays in the mocked spec. |
 | `accountant` (dairy payment lock) | — | `dairy-payment-lock` (admin lock/unlock, validation, roles) | The accountant's own-payment and submit rules are unreachable while the Dairy module is closed to them, so they are not tested. |
 | `accountant` (collection lock) | — | `collection-lock` (own edit/delete, locked and future dates, admin lock/unlock, validation, roles) | A payment with no recorded author needs the mocked spec. |
-| `security` | 15 | `security`, `dairy-ledger`, `salesperson-ledger`, `known-defects` | Rate-limit exhaustion (login, PIN) and CORS: they lock the shared address / depend on environment configuration. The 10 KB body limit is in `known-defects` because the API answers 500. |
+| `security` | 15 | `security`, `dairy-ledger`, `salesperson-ledger` | Rate-limit exhaustion (login, PIN) and CORS: they lock the shared address / depend on environment configuration. |
 | `salespersonBalance` | 16 | `salesperson-ledger`, matrix | "Computed fallback adds top-ups" (same reason as `dairyBalance`). |
 | `dairyDepositTopUps` | 15 | `dairy-ledger`, `deposit-summary`, matrix | none |
 | `statementTopUps` | 14 | `reports`, `dairy-ledger`, `salesperson-ledger` | none |
 | `salespersonResetLedger` | 13 | `salesperson-ledger`, `salespeople`, matrix | none |
 | `clientErrors` | 10 | `client-errors` | The per-address rate limit. |
-| `errorHandler` | 6 | `security`, `dairy-ledger`, `health` | "Unexpected error is a generic 500 with no stack" is a unit test of the handler; the only way to trigger it through the API is a bug (see `known-defects`). |
+| `errorHandler` | 6 | `security`, `dairy-ledger`, `health` | "Unexpected error is a generic 500 with no stack" is a unit test of the handler; there is no request that triggers it through the API. |
 | `dispatchDayFinalization` | 5 | `dispatch-day-finalization` (@shared-state), `reports-detail` | none |
 | `health` | 4 | `health` | "Readiness is 503 when the database is down": cannot be provoked on a healthy deployment. |
 | `salespeoplePasswordRules` | 5 | `salespeople` | none |
@@ -87,14 +87,11 @@ To avoid testing the same behaviour twice, the mocked suite was cut from 1,450 t
 | `runtimeStats` | 2 | none | CPU and memory log line: not observable through the API. |
 | `signInLogging` | 2 | none | The `signIn` fields a session adds to the access log: not observable through the API. |
 
-## Findings recorded as known defects (`known-defects.feature`)
+## Findings the suite has turned up
 
-Written against the real backend, correct behaviour asserted, currently failing:
+Malformed JSON and oversized bodies answering 500, impossible calendar dates being accepted, ids like `12abc` being
+read as `12`, and routes with stock being deletable were all recorded here as known defects and are now fixed; their
+scenarios are part of the gate (`security.feature`, `route-management.feature`).
 
-1. Malformed JSON body → **500** (should be 400).
-2. Body over 10 KB → **500** (should be 413).
-3. A date that does not exist (`2026-02-30`) is **stored as another day**; `2026-13-45` → 500.
-4. Ids with trailing characters (`/routes/12abc`, `/routes/1.5`) are **read as 12 and 1** instead of
-   being refused, so a mistyped id can edit or delete a different record.
-5. `POST /products` silently ignores `depositEnabled` (it can only be set by editing the product). Not
-   asserted as a scenario because it may be intentional; `dairy-ledger` documents the working path.
+One observation stays open: `POST /products` ignores `depositEnabled` (it can only be set by editing the product).
+It may be intentional, so no scenario asserts either way; `dairy-ledger` covers the working path.

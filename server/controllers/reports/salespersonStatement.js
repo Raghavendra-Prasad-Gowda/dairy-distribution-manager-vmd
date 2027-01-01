@@ -1,7 +1,7 @@
 'use strict';
 
 const asyncHandler = require('../../middleware/asyncHandler');
-const { parseId } = require('../../utils/validate');
+const { parseId, parseDate } = require('../../utils/validate');
 const AppError = require('../../utils/AppError');
 const prisma = require('../../lib/prisma');
 const { buildCategoryOrderMap, getCategoryOrder } = require('../../utils/productLayout');
@@ -13,8 +13,8 @@ const salespersonStatement = asyncHandler(async (req, res) => {
   if (!salespersonId || !from || !to) throw new AppError('salespersonId, from, and to are required', 400);
 
   const spId = parseId(salespersonId, 'Salesperson ID');
-  const fromDate = new Date(from);
-  const toDate = new Date(to);
+  const fromDate = parseDate(from, 'from');
+  const toDate = parseDate(to, 'to');
 
   const [balances, allDispatches, allPayments, allCategories] = await Promise.all([
     prisma.salespersonBalance.findMany({

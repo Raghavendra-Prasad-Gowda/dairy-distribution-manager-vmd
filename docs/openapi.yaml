@@ -19,8 +19,8 @@ info:
     - All money fields are decimal-precision (never floats in the DB); JSON
       responses serialize them as JS numbers.
     - Authentication: a JWT is required on every route except `POST /auth/login`
-      and `POST /errors/client`. Send it as an httpOnly cookie (`token`, set
-      automatically on login) or `Authorization: Bearer <token>`. Tokens expire
+      the MFA sign-in steps and `POST /errors/client`. Send it as
+      `Authorization: Bearer <token>`; the login cookie is not honoured. Tokens expire
       after 2 hours.
     - Roles: `superadmin` > `admin` > `accountant` (admin minus, for now, the Dairy module (stock receipts except availability, dairy balance, dairy payments), Profit & Loss, Dairy Reports, product edit, price edit) > `dispatcher` / `salesman`. Endpoints below
       document the minimum role required; superadmin can always do what admin can.
@@ -38,7 +38,6 @@ servers:
 
 security:
   - bearerAuth: []
-  - cookieAuth: []
 
 tags:
   - name: Auth
@@ -57,6 +56,7 @@ tags:
   - name: Salesperson Payments
   - name: Salesperson Statement
   - name: Reports
+  - name: Bills
   - name: PIN
   - name: Routes
   - name: Admin Users
@@ -81,7 +81,7 @@ paths:
                 password: { type: string }
       responses:
         '200':
-          description: Logged in — sets an httpOnly `token` cookie and also returns the token in the body
+          description: Logged in — the token is returned in the body
           content:
             application/json:
               schema:
@@ -99,6 +99,59 @@ paths:
                           salespersonId: { type: integer, nullable: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '429': { description: Rate limited — 20 attempts/hour }
+  /auth/mfa/verify:
+    post:
+      tags: [Auth]
+      summary: Exchange an mfaToken and a TOTP or backup code for a session
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mfaToken, code]
+              properties:
+                mfaToken: { type: string }
+                code: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/mfa/setup-required:
+    post:
+      tags: [Auth]
+      summary: Start the forced MFA enrolment (returns otpauth URL and QR code)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mfaToken]
+              properties:
+                mfaToken: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/mfa/confirm-required:
+    post:
+      tags: [Auth]
+      summary: Finish the forced MFA enrolment (returns the session and backup codes)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mfaToken, code]
+              properties:
+                mfaToken: { type: string }
+                code: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /auth/change-password:
     post:
       tags: [Auth]
@@ -1112,6 +1165,59 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/Success' }
 
+  # ── Bills ─────────────────────────────────────────────────────────────────
+  /bills:
+    get:
+      tags: [Bills]
+      summary: Bill history, newest first (admin)
+      parameters:
+        - { name: salespersonId, in: query, required: false, schema: { type: integer } }
+      responses:
+        '200': { $ref: '#/components/responses/SuccessList' }
+    post:
+      tags: [Bills]
+      summary: Issue a bill; its lines are frozen at this moment (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [salespersonId, from, to]
+              properties:
+                salespersonId: { type: integer }
+                from: { type: string, format: date }
+                to: { type: string, format: date }
+                partyName: { type: string, maxLength: 120 }
+                poNumber: { type: string, maxLength: 50 }
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /bills/preview:
+    get:
+      tags: [Bills]
+      summary: Bill for a date range without saving it (admin)
+      parameters:
+        - { name: salespersonId, in: query, required: true, schema: { type: integer } }
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /bills/{id}:
+    get:
+      tags: [Bills]
+      summary: One saved bill (admin)
+      parameters: [{ $ref: '#/components/parameters/IdPath' }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+    delete:
+      tags: [Bills]
+      summary: Delete a bill (admin, not accountant)
+      parameters: [{ $ref: '#/components/parameters/IdPath' }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+
   # ── PIN ───────────────────────────────────────────────────────────────────
   /pin/verify:
     post:
@@ -1130,6 +1236,79 @@ paths:
         '200': { $ref: '#/components/responses/Success' }
         '400': { description: Incorrect PIN }
         '429': { description: Rate limited — 20 wrong attempts/15 min }
+
+  /pin/verify-pl:
+    post:
+      tags: [PIN]
+      summary: Verify the Profit & Loss PIN (admin, not accountant)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pin]
+              properties:
+                pin: { oneOf: [{ type: string }, { type: integer }] }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { description: Incorrect PIN }
+        '429': { description: Rate limited — 20 wrong attempts/15 min }
+  /pin/settings:
+    get:
+      tags: [PIN]
+      summary: Whether the P&L PIN gate is on (admin)
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+    put:
+      tags: [PIN]
+      summary: Turn the P&L PIN gate on or off (superadmin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [plPinEnabled]
+              properties:
+                plPinEnabled: { type: boolean }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /pin/update:
+    put:
+      tags: [PIN]
+      summary: Change the edit PIN (superadmin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPin, newPin]
+              properties:
+                currentPin: { oneOf: [{ type: string }, { type: integer }] }
+                newPin: { oneOf: [{ type: string }, { type: integer }] }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /pin/update-pl:
+    put:
+      tags: [PIN]
+      summary: Change the Profit & Loss PIN (superadmin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPin, newPin]
+              properties:
+                currentPin: { oneOf: [{ type: string }, { type: integer }] }
+                newPin: { oneOf: [{ type: string }, { type: integer }] }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
 
   # ── Routes ────────────────────────────────────────────────────────────────
   /routes:
@@ -1168,9 +1347,11 @@ paths:
     delete:
       tags: [Routes]
       summary: Delete a route (admin)
+      description: Refused while stock has been received on the route; set `isActive` to false instead.
       parameters: [{ $ref: '#/components/parameters/IdPath' }]
       responses:
         '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
 
   # ── Admin Users ───────────────────────────────────────────────────────────
   /admin-users:
@@ -1209,6 +1390,75 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/Success' }
 
+  /admin-users/{id}/mfa-required:
+    put:
+      tags: [Admin Users]
+      summary: Require or lift MFA on another account (superadmin)
+      parameters: [{ $ref: '#/components/parameters/IdPath' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [required]
+              properties:
+                required: { type: boolean }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /admin-users/{id}/unlock:
+    put:
+      tags: [Admin Users]
+      summary: Clear a lock-out (superadmin)
+      parameters: [{ $ref: '#/components/parameters/IdPath' }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+  /admin-users/mfa/status:
+    get:
+      tags: [Admin Users]
+      summary: MFA state of the calling superadmin
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+  /admin-users/mfa/setup:
+    post:
+      tags: [Admin Users]
+      summary: Start enrolling your own authenticator
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+  /admin-users/mfa/confirm:
+    post:
+      tags: [Admin Users]
+      summary: Confirm enrolment with a 6-digit code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /admin-users/mfa/disable:
+    post:
+      tags: [Admin Users]
+      summary: Turn off your own MFA
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
   # ── Client Errors ─────────────────────────────────────────────────────────
   /errors/client:
     post:
@@ -1235,10 +1485,6 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-    cookieAuth:
-      type: apiKey
-      in: cookie
-      name: token
 
   parameters:
     IdPath:

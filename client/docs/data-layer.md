@@ -57,6 +57,7 @@ while `Waking`. Once that screen hides it disarms, so ordinary slow requests lat
 | `useApiResource(url, opts)` | One GET | `{ data, loading, error, refetch, setData }` |
 | `useApiResources(urls, opts)` | Several GETs in lockstep | same, `select` receives payloads in URL order |
 | `useMutation(fn, opts)` | Writes | `{ mutate, loading, error }`; `mutate` resolves `{ ok, result }` / `{ ok:false, error }` |
+| `useAccountantPaymentLock({ endpoint, idField, id, role, today, allEndpoint })` | The accountant's per-date payment lock | `{ blockedMessage, setFormDate, bar, … }` |
 | `useDisclosure(initial)` | Modal open state | `{ isOpen, open, close, toggle }` |
 | `usePaymentFilters(payments, opts)` | Payment list filters + paging | filters, `pagedPayments`, `clearFilters`… |
 

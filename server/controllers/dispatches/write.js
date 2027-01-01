@@ -11,13 +11,8 @@ const { audit } = require('../../utils/audit');
 const { salesmanPriceMismatches, flagPrices } = require('../../utils/riskAlerts');
 const { isEffectivelyLocked, resolveSalespersonItemPricing } = require('./_shared');
 
-// ACCEPTED RISK (deliberate, not a TODO): stockGuard.validateDispatchStock exists
-// and is fully implemented, but is NOT called here. The dairy owner reviewed
-// enabling a hard oversell block on 2026-08-16 and chose to keep dispatches
-// unconstrained by received-stock quantity for now — dispatchers/admins may
-// still enter more than was received, and the app will not reject it. This is
-// an intentional product decision, not an oversight. If it's ever revisited,
-// services/stockGuard.js is ready to wire in at the point marked below.
+// ACCEPTED RISK (deliberate, not a TODO): dispatch quantities are not checked against received stock. The dairy
+// owner decided this on 2026-08-16 (docs/11-architecture-decisions.md, ADR-009).
 
 // The accountant only locks and unlocks entries; the quantities are the salesman's.
 function refuseAccountant(req) {
@@ -112,10 +107,6 @@ const createOrUpdate = asyncHandler(async (req, res) => {
     });
     return res.json({ success: true, data: { message: 'Stock entry cleared' } });
   }
-
-  // Stock-availability guard: see the ACCEPTED RISK note at the top of this
-  // file — deliberately not wired in. services/stockGuard.js#validateDispatchStock
-  // is fully implemented and ready to call here if this is revisited.
 
   // Read before the items are replaced: a price kept from the saved entry is not a change.
   const keptPrices = existing && req.user.role !== 'salesman'

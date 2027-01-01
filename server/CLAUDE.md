@@ -28,7 +28,6 @@ server/
 │   ├── balanceService.js   # Balance cascade logic (dairy + salesperson)
 │   ├── paymentLedger.js    # Shared payment date-change cascade + bulk-entity validation
 │   ├── depositRules.js     # Deposit qualification + per-line deposit
-│   ├── stockGuard.js       # Dispatch stock check — deliberately not wired in
 │   ├── dispatchDayFinalization.js
 │   ├── mfaService.js       # TOTP + backup codes
 │   └── accountLockService.js
@@ -54,6 +53,9 @@ server/
 - **Routes** (`routes/*.js`): path + HTTP method + guard middleware + controller reference only. Zero logic.
   The one historical exception is `routes/clientErrors.js` (public crash beacon with its own limiter) — do not add more.
 - **Controllers** (`controllers/*.controller.js`): all handler logic, DB calls, response formatting.
+- **Input from the URL:** ids go through `parseId`, dates through `parseDate` / `isCalendarDate` (`utils/validate.js`);
+  refusals are thrown as `AppError`, never written with `res.status(4xx)` by hand.
+- **Formatting:** Prettier; `npm run format:check` runs in `npm run check` and PR CI.
   Large domains are split into a sub-folder (`controllers/dispatches/`, `controllers/reports/`) that the
   `*.controller.js` file re-exports — follow that pattern instead of growing a single file past ~500 lines.
 - Never put business logic in route files.

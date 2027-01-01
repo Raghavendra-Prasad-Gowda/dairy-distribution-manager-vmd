@@ -43,7 +43,6 @@ flowchart LR
 | Salesman users | `pages/setup/SalesmanUsersSetup.jsx` | admin | Accounts, credentials, drag-to-reorder |
 | Salesman prices | `pages/setup/SalesmanPricesSetup.jsx` + `salesmanPrices/*` | admin | Price table, history, copy, bulk update, **Exception Manager**, global access |
 | Admin users | `pages/setup/AdminUsersSetup.jsx` | superadmin | Accounts, MFA required, unlock, own MFA, PIN settings |
-| Rate master | `pages/dairy/PriceSetup.jsx` | — | ⚠️ Tested but **not routed** |
 
 ## 📊 Reports
 

@@ -57,6 +57,7 @@ function createMockPrisma() {
       deleteMany: mockFn(),
       aggregate:  mockFn(),
       groupBy:    mockFn(),
+      count:      mockFn(),
     },
     stockReceiptLock: {
       findUnique: mockFn(),

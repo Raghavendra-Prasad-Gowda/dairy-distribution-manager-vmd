@@ -7,14 +7,12 @@
  * `:id` route param goes through parseId; every POST/PUT body goes through
  * validate + a Zod schema), yet neither had a dedicated test file — only
  * incidental coverage via specific endpoints' "non-numeric ID → 400" cases.
- * This pins parseId's actual boundary behaviour (some of it — decimal and
- * trailing-garbage truncation — is more lenient than it looks at a glance,
- * since it's built on parseInt) and validate()'s error-shaping contract.
+ * This pins parseId's and parseDate's boundaries and validate()'s error-shaping contract.
  */
 
 const { expect } = require('@playwright/test');
 const { setupSuite } = require('../helpers/test-setup');
-const { parseId, validate, schemas } = require('../../utils/validate');
+const { parseId, parseDate, isCalendarDate, validate, schemas } = require('../../utils/validate');
 const { getIndiaDateStr, getIndiaTomorrowStr } = require('../../utils/dateUtils');
 
 const { test } = setupSuite();
@@ -41,21 +39,25 @@ test.describe('parseId — rejected input', () => {
   }
 });
 
-test.describe('parseId — parseInt-inherited leniency (documented, not a bug fix)', () => {
-  // parseId is built on parseInt(value, 10), which stops at the first
-  // non-digit character rather than rejecting the whole string. These pin
-  // the actual current behaviour so a refactor can't silently change it
-  // without a failing test flagging the change either way.
-  test('"1.5" truncates to 1 rather than being rejected', () => {
-    expect(parseId('1.5')).toBe(1);
-  });
+test.describe('parseId — only whole digit strings', () => {
+  // parseInt would read these as 1, 5 and 1: a mistyped id could then change a different record.
+  for (const bad of ['1.5', '5abc', '1e3', '0x1']) {
+    test(`rejects ${JSON.stringify(bad)}`, () => {
+      expect(() => parseId(bad)).toThrow('Invalid ID');
+    });
+  }
+});
 
-  test('"5abc" truncates to 5 rather than being rejected — trailing garbage is silently dropped', () => {
-    expect(parseId('5abc')).toBe(5);
-  });
+test.describe('isCalendarDate / parseDate', () => {
+  for (const bad of ['2026-02-30', '2026-13-45', '2026-00-10', '30-01-2026', '', undefined]) {
+    test(`rejects ${JSON.stringify(bad)}`, () => {
+      expect(isCalendarDate(bad)).toBe(false);
+      expect(() => parseDate(bad, 'from')).toThrow('from must be a valid date');
+    });
+  }
 
-  test('"1e3" parses as 1, not 1000 — scientific notation is not understood', () => {
-    expect(parseId('1e3')).toBe(1);
+  test('accepts a leap day and returns it as a UTC date', () => {
+    expect(parseDate('2028-02-29').toISOString()).toBe('2028-02-29T00:00:00.000Z');
   });
 });
 

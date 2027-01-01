@@ -79,7 +79,7 @@ Status: ✅ covered by a UI journey · 🟡 partly · ⏭️ left to another sui
 | Flow | Where | Reason |
 |---|---|---|
 | Finalize the day | `server/automation` (`@shared-state`) | locks every salesperson's entry on a shared environment |
-| Dispatch above available stock is refused | none | `stockGuard` is intentionally not wired in (accepted risk in `controllers/dispatches/write.js`) |
+| Dispatch above available stock is refused | none | Not enforced by design (`docs/11-architecture-decisions.md`, ADR-009) |
 | MFA enrolment, lock-out after 5 wrong passwords | `server/tests` (mocked) | would lock the shared E2E accounts |
 | Brand creation, PIN change, ledger reset | `server/automation` | one-way / destructive on shared data |
 | Wrong-PIN refusals | `server/automation`, Vitest `PinModal` | no longer exercised in the browser; keeps the PIN-check budget free |

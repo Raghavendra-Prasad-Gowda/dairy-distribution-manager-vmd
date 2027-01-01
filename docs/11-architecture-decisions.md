@@ -102,8 +102,8 @@ timeline
 ## ADR-009 — No oversell guard on dispatch
 
 - **Context:** Received stock may be entered late or in a different order than dispatch.
-- **Decision (owner, 2026-08-16):** Do not block dispatch quantities above received stock. `stockGuard` is implemented
-  and ready but not wired.
+- **Decision (owner, 2026-08-16):** Do not block dispatch quantities above received stock. The unused
+  `stockGuard` service was removed later; git history has it if the decision is revisited.
 - **Consequences:** ✅ operations never blocked by data-entry order. ⚠️ the stock balance report must be reviewed.
 
 ## ADR-010 — No global state library on the client

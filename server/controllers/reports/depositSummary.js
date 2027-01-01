@@ -1,7 +1,7 @@
 'use strict';
 
 const asyncHandler = require('../../middleware/asyncHandler');
-const { parseId } = require('../../utils/validate');
+const { parseId, parseDate } = require('../../utils/validate');
 const AppError = require('../../utils/AppError');
 const prisma = require('../../lib/prisma');
 const { qualifiesForDeposit, calculateLineDeposit, depositRateOn } = require('../../services/depositRules');
@@ -13,8 +13,8 @@ const depositSummary = asyncHandler(async (req, res) => {
   if (!brandId || !from || !to) throw new AppError('brandId, from, and to are required', 400);
 
   const id = parseId(brandId, 'Brand ID');
-  const fromDate = new Date(from);
-  const toDate   = new Date(to);
+  const fromDate = parseDate(from, 'from');
+  const toDate   = parseDate(to, 'to');
 
   const [brand, categories, receipts, topUps, priorTopUpAgg] = await Promise.all([
     prisma.brand.findUnique({

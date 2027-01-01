@@ -5,6 +5,7 @@ const AppError = require('../../utils/AppError');
 const prisma = require('../../lib/prisma');
 const { buildCategoryOrderMap, getCategoryOrder } = require('../../utils/productLayout');
 const { assertFullAdmin, round2, round3, marginPct } = require('./_shared');
+const { parseDate } = require('../../utils/validate');
 
 /**
  * Profit & loss per salesman over a date range.
@@ -45,8 +46,8 @@ const profitLoss = asyncHandler(async (req, res) => {
   const { from, to } = req.query;
   if (!from || !to) throw new AppError('from and to are required', 400);
 
-  const fromDate = new Date(from);
-  const toDate   = new Date(to);
+  const fromDate = parseDate(from, 'from');
+  const toDate   = parseDate(to, 'to');
 
   const [salespeople, dispatches, allCategories, dairyBalanceAgg] = await Promise.all([
     prisma.salesperson.findMany({

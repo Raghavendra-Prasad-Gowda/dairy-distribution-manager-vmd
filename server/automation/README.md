@@ -7,7 +7,7 @@
 
 | | |
 |---|---|
-| **Scope** | 886 scenarios · 26 features (outline rows counted) |
+| **Scope** | 1,133 scenarios · 30 features (outline rows counted); 1,128 in the staging gate |
 | **Runs** | after every merge to `develop` (gate) · `@smoke` after every merge to `main` |
 | **Target** | any backend origin via `API_BASE_URL` |
 | **Data** | throwaway `E2E-…` fixtures, removed after every scenario |
@@ -61,7 +61,8 @@ Open `target/cucumber-reports/report.html` — a failed scenario carries the exa
 | `reports.feature`, `reports-detail.feature`, `deposit-summary.feature`, `profit-loss.feature`, `bills.feature` | statements, summaries, dispatch sheet, deposit, profit and loss, bills |
 | `dispatch-day-finalization.feature` | finalising / reversing a day (**@shared-state**, run on demand) |
 | `pin.feature`, `client-errors.feature`, `health.feature` | PIN gates, crash-report beacon, liveness / readiness |
-| `known-defects.feature` | correct behaviour the API does **not** have yet (see below) |
+| `collection-lock.feature`, `dairy-payment-lock.feature` | the accountant's per-date locks on collections and dairy payments |
+| `admin-account-security.feature` | MFA and lock-out refusals on admin accounts |
 
 
 ### Deliberately not here
@@ -85,19 +86,10 @@ Open `target/cucumber-reports/report.html` — a failed scenario carries the exa
 | [🛟 Troubleshooting](docs/troubleshooting.md) | Rate limits, cold starts, skips, flaky data, known defects |
 | [🗺️ Coverage map](COVERAGE.md) | Every mocked spec → its live scenarios |
 
-## 🐞 Known defects (`known-defects.feature`)
+## 🐞 Known defects
 
-Correct behaviour the API does **not** have yet; excluded from the gate with `@known-defect`:
-
-1. A request body that is not valid JSON, or is over 10 KB, returns **500** (and posts a 5xx
-   Slack alert) instead of 400 / 413.
-2. A date that does not exist on the calendar is accepted or crashes: `2026-02-30` is **stored as
-   2026-03-02**, and `2026-13-45` returns 500 - the Zod schemas only check the `YYYY-MM-DD` pattern.
-3. An id with trailing characters is read as its leading digits (`/routes/12abc` is route 12, `/routes/1.5`
-   is route 1), because ids are parsed with `parseInt`. A mistyped id can change or delete another record.
-
-
-Fix the server, delete the `@known-defect` tag, and the scenario joins the gate.
+None open. Behaviour the API gets wrong is written as a scenario asserting the **correct** behaviour and tagged
+`@known-defect` (excluded from the gate); fix the server, remove the tag, and it joins the gate.
 
 ## ⚠️ Side effects
 

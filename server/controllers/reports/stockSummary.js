@@ -1,7 +1,7 @@
 'use strict';
 
 const asyncHandler = require('../../middleware/asyncHandler');
-const { parseId } = require('../../utils/validate');
+const { parseId, parseDate } = require('../../utils/validate');
 const AppError = require('../../utils/AppError');
 const prisma = require('../../lib/prisma');
 const { buildCategoryOrderMap, getCategoryOrder } = require('../../utils/productLayout');
@@ -16,8 +16,8 @@ const stockSummary = asyncHandler(async (req, res) => {
   const toStr   = to   ?? date;
   if (!fromStr) throw new AppError('from (or date) query param is required', 400);
 
-  const fromDate    = new Date(fromStr);
-  const toDate      = new Date(toStr);
+  const fromDate    = parseDate(fromStr, 'from');
+  const toDate      = parseDate(toStr, 'to');
   const brandFilter = brandId ? parseId(brandId, 'Brand ID') : null;
   const routeFilter = routeId != null && routeId !== '' ? parseId(routeId, 'Route ID') : null;
 

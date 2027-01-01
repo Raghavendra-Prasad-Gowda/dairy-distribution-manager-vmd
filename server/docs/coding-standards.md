@@ -97,7 +97,7 @@ products.sort(compareProductsByLayout(catOrder));
 | Tool | Config | Command |
 |---|---|---|
 | ESLint 10 (flat) | `eslint.config.js` — `no-console`, `prefer-const`, `eqeqeq` | `npm run lint` |
-| Prettier | `.prettierrc.json`, `.prettierignore` | `npm run format` |
+| Prettier | `.prettierrc.json`, `.prettierignore` | `npm run format`; checked by `npm run format:check` (part of `npm run check` and PR CI) |
 | Timezone lint | `scripts/check-timezone-safety.js` | `npm run lint:tz` |
 
 ## 5. 👀 Review checklist

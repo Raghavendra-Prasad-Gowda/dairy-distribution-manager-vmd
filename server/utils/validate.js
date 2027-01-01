@@ -4,15 +4,19 @@ const { getIndiaDateStr, getIndiaTomorrowStr } = require('./dateUtils');
 
 // ─── Shared building blocks ──────────────────────────────────────────────────
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
-const dateString = (msg = 'Date must be YYYY-MM-DD') => z.string().regex(DATE_REGEX, msg);
+/** True for a YYYY-MM-DD string naming a day that exists (`2026-02-30` and `2026-13-01` do not). */
+function isCalendarDate(value) {
+  if (typeof value !== 'string' || !DATE_REGEX.test(value)) return false;
+  const time = Date.parse(`${value}T00:00:00Z`);
+  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value);
+}
+const dateString = (msg = 'Date must be YYYY-MM-DD') =>
+  z.string().regex(DATE_REGEX, msg).refine(isCalendarDate, { message: 'Date does not exist' });
 // For price effective-from fields: must be today (IST) or later. Past dates
 // would either re-bill historical transactions or sit invisible — we disallow
 // both at the schema boundary.
 const todayOrLaterDateString = (msg = 'Effective date must be today or later') =>
-  z
-    .string()
-    .regex(DATE_REGEX, 'Date must be YYYY-MM-DD')
-    .refine((v) => v >= getIndiaDateStr(), { message: msg });
+  dateString().refine((v) => v >= getIndiaDateStr(), { message: msg });
 // For stock receipts and dispatches: no one can physically receive or hand
 // out stock they don't have yet, so a date can't run ahead of "today or
 // tomorrow" (tomorrow stays allowed so an entry made just after IST midnight
@@ -22,10 +26,7 @@ const todayOrLaterDateString = (msg = 'Effective date must be today or later') =
 const notBeyondTomorrowDateString = (
   msg = 'You can only enter stock for today or tomorrow. Please pick an earlier date.'
 ) =>
-  z
-    .string()
-    .regex(DATE_REGEX, 'Date must be YYYY-MM-DD')
-    .refine((v) => v <= getIndiaTomorrowStr(), { message: msg });
+  dateString().refine((v) => v <= getIndiaTomorrowStr(), { message: msg });
 const PAYMENT_MODES = ['Cash', 'UPI', 'NEFT', 'RTGS', 'Cheque', 'Online'];
 const paymentMode = z.enum(PAYMENT_MODES).optional();
 const shortText = z.string().max(500).optional();
@@ -516,9 +517,17 @@ function validate(schema, req, res) {
  * Throws AppError(400) on invalid input.
  */
 function parseId(value, name = 'ID') {
-  const id = parseInt(value, 10);
-  if (isNaN(id) || id <= 0) throw new AppError(`Invalid ${name}`, 400);
+  // The whole string must be digits: parseInt alone would read "12abc" and "1.5" as 12 and 1.
+  const text = String(value).trim();
+  const id = Number(text);
+  if (!/^\d+$/.test(text) || id <= 0) throw new AppError(`Invalid ${name}`, 400);
   return id;
 }
 
-module.exports = { schemas, validate, parseId };
+/** A required YYYY-MM-DD query param as a Date, or AppError(400). */
+function parseDate(value, name = 'date') {
+  if (!isCalendarDate(value)) throw new AppError(`${name} must be a valid date (YYYY-MM-DD)`, 400);
+  return new Date(value);
+}
+
+module.exports = { schemas, validate, parseId, parseDate, isCalendarDate };

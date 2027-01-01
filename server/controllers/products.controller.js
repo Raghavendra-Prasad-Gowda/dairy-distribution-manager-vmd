@@ -1,5 +1,5 @@
 const asyncHandler = require('../middleware/asyncHandler');
-const { validate, parseId, schemas } = require('../utils/validate');
+const { validate, parseId, schemas, isCalendarDate } = require('../utils/validate');
 const { depositHistory } = require('../services/depositRules');
 const AppError = require('../utils/AppError');
 const prisma = require('../lib/prisma');
@@ -25,7 +25,7 @@ const getAll = asyncHandler(async (req, res) => {
   if (req.query.brandId) where.brandId = parseId(req.query.brandId, 'Brand ID');
   if (req.query.all === 'true') delete where.isActive;
 
-  const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(req.query.date ?? '') ? req.query.date : null;
+  const dateStr = isCalendarDate(req.query.date) ? req.query.date : null;
   let receivedIds = null;
   let listWhere = where;
   if (dateStr && req.query.all !== 'true') {
@@ -57,7 +57,7 @@ const getAll = asyncHandler(async (req, res) => {
     for (const p of products) p.hasReceiptOnDate = receivedIds.has(p.id);
   }
 
-  if (req.query.date && /^\d{4}-\d{2}-\d{2}$/.test(req.query.date)) {
+  if (isCalendarDate(req.query.date)) {
     const targetDate = new Date(req.query.date);
     const priceRows = await prisma.productCostPrice.findMany({
       where: {

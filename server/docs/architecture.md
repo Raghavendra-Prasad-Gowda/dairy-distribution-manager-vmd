@@ -21,7 +21,7 @@ flowchart TB
         C[validate → authorize → orchestrate → respond → notify]
     end
     subgraph L5["⚙️ Domain — services/"]
-        S[balanceService · paymentLedger · depositRules · stockGuard ·<br/>dispatchDayFinalization · mfaService · accountLockService]
+        S[balanceService · paymentLedger · depositRules · dispatchDayFinalization · mfaService · accountLockService]
     end
     subgraph L6["🧰 Shared — utils/"]
         U[validate · AppError · authz · actor · audit · dateUtils ·<br/>productLayout · billFormat · pagination · mfaCrypto · dbUrl · version]
@@ -103,7 +103,6 @@ flowchart LR
         DF[dispatchDayFinalization]
         MF[mfaService] --> MC[utils/mfaCrypto]
         AL[accountLockService]
-        SG[stockGuard · unwired]
     end
     subgraph Utils
         LY[productLayout]

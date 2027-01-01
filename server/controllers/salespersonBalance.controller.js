@@ -1,10 +1,11 @@
 const asyncHandler = require('../middleware/asyncHandler');
-const { parseId } = require('../utils/validate');
+const { parseId, parseDate } = require('../utils/validate');
 const AppError = require('../utils/AppError');
 const prisma = require('../lib/prisma');
 const { computeSalespersonBalance } = require('../services/balanceService');
 const { assertAdmin } = require('../utils/authz');
 const { getIndiaDayEnd } = require('../utils/dateUtils');
+const { getPaginationParams } = require('../utils/pagination');
 
 /** Serialize a persisted SalespersonBalance row to the numeric snapshot shape. */
 function serializeBalance(existing) {
@@ -49,7 +50,7 @@ const getAll = asyncHandler(async (req, res) => {
   // isActive only describes a salesperson TODAY. For the date asked: anyone active who had joined by
   // that (IST) day, plus anyone with a dispatch or a payment on it even if deactivated since, so a past
   // day keeps what actually happened on it.
-  const balanceDay = new Date(date);
+  const balanceDay = parseDate(date);
   const salespeople = await prisma.salesperson.findMany({
     where: {
       OR: [
@@ -65,7 +66,7 @@ const getAll = asyncHandler(async (req, res) => {
   // findUnique per salesperson (the common path). Only salespeople with no
   // cached row fall through to a compute.
   const existingRows = await prisma.salespersonBalance.findMany({
-    where: { balanceDate: new Date(date), salespersonId: { in: salespeople.map(sp => sp.id) } },
+    where: { balanceDate: balanceDay, salespersonId: { in: salespeople.map(sp => sp.id) } },
   });
   const existingBySp = new Map(existingRows.map(r => [r.salespersonId, r]));
 
@@ -83,6 +84,7 @@ const getById = asyncHandler(async (req, res) => {
   const id = parseId(req.params.id, 'Salesperson ID');
   const { date } = req.query;
   if (!date) throw new AppError('date query param is required', 400);
+  parseDate(date);
 
   if (req.user.role === 'dispatcher') throw new AppError('Access denied.', 403);
   if (req.user.role === 'salesman' && req.user.salespersonId !== id) {
@@ -109,16 +111,15 @@ const getHistory = asyncHandler(async (req, res) => {
   const sp = await prisma.salesperson.findUnique({ where: { id } });
   if (!sp) throw new AppError('Salesperson not found', 404);
 
-  const pageNum = Math.max(1, parseInt(page));
-  const limitNum = Math.min(100, Math.max(1, parseInt(limit)));
-  const skip = (pageNum - 1) * limitNum;
+  // Always paginated; non-numeric values fall back to the defaults.
+  const { page: pageNum, limit: limitNum, skip } = getPaginationParams({ page, limit });
 
   // Build date filter
   const where = { salespersonId: id };
   if (from || to) {
     where.balanceDate = {};
-    if (from) where.balanceDate.gte = new Date(from);
-    if (to) where.balanceDate.lte = new Date(to);
+    if (from) where.balanceDate.gte = parseDate(from, 'from');
+    if (to) where.balanceDate.lte = parseDate(to, 'to');
   } else {
     // Default: last 90 days if no range specified
     const ninetyDaysAgo = new Date();

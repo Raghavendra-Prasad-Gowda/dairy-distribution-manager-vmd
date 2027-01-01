@@ -1,5 +1,5 @@
 const asyncHandler = require('../middleware/asyncHandler');
-const { parseId } = require('../utils/validate');
+const { parseId, parseDate, isCalendarDate } = require('../utils/validate');
 const AppError = require('../utils/AppError');
 const prisma = require('../lib/prisma');
 const { resolveDairyBalance, dairyBalancesOn } = require('../services/balanceService');
@@ -19,6 +19,7 @@ async function getOrBuildBalance(brandId, date) {
 const getAll = asyncHandler(async (req, res) => {
   const { date } = req.query;
   if (!date) throw new AppError('date query param is required', 400);
+  parseDate(date);
 
   const balances = await dairyBalancesOn(date);
   res.json({ success: true, data: { date, brands: balances } });
@@ -28,6 +29,7 @@ const getByBrand = asyncHandler(async (req, res) => {
   const brandId = parseId(req.params.brandId, 'Brand ID');
   const { date } = req.query;
   if (!date) throw new AppError('date query param is required', 400);
+  parseDate(date);
 
   const brand = await prisma.brand.findUnique({ where: { id: brandId } });
   if (!brand) throw new AppError('Brand not found', 404);
@@ -39,9 +41,8 @@ const getByBrand = asyncHandler(async (req, res) => {
 const getRouteBreakdown = asyncHandler(async (req, res) => {
   const { brandId, from, to } = req.query;
   const brandIdInt = parseId(brandId, 'Brand ID');
-  const dateRe = /^\d{4}-\d{2}-\d{2}$/;
-  if (!from || !dateRe.test(from)) throw new AppError('from date is required (YYYY-MM-DD)', 400);
-  if (!to   || !dateRe.test(to))   throw new AppError('to date is required (YYYY-MM-DD)', 400);
+  if (!isCalendarDate(from)) throw new AppError('from date is required (YYYY-MM-DD)', 400);
+  if (!isCalendarDate(to))        throw new AppError('to date is required (YYYY-MM-DD)', 400);
   if (from > to) throw new AppError('from must be on or before to', 400);
 
   const rows = await prisma.$queryRaw`

@@ -583,19 +583,24 @@ export default function SalesmanPricesSetup() {
     try {
       const brandProducts = globalProducts.filter(p => p.brandId === activeBrandId);
       const allClearedSalespersonIds = new Set();
+      const failedProducts = [];
 
       for (const product of brandProducts) {
         try {
           const response = await api.delete(`/products/${product.productId}/salesperson-prices`);
           const ids = response.data.data.clearedSalespersonIds || [];
           ids.forEach(id => allClearedSalespersonIds.add(id));
-        } catch (err) {
-          console.error(`Failed to clear prices for product ${product.productId}:`, err);
+        } catch {
+          failedProducts.push(product.productName);
         }
       }
 
       const uniqueSalesmenCount = allClearedSalespersonIds.size;
-      notify(`Cleared all custom prices for ${uniqueSalesmenCount} unique salesmen across ${brandProducts.length} products`, 'success');
+      if (failedProducts.length > 0) {
+        notify(`Could not clear prices for ${failedProducts.join(', ')}. The other products were cleared.`, 'error');
+      } else {
+        notify(`Cleared all custom prices for ${uniqueSalesmenCount} unique salesmen across ${brandProducts.length} products`, 'success');
+      }
       setShowClearAllConfirm(false);
       fetchGlobal();
       fetchProductView();

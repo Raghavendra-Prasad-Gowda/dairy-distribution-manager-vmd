@@ -65,7 +65,15 @@ public final class Fixtures {
     public Map<String, Object> route(String alias, Map<String, Object> brand) {
         Map<String, Object> route = create(Role.ADMIN, "/api/v1/routes",
                 Map.of("brandId", brand.get("id"), "routeNumber", Placeholders.unique()), "route");
-        registerDelete(Role.ADMIN, "/api/v1/routes/" + route.get("id"));
+        // A route that stock was received on cannot be deleted, so it is deactivated instead.
+        String path = "/api/v1/routes/" + route.get("id");
+        ctx.cleanup.register("remove route " + route.get("id"), () -> {
+            Response res = ApiClient.withToken(AuthManager.token(Role.ADMIN)).delete(path);
+            if (res.statusCode() == 400) {
+                res = ApiClient.withToken(AuthManager.token(Role.ADMIN)).body(Map.of("isActive", false)).put(path);
+            }
+            assertThat(res.statusCode()).as("remove route (%s)", res.asString()).isIn(200, 404);
+        });
         return remember(alias, route);
     }
 

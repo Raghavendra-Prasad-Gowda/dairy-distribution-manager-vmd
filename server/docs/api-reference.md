@@ -13,8 +13,8 @@
 | Auth | `Authorization: Bearer <JWT>` |
 | Success | `{ "success": true, "data": … }` — `201` on create |
 | Failure | `{ "success": false, "error": "message", "code"?: "…" }` |
-| Dates | `YYYY-MM-DD`, interpreted in **IST** |
-| Ids | Positive integers (`parseId`) |
+| Dates | `YYYY-MM-DD`, interpreted in **IST**; must exist on the calendar (`2026-02-30` is a `400`) |
+| Ids | Positive integers, digits only (`parseId`; `12abc` and `1.5` are a `400`) |
 | Pagination | Opt-in `?page=&limit=` (default 20, max 100) → `{ items, pagination }` |
 
 ### Status codes
@@ -26,6 +26,7 @@
 | `401` | Invalid / expired token, wrong current password, expired `mfaToken` | — |
 | `403` | No token, wrong role, not your record, locked entry | — |
 | `404` | Record not found (`P2025` or explicit) | `NOT_FOUND` |
+| `413` | Request body over 10 kb | — |
 | `429` | Rate limit | — |
 | `500` | Unexpected error (logged as `Unexpected error`) | — |
 | `503` | `/health/ready` with database unreachable | — |
@@ -96,7 +97,7 @@ flowchart LR
 | GET · PATCH | `/products/salesperson-global` | 🧑‍💼 | Global salesperson access |
 | DELETE | `/products/:id/salesperson-prices` | 🧑‍💼 | Clear all per-salesperson prices |
 | GET · POST | `/routes` | 🧑‍💼 | `?brandId`, `?date` (list follows the day: a route that had stock stays even if deactivated since; newer routes not listed earlier) |
-| PUT · DELETE | `/routes/:id` | 🧑‍💼 | |
+| PUT · DELETE | `/routes/:id` | 🧑‍💼 | Delete is refused once stock was received on the route (set `isActive: false`) |
 
 ## 6. 🏭 Dairy side
 

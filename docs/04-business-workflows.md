@@ -149,7 +149,7 @@ sequenceDiagram
 |---|---|
 | Empty `items` | Clears the draft (deletes the dispatch) |
 | Dates | Up to tomorrow (IST) |
-| Stock availability | **Not enforced** — owner decision 2026-08-16. `stockGuard.validateDispatchStock` exists, unwired |
+| Stock availability | **Not enforced** — owner decision 2026-08-16. see ADR-009 |
 | Dispatcher | Read-only on entries (cannot create/delete) |
 
 ## 5. Dispatch lock lifecycle

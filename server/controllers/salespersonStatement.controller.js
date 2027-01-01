@@ -4,6 +4,7 @@ const asyncHandler = require('../middleware/asyncHandler');
 const AppError     = require('../utils/AppError');
 const prisma       = require('../lib/prisma');
 const { buildCategoryOrderMap, getCategoryOrder } = require('../utils/productLayout');
+const { parseDate } = require('../utils/validate');
 
 /**
  * GET /api/v1/salesperson-statement/me?from=YYYY-MM-DD&to=YYYY-MM-DD
@@ -23,8 +24,8 @@ const myStatement = asyncHandler(async (req, res) => {
   const { from, to } = req.query;
   if (!from || !to) throw new AppError('from and to query params are required', 400);
 
-  const fromDate = new Date(from);
-  const toDate   = new Date(to);
+  const fromDate = parseDate(from, 'from');
+  const toDate   = parseDate(to, 'to');
 
   const [balances, allDispatches, allPayments, allCategories] = await Promise.all([
     prisma.salespersonBalance.findMany({

@@ -1,5 +1,5 @@
 const asyncHandler = require('../middleware/asyncHandler');
-const { validate, parseId, schemas } = require('../utils/validate');
+const { validate, parseId, schemas, parseDate, isCalendarDate } = require('../utils/validate');
 const AppError = require('../utils/AppError');
 const prisma = require('../lib/prisma');
 const { recalculateDairyBalance } = require('../services/balanceService');
@@ -92,8 +92,8 @@ const getAll = asyncHandler(async (req, res) => {
   if (brandId) where.brandId = parseId(brandId, 'Brand ID');
   if (from || to) {
     where.paymentDate = {};
-    if (from) where.paymentDate.gte = new Date(from);
-    if (to)   where.paymentDate.lte = new Date(to);
+    if (from) where.paymentDate.gte = parseDate(from, 'from');
+    if (to)   where.paymentDate.lte = parseDate(to, 'to');
   }
   const include = { brand: { select: { id: true, name: true } } };
   const orderBy = { paymentDate: 'desc' };
@@ -115,7 +115,7 @@ const getAll = asyncHandler(async (req, res) => {
 
 const getLock = asyncHandler(async (req, res) => {
   const { date, brandId } = req.query;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? '')) throw new AppError('date query param (YYYY-MM-DD) is required', 400);
+  if (!isCalendarDate(date)) throw new AppError('date query param (YYYY-MM-DD) is required', 400);
 
   const locked = await lock.isLocked(prisma, parseId(brandId, 'Brand ID'), date);
   res.json({ success: true, data: { locked } });

@@ -39,6 +39,8 @@ Menus are defined per role in `Layout.jsx`; items can carry `superAdminOnly`. Br
 | `DepositSettingsModal` | A brand's deposit switch and rate (Dairy Settings → Brands, Deposit report) |
 | `BillSheet` | On-screen bill layout (matches the PDF) |
 | `DispatchStockSummary` | Per-product dispatch totals with pinned product column |
+| `AccountantAccessBar` | Admin lock/unlock of a date for the accountant |
+| `DepositSwitchRow` | "Crate deposit" switch in the Edit Category and Edit Product dialogs |
 | `StatusBadge` | Cleared / outstanding / partial pill |
 
 ### `components/ui/` primitives

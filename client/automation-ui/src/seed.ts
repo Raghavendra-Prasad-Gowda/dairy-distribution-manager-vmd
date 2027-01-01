@@ -257,7 +257,12 @@ export class Seed {
 
   async route(brandId: number): Promise<{ id: number; routeNumber: string }> {
     const route = await this.create('admin', '/routes', { brandId, routeNumber: unique() }, 'route');
-    this.removeLater('admin', `/routes/${route.id}`);
+    // A route that stock was received on cannot be deleted, so it is deactivated instead.
+    this.onDispose(`remove route ${route.id}`, async () => {
+      let res = await this.call('admin', 'delete', `/routes/${route.id}`);
+      if (res.status() === 400) res = await this.call('admin', 'put', `/routes/${route.id}`, { isActive: false });
+      if (![200, 404].includes(res.status())) throw new Error(`seed cleanup: route ${route.id} -> ${res.status()}`);
+    });
     return route as { id: number; routeNumber: string };
   }
 

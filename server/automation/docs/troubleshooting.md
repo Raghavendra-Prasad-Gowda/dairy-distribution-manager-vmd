@@ -33,5 +33,5 @@ flowchart TD
 
 ### 🐞 Known product defects
 
-See the README section and `known-defects.feature`. When the server is fixed, remove `@known-defect` so the scenario
+See [Known defects](../README.md#-known-defects). When the server is fixed, remove `@known-defect` so the scenario
 joins the gate.

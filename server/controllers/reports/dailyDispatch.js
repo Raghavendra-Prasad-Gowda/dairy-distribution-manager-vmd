@@ -7,13 +7,14 @@ const { getIndiaDateStr, getIndiaDayEnd, isUnlockActive } = require('../../utils
 const { isDayFinalizedForDispatcher } = require('../../services/dispatchDayFinalization');
 const { buildCategoryOrderMap, getCategoryOrder } = require('../../utils/productLayout');
 const { assertAdminOrDispatcher } = require('./_shared');
+const { parseDate } = require('../../utils/validate');
 
 const dailyDispatch = asyncHandler(async (req, res) => {
   assertAdminOrDispatcher(req);
   const { date } = req.query;
   if (!date) throw new AppError('date query param is required', 400);
 
-  const dispatchDate = new Date(date);
+  const dispatchDate = parseDate(date);
   const today = getIndiaDateStr();
   const isPastDate = date < today;
 

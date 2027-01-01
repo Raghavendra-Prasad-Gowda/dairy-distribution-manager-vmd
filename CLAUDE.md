@@ -71,7 +71,6 @@ dairy-distribution-manager-vmd/
 │   │   ├── accountantLock.js, paymentLock.js  # accountant's per date locks
 │   │   ├── dailyTotals.js             # Logs today's totals from the database for the Grafana dashboard
 │   │   ├── depositRules.js            # qualifiesForDeposit, calculateLineDeposit
-│   │   ├── stockGuard.js              # Dispatch stock check — deliberately not wired in (see dispatches/write.js)
 │   │   ├── dispatchDayFinalization.js # isDayFinalizedForDispatcher (past days auto-finalized)
 │   │   ├── mfaService.js              # TOTP enrolment/verification, backup codes
 │   │   └── accountLockService.js      # Wrong-password / wrong-MFA lock-out
@@ -130,7 +129,6 @@ dairy-distribution-manager-vmd/
     │   │   │   │                      # SalesmanUsers, SalesmanPrices, AdminUsers (superadmin)
     │   │   │   └── salesmanPrices/    # Modals/tables used by SalesmanPricesSetup (incl. ExceptionManagerModal)
     │   │   ├── salesman/              # StockEntry, SalespersonBalance, MyStatement(+Print), ChangePassword
-    │   │   └── dairy/PriceSetup.jsx   # Dairy rate master — tested but NOT routed in App.jsx yet
     │   └── utils/                     # dateUtils (IST — ALWAYS), session, billPdf,
     │                                  # billDisplay, numberToWords, appVersion, constants
     └── automation-ui/                 # TypeScript: Playwright Test UI suite vs deployed env
@@ -203,7 +201,7 @@ Both sign in through `POST /auth/login`.
 | `DairyPaymentLock` | Accountant lock on editing/deleting a brand's dairy payments of a date | unique `(brandId, paymentDate)` |
 | `SalespersonPaymentLock` | Accountant lock on a salesperson's collections of a date | unique `(salespersonId, paymentDate)` |
 | `StockReceiptLock` | Accountant lock override per stock receipt day (submitted = locked, reopened past date = unlocked) | unique `(brandId, receiptDate)` |
-| `Route` | Nandini delivery route | unique `(brandId, routeNumber)`, routeId=0 = no route |
+| `Route` | Nandini delivery route | unique `(brandId, routeNumber)`, routeId=0 = no route; `StockReceipt.routeId` is not an FK, so the controller refuses deleting a route with stock |
 | `StockReceipt` | Daily stock received from dairy | unique `(productId, receiptDate, routeId)` |
 | `DairyBalance` | Cascading ledger per brand per date | unique `(brandId, balanceDate)` |
 | `DairyPayment` | Payment to dairy (`isTopUp=true` = pre-existing debt load) | |
@@ -452,7 +450,7 @@ import axios from 'axios';
 ### Single Responsibility
 - Routes define HTTP endpoints only — no business logic in route files
 - Controllers handle one resource domain
-- Services (`balanceService`, `stockGuard`) encapsulate domain logic shared across controllers
+- Services (`balanceService`, `paymentLedger`) encapsulate domain logic shared across controllers
 
 ### Atomicity
 Any operation touching more than one table MUST use `prisma.$transaction()`
@@ -695,7 +693,7 @@ mixed files; endpoint behaviour is tested in `server/automation/`. That suite pr
   (`E2E_SUPERADMIN_*`); without it they are skipped, or fail when `E2E_STRICT=true`.
 - Unit-level specs, rate-limit exhaustion and account lock-out/full MFA intentionally stay in `server/tests`
   only; `server/automation/COVERAGE.md` maps every mocked spec file to its real-API coverage and exceptions.
-- Behaviour the API gets wrong today lives in `known-defects.feature` (`@known-defect`, excluded from the gate).
+- Behaviour the API gets wrong today is tagged `@known-defect` (excluded from the gate); none is open.
 - PR CI only compiles it (`mvn -B -ntp test-compile` in the `compile-automation-suite` job).
 
 ### Frontend — UI automation against the deployed environment (`client/automation-ui/`)
@@ -772,13 +770,17 @@ All schemas live in `server/utils/validate.js`. Key constraints:
 | `createDispatch` | `dispatchDate` cannot be beyond tomorrow (IST); empty `items` = delete draft |
 | `bulkSalespersonPrices` | `effectiveFrom` must be today or later |
 | `bulkSalespersonTopUp` | `entries` array min 1 |
-| `createAdminUser` | `role` enum `admin/superadmin/dispatcher` |
+| `createAdminUser` | `role` enum `admin/superadmin/accountant/dispatcher` |
 | `createBill` | `salespersonId`, `from`/`to` dates; optional `partyName` (≤120, defaults to salesperson name), `poNumber` (≤50) |
 | `verifyPin` / `updatePin` / `updatePinSettings` | PIN accepted as string or number; P&L gate toggle |
 | `login`, `verifyMfaLogin`, `confirmMfa`, `disableMfa`, `confirmRequiredMfa`, `setMfaRequired` | auth + MFA flows |
 | `reportClientError` | public crash-beacon payload (`message`, `stack`, `page`, `version`) |
 
 The file holds ~45 schemas — check it before adding a new one; reuse its `dateString` and IST date helpers.
+`dateString` also refuses days that do not exist (`2026-02-30`).
+
+**Date query params:** `new Date(req.query.x)` is never used on raw input. Use `parseDate(value, name)` (throws
+`AppError(400)`) for a required or supplied date, or `isCalendarDate(value)` where an unusable one is ignored.
 
 **Usage in controllers:**
 ```js
@@ -788,7 +790,7 @@ if (!data) return;  // ← 400 already sent, must return immediately
 
 **`parseId` for route params:**
 ```js
-const id = parseId(req.params.id, 'Product ID'); // throws AppError(400) if not a positive int
+const id = parseId(req.params.id, 'Product ID'); // digits only; throws AppError(400) otherwise
 ```
 
 ---
@@ -1011,6 +1013,7 @@ The error handler in `app.js` (last middleware) automatically handles:
 - `P2002` (Prisma unique violation) → 400 `DUPLICATE`
 - `P2025` (Prisma not found) → 404 `NOT_FOUND`
 - `P2003` (Prisma FK constraint) → 400 `FK_CONSTRAINT`
+- body-parser `entity.parse.failed` → 400, `entity.too.large` → 413
 - `err.isOperational` (AppError) → `err.statusCode` + `err.message`
 - All other errors → 500 + `logger.error('Unexpected error', …)`
 

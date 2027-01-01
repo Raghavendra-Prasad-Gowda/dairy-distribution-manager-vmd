@@ -9,7 +9,7 @@
 ```mermaid
 flowchart LR
     subgraph PR["Every PR"]
-        M[🧩 tests/playwright<br/>Express in-process + mocked Prisma<br/>~800 tests · c8 gate]
+        M[🧩 tests/playwright<br/>Express in-process + mocked Prisma<br/>~1,000 tests · c8 gate]
     end
     subgraph Merge["After merge to develop"]
         A[🧪 automation/<br/>Cucumber + REST Assured<br/>deployed API + real DB]

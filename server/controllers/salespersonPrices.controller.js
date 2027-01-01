@@ -1,5 +1,5 @@
 const asyncHandler = require('../middleware/asyncHandler');
-const { validate, parseId, schemas } = require('../utils/validate');
+const { validate, parseId, schemas, isCalendarDate } = require('../utils/validate');
 const AppError = require('../utils/AppError');
 const prisma = require('../lib/prisma');
 const { getIndiaDateStr, getIndiaDayEnd } = require('../utils/dateUtils');
@@ -32,7 +32,7 @@ const getPrices = asyncHandler(async (req, res) => {
   const todayStr = getIndiaDateStr();
   const todayIST = new Date(todayStr);
 
-  const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(req.query.date ?? '') ? req.query.date : null;
+  const dateStr = isCalendarDate(req.query.date) ? req.query.date : null;
   const isPastDate = !!dateStr && dateStr < todayStr;
   // productId -> unitPrice saved on this salesperson's dispatch of that past date
   const dispatchedPrices = new Map();

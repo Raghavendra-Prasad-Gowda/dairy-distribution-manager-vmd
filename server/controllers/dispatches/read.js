@@ -1,7 +1,7 @@
 'use strict';
 
 const asyncHandler = require('../../middleware/asyncHandler');
-const { parseId } = require('../../utils/validate');
+const { parseId, parseDate } = require('../../utils/validate');
 const AppError = require('../../utils/AppError');
 const prisma = require('../../lib/prisma');
 const { getIndiaDateStr, isUnlockActive } = require('../../utils/dateUtils');
@@ -16,7 +16,7 @@ const getAll = asyncHandler(async (req, res) => {
 
   const { date, salespersonId } = req.query;
   const where = {};
-  if (date) where.dispatchDate = new Date(date);
+  if (date) where.dispatchDate = parseDate(date);
 
   if (req.user.role === 'salesman') {
     where.salespersonId = req.user.salespersonId;
@@ -67,7 +67,7 @@ const getSummary = asyncHandler(async (req, res) => {
   if (!date) throw new AppError('date query param is required', 400);
 
   const dispatches = await prisma.stockDispatch.findMany({
-    where: { dispatchDate: new Date(date) },
+    where: { dispatchDate: parseDate(date) },
     include: {
       salesperson: { select: { id: true, name: true, route: true } },
       items: {

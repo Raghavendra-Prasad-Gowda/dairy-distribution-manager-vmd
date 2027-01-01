@@ -1537,28 +1537,23 @@ describe('Global Settings — handleClearAllSalesmanPrices()', () => {
     });
   });
 
-  it('continues clearing remaining products (and logs it) when one product fails', async () => {
-    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+  it('continues past a failed product and names it instead of reporting success', async () => {
     vi.mocked(api.delete).mockImplementation((url) => {
       if (url === '/products/1/salesperson-prices') return Promise.reject(new Error('locked'));
       return Promise.resolve({ data: { data: { message: 'Cleared.', clearedSalespersonIds: [2] } } });
     });
     await renderAndGoGlobal();
     fireEvent.click(screen.getByText('Clear All Salesman Prices'));
-    await waitFor(() => expect(screen.getByRole('heading', { name: /Clear All Salesman Prices/i })).toBeInTheDocument());
+    await screen.findByRole('heading', { name: /Clear All Salesman Prices/i });
 
     fireEvent.click(screen.getByRole('button', { name: /Clear All Prices/i }));
 
-    await waitFor(() => expect(consoleSpy).toHaveBeenCalledWith(
-      expect.stringContaining('Failed to clear prices for product 1:'),
-      expect.any(Error),
-    ));
-    // Product 2 still succeeded, so the overall action reports success.
     await waitFor(() => expect(mockNotify).toHaveBeenCalledWith(
-      expect.stringContaining('unique salesmen'),
-      'success',
+      expect.stringMatching(/^Could not clear prices for /),
+      'error',
     ));
-    consoleSpy.mockRestore();
+    expect(api.delete).toHaveBeenCalledWith('/products/2/salesperson-prices');
+    expect(mockNotify).not.toHaveBeenCalledWith(expect.stringContaining('unique salesmen'), 'success');
   });
 
   it('refreshes both global products and product view after clear all', async () => {

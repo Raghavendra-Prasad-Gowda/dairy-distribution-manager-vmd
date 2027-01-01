@@ -1,4 +1,5 @@
 const bcrypt = require('bcrypt');
+const AppError = require('../utils/AppError');
 const asyncHandler = require('../middleware/asyncHandler');
 const { validate, schemas } = require('../utils/validate');
 const { BCRYPT_ROUNDS } = require('../utils/constants');
@@ -20,7 +21,7 @@ const verify = asyncHandler(async (req, res) => {
   const ok  = row ? await bcrypt.compare(String(pin), row.value) : false;
 
   if (!ok) {
-    return res.status(400).json({ success: false, error: 'Incorrect PIN' });
+    throw new AppError('Incorrect PIN', 400);
   }
   res.json({ success: true });
 });
@@ -39,7 +40,7 @@ const update = asyncHandler(async (req, res) => {
   const ok  = row ? await bcrypt.compare(String(currentPin), row.value) : false;
 
   if (!ok) {
-    return res.status(400).json({ success: false, error: 'Incorrect current PIN' });
+    throw new AppError('Incorrect current PIN', 400);
   }
 
   const newHash = await bcrypt.hash(String(newPin), BCRYPT_ROUNDS);
@@ -94,7 +95,7 @@ const verifyPl = asyncHandler(async (req, res) => {
   const ok  = row ? await bcrypt.compare(String(data.pin), row.value) : false;
 
   if (!ok) {
-    return res.status(400).json({ success: false, error: 'Incorrect PIN' });
+    throw new AppError('Incorrect PIN', 400);
   }
   res.json({ success: true });
 });
@@ -113,7 +114,7 @@ const updatePl = asyncHandler(async (req, res) => {
   const ok  = row ? await bcrypt.compare(String(currentPin), row.value) : false;
 
   if (!ok) {
-    return res.status(400).json({ success: false, error: 'Incorrect current PIN' });
+    throw new AppError('Incorrect current PIN', 400);
   }
 
   const newHash = await bcrypt.hash(String(newPin), BCRYPT_ROUNDS);

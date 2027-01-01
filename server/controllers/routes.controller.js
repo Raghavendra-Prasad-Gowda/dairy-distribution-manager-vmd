@@ -1,5 +1,5 @@
 const asyncHandler = require('../middleware/asyncHandler');
-const { validate, parseId, schemas } = require('../utils/validate');
+const { validate, parseId, schemas, isCalendarDate } = require('../utils/validate');
 const AppError = require('../utils/AppError');
 const prisma = require('../lib/prisma');
 const { audit } = require('../utils/audit');
@@ -15,7 +15,7 @@ const getAll = asyncHandler(async (req, res) => {
   const where = { isActive: true };
   if (req.query.brandId) where.brandId = parseId(req.query.brandId, 'Brand ID');
 
-  const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(req.query.date ?? '') ? req.query.date : null;
+  const dateStr = isCalendarDate(req.query.date) ? req.query.date : null;
   let listWhere = where;
   if (dateStr) {
     const receiptRows = await prisma.stockReceipt.findMany({
@@ -67,6 +67,11 @@ const remove = asyncHandler(async (req, res) => {
   const id = parseId(req.params.id, 'Route ID');
   const route = await prisma.route.findUnique({ where: { id } });
   if (!route) throw new AppError('Route not found', 404);
+  // stock_receipts.route_id is not a foreign key (0 = no route), so the database would not stop this and the
+  // receipts would be left pointing at nothing. Deactivating keeps them attributable.
+  if (await prisma.stockReceipt.count({ where: { routeId: id } })) {
+    throw new AppError('This route has stock received on it and cannot be deleted. Mark it inactive instead.', 400);
+  }
   await prisma.route.delete({ where: { id } });
   void audit(req, 'route.deleted', { brandId: route.brandId, target: route.routeNumber });
   res.json({ success: true, data: { message: 'Route deleted' } });

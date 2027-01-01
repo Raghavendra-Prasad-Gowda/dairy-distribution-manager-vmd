@@ -1,5 +1,5 @@
 const asyncHandler = require('../middleware/asyncHandler');
-const { validate, parseId, schemas } = require('../utils/validate');
+const { validate, parseId, schemas, isCalendarDate, parseDate } = require('../utils/validate');
 const AppError = require('../utils/AppError');
 const { assertRole, assertFullAdmin } = require('../utils/authz');
 const { getActingUsername } = require('../utils/actor');
@@ -15,7 +15,7 @@ const getAll = asyncHandler(async (req, res) => {
   const { date, brandId } = req.query;
   if (!date) throw new AppError('date query param is required', 400);
 
-  const where = { receiptDate: new Date(date) };
+  const where = { receiptDate: parseDate(date) };
   if (brandId) where.brandId = parseId(brandId, 'Brand ID');
 
   const receipts = await prisma.stockReceipt.findMany({
@@ -33,7 +33,7 @@ const getAvailability = asyncHandler(async (req, res) => {
   const { date } = req.query;
   if (!date) throw new AppError('date query param is required', 400);
 
-  const receiptDate = new Date(date);
+  const receiptDate = parseDate(date);
 
   // Same rule as the date-aware GET /products: a product with stock received or dispatched on this date is
   // always listed (even if disabled since), otherwise its Received/Dispatched drop out of the balance;
@@ -103,7 +103,7 @@ async function writeLock(brandId, date, isLocked, changedBy, db = prisma) {
 
 const getLock = asyncHandler(async (req, res) => {
   const { date, brandId } = req.query;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? '')) throw new AppError('date query param (YYYY-MM-DD) is required', 400);
+  if (!isCalendarDate(date)) throw new AppError('date query param (YYYY-MM-DD) is required', 400);
 
   res.json({ success: true, data: await readLock(prisma, parseId(brandId, 'Brand ID'), date) });
 });

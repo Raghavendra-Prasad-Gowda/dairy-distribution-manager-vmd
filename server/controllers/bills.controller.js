@@ -1,7 +1,7 @@
 'use strict';
 
 const asyncHandler = require('../middleware/asyncHandler');
-const { validate, parseId, schemas } = require('../utils/validate');
+const { validate, parseId, schemas, parseDate } = require('../utils/validate');
 const AppError = require('../utils/AppError');
 const prisma = require('../lib/prisma');
 const { audit } = require('../utils/audit');
@@ -15,14 +15,6 @@ const { buildCategoryOrderMap, getCategoryOrder } = require('../utils/productLay
 // continuous series, so a fresh install must not re-issue numbers already
 // handed out. Set via the app_settings key below; absent means start at 1.
 const BILL_START_KEY = 'bill_number_start';
-
-const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
-
-/** Parses a required YYYY-MM-DD query param into a Date, or 400s. */
-function parseDateParam(value, label) {
-  if (!value || !DATE_ONLY.test(value)) throw new AppError(`${label} must be YYYY-MM-DD`, 400);
-  return new Date(value);
-}
 
 /**
  * Loads every dispatch line supplied to a salesperson in [from, to] and folds
@@ -120,8 +112,8 @@ const getAll = asyncHandler(async (req, res) => {
  */
 const preview = asyncHandler(async (req, res) => {
   const salespersonId = parseId(req.query.salespersonId, 'Salesperson ID');
-  const fromDate = parseDateParam(req.query.from, 'from');
-  const toDate   = parseDateParam(req.query.to, 'to');
+  const fromDate = parseDate(req.query.from, 'from');
+  const toDate   = parseDate(req.query.to, 'to');
   if (fromDate > toDate) throw new AppError('from date must not be after to date', 400);
 
   const salesperson = await prisma.salesperson.findUnique({ where: { id: salespersonId } });

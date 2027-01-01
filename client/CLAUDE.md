@@ -31,7 +31,7 @@ client/
 │   ├── hooks/
 │   │   ├── useApiResource.js / useApiResources.js  # declarative GET(s) with loading/error/refetch
 │   │   ├── useMutation.js      # write with loading + error toast, resolves { ok, result | error }
-│   │   ├── usePaymentFilters.js, useDisclosure.js
+│   │   ├── usePaymentFilters.js, useDisclosure.js, useAccountantPaymentLock.js
 │   ├── pages/
 │   │   ├── Dashboard.jsx, Login.jsx (incl. MFA steps), SalespersonOutstanding.jsx
 │   │   ├── daily/              # StockReceipt
@@ -43,7 +43,6 @@ client/
 │   │   │   │                   # DairySettings, SalesmanUsersSetup, SalesmanPricesSetup, AdminUsersSetup
 │   │   │   └── salesmanPrices/ # SalesmanPricesSetup pieces (ExceptionManagerModal, PriceTable, modals, ...)
 │   │   ├── salesman/           # StockEntry, SalespersonBalance, MyStatement(+Print), ChangePassword
-│   │   └── dairy/PriceSetup.jsx  # rate master — has tests but is not routed in App.jsx
 │   ├── utils/                  # dateUtils (IST), session, productLayout, billPdf, billDisplay,
 │   │                           # numberToWords, salespersonProductStatement, appVersion, constants, errorReporting
 │   ├── test/setup.js           # Vitest + RTL setup

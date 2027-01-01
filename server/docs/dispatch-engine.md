@@ -47,10 +47,9 @@ flowchart TD
 | 3. Fallback | `Product.salespersonDefaultPrice` |
 | 4. Client value | **Ignored** |
 
-### Stock guard
+### Stock availability
 
-`services/stockGuard.validateDispatchStock(items, date, excludeId)` computes `received − dispatched` per product. It
-is deliberately **not called** (owner decision, 2026-08-16); the hook point is marked in `write.js`.
+Dispatch quantities are **not** checked against received stock (owner decision, [ADR-009](../../docs/11-architecture-decisions.md)).
 
 ## 3. 🔒 Lock rules
 

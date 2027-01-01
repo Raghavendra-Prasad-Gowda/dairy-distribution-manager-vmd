@@ -133,27 +133,6 @@ test.describe('POST /api/v1/dispatches', () => {
     expect(body.success).toBe(true);
   });
 
-  // Stock guard temporarily disabled in dispatches.controller.js — re-enable
-  // this test when validateDispatchStock is uncommented.
-  test.skip('returns 400 when stock is insufficient', async ({ request }) => {
-    ctx.mockPrisma.stockReceipt.aggregate.mockResolvedValue({ _sum: { quantity: 2 } });
-    ctx.mockPrisma.stockDispatchItem.aggregate.mockResolvedValue({ _sum: { quantity: 0 } });
-    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue(null);
-    ctx.mockPrisma.product.findMany.mockResolvedValue([{ id: 1, name: 'Milk 500ml' }]);
-
-    const res = await request.post('/api/v1/dispatches', {
-      headers: { Authorization: `Bearer ${makeAuthToken()}` },
-      data: { salespersonId: 1, dispatchDate: '2026-04-30', items: [{ productId: 1, quantity: 10, unitPrice: 40 }] },
-    });
-
-    expect(res.status()).toBe(400);
-    const body = await res.json();
-    expect(body.error).toMatch(/Insufficient stock/);
-    expect(body.error).toMatch(/Milk 500ml/);
-    expect(body.error).toMatch(/need 10/);
-    expect(body.error).toMatch(/have 2/);
-  });
-
   test('empty items + no existing dispatch → 200 no-op ("Nothing to save")', async ({ request }) => {
     ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue(null);
 

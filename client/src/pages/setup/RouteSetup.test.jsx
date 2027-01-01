@@ -153,4 +153,17 @@ describe('RouteSetup — delete route', () => {
     await waitFor(() => expect(api.delete).toHaveBeenCalledWith('/routes/9'));
     expect(notify).toHaveBeenCalledWith('Route deleted', 'success');
   });
+
+  it('shows why when the server refuses to delete a route that has stock', async () => {
+    const reason = 'This route has stock received on it and cannot be deleted. Mark it inactive instead.';
+    mockApi({ routes: [route({ id: 9, routeNumber: '220' })] });
+    vi.mocked(api.delete).mockRejectedValue({ response: { data: { error: reason } } });
+    render(<RouteSetup />);
+    await screen.findByText('Route 220');
+
+    fireEvent.click(screen.getByTitle('Delete'));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
+
+    await waitFor(() => expect(notify).toHaveBeenCalledWith(reason, 'error'));
+  });
 });

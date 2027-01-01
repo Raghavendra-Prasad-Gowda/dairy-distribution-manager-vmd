@@ -161,10 +161,7 @@ Client IP is `req.ip` with `trust proxy = 1`; `X-Forwarded-For` is never read di
 
 | Item | Status |
 |---|---|
-| Dispatch quantities are not limited by received stock | Accepted by the owner (2026-08-16); guard implemented but unwired |
-| Malformed JSON / > 10 kb bodies return 500 | Known defect, tracked in `known-defects.feature` |
-| Impossible calendar dates (`2026-02-30`) accepted | Known defect, tracked |
-| Ids with trailing characters parsed by `parseInt` | Known defect, tracked |
+| Dispatch quantities are not limited by received stock | Accepted by the owner (2026-08-16), see ADR-009 |
 
 ## 9. 🚨 Reporting a vulnerability
 

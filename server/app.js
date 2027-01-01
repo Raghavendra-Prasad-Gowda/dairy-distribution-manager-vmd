@@ -159,6 +159,14 @@ app.use('/api/v1/admin-users',          requireSuperAdmin, adminUsersRoutes);
 app.use((err, req, res, _next) => {
   const isDev = env.isDev;
 
+  // Body parser: unreadable or oversized request bodies are the client's fault, not a server error.
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ success: false, error: 'Request body is not valid JSON' });
+  }
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({ success: false, error: 'Request body is too large' });
+  }
+
   // Prisma known error codes
   if (err.code === 'P2002') {
     return res.status(400).json({ success: false, error: 'A record with those values already exists', code: 'DUPLICATE' });
