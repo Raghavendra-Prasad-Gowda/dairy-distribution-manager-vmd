@@ -76,7 +76,7 @@ flowchart TD
 | Job | What it runs | Fails when |
 |---|---|---|
 | `lint-timezone-safety` | `server/scripts/check-timezone-safety.js` | `lte/gte/lt/gt: new Date()` in controllers/services |
-| `lint-server` / `lint-client` | ESLint | any error |
+| `lint-server` / `lint-client` | ESLint; server also Prettier `format:check` | any error |
 | `api-tests-coverage-server` | mocked Playwright specs under c8 | test fails or coverage < 70/80/85/70 |
 | `ui-tests-coverage-client` | Vitest under v8 | test fails or coverage < 78/68/70/80 |
 | `build-client` | `vite build` | build error |
