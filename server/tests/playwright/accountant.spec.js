@@ -165,6 +165,7 @@ test.describe('admin — stock receipt lock and past dates', () => {
   test.beforeEach(() => {
     mockDairyCascade(ctx.mockPrisma);
     ctx.mockPrisma.product.findMany.mockResolvedValue([{ id: 1, unitsPerContainer: null }]);
+    ctx.mockPrisma.product.count.mockResolvedValue(1);
   });
 
   test('unlocking tomorrow removes the row, so it does not expire at midnight', async ({

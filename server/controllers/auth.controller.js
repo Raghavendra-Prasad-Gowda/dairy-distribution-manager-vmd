@@ -383,7 +383,9 @@ const changePassword = asyncHandler(async (req, res) => {
     const salesperson = await prisma.salesperson.findUnique({ where: { id: salespersonId } });
     if (!salesperson) throw new AppError('Salesman not found', 404);
 
-    const valid = await bcrypt.compare(data.currentPassword, salesperson.passwordHash);
+    const valid =
+      !!salesperson.passwordHash &&
+      (await bcrypt.compare(data.currentPassword, salesperson.passwordHash));
     if (!valid) throw new AppError('Current password is incorrect', 401);
 
     const passwordHash = await bcrypt.hash(data.newPassword, BCRYPT_ROUNDS);

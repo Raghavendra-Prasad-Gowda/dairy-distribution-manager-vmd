@@ -166,6 +166,8 @@ const copyProducts = asyncHandler(async (req, res) => {
             isActive: true,
             showInStockReceipt: prod.showInStockReceipt,
             salespersonEnabled: prod.salespersonEnabled,
+            // Without this a copied product is billed at ₹0 to anyone with no price of their own.
+            salespersonDefaultPrice: prod.salespersonDefaultPrice,
             depositEnabled: prod.depositEnabled,
             ...depositHistory({ depositEnabled: false }, prod.depositEnabled),
             displayOrder: prod.displayOrder,
@@ -183,8 +185,9 @@ const copyProducts = asyncHandler(async (req, res) => {
 
     const [sourceSPRows, sourcePriceRows] = await Promise.all([
       tx.salespersonProduct.findMany({
-        where: { productId: { in: sourceProductIds }, isEnabled: true },
-        select: { salespersonId: true, productId: true },
+        // Switched-off rows too: they are the exceptions to a product that is enabled for everyone.
+        where: { productId: { in: sourceProductIds } },
+        select: { salespersonId: true, productId: true, isEnabled: true },
       }),
       tx.salespersonPrice.findMany({
         where: { productId: { in: sourceProductIds } },
@@ -198,7 +201,7 @@ const copyProducts = asyncHandler(async (req, res) => {
           data: {
             salespersonId: row.salespersonId,
             productId: sourceIdToNewId[row.productId],
-            isEnabled: true,
+            isEnabled: row.isEnabled,
           },
         })
       ),

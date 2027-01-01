@@ -137,8 +137,11 @@ const getPrices = asyncHandler(async (req, res) => {
     // isEnabled reflects the effective visibility for this salesperson, respecting
     // both the global flag and any per-SP override (see isProductVisibleForSp above).
     isEnabled: p.salespersonEnabled ? (enabledMap[p.id] ?? true) : enabledMap[p.id] === true,
-    dairyCostPrice: Number(p.costPrice),
-    dairySellingPrice: Number(p.sellingPrice),
+    // What the dairy charges is not for the salesman: it would give away the margin.
+    ...(!isSalesman && {
+      dairyCostPrice: Number(p.costPrice),
+      dairySellingPrice: Number(p.sellingPrice),
+    }),
     sellingPrice: dispatchedPrices.has(p.id)
       ? dispatchedPrices.get(p.id)
       : priceMap[p.id]

@@ -81,6 +81,7 @@ const myStatement = asyncHandler(async (req, res) => {
       date: b.balanceDate,
       openingBalance: Number(b.openingBalance),
       stockGiven: Number(b.stockGiven),
+      topUpAmount: Number(b.topUpAmount ?? 0),
       amountPaid: Number(b.amountPaid),
       closingBalance: Number(b.closingBalance),
       items:

@@ -187,7 +187,8 @@ const CASES = [
       newAmount: 200,
     },
     (db) => {
-      db.route.findUnique.mockResolvedValue({ routeNumber: 'R2' });
+      db.route.findUnique.mockResolvedValue({ brandId: 1, routeNumber: 'R2' });
+      db.product.count.mockResolvedValue(1);
       db.product.findMany.mockResolvedValue([]);
       // Only the read of the rows being replaced is limited to a route.
       db.stockReceipt.findMany.mockImplementation(async ({ where }) =>

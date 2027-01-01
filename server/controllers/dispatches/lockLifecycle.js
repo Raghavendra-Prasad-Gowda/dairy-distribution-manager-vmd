@@ -27,6 +27,12 @@ const submit = asyncHandler(async (req, res) => {
   if (req.user.role === 'salesman' && dispatch.salespersonId !== req.user.salespersonId) {
     throw new AppError('Access denied', 403);
   }
+  // Submitting locks the entry, so the accountant is held to the same limits as lock().
+  if (req.user.role === 'accountant') {
+    const day = dispatch.dispatchDate.toISOString().slice(0, 10);
+    assertAccountantTodayOnly(day);
+    await assertAccountantDayOpen(req, day);
+  }
 
   await prisma.stockDispatch.update({
     where: { id },

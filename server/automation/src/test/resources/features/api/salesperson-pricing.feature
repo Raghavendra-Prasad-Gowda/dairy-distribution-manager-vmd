@@ -351,3 +351,19 @@ Feature: Salesperson prices and product access
     Then the JSON field "data.find { it.productId == ${milk.id} }.salespersonEnabled" equals "true"
     And the JSON field "data.find { it.productId == ${milk.id} }.isEnabled" equals "true"
     And the JSON amount "data.find { it.productId == ${milk.id} }.dairyCostPrice" equals "10"
+
+  Scenario: A salesman is never shown what the dairy charges
+    When admin enables "milk" for everyone at price 22
+    And salesman calls "GET /api/v1/salespeople/${sp.id}/prices"
+    Then the JSON field "data.find { it.productId == ${milk.id} }.dairyCostPrice" is absent
+    And the JSON field "data.find { it.productId == ${milk.id} }.dairySellingPrice" is absent
+    When salesman calls "POST /api/v1/dispatches" with:
+      """
+      { "dispatchDate": "${today}", "items": [ { "productId": ${milk.id}, "quantity": 1, "unitPrice": 1 } ] }
+      """
+    Then the response status is 201
+    And I remember the response data as "dispatch"
+    And afterwards admin cleans up with "DELETE /api/v1/dispatches/${dispatch.id}"
+    When salesman calls "GET /api/v1/dispatches?date=${today}"
+    Then the JSON field "data[0].items[0].product.costPrice" is absent
+    And the JSON field "data[0].items[0].product.sellingPrice" is absent

@@ -292,3 +292,15 @@ Feature: Accountant limits on past data
   Scenario: An accountant cannot revert a finalised day
     When accountant calls "DELETE /api/v1/dispatches/finalize-day"
     Then the response status is 403
+
+  Scenario: An accountant cannot lock a past stock entry by submitting it
+    Given admin enables "milk" for everyone at price 22
+    When admin calls "POST /api/v1/dispatches" with:
+      """
+      { "salespersonId": ${sp.id}, "dispatchDate": "${today-1}", "items": [ { "productId": ${milk.id}, "quantity": 1, "unitPrice": 22 } ] }
+      """
+    Then the response status is 201
+    And I remember the response data as "dispatch"
+    And afterwards admin cleans up with "DELETE /api/v1/dispatches/${dispatch.id}"
+    When accountant calls "PATCH /api/v1/dispatches/${dispatch.id}/submit"
+    Then the response status is 403

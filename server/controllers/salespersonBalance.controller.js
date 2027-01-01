@@ -4,7 +4,7 @@ const AppError = require('../utils/AppError');
 const prisma = require('../lib/prisma');
 const { computeSalespersonBalance } = require('../services/balanceService');
 const { assertAdmin } = require('../utils/authz');
-const { getIndiaDayEnd } = require('../utils/dateUtils');
+const { getIndiaDayEnd, getIndiaDateStr } = require('../utils/dateUtils');
 const { getPaginationParams } = require('../utils/pagination');
 
 /** Serialize a persisted SalespersonBalance row to the numeric snapshot shape. */
@@ -122,8 +122,8 @@ const getHistory = asyncHandler(async (req, res) => {
     if (to) where.balanceDate.lte = parseDate(to, 'to');
   } else {
     // Default: last 90 days if no range specified
-    const ninetyDaysAgo = new Date();
-    ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
+    const ninetyDaysAgo = new Date(getIndiaDateStr());
+    ninetyDaysAgo.setUTCDate(ninetyDaysAgo.getUTCDate() - 90);
     where.balanceDate = { gte: ninetyDaysAgo };
   }
 

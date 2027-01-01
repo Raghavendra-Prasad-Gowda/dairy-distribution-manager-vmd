@@ -177,7 +177,7 @@ Both sign in through `POST /auth/login`.
 - All `/api/v1/*` requires `authenticate` (JWT in the `Authorization: Bearer` header — the cookie is not honoured), except `/auth/*` sign-in steps and the public `POST /errors/client` beacon
 - Most admin routes: `requireAdmin` at mount (admin, superadmin, accountant; P&L, the Dairy Reports endpoints and product/price edit use `requireFullAdmin`, which refuses the accountant); superadmin-only endpoints: `requireSuperAdmin`; dispatcher reads: `requireAdminOrDispatcher`
 - Controllers re-check with `assertRole` / `assertAdmin` (`utils/authz.js`) as defence in depth
-- Rate limits: global 5000 / 15 min on `/api`; login 20 / hour / IP (`LOGIN_RATE_LIMIT_MAX`); `bulkWriteLimiter` 30 / min (`BULK_WRITE_RATE_LIMIT_MAX`) on `/stock-receipts`, salesperson products and price bulk routes; PIN verify 20 / 15 min; MFA steps have their own limiters; client-error beacon 30 / hour (always answers 200)
+- Rate limits: global 5000 / 15 min on `/api`; login 20 / hour / IP (`LOGIN_RATE_LIMIT_MAX`); `bulkWriteLimiter` 30 / min (`BULK_WRITE_RATE_LIMIT_MAX`) on the bulk **write** routes only (`middleware/rateLimits.js`: stock receipt save, salesperson product and price saves); PIN verify 20 / 15 min; MFA steps have their own limiters; client-error beacon 30 / hour (always answers 200)
 
 **MFA and lock-out (AdminUser only):**
 - TOTP MFA with 8 bcrypt-hashed backup codes (`services/mfaService.js`). The TOTP secret is AES-256-GCM encrypted with a key derived from `JWT_SECRET` (`utils/mfaCrypto.js`) — **rotating `JWT_SECRET` invalidates every enrolled authenticator**.

@@ -150,3 +150,18 @@ Feature: Category setup
     Then the response status is 200
     When admin calls "GET /api/v1/products?brandId=${own.id}"
     Then the JSON field "data.find { it.id == ${product.id} }.category" equals "${newName}"
+
+  Scenario Outline: Updating a category refuses values of the wrong type
+    Given a throwaway category "category" in brand "brand"
+    When admin calls "PUT /api/v1/categories/${category.id}" with:
+      """
+      <body>
+      """
+    Then the response status is 400
+    And the error code is "VALIDATION_ERROR"
+
+    Examples:
+      | body                        |
+      | { "name": 5 }               |
+      | { "name": "   " }           |
+      | { "depositEnabled": "yes" } |

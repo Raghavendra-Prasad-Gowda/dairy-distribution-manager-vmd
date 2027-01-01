@@ -9,6 +9,13 @@ const { assertAdmin } = require('../../utils/authz');
 const { getPaginationParams, buildPaginationMeta } = require('../../utils/pagination');
 const { isEffectivelyLocked } = require('./_shared');
 
+/** A dispatch item without the dairy's prices, which a salesman must not see. */
+function withoutDairyPrices(item) {
+  if (!item.product) return item;
+  const { costPrice: _cost, sellingPrice: _selling, ...product } = item.product;
+  return { ...item, product };
+}
+
 const getAll = asyncHandler(async (req, res) => {
   // Dispatcher accesses dispatch data through /reports/daily-dispatch (formatted
   // matrix view), not the raw list. Blocking here closes an unneeded surface.
@@ -37,6 +44,7 @@ const getAll = asyncHandler(async (req, res) => {
   const today = getIndiaDateStr();
   const mapRow = (d) => ({
     ...d,
+    ...(req.user.role === 'salesman' && { items: d.items?.map(withoutDairyPrices) }),
     totalAmount: Number(d.totalAmount),
     isLocked: isEffectivelyLocked(d, today),
     isSubmitted: d.isSubmitted,

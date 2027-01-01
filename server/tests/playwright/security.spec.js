@@ -61,6 +61,15 @@ test.describe('Rate limits — headers', () => {
     expect(headers['ratelimit-remaining']).toBeTruthy();
   });
 
+  test('reads on the bulk-write routers are not held to the bulk limit', async ({ request }) => {
+    ctx.mockPrisma.salesperson.findMany.mockResolvedValue([]);
+    const res = await request.get('/api/v1/salespeople', {
+      headers: { Authorization: `Bearer ${makeAuthToken()}` },
+    });
+    expect(res.status()).toBe(200);
+    expect(Number(res.headers()['ratelimit-limit'])).toBeGreaterThan(30);
+  });
+
   test('bulkWriteLimiter sets a tighter limit on /stock-receipts/bulk', async ({ request }) => {
     ctx.mockPrisma.stockReceipt.deleteMany.mockResolvedValue({ count: 0 });
     ctx.mockPrisma.stockReceipt.createMany.mockResolvedValue({ count: 0 });
@@ -214,16 +223,13 @@ test.describe('CORS', () => {
   });
 
   test('disallowed origin is rejected by CORS middleware', async ({ request }) => {
-    // The cors() middleware calls callback(new Error('Not allowed by CORS')) which
-    // surfaces as a 500 through the express error handler. Either 403 or 500 is
-    // acceptable — both indicate the request was blocked.
     const res = await request.get('/api/v1/brands', {
       headers: {
         Authorization: `Bearer ${makeAuthToken()}`,
         Origin: 'http://evil.example.com',
       },
     });
-    expect([403, 500]).toContain(res.status());
+    expect(res.status()).toBe(403);
   });
 });
 

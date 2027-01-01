@@ -228,3 +228,23 @@ Feature: Brand setup
     When admin calls "GET /api/v1/salespeople/${me.id}/prices"
     Then the JSON field "data.find { it.productId == ${copy.id} }.isEnabled" equals "true"
     And the JSON amount "data.find { it.productId == ${copy.id} }.sellingPrice" equals "37"
+
+  Scenario: Copying products keeps the default price and a switched-off exception
+    Given a throwaway brand "target"
+    And a throwaway product "milk" in brand "brand"
+    And the run's salesman as "me"
+    And admin enables "milk" for everyone at price 22
+    And admin calls "POST /api/v1/salespeople/${me.id}/products/bulk" with:
+      """
+      { "products": [ { "productId": ${milk.id}, "isEnabled": false } ] }
+      """
+    When admin calls "POST /api/v1/brands/${target.id}/copy-products" with:
+      """
+      { "sourceBrandId": ${brand.id} }
+      """
+    Then the response status is 200
+    When admin calls "GET /api/v1/products?brandId=${target.id}"
+    Then I remember the item of "data" whose "name" is "${milk.name}" as "copy"
+    When admin calls "GET /api/v1/salespeople/${me.id}/prices"
+    Then the JSON field "data.find { it.productId == ${copy.id} }.isEnabled" equals "false"
+    And the JSON amount "data.find { it.productId == ${copy.id} }.sellingPrice" equals "22"

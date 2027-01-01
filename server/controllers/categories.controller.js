@@ -40,11 +40,10 @@ const create = asyncHandler(async (req, res) => {
 const update = asyncHandler(async (req, res) => {
   assertFullAdmin(req);
   const id = parseId(req.params.id, 'Category ID');
-  const { name, depositEnabled } = req.body;
-
-  // Validate name early — before hitting DB — so empty-name returns 400 not 404
-  if (name !== undefined && !name.trim()) throw new AppError('Category name is required', 400);
-  if (!name?.trim() && depositEnabled === undefined)
+  const body = validate(schemas.updateCategory, req, res);
+  if (!body) return;
+  const { name, depositEnabled } = body;
+  if (name === undefined && depositEnabled === undefined)
     throw new AppError('Category name is required', 400);
 
   const category = await prisma.category.findUnique({ where: { id } });
@@ -53,7 +52,7 @@ const update = asyncHandler(async (req, res) => {
   const depositChanged = depositEnabled !== undefined && depositEnabled !== category.depositEnabled;
 
   // depositEnabled-only update (no name change)
-  if (depositEnabled !== undefined && !name?.trim()) {
+  if (name === undefined) {
     const updated = await prisma.category.update({
       where: { id },
       data: { depositEnabled, ...depositHistory(category, depositEnabled) },

@@ -198,6 +198,36 @@ test.describe('GET /api/v1/stock-receipts/availability', () => {
 // ─── POST /api/v1/stock-receipts/bulk ────────────────────────────────────────
 
 test.describe('POST /api/v1/stock-receipts/bulk', () => {
+  test.beforeEach(() => {
+    // Every line's product and the route belong to brand 1.
+    ctx.mockPrisma.product.count.mockImplementation(async ({ where }) => where.id.in.length);
+    ctx.mockPrisma.route.findUnique.mockResolvedValue({ brandId: 1, routeNumber: 'R1' });
+  });
+
+  test('a route of another brand → 400 and nothing is written', async ({ request }) => {
+    ctx.mockPrisma.route.findUnique.mockResolvedValue({ brandId: 2, routeNumber: 'X' });
+    const res = await request.post('/api/v1/stock-receipts/bulk', {
+      headers: { Authorization: `Bearer ${makeAuthToken()}` },
+      data: { brandId: 1, date: '2026-04-30', routeId: 9, items: [] },
+    });
+    expect(res.status()).toBe(400);
+    expect((await res.json()).error).toMatch(/route does not belong/);
+  });
+
+  test('a product of another brand → 400', async ({ request }) => {
+    ctx.mockPrisma.product.count.mockResolvedValue(0);
+    const res = await request.post('/api/v1/stock-receipts/bulk', {
+      headers: { Authorization: `Bearer ${makeAuthToken()}` },
+      data: {
+        brandId: 1,
+        date: '2026-04-30',
+        items: [{ productId: 5, quantity: 1, unitPrice: 10 }],
+      },
+    });
+    expect(res.status()).toBe(400);
+    expect((await res.json()).error).toMatch(/product does not belong/);
+  });
+
   const validPayload = {
     brandId: 1,
     date: '2026-04-30',

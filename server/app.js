@@ -8,6 +8,7 @@ const env = require('./config/env'); // validates & freezes config at boot (fail
 const prisma = require('./lib/prisma');
 const logger = require('./config/logger');
 const requestLog = require('./config/requestLog');
+const AppError = require('./utils/AppError');
 const { appVersion } = require('./utils/version');
 const { errorAlertMiddleware } = require('./utils/errorAlerts');
 
@@ -57,7 +58,7 @@ app.use(
   cors({
     origin: (origin, callback) => {
       if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
-      callback(new Error('Not allowed by CORS'));
+      callback(new AppError('Not allowed by CORS', 403));
     },
     credentials: true,
     optionsSuccessStatus: 200,
@@ -88,15 +89,6 @@ app.use(
     message: 'Too many login attempts, please try again after an hour',
   })
 );
-
-// Tighter limit on bulk endpoints that fan out large payload work
-const bulkWriteLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: env.BULK_WRITE_RATE_LIMIT_MAX, // 30 unless a test environment raises it
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: 'Too many bulk requests, please slow down',
-});
 
 // ─── 6. Cookie parser ────────────────────────────────────────────────────────
 app.use(cookieParser());
@@ -142,8 +134,8 @@ app.use('/api/v1/salesperson-balance', salespersonBalanceRoutes);
 app.use('/api/v1/salesperson-payments', salespersonPaymentsRoutes);
 app.use('/api/v1/salespeople', salespersonPricesRoutes);
 
-// Admin-only salesperson sub-resources (bulk writes — rate-limited)
-app.use('/api/v1/salespeople', requireAdmin, bulkWriteLimiter, salespersonProductsRoutes);
+// Admin-only salesperson sub-resources
+app.use('/api/v1/salespeople', requireAdmin, salespersonProductsRoutes);
 
 // Admin-only routes — every route in these routers carries requireAdmin
 // (or stricter) at the route level, so no blanket mount-level guard is
@@ -155,7 +147,7 @@ app.use('/api/v1/categories', requireAdmin, categoriesRoutes);
 // opens exactly the one read-only GET a dispatcher needs — gated per-route
 // inside the router file instead of blanket-admin at the mount, so dispatcher
 // never gets the write endpoints that live on the same router.
-app.use('/api/v1/stock-receipts', bulkWriteLimiter, stockReceiptsRoutes);
+app.use('/api/v1/stock-receipts', stockReceiptsRoutes);
 app.use('/api/v1/dairy-balance', requireFullAdmin, dairyBalanceRoutes);
 app.use('/api/v1/dairy-payments', requireFullAdmin, dairyPaymentsRoutes);
 app.use('/api/v1/dairy-deposit-topups', requireFullAdmin, dairyDepositTopUpsRoutes);

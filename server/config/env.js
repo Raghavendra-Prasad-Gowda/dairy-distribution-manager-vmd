@@ -9,7 +9,7 @@
  * than silently defaulting and breaking at request time.
  *
  * Policy:
- *  - In production, security-critical values (JWT_SECRET, EDIT_PIN, DATABASE_URL)
+ *  - In production, security-critical values (JWT_SECRET, DATABASE_URL)
  *    are REQUIRED and strong — the app refuses to boot without
  *    them (fail closed). There are deliberately NO insecure defaults in prod.
  *  - In development/test, sensible defaults keep local runs and the CI test

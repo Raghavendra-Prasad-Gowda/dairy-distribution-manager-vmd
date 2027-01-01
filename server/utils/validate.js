@@ -131,6 +131,14 @@ const schemas = {
     name: z.string().min(1, 'Category name is required'),
   }),
 
+  updateCategory: z.object({
+    name: z
+      .string()
+      .refine((v) => v.trim(), 'Category name is required')
+      .optional(),
+    depositEnabled: z.boolean().optional(),
+  }),
+
   // Products
   createProduct: z.object({
     brandId: z.number().int().positive('Brand ID is required'),

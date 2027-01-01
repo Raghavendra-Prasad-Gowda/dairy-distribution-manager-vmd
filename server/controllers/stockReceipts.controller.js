@@ -177,6 +177,25 @@ const bulkCreate = asyncHandler(async (req, res) => {
   const routeId = data.routeId ?? 0;
   const nonZeroItems = data.items.filter((item) => item.quantity > 0);
 
+  // The ledger is per brand, so another brand's product or route would be billed to this one.
+  let routeNumber = null;
+  if (routeId !== 0) {
+    const route = await prisma.route.findUnique({
+      where: { id: routeId },
+      select: { brandId: true, routeNumber: true },
+    });
+    if (route?.brandId !== data.brandId)
+      throw new AppError('This route does not belong to the brand', 400);
+    routeNumber = route.routeNumber;
+  }
+  if (nonZeroItems.length) {
+    const ids = [...new Set(nonZeroItems.map((item) => item.productId))];
+    const known = await prisma.product.count({
+      where: { id: { in: ids }, brandId: data.brandId },
+    });
+    if (known !== ids.length) throw new AppError('A product does not belong to the brand', 400);
+  }
+
   // Full replace + balance cascade in one serializable transaction so two
   // concurrent saves can't lose each other's items or race on balance writes.
   const replaced = await prisma.$transaction(
@@ -214,12 +233,6 @@ const bulkCreate = asyncHandler(async (req, res) => {
   );
 
   const totalValue = nonZeroItems.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
-
-  const routeRow =
-    routeId !== 0
-      ? await prisma.route.findUnique({ where: { id: routeId }, select: { routeNumber: true } })
-      : null;
-  const routeNumber = routeRow?.routeNumber ?? null;
 
   void audit(req, 'stockReceipt.saved', {
     brandId: data.brandId,

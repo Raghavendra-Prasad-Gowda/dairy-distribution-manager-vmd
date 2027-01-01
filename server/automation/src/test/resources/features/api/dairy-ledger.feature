@@ -520,7 +520,7 @@ Feature: Dairy ledger
       { "brandId": ${brand.id}, "date": "${today-2}", "items": [ { "productId": 2147483647, "quantity": 1, "unitPrice": 5 } ] }
       """
     Then the response status is 400
-    And the error code is "FK_CONSTRAINT"
+    And the error message contains "product does not belong"
 
   Scenario: Leaving out the item list clears the day, like an empty list
     Given admin receives 10 of "milk" at 20 into "brand" on "${today-2}"
@@ -581,10 +581,11 @@ Feature: Dairy ledger
   Scenario: Another brand's routes and stock without a route add nothing to a brand's route list
     Given a throwaway brand "other"
     And a throwaway route "theirs" in brand "other"
+    And a throwaway product "curd" in brand "other"
     And admin calls "POST /api/v1/stock-receipts/bulk" with:
       """
       { "brandId": ${other.id}, "date": "${today-1}", "routeId": ${theirs.id},
-        "items": [ { "productId": ${milk.id}, "quantity": 1, "unitPrice": 20 } ] }
+        "items": [ { "productId": ${curd.id}, "quantity": 1, "unitPrice": 20 } ] }
       """
     And admin receives 3 of "milk" at 20 into "brand" on "${today-1}"
     When admin calls "GET /api/v1/routes?brandId=${brand.id}&date=${today-1}"
@@ -598,3 +599,20 @@ Feature: Dairy ledger
     Then the JSON list "data" contains an item whose "routeNumber" is "${north.routeNumber}"
     When admin calls "GET /api/v1/routes?brandId=abc&date=${today-1}"
     Then the response status is 400
+
+  Scenario: Stock cannot be saved with another brand's product or route
+    Given a throwaway brand "other"
+    And a throwaway product "curd" in brand "other"
+    And a throwaway route "route" in brand "other"
+    When admin calls "POST /api/v1/stock-receipts/bulk" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today}", "items": [ { "productId": ${curd.id}, "quantity": 1, "unitPrice": 20 } ] }
+      """
+    Then the response status is 400
+    And the error message contains "product does not belong"
+    When admin calls "POST /api/v1/stock-receipts/bulk" with:
+      """
+      { "brandId": ${brand.id}, "date": "${today}", "routeId": ${route.id}, "items": [ { "productId": ${milk.id}, "quantity": 1, "unitPrice": 20 } ] }
+      """
+    Then the response status is 400
+    And the error message contains "route does not belong"
