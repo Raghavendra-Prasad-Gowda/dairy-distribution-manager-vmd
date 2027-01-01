@@ -23,10 +23,10 @@ vi.mock('../../utils/dateUtils', () => ({
   formatCurrency:     (v) => `₹${Number(v).toFixed(2)}`,
 }));
 
+// One stable function, as the real context gives: a new one each render would reload the page for ever.
+const notify = vi.hoisted(() => vi.fn());
 vi.mock('../../context/NotificationContext', () => ({
-  useNotification: () => ({
-    notify: vi.fn(),
-  }),
+  useNotification: () => ({ notify }),
 }));
 
 vi.mock('../../context/AuthContext', () => ({
@@ -292,5 +292,27 @@ describe('SalesmanPricesSetup — layout order', () => {
     const amulHeader = screen.getByText('Amul').closest('tr');
     const zedHeader   = screen.getByText('Zed').closest('tr');
     expect(!!(amulHeader.compareDocumentPosition(zedHeader) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+  });
+});
+
+describe('SalesmanPricesSetup — bulk product access', () => {
+  it('forgets products ticked before the window was cancelled', async () => {
+    mockApiResponses();
+    const usual = vi.mocked(api.get).getMockImplementation();
+    const milk = { productId: 10, productName: 'Toned Milk', brandId: 1, category: 'Milk' };
+    vi.mocked(api.get).mockImplementation((url) => (url.includes('/products/salesperson-global')
+      ? Promise.resolve({ data: { data: [milk] } })
+      : usual(url)));
+    render(<SalesmanPricesSetup />);
+    fireEvent.click(await screen.findByText('Global'));
+    const open = async () => fireEvent.click(await screen.findByRole('button', { name: /Bulk Product Access/ }));
+
+    await open();
+    fireEvent.click((await screen.findAllByText('Select All'))[1]);
+    expect(screen.queryByText('Select Products (0)')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Cancel'));
+
+    await open();
+    expect(screen.getByText('Select Products (0)')).toBeInTheDocument();
   });
 });

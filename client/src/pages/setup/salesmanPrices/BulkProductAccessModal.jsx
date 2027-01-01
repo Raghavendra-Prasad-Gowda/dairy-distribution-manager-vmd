@@ -30,6 +30,10 @@ export default function BulkProductAccessModal({
       a.productName.localeCompare(b.productName)
     );
 
+  // "Select All" only ever touches the products listed, so nothing hidden gets changed.
+  const listedIds = filteredProducts.map(p => p.productId);
+  const allListedSelected = listedIds.length > 0 && listedIds.every(id => bulkProductForm.selectedProducts.has(id));
+
   return (
     <div className="modal-overlay fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[calc(100dvh-2rem)] overflow-y-auto">
@@ -104,15 +108,15 @@ export default function BulkProductAccessModal({
               </span>
               <button
                 onClick={() => {
-                  if (bulkProductForm.selectedProducts.size === globalProducts.length) {
-                    setBulkProductForm(f => ({ ...f, selectedProducts: new Set() }));
-                  } else {
-                    setBulkProductForm(f => ({ ...f, selectedProducts: new Set(globalProducts.map(p => p.productId)) }));
-                  }
+                  setBulkProductForm(f => {
+                    const selected = new Set(f.selectedProducts);
+                    listedIds.forEach(id => (allListedSelected ? selected.delete(id) : selected.add(id)));
+                    return { ...f, selectedProducts: selected };
+                  });
                 }}
                 className="text-xs font-semibold text-emerald-600 hover:text-emerald-700"
               >
-                {bulkProductForm.selectedProducts.size === globalProducts.length ? 'Deselect All' : 'Select All'}
+                {allListedSelected ? 'Deselect All' : 'Select All'}
               </button>
             </div>
             <input

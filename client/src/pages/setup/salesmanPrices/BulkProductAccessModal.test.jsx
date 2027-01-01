@@ -96,14 +96,14 @@ describe('BulkProductAccessModal', () => {
     expect(result.selectedSalesmen.size).toBe(0);
   });
 
-  it('Select All for products selects every product across all brands, not just the active one', () => {
+  it("Select All for products selects only the listed brand's products", () => {
     const setBulkProductForm = vi.fn();
     render(<BulkProductAccessModal {...baseProps({ setBulkProductForm })} />);
     const productsPanel = screen.getByText('Curd').closest('.bg-slate-50');
     fireEvent.click(within(productsPanel).getByText('Select All'));
     const updater = setBulkProductForm.mock.calls[0][0];
     const result = updater({ selectedSalesmen: new Set(), selectedProducts: new Set(), action: 'enable' });
-    expect([...result.selectedProducts]).toEqual([10, 20, 30]);
+    expect([...result.selectedProducts]).toEqual([10, 20]);
   });
 
   it('changing the action select round-trips back into the <select>', () => {

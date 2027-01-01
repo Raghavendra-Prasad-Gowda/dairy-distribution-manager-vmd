@@ -821,7 +821,12 @@ export default function SalesmanPricesSetup() {
                 isSuperAdmin={isSuperAdmin}
                 onOpenCopyModal={() => setShowCopyModal(true)}
                 onOpenBulkUpdateModal={() => setShowBulkUpdateModal(true)}
-                onOpenBulkProductModal={() => setShowBulkProductModal(true)}
+                onOpenBulkProductModal={() => {
+                  // Ticks left over from a cancelled visit may belong to another brand.
+                  setBulkProductForm(f => ({ ...f, selectedProducts: new Set() }));
+                  setBulkProductSearch('');
+                  setShowBulkProductModal(true);
+                }}
                 onOpenExceptionModal={() => setShowExceptionModal(true)}
                 onOpenAllSalesmenPrices={() => { fetchProductView(); setShowAllSalesmenPrices(true); }}
                 onOpenClearAllConfirm={() => setShowClearAllConfirm(true)}
