@@ -1,20 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import {
-  DndContext,
-  closestCenter,
-  PointerSensor,
-  useSensor,
-  useSensors,
-} from '@dnd-kit/core';
-import {
-  SortableContext,
-  useSortable,
-  verticalListSortingStrategy,
-  arrayMove,
-} from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
-import { GripVertical, LayoutGrid, Save, ChevronUp, ChevronDown } from 'lucide-react';
-import { TumblerSpinner } from '../../components/ui/BrandedLoader';
+import { PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { arrayMove } from '@dnd-kit/sortable';
+import { LayoutGrid, ChevronUp, ChevronDown } from 'lucide-react';
 import { useNotification } from '../../context/NotificationContext';
 import LoadingOverlay from '../../components/ui/LoadingOverlay';
 import BrandedLoader from '../../components/ui/BrandedLoader';
@@ -22,6 +9,8 @@ import BrandTabs from '../../components/BrandTabs';
 import { useApiResources } from '../../hooks/useApiResources';
 import { useMutation } from '../../hooks/useMutation';
 import api from '../../api/axios';
+import SaveBar from './layoutSettings/SaveBar';
+import ProductSorter from './layoutSettings/ProductSorter';
 
 // ── Category row with up/down buttons ─────────────────────────────────────────
 function CategoryRow({ category, isExpanded, onToggleExpand, onMoveUp, onMoveDown, isFirst, isLast, children }) {
@@ -55,43 +44,6 @@ function CategoryRow({ category, isExpanded, onToggleExpand, onMoveUp, onMoveDow
           {children}
         </div>
       )}
-    </div>
-  );
-}
-
-// ── Sortable product row ───────────────────────────────────────────────────────
-function SortableProductRow({ product }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: `prod-${product.id}` });
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.5 : 1,
-  };
-
-  return (
-    <div
-      ref={setNodeRef}
-      style={style}
-      className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-3 py-2"
-    >
-      <button
-        {...attributes}
-        {...listeners}
-        style={{ touchAction: 'none' }}
-        className="text-slate-300 hover:text-slate-500 cursor-grab active:cursor-grabbing p-0.5 flex-shrink-0"
-      >
-        <GripVertical size={14} />
-      </button>
-      <span className="flex-1 text-sm text-slate-700">{product.name}</span>
-      <span className="text-[10px] text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded-full flex-shrink-0">
-        {product.unitType === 'ml'
-          ? `${product.unitSize ?? '?'}ml`
-          : product.unitType === 'gram'
-          ? `${product.unitSize ?? '?'}g`
-          : 'piece'}
-      </span>
     </div>
   );
 }
@@ -250,19 +202,11 @@ export default function LayoutSettings({ shellActiveBrandId, shellBrands } = {})
                   isLast={catIdx === grouped.length - 1}
                 >
                   {/* ── Product drag-and-drop within this category ── */}
-                  <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleProductDragEnd}>
-                    <SortableContext
-                      items={catProducts.map(p => `prod-${p.id}`)}
-                      strategy={verticalListSortingStrategy}
-                    >
-                      {catProducts.map(p => (
-                        <SortableProductRow
-                          key={p.id}
-                          product={p}
-                        />
-                      ))}
-                    </SortableContext>
-                  </DndContext>
+                  <ProductSorter
+                    sensors={sensors}
+                    handleProductDragEnd={handleProductDragEnd}
+                    catProducts={catProducts}
+                  />
                 </CategoryRow>
               );
             })}
@@ -271,22 +215,7 @@ export default function LayoutSettings({ shellActiveBrandId, shellBrands } = {})
       </div>
 
       {/* ── Footer / Save bar ────────────────────────────────────────────────── */}
-      {!loading && (
-        <div className="border-t border-slate-200 bg-white px-4 py-3 flex items-center gap-3">
-          {dirty && (
-            <p className="flex-1 text-xs text-amber-600 font-medium">Unsaved changes</p>
-          )}
-          {!dirty && <div className="flex-1" />}
-          <button
-            onClick={handleSave}
-            disabled={saving || !dirty}
-            className="flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold px-5 py-2.5 rounded-xl transition text-sm shadow-sm"
-          >
-            {saving ? <TumblerSpinner size={15} /> : <Save size={15} />}
-            {saving ? 'Saving…' : 'Save Layout'}
-          </button>
-        </div>
-      )}
+      {<SaveBar loading={loading} dirty={dirty} handleSave={handleSave} saving={saving} />}
     </div>
   );
 }

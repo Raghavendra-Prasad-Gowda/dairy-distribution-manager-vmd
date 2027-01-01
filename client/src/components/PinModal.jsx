@@ -2,41 +2,9 @@ import { useState, useRef, useEffect } from 'react';
 import { Lock, X, ShieldAlert } from 'lucide-react';
 import { TumblerSpinner } from './ui/BrandedLoader';
 import api from '../api/axios';
-
-const LOCK_KEY     = 'vmd_pin_lockout_until';
-const ATTEMPTS_KEY = 'vmd_pin_attempts';
-const MAX_ATTEMPTS = 15;
-const LOCKOUT_MS   = 20 * 60 * 1000; // 20 minutes
-const PIN_LENGTH   = 6;
-
-function getLockoutRemaining() {
-  const until = parseInt(localStorage.getItem(LOCK_KEY) || '0');
-  const remaining = until - Date.now();
-  return remaining > 0 ? remaining : 0;
-}
-
-function formatRemaining(ms) {
-  const totalSec = Math.ceil(ms / 1000);
-  const m = Math.floor(totalSec / 60);
-  const s = totalSec % 60;
-  return m > 0 ? `${m}m ${s}s` : `${s}s`;
-}
-
-function recordFailedAttempt() {
-  const attempts = parseInt(localStorage.getItem(ATTEMPTS_KEY) || '0') + 1;
-  if (attempts >= MAX_ATTEMPTS) {
-    localStorage.setItem(LOCK_KEY, String(Date.now() + LOCKOUT_MS));
-    localStorage.removeItem(ATTEMPTS_KEY);
-    return { locked: true, attempts };
-  }
-  localStorage.setItem(ATTEMPTS_KEY, String(attempts));
-  return { locked: false, attempts };
-}
-
-function clearAttempts() {
-  localStorage.removeItem(ATTEMPTS_KEY);
-  localStorage.removeItem(LOCK_KEY);
-}
+import PinBoxes from './pinModal/PinBoxes';
+import { ATTEMPTS_KEY, MAX_ATTEMPTS, LOCKOUT_MS, PIN_LENGTH, getLockoutRemaining, recordFailedAttempt, clearAttempts } from './pinModal/lockout';
+import LockoutNotice from './pinModal/LockoutNotice';
 
 /**
  * PinModal — prompts for the EDIT_PIN before allowing a sensitive action.
@@ -184,14 +152,7 @@ export default function PinModal({ isOpen, onClose, onSuccess, title = 'Enter PI
 
         {isLocked ? (
           /* Lockout screen */
-          <div className="flex flex-col items-center gap-3 py-2">
-            <div className="w-16 h-16 rounded-2xl bg-red-50 flex items-center justify-center">
-              <ShieldAlert size={28} className="text-red-500" />
-            </div>
-            <p className="text-sm font-bold text-slate-800 text-center">Too many wrong attempts</p>
-            <p className="text-xs text-slate-500 text-center">PIN entry is blocked for</p>
-            <p className="text-2xl font-bold tabular-nums text-red-600">{formatRemaining(remaining)}</p>
-          </div>
+          <LockoutNotice remaining={remaining} />
         ) : (
           <>
             {/* Attempt warning */}
@@ -202,26 +163,13 @@ export default function PinModal({ isOpen, onClose, onSuccess, title = 'Enter PI
             )}
 
             {/* PIN boxes */}
-            <div className="flex gap-1.5">
-              {digits.map((d, i) => (
-                <input
-                  key={i}
-                  ref={el => inputRefs.current[i] = el}
-                  type="password"
-                  inputMode="numeric"
-                  maxLength={1}
-                  value={d}
-                  onChange={() => {}}
-                  onKeyDown={e => handleKey(e, i)}
-                  disabled={loading}
-                  className={`w-10 h-12 text-center text-lg font-bold border-2 rounded-xl outline-none transition
-                    ${d ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-slate-50 text-slate-800'}
-                    ${error ? 'border-red-400 bg-red-50' : ''}
-                    focus:border-emerald-500 focus:bg-emerald-50
-                    disabled:opacity-50`}
-                />
-              ))}
-            </div>
+            <PinBoxes
+              digits={digits}
+              inputRefs={inputRefs}
+              handleKey={handleKey}
+              loading={loading}
+              error={error}
+            />
 
             {/* Error */}
             {error && (

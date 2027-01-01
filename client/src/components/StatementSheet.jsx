@@ -1,15 +1,12 @@
 import { useEffect } from 'react';
 import BrandedLoader from './ui/BrandedLoader';
-import { formatCurrency, getIndiaDateTimeStr, formatDateShortNoYear } from '../utils/dateUtils';
+import { formatCurrency, getIndiaDateTimeStr } from '../utils/dateUtils';
 import { buildDispatchStockSummary } from '../utils/salespersonProductStatement';
-import { getBrandHeaderHex } from '../utils/constants';
+import { fmtQty } from './statementSheet/format';
+import BalanceTable from './statementSheet/BalanceTable';
+import DispatchTable from './statementSheet/DispatchTable';
 
 const BUSINESS = 'Vikas Milk Dairy';
-
-function fmtQty(n) {
-  if (n == null) return '—';
-  return Number.isInteger(n) ? n : n.toFixed(2);
-}
 
 /**
  * The printed salesperson statement, shared by the admin's print page and the salesman's own, so a fix in one
@@ -113,111 +110,20 @@ export default function StatementSheet({ rows, error, type, from, to, who, label
           summary.brands.length === 0 ? (
             <p style={{ padding: 12, color: '#6b7280' }}>No dispatch data for this period</p>
           ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th style={{ textAlign: 'left', width: '34%' }}>Product</th>
-                  <th className="right">Crates</th>
-                  <th className="right">Quantity</th>
-                  <th className="right">Liters</th>
-                  <th className="right">Kgs</th>
-                  <th className="right">Total (₹)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {summary.brands.map((brand, brandIndex) => {
-                  return [
-                    <tr key={`brand-${brand.brandName}`} className="brand-row" style={{ '--brand-color': getBrandHeaderHex(brand.brandName, brandIndex) }}>
-                      <td>
-                        {brand.brandName}&nbsp;
-                        <span style={{ fontWeight: 400, fontSize: 9, opacity: 0.8 }}>
-                          ({brand.categories.reduce((s, c) => s + c.products.length, 0)} items)
-                        </span>
-                      </td>
-                      <td className="right">{fmtQty(brand.totalCrates)}</td>
-                      <td className="right">{fmtQty(brand.totalQty)}</td>
-                      <td className="right">{fmtQty(brand.totalLiters)}</td>
-                      <td className="right">{fmtQty(brand.totalKgs)}</td>
-                      <td className="right">{formatCurrency(brand.totalValue)}</td>
-                    </tr>,
-
-                    // Category header always shown, even for a brand with
-                    // just one category, so the category is never unlabeled.
-                    ...brand.categories.flatMap((cat) => [
-                      <tr key={`cat-${brand.brandName}-${cat.categoryName}`} className="cat-row">
-                        <td colSpan={6}>{cat.categoryName}</td>
-                      </tr>,
-                      ...cat.products.map((p) => (
-                        <tr key={`${brand.brandName}-${cat.categoryName}-${p.productName}`}>
-                          <td>{p.productName}</td>
-                          <td className="right">{fmtQty(p.totalCrates)}</td>
-                          <td className="right">{fmtQty(p.totalQty)}</td>
-                          <td className="right">{fmtQty(p.totalLiters)}</td>
-                          <td className="right">{fmtQty(p.totalKgs)}</td>
-                          <td className="right">{formatCurrency(p.totalValue)}</td>
-                        </tr>
-                      )),
-                    ]),
-                  ];
-                })}
-              </tbody>
-              <tfoot>
-                <tr className="total-row">
-                  <td>{labels.dispatchTotalRow}</td>
-                  <td className="right">{fmtQty(summary.totalCrates)}</td>
-                  <td className="right">{fmtQty(summary.totalQty)}</td>
-                  <td className="right">{fmtQty(summary.totalLiters)}</td>
-                  <td className="right">{fmtQty(summary.totalKgs)}</td>
-                  <td className="right">{formatCurrency(summary.totalValue)}</td>
-                </tr>
-              </tfoot>
-            </table>
+            <DispatchTable summary={summary} labels={labels} />
           )
         )}
 
         {rows && type === 'balance' && (
-          <table>
-            <thead>
-              <tr>
-                <th style={{ textAlign: 'left', width: '16%' }}>Date</th>
-                <th className="right">Opening (₹)</th>
-                <th className="right">{labels.given} (₹)</th>
-                {showTopUp && <th className="right">Old Bal (₹)</th>}
-                <th className="right">{labels.collected} (₹)</th>
-                <th className="right">{labels.due} (₹)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row, i) => {
-                const owing  = row.closingBalance > 0;
-                const credit = row.closingBalance < 0;
-                return (
-                  <tr key={i} className={owing ? 'balance-owing' : credit ? 'balance-credit' : 'balance-clear'}>
-                    <td>{formatDateShortNoYear(row.date)}</td>
-                    <td className="right">{formatCurrency(row.openingBalance)}</td>
-                    <td className="right">{formatCurrency(row.stockGiven)}</td>
-                    {showTopUp && <td className="right">{formatCurrency(Number(row.topUpAmount ?? 0))}</td>}
-                    <td className="right">{formatCurrency(row.amountPaid)}</td>
-                    <td className="right" style={{ fontWeight: 700, color: owing ? '#dc2626' : credit ? '#7c3aed' : '#059669' }}>
-                      {formatCurrency(row.closingBalance)}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-            <tfoot>
-              <tr className="total-row">
-                <td>TOTAL</td>
-                <td />
-                <td className="right">{formatCurrency(totalGiven)}</td>
-                {showTopUp && <td className="right">{formatCurrency(totalTopUp)}</td>}
-                <td className="right">{formatCurrency(totalCollected)}</td>
-                <td className="right" style={{ color: closing > 0 ? '#fca5a5' : closing < 0 ? '#c4b5fd' : '#86efac' }}>
-                  {formatCurrency(closing)}
-                </td>
-              </tr>
-            </tfoot>
-          </table>
+          <BalanceTable
+            labels={labels}
+            showTopUp={showTopUp}
+            rows={rows}
+            totalGiven={totalGiven}
+            totalTopUp={totalTopUp}
+            totalCollected={totalCollected}
+            closing={closing}
+          />
         )}
 
         <div style={{ marginTop: 20, display: 'flex', justifyContent: 'space-between', fontSize: 9, color: '#9ca3af' }}>

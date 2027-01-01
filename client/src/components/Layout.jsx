@@ -1,177 +1,14 @@
 import { useState, useEffect } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import {
-  Milk, LayoutDashboard, CreditCard,
-  LogOut, Menu, Package, ShoppingCart,
-  FileText, Warehouse, Layers, LayoutGrid, Navigation, Store, Droplets, Users, IndianRupee, ShieldCheck, Wallet, Lock, ScrollText, TrendingUp
-} from 'lucide-react';
+import { Milk, LogOut, Menu, ShoppingCart, Wallet, Lock, ScrollText } from 'lucide-react';
 import { getBrandColors } from '../utils/constants';
 import api from '../api/axios';
 import VersionTag from './VersionTag';
 import { useNotification } from '../context/NotificationContext';
-
-// ─── Admin nav tree ────────────────────────────────────────────────────────────
-
-const DASHBOARD_ITEM = { to: '/', icon: LayoutDashboard, label: 'Dashboard', end: true };
-
-const FALLBACK_STOCK_ITEMS = [
-  { to: '/dairy/stock/nandini',   dot: 'bg-amber-400',  label: 'Nandini' },
-  { to: '/dairy/stock/jersey',    dot: 'bg-sky-400',    label: 'Jersey' },
-  { to: '/dairy/stock/gowardhan', dot: 'bg-violet-400', label: 'Gowardhan' },
-];
-
-const ADMIN_NAV_STATIC = [
-  {
-    moduleLabel: 'DAIRY',
-    sections: [
-      {
-        label: 'STOCK RECEIPT',
-        dynamic: true,
-      },
-      {
-        label: 'ACCOUNTS PAYABLE',
-        items: [
-          { to: '/dairy/payments', icon: CreditCard, label: 'Payments' },
-        ],
-      },
-      {
-        label: 'SETUP',
-        items: [
-          { to: '/dairy/setup/brands',   icon: Store,       label: 'Brands',   superAdminOnly: true },
-          { to: '/dairy/setup/products', icon: Package,     label: 'Products', fullAdminOnly: true },
-          { to: '/dairy/setup',          icon: LayoutGrid,  label: 'Settings', end: true, fullAdminOnly: true },
-        ],
-      },
-      {
-        label: 'REPORTS',
-        items: [
-          { to: '/dairy/reports', icon: FileText, label: 'Dairy Reports', fullAdminOnly: true },
-        ],
-      },
-    ],
-  },
-  {
-    moduleLabel: 'SALESMAN',
-    sections: [
-      {
-        label: 'MANAGEMENT',
-        items: [
-          { to: '/reports/stock-balance',   icon: Warehouse,   label: 'Stock Balance' },
-          { to: '/salesman/dispatch-sheet',  icon: LayoutGrid,  label: 'Dispatch Sheet' },
-          { to: '/salesman/day-balance',     icon: Wallet,      label: 'Day Balance' },
-          { to: '/salesman/payments',        icon: CreditCard,  label: 'Collections' },
-        ],
-      },
-      {
-        label: 'SETUP',
-        items: [
-          { to: '/salesman/setup/users',    icon: Users,        label: 'Users', fullAdminOnly: true },
-          { to: '/salesman/setup/prices',   icon: IndianRupee,  label: 'Pricing', fullAdminOnly: true },
-        ],
-      },
-      {
-        label: 'REPORTS',
-        items: [
-          { to: '/reports/salespeople', icon: FileText, label: 'Statements' },
-          { to: '/salesman/profit-loss', icon: TrendingUp, label: 'Profit & Loss', fullAdminOnly: true },
-        ],
-      },
-    ],
-  },
-];
-
-// ─── Salesman nav ──────────────────────────────────────────────────────────────
-
-const SALESMAN_NAV = [
-  {
-    moduleLabel: 'MY ACCOUNT',
-    sections: [
-      {
-        label: 'STOCK',
-        items: [
-          { to: '/', icon: ShoppingCart, label: 'Stock Entry' },
-        ],
-      },
-      {
-        label: 'PAYMENTS',
-        items: [
-          { to: '/salesman/balance',      icon: Wallet,     label: 'My Balance' },
-          { to: '/salesman/my-statement', icon: ScrollText, label: 'My Statement' },
-        ],
-      },
-      {
-        label: 'SECURITY',
-        items: [
-          { to: '/salesman/change-password', icon: Lock, label: 'Change Password' },
-        ],
-      },
-    ],
-  },
-];
-
-// ─── Dispatcher nav ────────────────────────────────────────────────────────────
-// Dispatcher gets exactly two report pages plus their own password screen —
-// nothing else in the app is visible to this role.
-
-const DISPATCHER_NAV = [
-  {
-    moduleLabel: 'REPORTS',
-    sections: [
-      {
-        label: 'DISPATCH',
-        items: [
-          { to: '/salesman/dispatch-sheet', icon: LayoutGrid, label: 'Dispatch Sheet' },
-          { to: '/reports/stock-balance',   icon: Warehouse,  label: 'Stock Balance' },
-        ],
-      },
-      {
-        label: 'SECURITY',
-        items: [
-          { to: '/dispatcher/change-password', icon: Lock, label: 'Change Password' },
-        ],
-      },
-    ],
-  },
-];
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
-function getInitials(name) {
-  if (!name) return '?';
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 1) return parts[0][0].toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-}
-
-// ─── Components ───────────────────────────────────────────────────────────────
-
-function SidebarLink({ item, compact, setMobileOpen }) {
-  const Icon = item.icon;
-  return (
-    <NavLink
-      to={item.to}
-      onClick={() => setMobileOpen && setMobileOpen(false)}
-      title={item.label}
-      className={({ isActive }) =>
-        `flex items-center rounded-xl transition-all duration-150 ${
-          compact ? 'justify-center p-3' : 'gap-3 px-3 py-2'
-        } ${
-          isActive
-            ? 'bg-white/20 text-white shadow-sm'
-            : 'text-emerald-200 hover:bg-white/10 hover:text-white'
-        }`
-      }
-      end={item.to === '/' || !!item.end}
-    >
-      {item.dot
-        ? <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${item.dot}`} />
-        : Icon && <Icon size={16} className="flex-shrink-0" />
-      }
-      {!compact && <span className="text-sm font-medium">{item.label}</span>}
-    </NavLink>
-  );
-}
+import { FALLBACK_STOCK_ITEMS, ADMIN_NAV_STATIC, SALESMAN_NAV, DISPATCHER_NAV } from './layout/navItems';
+import { getInitials } from './layout/getInitials';
+import SidebarNav from './layout/SidebarNav';
 
 function Sidebar({ compact = false, setMobileOpen, onLogoutRequest, user }) {
   const { notify } = useNotification();
@@ -251,76 +88,13 @@ function Sidebar({ compact = false, setMobileOpen, onLogoutRequest, user }) {
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 overflow-y-auto py-4 space-y-5 px-2">
-
-        {showDashboard && (
-          <div>
-            {!compact && (
-              <p className="px-2 mb-2 text-[10px] font-bold uppercase tracking-widest text-emerald-300/70">OVERVIEW</p>
-            )}
-            {compact && <div className="h-px bg-white/10 mx-1 mb-2" />}
-            <SidebarLink item={DASHBOARD_ITEM} compact={compact} setMobileOpen={setMobileOpen} />
-          </div>
-        )}
-
-        {user?.role === 'superadmin' && (
-          <div>
-            {!compact && (
-              <p className="px-2 mb-3 text-[10px] font-bold uppercase tracking-widest text-amber-400/90">
-                SUPER ADMIN
-              </p>
-            )}
-            {compact && <div className="h-px bg-white/10 mx-1 mb-2" />}
-            <div className="space-y-0.5">
-              <SidebarLink
-                item={{ to: '/admin/users', icon: ShieldCheck, label: 'Admin Users' }}
-                compact={compact}
-                setMobileOpen={setMobileOpen}
-              />
-            </div>
-          </div>
-        )}
-
-        {navTree.map((module) => (
-          <div key={module.moduleLabel}>
-            {!compact && (
-              <p className="px-2 mb-3 text-[10px] font-bold uppercase tracking-widest text-emerald-400/80">
-                {module.moduleLabel}
-              </p>
-            )}
-            {compact && <div className="h-px bg-white/10 mx-1 mb-2" />}
-            <div className="space-y-3">
-              {module.sections
-                // Drop items this role may not see, then drop sections left empty so no bare heading shows.
-                .map((section) => ({
-                  ...section,
-                  items: section.items
-                    .filter(item => !item.superAdminOnly || user?.role === 'superadmin')
-                    .filter(item => !item.fullAdminOnly || user?.role !== 'accountant'),
-                }))
-                .filter((section) => section.items.length > 0)
-                .map((section) => (
-                <div key={section.label}>
-                  {!compact && (
-                    <div className="flex items-center gap-2 px-2 mb-1">
-                      <span className="text-[9px] font-bold uppercase tracking-widest text-white/40 whitespace-nowrap">
-                        {section.label}
-                      </span>
-                      <div className="flex-1 h-px bg-white/10" />
-                    </div>
-                  )}
-                  <div className="space-y-0.5">
-                    {section.items
-                      .map((item) => (
-                        <SidebarLink key={item.to} item={item} compact={compact} setMobileOpen={setMobileOpen} />
-                      ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
-      </nav>
+      <SidebarNav
+        showDashboard={showDashboard}
+        compact={compact}
+        setMobileOpen={setMobileOpen}
+        user={user}
+        navTree={navTree}
+      />
 
       {/* Sign Out */}
       <div className="border-t border-white/10 py-3 space-y-1 px-2">

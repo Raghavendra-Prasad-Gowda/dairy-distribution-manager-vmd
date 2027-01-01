@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { Lock, Eye, EyeOff, AlertCircle, CheckCircle } from 'lucide-react';
+import { Lock, Eye, EyeOff } from 'lucide-react';
 import { useNotification } from '../../context/NotificationContext';
 import { useMutation } from '../../hooks/useMutation';
 import api from '../../api/axios';
+import NewPasswordField from './changePassword/NewPasswordField';
+import ConfirmPasswordField from './changePassword/ConfirmPasswordField';
 
 export default function ChangePassword() {
   const { notify } = useNotification();
@@ -119,84 +121,22 @@ export default function ChangePassword() {
               </div>
 
               {/* New Password */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">
-                  New Password
-                </label>
-                <div className="relative">
-                  <input
-                    type={showPasswords.new ? 'text' : 'password'}
-                    value={form.newPassword}
-                    onChange={handlePasswordChange}
-                    placeholder="Enter new password"
-                    className="w-full px-3 py-2.5 pr-10 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPasswords(prev => ({ ...prev, new: !prev.new }))}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition"
-                  >
-                    {showPasswords.new ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
-                </div>
-
-                {/* Password Requirements */}
-                <div className="mt-3 space-y-2">
-                  <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider">Requirements:</p>
-                  <div className="space-y-1">
-                    {[
-                      { check: validation.minLength, label: 'At least 8 characters' },
-                      { check: validation.hasUppercase, label: 'One uppercase letter (A-Z)' },
-                      { check: validation.hasLowercase, label: 'One lowercase letter (a-z)' },
-                      { check: validation.hasNumber, label: 'One number (0-9)' },
-                    ].map((req, idx) => (
-                      <div key={idx} className="flex items-center gap-2 text-xs">
-                        {req.check ? (
-                          <CheckCircle size={14} className="text-emerald-600 flex-shrink-0" />
-                        ) : (
-                          <AlertCircle size={14} className="text-slate-300 flex-shrink-0" />
-                        )}
-                        <span className={req.check ? 'text-emerald-700' : 'text-slate-500'}>
-                          {req.label}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
+              <NewPasswordField
+                showPasswords={showPasswords}
+                form={form}
+                handlePasswordChange={handlePasswordChange}
+                setShowPasswords={setShowPasswords}
+                validation={validation}
+              />
 
               {/* Confirm Password */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">
-                  Confirm Password
-                </label>
-                <div className="relative">
-                  <input
-                    type={showPasswords.confirm ? 'text' : 'password'}
-                    value={form.confirmPassword}
-                    onChange={e => setForm(prev => ({ ...prev, confirmPassword: e.target.value }))}
-                    placeholder="Confirm new password"
-                    className={`w-full px-3 py-2.5 pr-10 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent ${
-                      form.confirmPassword && !passwordsMatch
-                        ? 'border-red-300 bg-red-50 focus:ring-red-500'
-                        : 'border-slate-200 focus:ring-emerald-500'
-                    }`}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPasswords(prev => ({ ...prev, confirm: !prev.confirm }))}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition"
-                  >
-                    {showPasswords.confirm ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
-                </div>
-                {form.confirmPassword && !passwordsMatch && (
-                  <p className="text-xs text-red-600 mt-1">Passwords do not match</p>
-                )}
-                {form.confirmPassword && passwordsMatch && (
-                  <p className="text-xs text-emerald-600 mt-1">Passwords match</p>
-                )}
-              </div>
+              <ConfirmPasswordField
+                showPasswords={showPasswords}
+                form={form}
+                setForm={setForm}
+                passwordsMatch={passwordsMatch}
+                setShowPasswords={setShowPasswords}
+              />
 
               {/* Submit Button */}
               <button
