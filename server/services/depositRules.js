@@ -1,4 +1,5 @@
 const { getIndiaDateStr } = require('../utils/dateUtils');
+const money = require('../utils/money');
 
 /**
  * Single source of truth for deposit qualification + line-amount calculation.
@@ -91,8 +92,8 @@ function depositHistory(row, enabled, today = getIndiaDateStr()) {
  * @param {number} depositPerLitre Rupees per litre/kg of deposit.
  */
 function calculateLineDeposit(quantity, unitSizeMlOrG, depositPerLitre) {
-  const litres = Number(unitSizeMlOrG) / 1000;
-  return Math.round(Number(quantity) * litres * Number(depositPerLitre) * 100) / 100;
+  const litres = money.multiply(unitSizeMlOrG, '0.001');
+  return money.round(money.multiply(quantity, litres, depositPerLitre));
 }
 
 module.exports = {

@@ -13,6 +13,7 @@ const { dairyBalancesOn } = require('./balanceService');
 const { isDayFinalizedForDispatcher } = require('./dispatchDayFinalization');
 const { isLockedForAccountant } = require('./accountantLock');
 const { getIndiaDateStr } = require('../utils/dateUtils');
+const money = require('../utils/money');
 
 const INTERVAL_MS = 10 * 60 * 1000;
 const AFTER_CHANGE_MS = 2000;
@@ -20,8 +21,7 @@ const AFTER_CHANGE_MS = 2000;
 const LOCKED = { NONE: 0, SOME: 1, ALL: 2 };
 
 // Adding decimals as floats leaves tails such as 0.30000000000000004.
-const money = (value) => Math.round(Number(value) * 100) / 100;
-const sumOf = (rows, field) => money(rows.reduce((sum, row) => sum + row[field], 0));
+const sumOf = (rows, field) => money.round(money.sumBy(rows, (row) => row[field]));
 
 async function brandRows(date) {
   const day = new Date(date);
@@ -39,7 +39,7 @@ async function brandRows(date) {
     for (const { routeId, quantity, unitPrice } of receipts.filter((r) => r.brandId === brandId)) {
       valueByRoute.set(
         routeId,
-        (valueByRoute.get(routeId) ?? 0) + Number(quantity) * Number(unitPrice)
+        money.add(valueByRoute.get(routeId), money.multiply(quantity, unitPrice))
       );
     }
     const brandRoutes = routes.filter((r) => r.brandId === brandId);
@@ -53,10 +53,10 @@ async function brandRows(date) {
         kind: 'brand',
         brandId,
         brand: brandName,
-        stockValue: money(stockValue),
-        depositValue: money(depositValue),
-        billValue: money(stockValue + depositValue),
-        amountPaid: money(amountPaid),
+        stockValue: money.round(stockValue),
+        depositValue: money.round(depositValue),
+        billValue: money.round(money.add(stockValue, depositValue)),
+        amountPaid: money.round(amountPaid),
         ...(active.length && {
           routesNotSaved: active.filter((r) => !valueByRoute.has(r.id)).length,
         }),
@@ -67,7 +67,7 @@ async function brandRows(date) {
         brand: brandName,
         routeId: r.id,
         routeNumber: r.routeNumber,
-        stockValue: money(valueByRoute.get(r.id) ?? 0),
+        stockValue: money.round(valueByRoute.get(r.id) ?? 0),
       })),
     ];
   });
@@ -97,8 +97,8 @@ async function salespersonRows(date) {
     salespersonId: p.id,
     salesperson: p.name,
     expected: p.isActive || dispatchOf.has(p.id) || paymentOf.has(p.id) ? 1 : 0,
-    stockGiven: money(dispatchOf.get(p.id)?.totalAmount ?? 0),
-    collected: money(paymentOf.get(p.id)?._sum.amount ?? 0),
+    stockGiven: money.round(dispatchOf.get(p.id)?.totalAmount ?? 0),
+    collected: money.round(paymentOf.get(p.id)?._sum.amount ?? 0),
     submitted: dispatchOf.get(p.id)?.isSubmitted ? 1 : 0,
     collectionsLocked: isLockedForAccountant(lockOf.get(p.id), date) ? 1 : 0,
   }));

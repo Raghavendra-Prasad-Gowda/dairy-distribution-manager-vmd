@@ -1,4 +1,5 @@
 'use strict';
+const money = require('./money');
 
 /**
  * Bill line-item aggregation — Brand → Product. Products are still ordered
@@ -47,8 +48,8 @@ function unitLabel(unitType) {
 function measureOf(item) {
   const qty = Number(item.quantity ?? 0);
   const unitSize = item.unitSize != null ? Number(item.unitSize) : null;
-  if (item.unitType === 'ml' && unitSize) return (qty * unitSize) / 1000;
-  if (item.unitType === 'gram' && unitSize) return (qty * unitSize) / 1000;
+  if (item.unitType === 'ml' && unitSize) return money.multiply(qty, unitSize, '0.001');
+  if (item.unitType === 'gram' && unitSize) return money.multiply(qty, unitSize, '0.001');
   return qty;
 }
 
@@ -110,8 +111,8 @@ function buildBillLines(items = []) {
       item.displayOrder ?? DEFAULT_ORDER,
       unitLabel(item.unitType)
     );
-    product.quantity += measureOf(item);
-    product.amount += Number(item.totalAmount ?? 0);
+    product.quantity = money.add(product.quantity, measureOf(item));
+    product.amount = money.add(product.amount, item.totalAmount);
   }
 
   const brands = Array.from(brandMap.entries())
@@ -145,13 +146,13 @@ function buildBillLines(items = []) {
         brandName,
         _displayOrder: brand.displayOrder,
         products,
-        amount: round2(products.reduce((s, p) => s + p.amount, 0)),
+        amount: round2(money.sumBy(products, (p) => p.amount)),
       };
     })
     .sort((a, b) => a._displayOrder - b._displayOrder || a.brandName.localeCompare(b.brandName))
     .map(({ _displayOrder, ...rest }) => rest);
 
-  const totalAmount = round2(brands.reduce((s, b) => s + b.amount, 0));
+  const totalAmount = round2(money.sumBy(brands, (b) => b.amount));
   return { brands, totalAmount };
 }
 

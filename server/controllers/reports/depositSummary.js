@@ -10,6 +10,7 @@ const {
   depositRateOn,
 } = require('../../services/depositRules');
 const { assertAdmin, round2, round3 } = require('./_shared');
+const money = require('../../utils/money');
 
 const depositSummary = asyncHandler(async (req, res) => {
   assertAdmin(req);
@@ -106,16 +107,16 @@ const depositSummary = asyncHandler(async (req, res) => {
       if (!qualifiesForDeposit(r.product, brand, categoriesByName, date)) continue;
 
       const qty = Number(r.quantity);
-      const volumeOrWeight = qty * (Number(unitSize) / 1000);
+      const volumeOrWeight = money.multiply(qty, unitSize, '0.001');
       const depositAmount = calculateLineDeposit(qty, unitSize, rateThatDay);
 
       // Accumulate per product (multiple routes → single line). Keep full
       // precision during accumulation — round only at the response boundary.
       const existing = depositItems.find((i) => i.productName === name);
       if (existing) {
-        existing.quantity += qty;
-        existing.volumeOrWeight += volumeOrWeight;
-        existing.depositAmount += depositAmount;
+        existing.quantity = money.add(existing.quantity, qty);
+        existing.volumeOrWeight = money.add(existing.volumeOrWeight, volumeOrWeight);
+        existing.depositAmount = money.add(existing.depositAmount, depositAmount);
       } else {
         depositItems.push({
           productName: name,
@@ -138,7 +139,7 @@ const depositSummary = asyncHandler(async (req, res) => {
         : a.productDisplayOrder - b.productDisplayOrder
     );
 
-    dailyDeposit = depositItems.reduce((s, i) => s + i.depositAmount, 0);
+    dailyDeposit = money.sumBy(depositItems, (i) => i.depositAmount);
 
     // Manual top-ups render as their own line items — no qty/volume, just an
     // amount and who/why — appended after the day's regular receipt items.
@@ -153,9 +154,9 @@ const depositSummary = asyncHandler(async (req, res) => {
       notes: t.notes,
       createdBy: t.createdBy,
     }));
-    dailyDeposit += topUpItems.reduce((s, t) => s + t.depositAmount, 0);
+    dailyDeposit = money.add(dailyDeposit, ...topUpItems.map((t) => t.depositAmount));
 
-    runningTotal += dailyDeposit;
+    runningTotal = money.add(runningTotal, dailyDeposit);
     rows.push({
       date,
       dailyDeposit: round2(dailyDeposit),

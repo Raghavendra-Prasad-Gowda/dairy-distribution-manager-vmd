@@ -10,6 +10,7 @@ const { priceMismatches, flagPrices } = require('../utils/riskAlerts');
 const { getIndiaDayEnd, getIndiaDateStr, getIndiaTomorrowStr } = require('../utils/dateUtils');
 const { isLockedForAccountant } = require('../services/accountantLock');
 const { dairyPaymentLock } = require('../services/paymentLock');
+const money = require('../utils/money');
 
 const getAll = asyncHandler(async (req, res) => {
   const { date, brandId } = req.query;
@@ -232,14 +233,14 @@ const bulkCreate = asyncHandler(async (req, res) => {
     { isolationLevel: 'Serializable' }
   );
 
-  const totalValue = nonZeroItems.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
+  const totalValue = money.sumBy(nonZeroItems, (i) => money.multiply(i.quantity, i.unitPrice));
 
   void audit(req, 'stockReceipt.saved', {
     brandId: data.brandId,
     businessDate: data.date,
     routeNumber,
     itemCount: nonZeroItems.length,
-    oldAmount: replaced.reduce((sum, row) => sum + Number(row.quantity) * Number(row.unitPrice), 0),
+    oldAmount: money.sumBy(replaced, (row) => money.multiply(row.quantity, row.unitPrice)),
     newAmount: totalValue,
   });
   if (nonZeroItems.length) {

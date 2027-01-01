@@ -11,6 +11,7 @@ const { getIndiaDateStr } = require('../utils/dateUtils');
 const logger = require('../config/logger');
 const { audit } = require('../utils/audit');
 const { assertRole, assertFullAdmin } = require('../utils/authz');
+const money = require('../utils/money');
 
 const create = asyncHandler(async (req, res) => {
   const data = validate(schemas.createDairyPayment, req, res);
@@ -85,7 +86,7 @@ const bulkTopUp = asyncHandler(async (req, res) => {
     { isolationLevel: 'Serializable' }
   );
 
-  const total = data.entries.reduce((s, e) => s + e.amount, 0);
+  const total = money.sumBy(data.entries, (e) => e.amount);
   logger.info('Dairy bulk top-up recorded', {
     count: created.length,
     total,

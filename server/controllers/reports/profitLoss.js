@@ -6,6 +6,7 @@ const prisma = require('../../lib/prisma');
 const { buildCategoryOrderMap, getCategoryOrder } = require('../../utils/productLayout');
 const { assertFullAdmin, round2, round3, marginPct } = require('./_shared');
 const { parseDate } = require('../../utils/validate');
+const money = require('../../utils/money');
 
 /**
  * Profit & loss per salesman over a date range.
@@ -137,15 +138,15 @@ const profitLoss = asyncHandler(async (req, res) => {
       const qty = Number(item.quantity);
       const billed = Number(item.unitPrice);
       const unitCst = costOn(item.product, dispatch.dispatchDate);
-      const revenue = qty * billed;
-      const cost = qty * unitCst;
+      const revenue = money.multiply(qty, billed);
+      const cost = money.multiply(qty, unitCst);
 
       if (!bySalesperson.has(dispatch.salespersonId)) {
         bySalesperson.set(dispatch.salespersonId, { revenue: 0, cost: 0, products: new Map() });
       }
       const sp = bySalesperson.get(dispatch.salespersonId);
-      sp.revenue += revenue;
-      sp.cost += cost;
+      sp.revenue = money.add(sp.revenue, revenue);
+      sp.cost = money.add(sp.cost, cost);
 
       if (!sp.products.has(item.productId)) {
         sp.products.set(item.productId, {
@@ -166,15 +167,15 @@ const profitLoss = asyncHandler(async (req, res) => {
         });
       }
       const prod = sp.products.get(item.productId);
-      prod.quantity += qty;
-      prod.revenue += revenue;
-      prod.cost += cost;
+      prod.quantity = money.add(prod.quantity, qty);
+      prod.revenue = money.add(prod.revenue, revenue);
+      prod.cost = money.add(prod.cost, cost);
 
       const key = dispatch.dispatchDate.toISOString();
       if (!byDate.has(key)) byDate.set(key, { date: dispatch.dispatchDate, revenue: 0, cost: 0 });
       const day = byDate.get(key);
-      day.revenue += revenue;
-      day.cost += cost;
+      day.revenue = money.add(day.revenue, revenue);
+      day.cost = money.add(day.cost, cost);
     }
   }
 
@@ -188,7 +189,7 @@ const profitLoss = asyncHandler(async (req, res) => {
     .filter((s) => s.isActive || bySalesperson.has(s.id))
     .map((s) => {
       const agg = bySalesperson.get(s.id) ?? { revenue: 0, cost: 0, products: new Map() };
-      const profit = agg.revenue - agg.cost;
+      const profit = money.subtract(agg.revenue, agg.cost);
       const products = [...agg.products.values()]
         .map((p) => ({
           ...p,
@@ -197,7 +198,7 @@ const profitLoss = asyncHandler(async (req, res) => {
           avgCostPrice: p.quantity ? round3(p.cost / p.quantity) : 0,
           revenue: round2(p.revenue),
           cost: round2(p.cost),
-          profit: round2(p.revenue - p.cost),
+          profit: round2(money.subtract(p.revenue, p.cost)),
         }))
         // Same layout order as the salesman pricing tab and stock-receipt entry
         // (brand → category → product display order → name), so a product sits
@@ -224,9 +225,9 @@ const profitLoss = asyncHandler(async (req, res) => {
       };
     });
 
-  const totalRevenue = [...bySalesperson.values()].reduce((s, a) => s + a.revenue, 0);
-  const totalCost = [...bySalesperson.values()].reduce((s, a) => s + a.cost, 0);
-  const totalProfit = totalRevenue - totalCost;
+  const totalRevenue = money.sumBy([...bySalesperson.values()], (a) => a.revenue);
+  const totalCost = money.sumBy([...bySalesperson.values()], (a) => a.cost);
+  const totalProfit = money.subtract(totalRevenue, totalCost);
 
   // The bridge to the Dairy Statement's Bill for the same range:
   //   dairyStockValue  = what the dairy billed for goods RECEIVED
@@ -240,10 +241,10 @@ const profitLoss = asyncHandler(async (req, res) => {
   const dairyStockValue = Number(dairyBalanceAgg._sum.stockValue ?? 0);
   const dairyDepositValue = Number(dairyBalanceAgg._sum.depositValue ?? 0);
   const reconciliation = {
-    dairyBill: round2(dairyStockValue + dairyDepositValue),
+    dairyBill: round2(money.add(dairyStockValue, dairyDepositValue)),
     depositValue: round2(dairyDepositValue),
     costOfGoodsDispatched: round2(totalCost),
-    otherDifference: round2(dairyStockValue - totalCost),
+    otherDifference: round2(money.subtract(dairyStockValue, totalCost)),
   };
 
   const daily = [...byDate.values()]
@@ -252,8 +253,8 @@ const profitLoss = asyncHandler(async (req, res) => {
       date: d.date,
       revenue: round2(d.revenue),
       cost: round2(d.cost),
-      profit: round2(d.revenue - d.cost),
-      marginPct: marginPct(d.revenue - d.cost, d.revenue),
+      profit: round2(money.subtract(d.revenue, d.cost)),
+      marginPct: marginPct(money.subtract(d.revenue, d.cost), d.revenue),
     }));
 
   res.json({

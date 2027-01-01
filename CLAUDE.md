@@ -76,6 +76,7 @@ dairy-distribution-manager-vmd/
 │   │   └── accountLockService.js      # Wrong-password / wrong-MFA lock-out
 │   ├── utils/
 │   │   ├── validate.js                # All Zod schemas + validate() + parseId()
+│   │   ├── money.js                   # Exact decimal arithmetic — all money and quantity sums go through it
 │   │   ├── AppError.js                # Operational error class
 │   │   ├── authz.js                   # assertRole / assertAdmin — in-controller defence in depth
 │   │   ├── actor.js                   # Acting admin's username for createdBy/updatedBy
@@ -481,6 +482,7 @@ Never swallow errors with empty `catch` blocks. Let `asyncHandler` propagate the
 | Bypass `balanceService` to write balance rows | Balance cascade is mandatory |
 | Import pages eagerly in `App.jsx` | Defeats code splitting — use `lazy()` |
 | Raw `fetch` in frontend | Use `src/api/axios.js` |
+| `+ - *` on money in server code | Floating point drifts — use `utils/money.js` |
 
 ---
 

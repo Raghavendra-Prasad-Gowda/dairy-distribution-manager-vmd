@@ -7,6 +7,7 @@ const { getActingUsername } = require('../utils/actor');
 const logger = require('../config/logger');
 const { audit } = require('../utils/audit');
 const { assertRole } = require('../utils/authz');
+const money = require('../utils/money');
 
 // Deliberately its own table/endpoint, not a DairyPayment. A deposit top-up
 // loads a crate/container deposit already held with a brand from before the
@@ -60,7 +61,7 @@ const bulkCreate = asyncHandler(async (req, res) => {
     return rows;
   });
 
-  const total = data.entries.reduce((s, e) => s + e.amount, 0);
+  const total = money.sumBy(data.entries, (e) => e.amount);
   logger.info('Dairy deposit top-up recorded', {
     count: created.length,
     total,

@@ -11,6 +11,7 @@ const { isDayFinalizedForDispatcher } = require('../../services/dispatchDayFinal
 const { audit } = require('../../utils/audit');
 const { salesmanPriceMismatches, flagPrices } = require('../../utils/riskAlerts');
 const { isEffectivelyLocked, resolveSalespersonItemPricing } = require('./_shared');
+const money = require('../../utils/money');
 
 // ACCEPTED RISK (deliberate, not a TODO): dispatch quantities are not checked against received stock. The dairy
 // owner decided this on 2026-08-16 (docs/11-architecture-decisions.md, ADR-009).
@@ -73,7 +74,9 @@ const createOrUpdate = asyncHandler(async (req, res) => {
     data.items = await resolveSalespersonItemPricing(salespersonId, data.items, dispatchDate);
   }
 
-  const totalAmount = data.items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+  const totalAmount = money.sumBy(data.items, (item) =>
+    money.multiply(item.quantity, item.unitPrice)
+  );
 
   // Empty items → clear the existing dispatch. No-op if nothing exists.
   if (data.items.length === 0) {
@@ -152,7 +155,7 @@ const createOrUpdate = asyncHandler(async (req, res) => {
             productId: item.productId,
             quantity: item.quantity,
             unitPrice: item.unitPrice,
-            totalAmount: item.quantity * item.unitPrice,
+            totalAmount: money.multiply(item.quantity, item.unitPrice),
           })),
         });
         saved = await tx.stockDispatch.findUnique({
@@ -171,7 +174,7 @@ const createOrUpdate = asyncHandler(async (req, res) => {
                 productId: item.productId,
                 quantity: item.quantity,
                 unitPrice: item.unitPrice,
-                totalAmount: item.quantity * item.unitPrice,
+                totalAmount: money.multiply(item.quantity, item.unitPrice),
               })),
             },
           },

@@ -1,5 +1,6 @@
 const prisma = require('../lib/prisma');
 const { qualifiesForDeposit, calculateLineDeposit, depositRateOn } = require('./depositRules');
+const money = require('../utils/money');
 
 // ─── Internal helpers ─────────────────────────────────────────────────────────
 
@@ -61,20 +62,24 @@ async function _computeDairyBalance(brandId, balanceDate, tx = prisma) {
     }),
   ]);
 
-  const stockValue = receipts.reduce((sum, r) => sum + Number(r.quantity) * Number(r.unitPrice), 0);
+  const stockValue = money.sumBy(receipts, (r) => money.multiply(r.quantity, r.unitPrice));
 
   const categoriesByName = new Map(categories.map((c) => [c.name, c]));
 
   const depositValue = receipts.reduce((sum, r) => {
     if (!qualifiesForDeposit(r.product, brand, categoriesByName, balanceDate)) return sum;
-    return (
-      sum + calculateLineDeposit(r.quantity, r.product.unitSize, depositRateOn(brand, balanceDate))
+    return money.add(
+      sum,
+      calculateLineDeposit(r.quantity, r.product.unitSize, depositRateOn(brand, balanceDate))
     );
   }, 0);
 
   const amountPaid = Number(paymentAgg._sum.amount ?? 0);
   const topUpAmount = Number(topUpAgg._sum.amount ?? 0);
-  const closingBalance = openingBalance + stockValue + depositValue + topUpAmount - amountPaid;
+  const closingBalance = money.subtract(
+    money.add(openingBalance, stockValue, depositValue, topUpAmount),
+    amountPaid
+  );
 
   return {
     brandId,
@@ -151,7 +156,10 @@ async function _computeSalespersonBalance(salespersonId, balanceDate, tx = prism
   const stockGiven = Number(dispatchAgg._sum.totalAmount ?? 0);
   const amountPaid = Number(paymentAgg._sum.amount ?? 0);
   const topUpAmount = Number(topUpAgg._sum.amount ?? 0);
-  const closingBalance = openingBalance + stockGiven + topUpAmount - amountPaid;
+  const closingBalance = money.subtract(
+    money.add(openingBalance, stockGiven, topUpAmount),
+    amountPaid
+  );
 
   return {
     salespersonId,

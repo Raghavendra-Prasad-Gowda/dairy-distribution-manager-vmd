@@ -11,6 +11,7 @@ const { getIndiaDateStr } = require('../utils/dateUtils');
 const logger = require('../config/logger');
 const { audit } = require('../utils/audit');
 const { assertAdmin, assertFullAdmin } = require('../utils/authz');
+const money = require('../utils/money');
 
 // Admin only — records payment received from salesperson
 const create = asyncHandler(async (req, res) => {
@@ -93,7 +94,7 @@ const bulkTopUp = asyncHandler(async (req, res) => {
     { isolationLevel: 'Serializable' }
   );
 
-  const total = data.entries.reduce((s, e) => s + e.amount, 0);
+  const total = money.sumBy(data.entries, (e) => e.amount);
   logger.info('Salesperson bulk top-up recorded', {
     count: created.length,
     total,

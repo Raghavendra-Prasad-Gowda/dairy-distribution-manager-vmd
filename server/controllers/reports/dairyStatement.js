@@ -5,6 +5,7 @@ const { parseId, parseDate } = require('../../utils/validate');
 const AppError = require('../../utils/AppError');
 const prisma = require('../../lib/prisma');
 const { assertAdmin } = require('./_shared');
+const money = require('../../utils/money');
 
 const dairyStatement = asyncHandler(async (req, res) => {
   assertAdmin(req);
@@ -67,7 +68,7 @@ const dairyStatement = asyncHandler(async (req, res) => {
         productName: r.product.name,
         quantity: Number(r.quantity),
         unitPrice: Number(r.unitPrice),
-        amount: Number(r.quantity) * Number(r.unitPrice),
+        amount: money.multiply(r.quantity, r.unitPrice),
         routeId: r.routeId,
         routeNumber: r.routeId !== 0 ? (routeMap.get(r.routeId) ?? null) : null,
       })),
