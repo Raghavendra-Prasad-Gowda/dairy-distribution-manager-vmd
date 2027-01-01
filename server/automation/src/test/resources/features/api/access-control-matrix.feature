@@ -174,6 +174,7 @@ Feature: Access control matrix
       | PATCH /api/v1/dispatches/1/unlock | 401 |
       | DELETE /api/v1/dispatches/1 | 401 |
       | POST /api/v1/dispatches/finalize-day | 401 |
+      | GET /api/v1/dispatches/day-status?date=2026-04-30 | 401 |
       | GET /api/v1/salesperson-balance/1?date=2026-04-30 | 401 |
       | GET /api/v1/salesperson-balance?date=2026-04-30 | 401 |
       | GET /api/v1/salesperson-balance/1/history | 401 |

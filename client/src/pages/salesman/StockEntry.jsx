@@ -158,11 +158,11 @@ export default function SalespersonStockEntry() {
 
   // ─── Load products + dispatch ─────────────────────────────────────────────
   const dataUrls = salespersonId
-    ? [`/salespeople/${salespersonId}/prices?date=${date}`, `/dispatches?date=${date}`]
+    ? [`/salespeople/${salespersonId}/prices?date=${date}`, `/dispatches?date=${date}`, `/dispatches/day-status?date=${date}`]
     : [];
   const { data, loading, setData } = useApiResources(dataUrls, {
-    initialData: { products: [], dispatch: null, qty: {} },
-    select: ([priceItems, dispatches]) => {
+    initialData: { products: [], dispatch: null, qty: {}, dayFinalized: false },
+    select: ([priceItems, dispatches, dayStatus]) => {
       const items          = priceItems ?? [];
       const todayDispatch  = (dispatches ?? [])[0] ?? null;
 
@@ -176,10 +176,10 @@ export default function SalespersonStockEntry() {
       const allCatKeys = [...new Set(items.map(p => `${p.brandId}:${p.category || 'General'}`))];
       setCollapsedCats(Object.fromEntries(allCatKeys.map(k => [k, true])));
 
-      return { products: items, dispatch: todayDispatch, qty: qtyMap };
+      return { products: items, dispatch: todayDispatch, qty: qtyMap, dayFinalized: !!dayStatus?.isDayFinalized };
     },
   });
-  const { products, dispatch, qty } = data;
+  const { products, dispatch, qty, dayFinalized } = data;
   // Drop-in replacements for the old useState setters — each updates just
   // its own slot of the combined data object.
   const setQty = (updater) => {
@@ -402,7 +402,7 @@ export default function SalespersonStockEntry() {
   // Locked: submitted or past date, unless admin explicitly unlocked it
   const isLocked  = dispatch
     ? dispatch.isLocked
-    : isPast; // past date with no dispatch → implicitly locked
+    : isPast || dayFinalized; // no entry on a past or finalized date → locked
 
   // ─── Render ───────────────────────────────────────────────────────────────
   return (
@@ -746,6 +746,8 @@ export default function SalespersonStockEntry() {
                   ? 'Submitted & locked'
                   : isPast
                   ? 'Past date — locked'
+                  : dayFinalized && !dispatch
+                  ? 'Day finalized — locked'
                   : 'Locked'}
               </p>
               <p className="text-xs text-emerald-700/80 mt-0.5">Contact your admin to make changes</p>

@@ -389,7 +389,7 @@ export default function DailyDispatchSummary() {
                       : <span className="text-[10px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full whitespace-nowrap flex-shrink-0">
                           Draft
                         </span>
-                  ) : isPastDate && (
+                  ) : (isPastDate || dayFinalized) && (
                     <span className="flex items-center gap-1 text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full whitespace-nowrap flex-shrink-0">
                       <Lock size={9} /> No entry — locked
                     </span>
@@ -437,7 +437,7 @@ export default function DailyDispatchSummary() {
                         {selectedRow.isLocked ? 'Unlock' : 'Lock'}
                       </Button>
                     )
-                  ) : (!isDispatcher && !isAccountant && isPastDate) && (
+                  ) : (!isDispatcher && !isAccountant && (isPastDate || dayFinalized)) && (
                     <Button
                       size="sm"
                       variant="soft-warning"

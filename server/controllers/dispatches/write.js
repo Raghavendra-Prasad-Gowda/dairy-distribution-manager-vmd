@@ -7,6 +7,7 @@ const prisma = require('../../lib/prisma');
 const { recalculateSalespersonBalance } = require('../../services/balanceService');
 const { getIndiaDateStr } = require('../../utils/dateUtils');
 const logger = require('../../config/logger');
+const { isDayFinalizedForDispatcher } = require('../../services/dispatchDayFinalization');
 const { audit } = require('../../utils/audit');
 const { salesmanPriceMismatches, flagPrices } = require('../../utils/riskAlerts');
 const { isEffectivelyLocked, resolveSalespersonItemPricing } = require('./_shared');
@@ -60,7 +61,8 @@ const createOrUpdate = asyncHandler(async (req, res) => {
       if (isEffectivelyLocked(existing, today)) {
         throw new AppError('This stock entry is locked. Contact your admin to unlock it.', 403);
       }
-    } else if (data.dispatchDate < today) {
+    } else if (await isDayFinalizedForDispatcher(data.dispatchDate, today)) {
+      // Past dates count as finalised; today does once the dispatcher finalises it.
       throw new AppError('This date is locked. Contact your admin to unlock it.', 403);
     }
   }

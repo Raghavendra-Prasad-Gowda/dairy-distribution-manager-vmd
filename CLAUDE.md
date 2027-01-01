@@ -317,6 +317,7 @@ await prisma.$transaction(async (tx) => {
 | `POST /salespeople/:id/products/bulk`, `POST /salespeople/products/bulk-update` | admin + bulkLimiter | salespersonProducts |
 | `GET /dispatches` | admin or salesman (own) | dispatches |
 | `GET /dispatches/summary` | admin | dispatches |
+| `GET /dispatches/day-status` | admin or salesman | dispatches |
 | `POST /dispatches` (empty `items` = delete draft), `DELETE /dispatches/:id` | admin or salesman (own, unlocked) | dispatches |
 | `POST /dispatches/open-for-entry` | admin | dispatches |
 | `PATCH /dispatches/:id/submit` | admin or salesman (own) | dispatches |
@@ -820,6 +821,7 @@ const isEnabled = enabledMap[item.productId] ?? product.salespersonEnabled;
 - **Today**: Requires an explicit `DispatchDayFinalization` row created when the dispatcher explicitly finalizes the day (`POST /dispatches/finalize-day` — dispatcher role only)
 - Logic lives in `services/dispatchDayFinalization.js` and `controllers/dispatches/dayFinalization.js` / `lockLifecycle.js`
 - After finalization: Only admin/superadmin can unlock individual dispatches; dispatchers lose the unlock ability, and accountants can no longer lock, unlock or open that day's entries (they can never edit or delete them)
+- A salesman with no entry yet cannot start one on a finalized date (403; `GET /dispatches/day-status` drives the locked screen) until an admin opens it for them on the Dispatch Sheet
 - Reverting finalization: admin-only (`DELETE /dispatches/finalize-day`), writes a `dispatchDay.unfinalized` audit line
 - API scenarios for this are `@shared-state` (finalising locks everyone's entries) — they run on demand, not in the staging gate
 

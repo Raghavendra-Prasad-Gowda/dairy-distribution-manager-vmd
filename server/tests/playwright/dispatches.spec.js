@@ -105,6 +105,29 @@ test.describe('GET /api/v1/dispatches/summary', () => {
 
 // ─── POST /api/v1/dispatches ──────────────────────────────────────────────────
 
+// The API suite only finalises "today" on demand (@shared-state), so the gate for it is proved here too.
+test.describe('POST /api/v1/dispatches — salesman with no entry after finalisation', () => {
+  const post = (request) =>
+    request.post('/api/v1/dispatches', {
+      headers: { Authorization: `Bearer ${makeSalesmanToken(1)}` },
+      data: { dispatchDate: getIndiaDateStr(), items: [] },
+    });
+
+  test('is refused once today is finalised', async ({ request }) => {
+    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue(null);
+    ctx.mockPrisma.dispatchDayFinalization.findUnique.mockResolvedValue({ id: 1 });
+
+    expect((await post(request)).status()).toBe(403);
+  });
+
+  test('is allowed before today is finalised', async ({ request }) => {
+    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue(null);
+    ctx.mockPrisma.dispatchDayFinalization.findUnique.mockResolvedValue(null);
+
+    expect((await post(request)).status()).toBe(200);
+  });
+});
+
 test.describe('POST /api/v1/dispatches', () => {
   const validPayload = {
     salespersonId: 1,

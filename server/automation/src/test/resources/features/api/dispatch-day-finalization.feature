@@ -79,3 +79,28 @@ Feature: Dispatch day finalisation
     Then the response status is 403
     When admin calls "PATCH /api/v1/dispatches/${entry.id}/unlock"
     Then the response status is 200
+
+  Scenario: After finalisation a salesman with no entry cannot start one until an admin opens it
+    Given admin enables "milk" for everyone at price 22
+    And the run's salesman as "me"
+    And dispatcher calls "POST /api/v1/dispatches/finalize-day"
+    When salesman calls "GET /api/v1/dispatches/day-status?date=${today}"
+    Then the JSON field "data.isDayFinalized" equals "true"
+    When salesman calls "POST /api/v1/dispatches" with:
+      """
+      { "dispatchDate": "${today}", "items": [ { "productId": ${milk.id}, "quantity": 1, "unitPrice": 1 } ] }
+      """
+    Then the response status is 403
+    And the error message contains "locked"
+    When admin calls "POST /api/v1/dispatches/open-for-entry" with:
+      """
+      { "salespersonId": ${me.id}, "dispatchDate": "${today}" }
+      """
+    Then the response status is 200
+    And I remember the JSON field "data.dispatchId" as "opened"
+    And afterwards admin cleans up with "DELETE /api/v1/dispatches/${opened}"
+    When salesman calls "POST /api/v1/dispatches" with:
+      """
+      { "dispatchDate": "${today}", "items": [ { "productId": ${milk.id}, "quantity": 1, "unitPrice": 1 } ] }
+      """
+    Then the response status is 200

@@ -8,6 +8,7 @@ const { getIndiaDateStr, isUnlockActive } = require('../../utils/dateUtils');
 const { assertAdmin } = require('../../utils/authz');
 const { getPaginationParams, buildPaginationMeta } = require('../../utils/pagination');
 const { isEffectivelyLocked } = require('./_shared');
+const { isDayFinalizedForDispatcher } = require('../../services/dispatchDayFinalization');
 
 /** A dispatch item without the dairy's prices, which a salesman must not see. */
 function withoutDairyPrices(item) {
@@ -99,4 +100,14 @@ const getSummary = asyncHandler(async (req, res) => {
   res.json({ success: true, data: dispatches });
 });
 
-module.exports = { getAll, getSummary };
+// Whether a date is closed for new entries, so a salesman's screen can say so before they type anything.
+const getDayStatus = asyncHandler(async (req, res) => {
+  if (req.user.role === 'dispatcher') throw new AppError('Access denied.', 403);
+  const { date } = req.query;
+  if (!date) throw new AppError('date query param is required', 400);
+  parseDate(date);
+
+  res.json({ success: true, data: { isDayFinalized: await isDayFinalizedForDispatcher(date) } });
+});
+
+module.exports = { getAll, getSummary, getDayStatus };

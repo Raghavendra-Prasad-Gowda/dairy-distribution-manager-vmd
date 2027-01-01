@@ -299,6 +299,21 @@ Feature: Stock entries (dispatches)
       """
     Then the response status is 201
 
+  Scenario: A past date is closed for new entries and tomorrow is open
+    When salesman calls "GET /api/v1/dispatches/day-status?date=${today-1}"
+    Then the response status is 200
+    And the JSON field "data.isDayFinalized" equals "true"
+    When salesman calls "GET /api/v1/dispatches/day-status?date=${today+1}"
+    Then the JSON field "data.isDayFinalized" equals "false"
+    When admin calls "GET /api/v1/dispatches/day-status?date=${today-1}"
+    Then the response status is 200
+    When dispatcher calls "GET /api/v1/dispatches/day-status?date=${today}"
+    Then the response status is 403
+    When salesman calls "GET /api/v1/dispatches/day-status"
+    Then the response status is 400
+    When salesman calls "GET /api/v1/dispatches/day-status?date=2026-02-30"
+    Then the response status is 400
+
   Scenario: A salesman can enter tomorrow's stock
     Given admin enables "milk" for everyone at price 22
     When salesman calls "POST /api/v1/dispatches" with:

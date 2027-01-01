@@ -346,6 +346,12 @@ describe('DailyDispatchSummary — selection survives a reload', () => {
 });
 
 describe('DailyDispatchSummary — open for entry', () => {
+  it('offers it for today too once the day is finalized', async () => {
+    mockApi({ rows: [blankRow({ salespersonId: 1, salespersonName: 'Ramu K' })], isDayFinalized: true });
+    render(<DailyDispatchSummary />);
+    expect(await screen.findByRole('button', { name: /Open for Entry/i })).toBeInTheDocument();
+  });
+
   it('offers "Open for Entry" for a past date with no dispatch row, and posts on confirm', async () => {
     mockApi({ rows: [blankRow({ salespersonId: 1, salespersonName: 'Ramu K' })] });
     render(<DailyDispatchSummary />);

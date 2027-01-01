@@ -632,3 +632,16 @@ describe('StockEntry — balance answers arriving out of order', () => {
     expect(container.textContent).not.toMatch(/98,?765/);
   });
 });
+
+describe('StockEntry — day finalized by the dispatcher', () => {
+  it('locks a salesman with no entry before anything is typed', async () => {
+    mockApiFor([product({ productId: 1, productName: 'Toned Milk', brandId: 1, brandName: 'Nandini' })]);
+    const usual = vi.mocked(api.get).getMockImplementation();
+    vi.mocked(api.get).mockImplementation((url) => (url.includes('/day-status')
+      ? Promise.resolve({ data: { data: { isDayFinalized: true } } })
+      : usual(url)));
+    render(<StockEntry />);
+
+    expect(await screen.findByText('Day finalized — locked')).toBeInTheDocument();
+  });
+});

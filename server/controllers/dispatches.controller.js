@@ -9,7 +9,7 @@
  * re-derivation — so grouping by concern keeps that shared state in one place
  * instead of scattering imports across ten files):
  *   - _shared.js        actor resolution, lock-state helpers, price re-derivation
- *   - read.js            getAll, getSummary
+ *   - read.js            getAll, getSummary, getDayStatus
  *   - write.js            createOrUpdate, remove
  *   - lockLifecycle.js   submit, lock, unlock, openForEntry
  *   - dayFinalization.js finalizeDay, unfinalizeDay
@@ -18,7 +18,7 @@
  * the router and tests need no change.
  */
 
-const { getAll, getSummary } = require('./dispatches/read');
+const { getAll, getSummary, getDayStatus } = require('./dispatches/read');
 const { createOrUpdate, remove } = require('./dispatches/write');
 const { submit, lock, unlock, openForEntry } = require('./dispatches/lockLifecycle');
 const { finalizeDay, unfinalizeDay } = require('./dispatches/dayFinalization');
@@ -26,6 +26,7 @@ const { finalizeDay, unfinalizeDay } = require('./dispatches/dayFinalization');
 module.exports = {
   getAll,
   getSummary,
+  getDayStatus,
   createOrUpdate,
   submit,
   lock,

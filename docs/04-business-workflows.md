@@ -179,6 +179,9 @@ stateDiagram-v2
 
 ## 6. Day finalization
 
+Once a date is finalized, a salesman with no entry for it cannot start one. An admin can open it for them
+with **Open for Entry** on the Dispatch Sheet.
+
 ```mermaid
 flowchart TD
     Q{Is the date before today IST?} -- yes --> F[✅ Finalized automatically<br/>no row needed]

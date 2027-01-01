@@ -897,6 +897,13 @@ paths:
       parameters: [{ $ref: '#/components/parameters/DateQueryRequired' }]
       responses:
         '200': { $ref: '#/components/responses/SuccessList' }
+  /dispatches/day-status:
+    get:
+      tags: [Dispatches]
+      summary: Whether a date is closed for new entries (salesman or admin; not dispatcher)
+      parameters: [{ $ref: '#/components/parameters/DateQueryRequired' }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
   /dispatches/open-for-entry:
     post:
       tags: [Dispatches]

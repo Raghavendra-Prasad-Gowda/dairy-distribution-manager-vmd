@@ -4,6 +4,7 @@ const controller = require('../controllers/dispatches.controller');
 const router = express.Router();
 
 router.get('/summary', controller.getSummary);
+router.get('/day-status', controller.getDayStatus);
 router.get('/', controller.getAll);
 router.post('/', controller.createOrUpdate);
 router.post('/open-for-entry', controller.openForEntry);
