@@ -1,6 +1,9 @@
-import { IndianRupee, X, Search } from 'lucide-react';
-import { TumblerSpinner } from '../../../components/ui/BrandedLoader';
-import { getIndiaDate } from '../../../utils/dateUtils';
+import { IndianRupee, X } from 'lucide-react';
+import ProductAdder from './bulkPrices/ProductAdder';
+import PriceRows from './bulkPrices/PriceRows';
+import EffectiveFrom from './bulkPrices/EffectiveFrom';
+import SalesmenPicker from './bulkPrices/SalesmenPicker';
+import BulkActions from './bulkPrices/BulkActions';
 
 /**
  * Bulk update prices modal — applies the same selling price to a chosen
@@ -72,223 +75,42 @@ export default function BulkUpdatePricesModal({
 
         <div className="px-5 py-5 space-y-5">
           {/* Product Selection and Addition */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Add Products</label>
-              {availableProducts.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    for (const p of availableProducts) {
-                      addProductToUpdate(String(p.productId));
-                    }
-                  }}
-                  className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 transition"
-                >
-                  Select All
-                </button>
-              )}
-            </div>
-            <div className="relative mb-2">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Search products to add…"
-                value={bulkUpdateProductSearch}
-                onChange={e => setBulkUpdateProductSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent"
-              />
-            </div>
-            <div className="bg-slate-50 border border-slate-200 rounded-lg max-h-48 overflow-y-auto">
-              {available.length === 0 ? (
-                <div className="px-3 py-4 text-center text-xs text-slate-400">
-                  {bulkUpdateProductSearch ? 'No products found' : 'No enabled products or all added'}
-                </div>
-              ) : (
-                available.map(p => (
-                  <button
-                    key={p.productId}
-                    type="button"
-                    onClick={() => addProductToUpdate(String(p.productId))}
-                    className="w-full text-left px-3 py-2.5 text-sm border-b border-slate-100 hover:bg-emerald-50 transition"
-                  >
-                    <div className="font-medium text-slate-900">{p.productName}</div>
-                    {p.category && <div className="text-xs text-slate-500 uppercase tracking-wide">{p.category}</div>}
-                  </button>
-                ))
-              )}
-            </div>
-          </div>
+          <ProductAdder
+            availableProducts={availableProducts}
+            addProductToUpdate={addProductToUpdate}
+            bulkUpdateProductSearch={bulkUpdateProductSearch}
+            setBulkUpdateProductSearch={setBulkUpdateProductSearch}
+            available={available}
+          />
 
           {/* Products Table */}
-          {bulkUpdateForm.productPrices.length > 0 && (
-            <div>
-              <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
-                Selected Products ({bulkUpdateForm.productPrices.length})
-              </label>
-              <div className="bg-white border border-slate-200 rounded-lg table-scroll">
-                <table className="w-full text-sm">
-                  <thead className="bg-emerald-700 sticky top-0">
-                    <tr>
-                      <th className="px-3 py-2 text-left text-xs font-semibold text-white whitespace-nowrap">Product</th>
-                      <th className="px-3 py-2 text-right text-xs font-semibold text-white whitespace-nowrap">Dairy Cost</th>
-                      <th className="px-3 py-2 text-right text-xs font-semibold text-white whitespace-nowrap">Dairy Selling</th>
-                      <th className="px-3 py-2 text-right text-xs font-semibold text-emerald-600 whitespace-nowrap">Salesman Price (₹)</th>
-                      <th className="px-3 py-2 text-center text-xs font-semibold text-white w-10 whitespace-nowrap">Remove</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {bulkUpdateForm.productPrices.map((p, idx) => {
-                      const salespersonVal = parseFloat(p.salespersonSellingPrice);
-                      const salespersonInvalid = p.salespersonSellingPrice !== '' && !(salespersonVal >= 0);
-                      return (
-                        <tr key={idx} className={salespersonInvalid ? 'bg-red-50/50' : ''}>
-                          <td className="px-3 py-2.5 min-w-max">
-                            <div className="font-medium text-slate-700">{p.productName}</div>
-                            {p.category && <div className="text-xs text-slate-500">{p.category}</div>}
-                          </td>
-                          <td className="px-3 py-2.5 text-right text-slate-600 tabular-nums text-xs whitespace-nowrap">
-                            ₹{Number(p.dairyCostPrice).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                          </td>
-                          <td className="px-3 py-2.5 text-right text-slate-600 tabular-nums text-xs whitespace-nowrap">
-                            ₹{Number(p.dairySellingPrice).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                          </td>
-                          <td className="px-3 py-2.5 min-w-fit">
-                            <div className="relative">
-                              <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 text-xs">₹</span>
-                              <input
-                                type="number"
-                                step="0.0001"
-                                min="0"
-                                value={p.salespersonSellingPrice}
-                                onChange={e => {
-                                  const updated = [...bulkUpdateForm.productPrices];
-                                  updated[idx].salespersonSellingPrice = e.target.value;
-                                  setBulkUpdateForm(prev => ({ ...prev, productPrices: updated }));
-                                }}
-                                placeholder="0.00"
-                                className={`w-28 pl-6 pr-2 py-1.5 text-xs text-right font-semibold tabular-nums border rounded focus:outline-none focus:ring-2 focus:border-transparent ${
-                                  salespersonInvalid
-                                    ? 'border-red-300 bg-red-50 focus:ring-red-400'
-                                    : 'border-slate-200 focus:ring-emerald-400'
-                                }`}
-                              />
-                            </div>
-                          </td>
-                          <td className="px-3 py-2.5 text-center">
-                            <button
-                              type="button"
-                              onClick={() => removeProductFromUpdate(idx)}
-                              className="p-1 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded transition"
-                              title="Remove"
-                            >
-                              <X size={14} />
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
+          <PriceRows
+            bulkUpdateForm={bulkUpdateForm}
+            setBulkUpdateForm={setBulkUpdateForm}
+            removeProductFromUpdate={removeProductFromUpdate}
+          />
 
           {/* Effective From */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
-              Prices From
-            </label>
-            <input
-              type="date"
-              value={bulkUpdateForm.effectiveFrom}
-              onChange={e => setBulkUpdateForm(f => ({ ...f, effectiveFrom: e.target.value }))}
-              min={getIndiaDate()}
-              className="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent"
-            />
-            <p className="text-[10px] text-slate-400 mt-1">
-              Pick today to make it the current price, or a future date to schedule the change.
-            </p>
-          </div>
+          <EffectiveFrom bulkUpdateForm={bulkUpdateForm} setBulkUpdateForm={setBulkUpdateForm} />
 
           {/* Salesmen Selection */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                Apply to Salespeople ({bulkUpdateForm.selectedSalesmen.size} selected)
-              </label>
-              {salespeople.length > 0 && (
-                <div className="flex items-center gap-2">
-                  {bulkUpdateForm.selectedSalesmen.size === salespeople.length ? (
-                    <button
-                      type="button"
-                      onClick={() => setBulkUpdateForm(f => ({ ...f, selectedSalesmen: new Set() }))}
-                      className="text-xs font-semibold text-slate-500 hover:text-slate-700 transition"
-                    >
-                      Deselect All
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setBulkUpdateForm(f => ({ ...f, selectedSalesmen: new Set(salespeople.map(sp => sp.id)) }))}
-                      className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 transition"
-                    >
-                      Select All
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-            <div className="relative mb-2">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Search salespeople…"
-                value={bulkUpdateSalesmenSearch}
-                onChange={e => setBulkUpdateSalesmenSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent"
-              />
-            </div>
-            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 max-h-64 overflow-y-auto space-y-2">
-              {filteredSalesmen.length === 0 ? (
-                <p className="text-xs text-slate-400">No salespeople found</p>
-              ) : (
-                filteredSalesmen.map(sp => (
-                  <label key={sp.id} className="flex items-center gap-2 cursor-pointer hover:bg-slate-100 p-1.5 rounded transition">
-                    <input
-                      type="checkbox"
-                      checked={bulkUpdateForm.selectedSalesmen.has(sp.id)}
-                      onChange={() => handleBulkSalesmenToggle(sp.id)}
-                      className="w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500 flex-shrink-0"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium text-slate-700 truncate">{sp.name}</div>
-                      {sp.route && <div className="text-xs text-slate-500 truncate">{sp.route}</div>}
-                    </div>
-                  </label>
-                ))
-              )}
-            </div>
-          </div>
+          <SalesmenPicker
+            bulkUpdateForm={bulkUpdateForm}
+            salespeople={salespeople}
+            setBulkUpdateForm={setBulkUpdateForm}
+            bulkUpdateSalesmenSearch={bulkUpdateSalesmenSearch}
+            setBulkUpdateSalesmenSearch={setBulkUpdateSalesmenSearch}
+            filteredSalesmen={filteredSalesmen}
+            handleBulkSalesmenToggle={handleBulkSalesmenToggle}
+          />
 
           {/* Action Buttons */}
-          <div className="dialog-actions flex gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 px-4 py-2.5 text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={onSubmit}
-              disabled={updatingBulkPrices || bulkUpdateForm.selectedSalesmen.size === 0 || bulkUpdateForm.productPrices.length === 0}
-              className="flex-1 px-4 py-2.5 text-sm font-semibold bg-emerald-700 hover:bg-emerald-800 disabled:bg-emerald-300 text-white rounded-xl transition flex items-center justify-center gap-2 shadow-sm"
-            >
-              {updatingBulkPrices ? <TumblerSpinner size={14} /> : <IndianRupee size={14} />}
-              {updatingBulkPrices ? 'Updating…' : `Update (${bulkUpdateForm.selectedSalesmen.size} salesmen, ${bulkUpdateForm.productPrices.length} products)`}
-            </button>
-          </div>
+          <BulkActions
+            onClose={onClose}
+            onSubmit={onSubmit}
+            updatingBulkPrices={updatingBulkPrices}
+            bulkUpdateForm={bulkUpdateForm}
+          />
         </div>
       </div>
     </div>
