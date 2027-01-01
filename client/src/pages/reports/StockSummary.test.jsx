@@ -358,3 +358,16 @@ describe('StockSummary — sticky brand row', () => {
     expect(screen.getByText('Product').closest('tr')).toHaveClass('h-10');
   });
 });
+
+describe('StockSummary — brand switch in Dairy Reports', () => {
+  it('drops the previous brand\'s route instead of filtering the new brand by it', async () => {
+    const { rerender } = render(<StockSummary shellActiveBrandId={1} />);
+    await screen.findByText('Toned Milk');
+    fireEvent.change(screen.getByDisplayValue('All Routes'), { target: { value: '100' } });
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith(expect.stringContaining('brandId=1&routeId=100')));
+
+    rerender(<StockSummary shellActiveBrandId={2} />);
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith(expect.stringContaining('brandId=2')));
+    expect(api.get).not.toHaveBeenCalledWith(expect.stringContaining('brandId=2&routeId=100'));
+  });
+});

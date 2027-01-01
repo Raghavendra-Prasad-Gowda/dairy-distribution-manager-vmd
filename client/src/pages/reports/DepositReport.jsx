@@ -7,7 +7,7 @@ import BulkTopUpModal from '../../components/BulkTopUpModal';
 import ConfirmationModal from '../../components/ConfirmationModal';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
-import { getYesterday, formatCurrency } from '../../utils/dateUtils';
+import { getYesterday, formatCurrency, parseLocalDate } from '../../utils/dateUtils';
 import { useApiResource } from '../../hooks/useApiResource';
 import api from '../../api/axios';
 import { DateRange, PrintButton } from '../../components/ReportFilters';
@@ -309,7 +309,7 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
                         {data.openingDeposit > 0 && (
                           <tr className="border-b border-slate-100 bg-slate-50">
                             <td colSpan={5} className="px-3 py-2 text-xs font-semibold text-slate-500 border-r border-slate-100">
-                              <span className="sticky left-3 inline-block">Opening deposit carried forward (before {new Date(from).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })})</span>
+                              <span className="sticky left-3 inline-block">Opening deposit carried forward (before {parseLocalDate(from).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })})</span>
                             </td>
                             <td className="px-3 py-2 text-right">
                               <span className="text-xs tabular-nums font-bold text-slate-600">{formatCurrency(data.openingDeposit)}</span>
@@ -318,7 +318,7 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
                         )}
                         {data.rows.map((row) => {
                           const dateKey    = row.date;
-                          const dateStr    = new Date(row.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', weekday: 'short' });
+                          const dateStr    = parseLocalDate(row.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', weekday: 'short' });
                           const hasDeposit = row.dailyDeposit > 0;
                           const isCollapsed = collapsed.has(dateKey);
 

@@ -37,6 +37,14 @@ export default function StockSummary({ shellActiveBrandId, inShell } = {}) {
   const [routes, setRoutes]         = useState([]);
   const [selectedRouteId, setSelectedRouteId] = useState('');
 
+  // A route belongs to one brand, so the choice is dropped when the shell switches brand.
+  const [routeBrandId, setRouteBrandId] = useState(shellActiveBrandId);
+  if (routeBrandId !== shellActiveBrandId) {
+    setRouteBrandId(shellActiveBrandId);
+    setSelectedRouteId('');
+    setExpanded(new Set());
+  }
+
   useEffect(() => {
     const brandParam = shellActiveBrandId ? `?brandId=${shellActiveBrandId}` : '';
     api.get(`/routes${brandParam}`)

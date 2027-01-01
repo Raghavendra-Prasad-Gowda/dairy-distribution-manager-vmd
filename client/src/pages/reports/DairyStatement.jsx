@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { ChevronDown, ChevronRight, AlertCircle, FileText, Wallet } from 'lucide-react';
 import BrandTabs from '../../components/BrandTabs';
 import BrandedLoader from '../../components/ui/BrandedLoader';
-import { getFirstDayOfMonth, getIndiaDate, formatCurrency } from '../../utils/dateUtils';
+import { getFirstDayOfMonth, getIndiaDate, formatCurrency, parseLocalDate } from '../../utils/dateUtils';
 import { useApiResource } from '../../hooks/useApiResource';
 import api from '../../api/axios';
 import { DateRange, SelectFilter, BalanceBanner, PrintButton } from '../../components/ReportFilters';
@@ -90,7 +90,7 @@ function ExpandableRow({ row, open, onToggle, selectedRouteId, showTopUp }) {
         onClick={onToggle}
       >
         <td className="px-4 py-2.5 text-xs text-slate-600 tabular-nums whitespace-nowrap">
-          {new Date(row.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
+          {parseLocalDate(row.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
         </td>
         <td className="px-4 py-2.5 text-right text-xs text-slate-500 tabular-nums whitespace-nowrap">
           {formatCurrency(row.openingBalance)}

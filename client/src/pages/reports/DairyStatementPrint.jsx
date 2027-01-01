@@ -12,6 +12,7 @@ export default function DairyStatementPrint() {
   const to          = params.get('to')          ?? '';
   const brandId     = params.get('brandId')     ?? '';
   const routeNumber = params.get('routeNumber') ?? '';
+  const routeId     = params.get('routeId') ?? '';
 
   const [rows,  setRows]  = useState(null);
   const [brand, setBrand] = useState('');
@@ -37,13 +38,20 @@ export default function DairyStatementPrint() {
 
   const dateLabel   = from === to ? from : `${from} to ${to}`;
   const printedAt   = getIndiaDateTimeStr();
-  const totalBill   = rows?.reduce((s, r) => s + r.stockValue + (r.depositValue ?? 0), 0) ?? 0;
+  // A route print lists the days that route received stock and bills only that route, as on screen.
+  // Payments, top-ups and the closing balance belong to the brand, not to a route.
+  const routeReceipts = (r) => (r.receipts ?? []).filter(rc => String(rc.routeId) === routeId);
+  const shownRows   = routeId ? rows?.filter(r => routeReceipts(r).length > 0) : rows;
+  const billOf      = (r) => routeId
+    ? routeReceipts(r).reduce((s, rc) => s + rc.amount, 0)
+    : r.stockValue + (r.depositValue ?? 0);
+  const totalBill   = shownRows?.reduce((s, r) => s + billOf(r), 0) ?? 0;
   const totalPaid   = rows?.reduce((s, r) => s + r.amountPaid, 0) ?? 0;
   const closing     = rows?.length ? rows[rows.length - 1].closingBalance : 0;
   // Top-ups ADD to the closing balance, so the printed sheet must show them
   // or its own columns won't reconcile. Column appears only when non-zero.
   const totalTopUp  = rows?.reduce((s, r) => s + Number(r.topUpAmount ?? 0), 0) ?? 0;
-  const showTopUp   = totalTopUp !== 0;
+  const showTopUp   = !routeId && totalTopUp !== 0;
 
   return (
     <>
@@ -91,8 +99,12 @@ export default function DairyStatementPrint() {
           </div>
           <div className="meta">
             <div>Total Bill: <strong>{formatCurrency(totalBill)}</strong></div>
-            <div>Total Paid: <strong>{formatCurrency(totalPaid)}</strong></div>
-            <div>Closing Balance: <strong style={{ color: closing > 0 ? '#dc2626' : '#059669' }}>{formatCurrency(closing)}</strong></div>
+            {!routeId && (
+              <>
+                <div>Total Paid: <strong>{formatCurrency(totalPaid)}</strong></div>
+                <div>Closing Balance: <strong style={{ color: closing > 0 ? '#dc2626' : '#059669' }}>{formatCurrency(closing)}</strong></div>
+              </>
+            )}
           </div>
         </div>
         <hr />
@@ -108,23 +120,25 @@ export default function DairyStatementPrint() {
                 <th className="right">Opening (₹)</th>
                 <th className="right">Bill (₹)</th>
                 {showTopUp && <th className="right">Old Bal (₹)</th>}
-                <th className="right">Paid (₹)</th>
-                <th className="right">Closing (₹)</th>
+                {!routeId && <th className="right">Paid (₹)</th>}
+                {!routeId && <th className="right">Closing (₹)</th>}
               </tr>
             </thead>
             <tbody>
-              {rows.map((row, i) => {
+              {shownRows.map((row, i) => {
                 const owing = row.closingBalance > 0;
                 return (
                   <tr key={i} className={owing ? 'balance-owing' : 'balance-clear'}>
                     <td>{formatDateShortNoYear(row.date)}</td>
                     <td className="right">{formatCurrency(row.openingBalance)}</td>
-                    <td className="right">{formatCurrency(row.stockValue + (row.depositValue ?? 0))}</td>
+                    <td className="right">{formatCurrency(billOf(row))}</td>
                     {showTopUp && <td className="right">{formatCurrency(Number(row.topUpAmount ?? 0))}</td>}
-                    <td className="right">{formatCurrency(row.amountPaid)}</td>
-                    <td className="right" style={{ fontWeight: 700, color: owing ? '#dc2626' : '#059669' }}>
-                      {formatCurrency(row.closingBalance)}
-                    </td>
+                    {!routeId && <td className="right">{formatCurrency(row.amountPaid)}</td>}
+                    {!routeId && (
+                      <td className="right" style={{ fontWeight: 700, color: owing ? '#dc2626' : '#059669' }}>
+                        {formatCurrency(row.closingBalance)}
+                      </td>
+                    )}
                   </tr>
                 );
               })}
@@ -135,10 +149,12 @@ export default function DairyStatementPrint() {
                 <td />
                 <td className="right">{formatCurrency(totalBill)}</td>
                 {showTopUp && <td className="right">{formatCurrency(totalTopUp)}</td>}
-                <td className="right">{formatCurrency(totalPaid)}</td>
-                <td className="right" style={{ color: closing > 0 ? '#fca5a5' : '#86efac' }}>
-                  {formatCurrency(closing)}
-                </td>
+                {!routeId && <td className="right">{formatCurrency(totalPaid)}</td>}
+                {!routeId && (
+                  <td className="right" style={{ color: closing > 0 ? '#fca5a5' : '#86efac' }}>
+                    {formatCurrency(closing)}
+                  </td>
+                )}
               </tr>
             </tfoot>
           </table>

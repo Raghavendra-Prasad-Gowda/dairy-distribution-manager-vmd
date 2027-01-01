@@ -932,3 +932,17 @@ describe('AdminUsersSetup — P&L PIN toggle', () => {
     );
   });
 });
+
+describe('AdminUsersSetup — failed enable/disable', () => {
+  it('re-enables the toggle so it can be retried', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { data: [adminUser({ id: 5, username: 'raghav' })] } });
+    vi.mocked(api.put).mockRejectedValue({ response: { data: { error: 'No luck' } } });
+    await renderPage();
+    const toggle = await screen.findByTitle('Disable raghav');
+    fireEvent.click(toggle);
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Disable' }));
+
+    await waitFor(() => expect(notify).toHaveBeenCalledWith('No luck', 'error'));
+    await waitFor(() => expect(toggle).not.toBeDisabled());
+  });
+});

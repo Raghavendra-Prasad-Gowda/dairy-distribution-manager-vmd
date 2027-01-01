@@ -591,9 +591,10 @@ export default function AdminUsersSetup() {
     }
   );
 
-  const handleToggleActive = (u) => {
+  const handleToggleActive = async (u) => {
     setTogglingId(u.id);
-    toggleActive(u);
+    const { ok } = await toggleActive(u);
+    if (!ok) setTogglingId(null);
   };
 
   const confirmToggleActive = (u) => setConfirmToggle(u);

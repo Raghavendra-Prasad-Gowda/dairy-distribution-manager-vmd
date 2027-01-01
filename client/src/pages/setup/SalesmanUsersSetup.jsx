@@ -116,6 +116,7 @@ export default function SalesmanUsersSetup() {
 
   const totalFiltered = filtered.length;
   const totalPages    = Math.max(1, Math.ceil(totalFiltered / ITEMS_PER_PAGE));
+  if (currentPage > totalPages) setCurrentPage(totalPages);
   const startIdx      = (currentPage - 1) * ITEMS_PER_PAGE;
   const endIdx        = Math.min(startIdx + ITEMS_PER_PAGE, totalFiltered);
   const paged         = filtered.slice(startIdx, endIdx);

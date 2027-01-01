@@ -189,8 +189,10 @@ export default function SalespersonStockEntry() {
   // ─── Load balance ─────────────────────────────────────────────────────────
   useEffect(() => {
     if (!salespersonId) return;
+    let cancelled = false;
     api.get(`/salesperson-balance/${salespersonId}?date=${date}`)
       .then(r => {
+        if (cancelled) return;
         const b = r.data.data;
         setBalance({
           opening:    Number(b?.openingBalance ?? 0),
@@ -200,6 +202,7 @@ export default function SalespersonStockEntry() {
         });
       })
       .catch(() => {});
+    return () => { cancelled = true; };
   }, [salespersonId, date, dispatch]);
 
   // ─── Build hierarchy ──────────────────────────────────────────────────────

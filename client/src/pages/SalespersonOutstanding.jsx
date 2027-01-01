@@ -14,7 +14,7 @@ function getInitials(name) {
 
 function SpCard({ sp }) {
   const closing  = sp.closingBalance ?? 0;
-  const total    = sp.openingBalance + sp.stockGiven;
+  const total    = sp.openingBalance + sp.stockGiven + (sp.topUpAmount ?? 0);
   const recovery = total > 0 ? Math.min(100, Math.max(0, (sp.amountPaid / total) * 100)) : 100;
   const isCredit  = closing < 0;
   const isCleared = closing === 0;
@@ -163,7 +163,7 @@ export default function SalespersonOutstanding() {
       {/* Record collection CTA */}
       {!loading && balances.length > 0 && (
         <div className="flex justify-end pb-2">
-          <Link to="/payments/salespeople" className="ddm-btn-primary">
+          <Link to="/salesman/payments" className="ddm-btn-primary">
             <CreditCard size={15} />
             Record Collection
           </Link>

@@ -131,14 +131,17 @@ export default function StockReceipt() {
   // ─── Balance ──────────────────────────────────────────────────────────────
   useEffect(() => {
     if (!activeBrand) return;
+    let cancelled = false;
     api.get(`/dairy-balance?date=${date}`)
       .then(r => {
+        if (cancelled) return;
         const entry = (r.data.data?.brands ?? []).find(b => b.brandId === activeBrand.id);
         setBalance(entry
           ? { opening: entry.openingBalance, stockValue: entry.stockValue, depositValue: Number(entry.depositValue ?? 0), paid: entry.amountPaid, closing: entry.closingBalance }
           : { opening: 0, stockValue: 0, depositValue: 0, paid: 0, closing: 0 });
       })
       .catch(() => {});
+    return () => { cancelled = true; };
   }, [activeBrand, date]);
 
   // ─── Accountant lock ──────────────────────────────────────────────────────

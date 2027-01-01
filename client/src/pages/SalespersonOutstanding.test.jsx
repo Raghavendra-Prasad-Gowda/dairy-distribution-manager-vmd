@@ -146,3 +146,14 @@ describe('SalespersonOutstanding — date selector', () => {
     );
   });
 });
+
+describe('SalespersonOutstanding — old balance added that day', () => {
+  it('counts it as part of what was there to recover', async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      data: { data: [sp({ stockGiven: 500, topUpAmount: 500, amountPaid: 250, closingBalance: 750 })] },
+    });
+    renderPage();
+    expect(await screen.findByText('25%')).toBeInTheDocument();
+    expect(screen.getByText('Record Collection').closest('a')).toHaveAttribute('href', '/salesman/payments');
+  });
+});

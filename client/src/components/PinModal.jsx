@@ -132,7 +132,13 @@ export default function PinModal({ isOpen, onClose, onSuccess, title = 'Enter PI
       onSuccess();
       // onClose intentionally NOT called here — success is handled by onSuccess.
       // onClose fires only on explicit user dismissal (X button / backdrop).
-    } catch {
+    } catch (e) {
+      // Only a refused PIN (400) counts towards the lockout; an outage or a rate limit does not.
+      if (e.response?.status !== 400) {
+        setDigits(Array(PIN_LENGTH).fill(''));
+        setError(e.response?.data?.error ?? 'Could not verify the PIN. Check your connection and try again.');
+        return;
+      }
       const { locked, attempts: newAttempts } = recordFailedAttempt();
       setDigits(Array(PIN_LENGTH).fill(''));
       if (locked) {

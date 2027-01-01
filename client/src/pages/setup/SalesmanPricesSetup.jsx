@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import BrandedLoader from '../../components/ui/BrandedLoader';
 import { IndianRupee, Globe } from 'lucide-react';
 import BrandTabs from '../../components/BrandTabs';
@@ -127,16 +127,20 @@ export default function SalesmanPricesSetup() {
       .finally(() => setInitialLoading(false));
   }, [notify]);
 
+  const pricesRequest = useRef(0);
   const fetchPrices = useCallback(async () => {
+    const request = ++pricesRequest.current;
     setLoading(true);
     try {
       const r = await api.get(`/salespeople/${selectedSpId}/prices`);
+      // A slower answer for a previously selected salesperson must not replace this one's rows.
+      if (request !== pricesRequest.current) return;
       setPrices(r.data.data);
       setDirtyToggles({});
     } catch (e) {
-      notify(e.response?.data?.error ?? 'Failed to load products', 'error');
+      if (request === pricesRequest.current) notify(e.response?.data?.error ?? 'Failed to load products', 'error');
     } finally {
-      setLoading(false);
+      if (request === pricesRequest.current) setLoading(false);
     }
   }, [selectedSpId, notify]);
 

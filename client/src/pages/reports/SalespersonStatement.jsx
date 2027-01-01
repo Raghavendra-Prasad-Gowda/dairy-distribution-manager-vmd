@@ -8,7 +8,7 @@ import DispatchStockSummaryView from '../../components/DispatchStockSummary';
 import BillSheet from '../../components/BillSheet';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
-import { getFirstDayOfMonth, getIndiaDate, formatCurrency, formatDateShort } from '../../utils/dateUtils';
+import { getFirstDayOfMonth, getIndiaDate, formatCurrency, formatDateShort, parseLocalDate } from '../../utils/dateUtils';
 import { getBrandColors } from '../../utils/constants';
 import { useApiResource } from '../../hooks/useApiResource';
 import { buildDispatchStockSummary } from '../../utils/salespersonProductStatement';
@@ -27,7 +27,7 @@ function ExpandableRow({ row, open, onToggle, showTopUp }) {
         onClick={onToggle}
       >
         <td className="px-4 py-2.5 text-xs text-slate-600 tabular-nums whitespace-nowrap">
-          {new Date(row.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
+          {parseLocalDate(row.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
         </td>
         <td className="px-4 py-2.5 text-right text-xs text-slate-500 tabular-nums whitespace-nowrap">
           {formatCurrency(row.openingBalance)}

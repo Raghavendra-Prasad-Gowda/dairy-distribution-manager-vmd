@@ -29,7 +29,9 @@ vi.mock('../../components/BrandTabs', () => ({
 }));
 
 vi.mock('../../components/Pagination', () => ({
-  default: () => <div data-testid="pagination" />,
+  default: ({ currentPage, onPageChange }) => (
+    <button data-testid="pagination" onClick={() => onPageChange(2)}>page {currentPage}</button>
+  ),
 }));
 
 const BRANDS = [{ id: 1, name: 'Nandini' }, { id: 2, name: 'Jersey' }];
@@ -182,5 +184,24 @@ describe('CategorySetup — crate deposit', () => {
     render(<CategorySetup />);
     fireEvent.click(await screen.findByTitle('Edit'));
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+  });
+});
+
+describe('CategorySetup — last page emptied', () => {
+  it('steps back to a page that still has rows after the only row on page 2 is deleted', async () => {
+    const eleven = Array.from({ length: 11 }, (_, i) => category({ id: i + 1, name: `Cat ${i + 1}` }));
+    mockApi({ categories: eleven });
+    vi.mocked(api.delete).mockResolvedValue({ data: {} });
+    render(<CategorySetup />);
+    await screen.findByText('Cat 1');
+    fireEvent.click(screen.getByTestId('pagination'));
+    await screen.findByText('Cat 11');
+
+    mockApi({ categories: eleven.slice(0, 10) });
+    fireEvent.click(screen.getByTitle('Delete'));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
+
+    expect(await screen.findByText('Cat 1')).toBeInTheDocument();
+    expect(screen.getByTestId('pagination')).toHaveTextContent('page 1');
   });
 });

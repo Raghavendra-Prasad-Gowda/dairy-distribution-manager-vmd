@@ -31,3 +31,10 @@ describe('numberToWords', () => {
     expect(numberToWords(13)).toBe('Thirteen Rupees Only');
   });
 });
+
+describe('numberToWords — float sums', () => {
+  it('carries 99.999… paise into the rupees', () => {
+    expect(numberToWords(4999.999999999)).toBe(numberToWords(5000));
+    expect(numberToWords(0.999999999)).toBe('One Rupees Only');
+  });
+});

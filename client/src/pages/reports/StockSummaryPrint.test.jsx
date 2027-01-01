@@ -154,3 +154,16 @@ describe('StockSummaryPrint — printing', () => {
     expect(window.print).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('StockSummaryPrint — products not sold in crates', () => {
+  it('counts no crates for them, as the screen does', async () => {
+    mockApi(summaryData({ receipts: [
+      receipt(), // 40 units, 20 per crate
+      receipt({ productName: 'Ghee Tin', containerType: null, unitsPerContainer: null, quantity: 7 }),
+    ] }));
+    renderWithParams('from=2026-08-01&to=2026-08-09');
+    const ghee = (await screen.findByText('Ghee Tin')).closest('tr');
+    expect(ghee.cells[4]).toHaveTextContent('—');
+    expect(screen.getByText('GRAND TOTAL').closest('tr').cells[4]).toHaveTextContent('2');
+  });
+});

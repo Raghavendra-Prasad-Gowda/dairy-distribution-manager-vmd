@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Printer, ChevronDown, ChevronRight, AlertCircle, FileText, Package, BadgeCheck, Box, Droplet, Wallet } from 'lucide-react';
 import BrandedLoader from '../../components/ui/BrandedLoader';
 import DispatchStockSummaryView from '../../components/DispatchStockSummary';
-import { getFirstDayOfMonth, getIndiaDate, formatCurrency } from '../../utils/dateUtils';
+import { getFirstDayOfMonth, getIndiaDate, formatCurrency, parseLocalDate } from '../../utils/dateUtils';
 import { useApiResource } from '../../hooks/useApiResource';
 import { buildDispatchStockSummary } from '../../utils/salespersonProductStatement';
 
@@ -212,7 +212,7 @@ function ExpandableRow({ row, open, onToggle }) {
         onClick={onToggle}
       >
         <td className="px-4 py-2.5 text-left text-xs text-slate-600 tabular-nums whitespace-nowrap">
-          {new Date(row.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
+          {parseLocalDate(row.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
         </td>
         <td className="px-4 py-2.5 text-right text-xs text-slate-500 tabular-nums whitespace-nowrap">
           {formatCurrency(row.openingBalance)}
@@ -487,10 +487,10 @@ export default function MyStatement() {
                         {/* Date pill */}
                         <div className="w-12 flex-shrink-0 bg-slate-100 rounded-xl py-2 text-center">
                           <p className="text-base font-extrabold text-slate-800 leading-none tabular-nums">
-                            {new Date(row.date).toLocaleDateString('en-IN', { day: '2-digit' })}
+                            {parseLocalDate(row.date).toLocaleDateString('en-IN', { day: '2-digit' })}
                           </p>
                           <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wide mt-0.5">
-                            {new Date(row.date).toLocaleDateString('en-IN', { month: 'short' })}
+                            {parseLocalDate(row.date).toLocaleDateString('en-IN', { month: 'short' })}
                           </p>
                         </div>
 

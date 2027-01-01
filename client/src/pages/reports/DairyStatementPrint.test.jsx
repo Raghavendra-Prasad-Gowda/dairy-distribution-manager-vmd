@@ -173,3 +173,19 @@ describe('DairyStatementPrint — top-ups', () => {
     expect(screen.queryByText('Old Bal (₹)')).not.toBeInTheDocument();
   });
 });
+
+describe('DairyStatementPrint — one route', () => {
+  it('lists and bills only that route, without brand-wide paid and closing figures', async () => {
+    mockApi({ rows: [
+      row({ receipts: [{ routeId: 100, amount: 300 }, { routeId: 200, amount: 700 }] }),
+      row({ date: '2026-08-06', receipts: [{ routeId: 200, amount: 900 }] }),
+    ] });
+    renderWithParams('brandId=1&from=2026-08-05&to=2026-08-06&routeId=100&routeNumber=R1');
+    const total = (await screen.findByText('TOTAL')).closest('tr');
+
+    expect(total).toHaveTextContent('300');
+    expect(document.querySelectorAll('tbody tr')).toHaveLength(1);
+    expect(screen.queryByText('Paid (₹)')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Closing Balance/)).not.toBeInTheDocument();
+  });
+});

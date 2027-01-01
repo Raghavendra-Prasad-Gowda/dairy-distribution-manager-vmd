@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { TrendingUp, AlertCircle, Calendar, ChevronLeft, ChevronRight, Wallet } from 'lucide-react';
 import BrandedLoader from '../../components/ui/BrandedLoader';
 import { useAuth } from '../../context/AuthContext';
-import { getIndiaDate, formatCurrency, formatDateShort } from '../../utils/dateUtils';
+import { getIndiaDate, formatCurrency, formatDateShort, parseLocalDate } from '../../utils/dateUtils';
 import { useApiResources } from '../../hooks/useApiResources';
 
 export default function SalespersonBalance() {
@@ -191,10 +191,10 @@ export default function SalespersonBalance() {
                             {/* Date pill — same style as My Statement */}
                             <div className="w-12 flex-shrink-0 bg-slate-100 rounded-xl py-2 text-center">
                               <p className="text-base font-extrabold text-slate-800 leading-none tabular-nums">
-                                {new Date(entry.balanceDate).toLocaleDateString('en-IN', { day: '2-digit' })}
+                                {parseLocalDate(entry.balanceDate).toLocaleDateString('en-IN', { day: '2-digit' })}
                               </p>
                               <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wide mt-0.5">
-                                {new Date(entry.balanceDate).toLocaleDateString('en-IN', { month: 'short' })}
+                                {parseLocalDate(entry.balanceDate).toLocaleDateString('en-IN', { month: 'short' })}
                               </p>
                             </div>
 

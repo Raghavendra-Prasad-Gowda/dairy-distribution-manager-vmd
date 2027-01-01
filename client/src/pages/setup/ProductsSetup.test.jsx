@@ -24,9 +24,12 @@ vi.mock('../../context/NotificationContext', () => ({
   useNotification: () => ({ notify }),
 }));
 
+// Movable, to cross midnight while the page stays open.
+const clock = vi.hoisted(() => ({ today: '2026-08-09' }));
+
 vi.mock('../../utils/dateUtils', async () => {
   const actual = await vi.importActual('../../utils/dateUtils');
-  return { ...actual, getIndiaDate: () => '2026-08-09' };
+  return { ...actual, getIndiaDate: () => clock.today };
 });
 
 vi.mock('../../components/BrandTabs', () => ({
@@ -424,5 +427,18 @@ describe('ProductsSetup — crate deposit', () => {
   ])('hides the switch when %s', async (_why, brands, overrides) => {
     await openEditDialog(brands, overrides);
     expect(screen.queryByRole('switch', { name: 'Crate deposit' })).not.toBeInTheDocument();
+  });
+});
+
+describe('ProductsSetup — open past midnight', () => {
+  it('dates a new product with the day the dialog is opened, not the day the page loaded', async () => {
+    mockApi();
+    render(<ProductsSetup />);
+    await screen.findByText(/No products yet for Nandini/);
+    clock.today = '2026-08-10';
+    fireEvent.click(screen.getByText('Add Product'));
+
+    expect(document.querySelector('input[type="date"]')).toHaveValue('2026-08-10');
+    clock.today = '2026-08-09';
   });
 });

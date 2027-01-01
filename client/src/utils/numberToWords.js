@@ -20,8 +20,10 @@ export function numberToWords(amount) {
   if (!amount || isNaN(amount) || Number(amount) <= 0) return '';
 
   const num    = Math.abs(Number(amount));
-  const rupees = Math.floor(num);
-  const paise  = Math.round((num - rupees) * 100);
+  // Round once, in paise, so 4999.999999999 reads as 5000 rupees and not 4999 and 100 paise.
+  const totalPaise = Math.round(num * 100);
+  const rupees = Math.floor(totalPaise / 100);
+  const paise  = totalPaise % 100;
 
   const parts = [];
 

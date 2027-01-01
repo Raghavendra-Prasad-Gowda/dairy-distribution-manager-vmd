@@ -8,7 +8,7 @@
  */
 
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import StockReceipt from './StockReceipt';
 import api from '../../api/axios';
@@ -878,5 +878,27 @@ describe('StockReceipt — accountant lock and submit', () => {
     setup('admin', { locked: false, submitted: false });
     await screen.findByRole('spinbutton');
     expect(submitButton()).not.toBeInTheDocument();
+  });
+});
+
+describe('StockReceipt — balance answers arriving out of order', () => {
+  it('ignores the previous date\'s balance once another date is chosen', async () => {
+    mockRole = 'admin';
+    makeApiResponses({ products: [makeProduct({ id: 1, name: 'Toned Milk' })] });
+    const usual = vi.mocked(api.get).getMockImplementation();
+    let answerToday;
+    vi.mocked(api.get).mockImplementation((url) => (url === '/dairy-balance?date=2026-05-03'
+      ? new Promise((resolve) => { answerToday = resolve; })
+      : usual(url)));
+    render(<StockReceipt />);
+    await waitFor(() => expect(answerToday).toBeTypeOf('function'));
+
+    fireEvent.click(screen.getByText('pick yesterday'));
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/dairy-balance?date=2026-05-02'));
+    await act(async () => answerToday({ data: { data: { brands: [
+      { brandId: 1, openingBalance: 98765, stockValue: 0, amountPaid: 0, closingBalance: 98765 },
+    ] } } }));
+
+    expect(document.body.textContent).not.toMatch(/98,?765/);
   });
 });

@@ -112,6 +112,7 @@ export default function CategorySetup({ shellActiveBrandId, shellBrands } = {}) 
     !search || c.name.toLowerCase().includes(search.toLowerCase())
   );
   const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
+  if (currentPage > totalPages) setCurrentPage(totalPages);
   const startIdx   = (currentPage - 1) * ITEMS_PER_PAGE;
   const paginated  = filtered.slice(startIdx, startIdx + ITEMS_PER_PAGE);
 

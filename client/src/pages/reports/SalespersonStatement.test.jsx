@@ -39,6 +39,7 @@ vi.mock('../../api/axios', () => ({
 
 vi.mock('../../utils/dateUtils', () => ({
   getIndiaDate:       () => '2026-07-09',
+  parseLocalDate:     (d) => new Date(`${String(d).slice(0, 10)}T00:00:00`),
   getFirstDayOfMonth: () => '2026-07-01',
   formatCurrency:     (v) => `₹${Number(v).toFixed(2)}`,
   // Identity is enough here — the Bills tab's history table only needs a

@@ -90,7 +90,8 @@ export default function StockSummaryPrint() {
                   unitPrice:  pd.costPrice ?? 0,
                   totalQty:   pd.qty,
                   totalValue: pd.value,
-                  totalCrates: fmtCrates(pd.qty, pd.upc),
+                  totalCrates: isCrate ? fmtCrates(pd.qty, pd.upc) : null,
+                  crates: isCrate && pd.upc ? pd.qty / pd.upc : 0,
                   totalLiters: isCrate && pd.unitSize ? (pd.qty * pd.unitSize) / 1000 : null,
                   totalKgs:    isCrate && pd.unitSizeGrams ? (pd.qty * pd.unitSizeGrams) / 1000 : null,
                 };
@@ -99,7 +100,7 @@ export default function StockSummaryPrint() {
 
         const totalQty    = categories.reduce((s, c) => s + c.products.reduce((ss, p) => ss + p.totalQty,   0), 0);
         const totalValue  = categories.reduce((s, c) => s + c.products.reduce((ss, p) => ss + p.totalValue, 0), 0);
-        const totalCrates = categories.reduce((s, c) => s + c.products.reduce((ss, p) => ss + (p.upc ? p.totalQty / p.upc : p.totalQty), 0), 0);
+        const totalCrates = categories.reduce((s, c) => s + c.products.reduce((ss, p) => ss + p.crates, 0), 0);
         const allProducts = categories.flatMap(c => c.products);
         const totalLiters = allProducts.some(p => p.totalLiters != null)
           ? allProducts.reduce((s, p) => s + (p.totalLiters ?? 0), 0)
@@ -223,7 +224,7 @@ export default function StockSummaryPrint() {
                         <td className="right">{p.totalQty % 1 === 0 ? p.totalQty : p.totalQty.toFixed(2)}</td>
                         <td className="right">{p.totalLiters != null ? (Number.isInteger(p.totalLiters) ? p.totalLiters : p.totalLiters.toFixed(2)) : '—'}</td>
                         <td className="right">{p.totalKgs != null ? (Number.isInteger(p.totalKgs) ? p.totalKgs : p.totalKgs.toFixed(2)) : '—'}</td>
-                        <td className="right">{p.totalCrates}</td>
+                        <td className="right">{p.totalCrates ?? '—'}</td>
                         <td className="right">{fmtPrice(p.unitPrice)}</td>
                         <td className="right">{formatCurrency(p.totalValue)}</td>
                       </tr>

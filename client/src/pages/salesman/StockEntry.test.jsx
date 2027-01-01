@@ -12,7 +12,7 @@
  */
 
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import StockEntry from './StockEntry';
 import api from '../../api/axios';
@@ -609,5 +609,26 @@ describe('StockEntry — product list for the viewed date', () => {
 
     expect(screen.getByText('Retired Curd')).toBeInTheDocument();
     expect(screen.getByDisplayValue('3')).toBeInTheDocument();
+  });
+});
+
+describe('StockEntry — balance answers arriving out of order', () => {
+  it('ignores the previous date\'s balance once another date is chosen', async () => {
+    mockApiFor([]);
+    const usual = vi.mocked(api.get).getMockImplementation();
+    const pending = [];
+    vi.mocked(api.get).mockImplementation((url) => (url.includes('/salesperson-balance')
+      ? new Promise((resolve) => pending.push(resolve))
+      : usual(url)));
+    const { container } = render(<StockEntry />);
+    await waitFor(() => expect(pending.length).toBeGreaterThan(0));
+    const stale = pending[0];
+
+    const picker = container.querySelector('input[type="date"]');
+    fireEvent.change(picker, { target: { value: '2020-01-01' } });
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith(expect.stringContaining('/salesperson-balance/1?date=2020-01-01')));
+    await act(async () => stale({ data: { data: { openingBalance: 98765, closingBalance: 98765 } } }));
+
+    expect(container.textContent).not.toMatch(/98,?765/);
   });
 });

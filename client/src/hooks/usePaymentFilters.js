@@ -53,6 +53,8 @@ export function usePaymentFilters(payments, { searchable = false, resetDeps = []
   useEffect(() => { setPage(1); }, [searchQuery, filterFrom, filterTo, filterMode, filterRef, ...resetDeps]);
 
   const totalPages = Math.max(1, Math.ceil(filteredPayments.length / PER_PAGE));
+  // Deleting the last row of the last page must not leave an empty, unpageable list.
+  if (page > totalPages) setPage(totalPages);
   const pagedPayments = filteredPayments.slice(
     (page - 1) * PER_PAGE,
     page * PER_PAGE,

@@ -9,7 +9,7 @@
  */
 
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import PaymentForm from './PaymentForm';
 
@@ -125,7 +125,7 @@ describe('PaymentForm — quick-fill', () => {
 });
 
 describe('PaymentForm — submit', () => {
-  it('submits the form with amount parsed to a number, then resets the form', () => {
+  it('submits the form with amount parsed to a number, then resets the form', async () => {
     const onSubmit = vi.fn();
     render(<PaymentForm onSubmit={onSubmit} />);
     fireEvent.change(screen.getByPlaceholderText('0.00'), { target: { value: '250.5' } });
@@ -135,7 +135,15 @@ describe('PaymentForm — submit', () => {
     expect(onSubmit).toHaveBeenCalledWith({
       amount: 250.5, paymentDate: '2026-08-09', paymentMode: 'Cash', reference: 'REF123',
     });
-    expect(screen.getByPlaceholderText('0.00')).toHaveValue(null);
+    await waitFor(() => expect(screen.getByPlaceholderText('0.00')).toHaveValue(null));
+  });
+
+  it('keeps what was typed when the save fails', async () => {
+    const onSubmit = vi.fn().mockResolvedValue({ ok: false });
+    render(<PaymentForm onSubmit={onSubmit} />);
+    fireEvent.change(screen.getByPlaceholderText('0.00'), { target: { value: '250.5' } });
+    await act(async () => { fireEvent.click(screen.getByText('Record Payment')); });
+    expect(screen.getByPlaceholderText('0.00')).toHaveValue(250.5);
   });
 });
 

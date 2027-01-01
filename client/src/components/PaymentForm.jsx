@@ -70,12 +70,13 @@ export default function PaymentForm({
 
   const handleChange = (e) => setForm(f => ({ ...f, [e.target.name]: e.target.value }));
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (blockedMessage || !form.paymentDate) return;
     const amt = parseFloat(form.amount);
-    onSubmit({ ...form, amount: amt });
-    setForm(blankForm);
+    const result = await onSubmit({ ...form, amount: amt });
+    // Keep what was typed when the save failed, so it can be retried.
+    if (result?.ok !== false) setForm(blankForm);
   };
 
   const hasBalance    = closingBalance > 0;

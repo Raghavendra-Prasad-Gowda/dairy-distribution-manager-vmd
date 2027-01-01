@@ -101,9 +101,23 @@ describe('PinModal — digit entry', () => {
   });
 });
 
+const WRONG_PIN = { response: { status: 400, data: { error: 'Incorrect PIN' } } };
+
 describe('PinModal — failure', () => {
+  it.each([
+    ['a network failure', new Error('Network Error'), 'Could not verify the PIN. Check your connection and try again.'],
+    ['a rate limit', { response: { status: 429, data: { error: 'Too many attempts' } } }, 'Too many attempts'],
+  ])('shows %s as itself and does not count it towards the lockout', async (_, failure, message) => {
+    vi.mocked(api.post).mockRejectedValue(failure);
+    const { container } = render(<PinModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} />);
+    typePin(container.querySelectorAll('input[type="password"]'), '000000');
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(localStorage.getItem('vmd_pin_attempts')).toBeNull();
+  });
+
   it('shows "N attempts remaining" and resets the boxes on a wrong PIN', async () => {
-    vi.mocked(api.post).mockRejectedValue(new Error('wrong'));
+    vi.mocked(api.post).mockRejectedValue(WRONG_PIN);
     const { container } = render(<PinModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} />);
     const inputs = container.querySelectorAll('input[type="password"]');
     typePin(inputs, '000000');
@@ -115,7 +129,7 @@ describe('PinModal — failure', () => {
   });
 
   it('does not call onSuccess/onClose on a wrong PIN', async () => {
-    vi.mocked(api.post).mockRejectedValue(new Error('wrong'));
+    vi.mocked(api.post).mockRejectedValue(WRONG_PIN);
     const onSuccess = vi.fn();
     const onClose = vi.fn();
     const { container } = render(<PinModal isOpen onClose={onClose} onSuccess={onSuccess} />);
@@ -131,7 +145,7 @@ describe('PinModal — failure', () => {
 describe('PinModal — lockout', () => {
   it('locks out after the 15th wrong attempt and shows a countdown', async () => {
     vi.useFakeTimers();
-    vi.mocked(api.post).mockRejectedValue(new Error('wrong'));
+    vi.mocked(api.post).mockRejectedValue(WRONG_PIN);
     localStorage.setItem('vmd_pin_attempts', '14'); // one more failure trips the lockout
     const { container } = render(<PinModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} />);
     const inputs = container.querySelectorAll('input[type="password"]');

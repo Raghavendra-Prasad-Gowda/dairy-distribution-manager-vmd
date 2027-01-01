@@ -4,7 +4,7 @@ import { TrendingUp, Search, X, AlertTriangle, ChevronDown, ChevronUp } from 'lu
 import BrandedLoader from '../../components/ui/BrandedLoader';
 import PinModal from '../../components/PinModal';
 import { useNotification } from '../../context/NotificationContext';
-import { getIndiaDate, formatCurrency } from '../../utils/dateUtils';
+import { getIndiaDate, formatCurrency, parseLocalDate } from '../../utils/dateUtils';
 import api from '../../api/axios';
 import { DateRange } from '../../components/ReportFilters';
 
@@ -370,7 +370,7 @@ function OverallPanel({ daily, totals }) {
               return (
                 <tr key={d.date} className={`border-b border-slate-100 ${d.profit < 0 ? 'bg-red-50/40' : ''}`}>
                   <td className="px-3 py-2.5 text-center text-xs font-semibold text-slate-700 whitespace-nowrap">
-                    {new Date(d.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', weekday: 'short' })}
+                    {parseLocalDate(d.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', weekday: 'short' })}
                   </td>
                   <td className="px-3 py-2.5 text-center text-xs tabular-nums text-slate-600">{formatCurrency(d.cost)}</td>
                   <td className="px-3 py-2.5 text-center text-xs tabular-nums text-slate-600">{formatCurrency(d.revenue)}</td>

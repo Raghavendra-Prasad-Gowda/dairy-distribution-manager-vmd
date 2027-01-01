@@ -12,7 +12,7 @@
  */
 
 import React from 'react';
-import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import SalesmanPricesSetup from './SalesmanPricesSetup';
 import api from '../../api/axios';
@@ -400,5 +400,25 @@ describe('SalesmanPricesSetup (per-person) — "Enabled only" filter', () => {
 
     fireEvent.click(screen.getByText('Show all'));
     expect(screen.queryByText('Ghee 200ml')).not.toBeInTheDocument();
+  });
+});
+
+describe('SalesmanPricesSetup (per-person) — answers arriving out of order', () => {
+  it('keeps the selected salesperson\'s rows when the previous one\'s arrive late', async () => {
+    localStorage.clear();
+    setupDefaultMocks();
+    const usual = vi.mocked(api.get).getMockImplementation();
+    let answerFirst;
+    vi.mocked(api.get).mockImplementation((url) => (url === '/salespeople/1/prices'
+      ? new Promise((resolve) => { answerFirst = resolve; })
+      : usual(url)));
+    render(<SalesmanPricesSetup />);
+    await waitFor(() => expect(answerFirst).toBeTypeOf('function'));
+
+    fireEvent.click(screen.getByText('Suresh Babu'));
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/salespeople/2/prices'));
+    await act(async () => answerFirst({ data: { data: SP1_PRICES } }));
+
+    expect(screen.queryByText('Toned Milk')).not.toBeInTheDocument();
   });
 });

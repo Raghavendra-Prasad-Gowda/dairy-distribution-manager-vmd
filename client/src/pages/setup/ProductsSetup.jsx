@@ -120,6 +120,7 @@ export default function ProductsSetup() {
   }, [filteredGrouped]);
 
   const totalPages   = Math.max(1, pages.length);
+  if (currentPage > totalPages) setCurrentPage(totalPages);
   const pageGroups   = pages[currentPage - 1] ?? [];
   const startIdx     = pages.slice(0, currentPage - 1).reduce((s, p) => s + p.reduce((a, [, it]) => a + it.length, 0), 0);
   const endIdx       = startIdx + pageGroups.reduce((s, [, it]) => s + it.length, 0);
@@ -157,7 +158,7 @@ export default function ProductsSetup() {
     : archiving ? 'Archiving product…' : '';
 
   // ── Modal ─────────────────────────────────────────────────────────────────────
-  const openAdd = () => { setEditingProduct(null); setForm(EMPTY_FORM); modal.open(); };
+  const openAdd = () => { setEditingProduct(null); setForm({ ...EMPTY_FORM, effectiveFrom: getIndiaDate() }); modal.open(); };
 
   const openEdit = (p) => {
     const cat = categories.find(c => c.name === p.category);
