@@ -99,10 +99,6 @@ export default function StockReceipt() {
     activeRoute ? (routeQty[productId]?.[activeRoute.id] ?? '') : '';
 
   // Sum across ALL routes — drives the balance card
-  const getEffectiveQty = useCallback(
-    (productId) => Object.values(routeQty[productId] ?? {}).reduce((s, v) => s + (parseFloat(v) || 0), 0),
-    [routeQty]
-  );
 
   // ─── Brand ────────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -241,6 +237,10 @@ export default function StockReceipt() {
     },
   });
   const { products, routeQty, savedRouteIds, dirtyRouteIds } = data;
+  const getEffectiveQty = useCallback(
+    (productId) => Object.values(routeQty[productId] ?? {}).reduce((s, v) => s + (parseFloat(v) || 0), 0),
+    [routeQty]
+  );
   const routesPending = Boolean(activeBrand) && routesFor !== activeBrand.id;
   // Nothing but the header and balance to show yet (e.g. the server is still waking up).
   const waiting = brandsLoading || routesPending || (hasRoutes && loading && products.length === 0);
