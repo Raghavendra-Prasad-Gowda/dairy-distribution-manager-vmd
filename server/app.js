@@ -184,25 +184,21 @@ app.use((err, req, res, _next) => {
 
   // Prisma known error codes
   if (err.code === 'P2002') {
-    return res
-      .status(400)
-      .json({
-        success: false,
-        error: 'A record with those values already exists',
-        code: 'DUPLICATE',
-      });
+    return res.status(400).json({
+      success: false,
+      error: 'A record with those values already exists',
+      code: 'DUPLICATE',
+    });
   }
   if (err.code === 'P2025') {
     return res.status(404).json({ success: false, error: 'Record not found', code: 'NOT_FOUND' });
   }
   if (err.code === 'P2003') {
-    return res
-      .status(400)
-      .json({
-        success: false,
-        error: 'Cannot delete: this record has associated data',
-        code: 'FK_CONSTRAINT',
-      });
+    return res.status(400).json({
+      success: false,
+      error: 'Cannot delete: this record has associated data',
+      code: 'FK_CONSTRAINT',
+    });
   }
 
   // Operational errors (AppError)

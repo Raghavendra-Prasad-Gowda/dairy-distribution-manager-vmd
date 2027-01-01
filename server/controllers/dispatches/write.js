@@ -206,12 +206,10 @@ const createOrUpdate = asyncHandler(async (req, res) => {
       find: () => salesmanPriceMismatches(salespersonId, data.items, data.dispatchDate, keptPrices),
     });
   }
-  res
-    .status(existing ? 200 : 201)
-    .json({
-      success: true,
-      data: { ...dispatch, totalAmount: Number(dispatch.totalAmount), isLocked: false },
-    });
+  res.status(existing ? 200 : 201).json({
+    success: true,
+    data: { ...dispatch, totalAmount: Number(dispatch.totalAmount), isLocked: false },
+  });
 });
 
 const remove = asyncHandler(async (req, res) => {
