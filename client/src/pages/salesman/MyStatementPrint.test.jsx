@@ -189,3 +189,11 @@ describe('MyStatementPrint — printing', () => {
     expect(window.print).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('MyStatementPrint — old balance', () => {
+  it('shows the Old Bal column when dues were added, so the sheet reconciles', async () => {
+    mockApi([row({ topUpAmount: 250, closingBalance: 950 })]);
+    renderWithParams('from=2026-08-05&to=2026-08-05');
+    expect(await screen.findByText('Old Bal (₹)')).toBeInTheDocument();
+  });
+});
