@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { useDisclosure } from './useDisclosure';
 
 const PER_PAGE = 15;
@@ -48,9 +48,14 @@ export function usePaymentFilters(payments, { searchable = false, resetDeps = []
     });
   }, [payments, searchQuery, filterFrom, filterTo, filterMode, filterRef, searchable]);
 
-  // Reset to page 1 when filters, search, or caller-specified deps change.
-  // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
-  useEffect(() => { setPage(1); }, [searchQuery, filterFrom, filterTo, filterMode, filterRef, ...resetDeps]);
+  // Back to page 1 when filters, search, or caller-specified deps change. Done during render, React's
+  // recommended way to reset state, so no frame is drawn on the old page.
+  const resetKey = JSON.stringify([searchQuery, filterFrom, filterTo, filterMode, filterRef, ...resetDeps]);
+  const [seenResetKey, setSeenResetKey] = useState(resetKey);
+  if (seenResetKey !== resetKey) {
+    setSeenResetKey(resetKey);
+    setPage(1);
+  }
 
   const totalPages = Math.max(1, Math.ceil(filteredPayments.length / PER_PAGE));
   // Deleting the last row of the last page must not leave an empty, unpageable list.

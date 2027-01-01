@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { Save, Package, TrendingUp, Search, X, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, AlertCircle, Lock, LockOpen } from 'lucide-react';
 import { TumblerSpinner } from '../../components/ui/BrandedLoader';
@@ -99,8 +99,10 @@ export default function StockReceipt() {
     activeRoute ? (routeQty[productId]?.[activeRoute.id] ?? '') : '';
 
   // Sum across ALL routes — drives the balance card
-  const getEffectiveQty = (productId) =>
-    Object.values(routeQty[productId] ?? {}).reduce((s, v) => s + (parseFloat(v) || 0), 0);
+  const getEffectiveQty = useCallback(
+    (productId) => Object.values(routeQty[productId] ?? {}).reduce((s, v) => s + (parseFloat(v) || 0), 0),
+    [routeQty]
+  );
 
   // ─── Brand ────────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -253,19 +255,12 @@ export default function StockReceipt() {
   };
 
   // ─── Keyboard nav ─────────────────────────────────────────────────────────
-  const allFiltered = useMemo(
-    () => filteredGrouped().flatMap(([, items]) => items),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [products, categories, search]
-  );
-
-  function filteredGrouped() {
-    const q    = search.trim().toLowerCase();
-    const base = products;
+  const groupedData = useMemo(() => {
+    const q = search.trim().toLowerCase();
     const filtered = q
-      ? base.filter(p => p.name.toLowerCase().includes(q) || (p.category ?? '').toLowerCase().includes(q))
-      : base;
-    const grouped  = filtered.reduce((acc, p) => {
+      ? products.filter(p => p.name.toLowerCase().includes(q) || (p.category ?? '').toLowerCase().includes(q))
+      : products;
+    const grouped = filtered.reduce((acc, p) => {
       const key = p.category || 'Other';
       if (!acc[key]) acc[key] = [];
       acc[key].push(p);
@@ -277,13 +272,8 @@ export default function StockReceipt() {
       const ob = catOrderMap[b] ?? 9999;
       return oa !== ob ? oa - ob : a.localeCompare(b);
     });
-  }
-
-  const groupedData = useMemo(
-    () => filteredGrouped(),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [products, categories, search]
-  );
+  }, [products, categories, search]);
+  const allFiltered = useMemo(() => groupedData.flatMap(([, items]) => items), [groupedData]);
 
   const handleKeyDown = (e, productId) => {
     if (e.key !== 'Enter' && e.key !== 'Tab') return;
@@ -374,8 +364,7 @@ export default function StockReceipt() {
       }
       return sum;
     }, 0);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeBrand, categories, products, routeQty, date]);
+  }, [activeBrand, categories, products, getEffectiveQty, date]);
 
   // Table / footer — active route only
   const displayTotalUnits  = products.reduce((s, p) => s + getDisplayQty(p.id), 0);

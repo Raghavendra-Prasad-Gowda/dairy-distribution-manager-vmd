@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useLayoutEffect, useRef } from 'react';
 import api from '../api/axios';
 import { useNotification } from '../context/NotificationContext';
 
@@ -34,38 +34,42 @@ export function useApiResource(url, opts = {}) {
   // Stable dependency for the params object.
   const paramsKey = params ? JSON.stringify(params) : '';
 
+  // The newest select/notifyOnError, without making them a reason to refetch.
+  const latest = useRef({ select, notifyOnError });
+  useLayoutEffect(() => { latest.current = { select, notifyOnError }; });
+
   const refetch = useCallback(async () => {
     if (!url) return undefined;
     const requestId = ++requestIdRef.current;
     setLoading(true);
     setError(null);
     try {
-      const res = params ? await api.get(url, { params }) : await api.get(url);
+      const res = paramsKey
+        ? await api.get(url, { params: JSON.parse(paramsKey) })
+        : await api.get(url);
       if (requestIdRef.current !== requestId) return undefined; // superseded by a newer refetch — drop this stale response
       const payload = res.data?.data ?? res.data;
-      const value = select ? select(payload) : payload;
+      const { select: pick } = latest.current;
+      const value = pick ? pick(payload) : payload;
       setData(value);
       return value;
     } catch (e) {
       if (requestIdRef.current !== requestId) return undefined;
       const msg = e.response?.data?.error ?? 'Failed to load data';
       setError(msg);
-      if (notifyOnError) notify(msg, 'error');
+      if (latest.current.notifyOnError) notify(msg, 'error');
       return undefined;
     } finally {
       if (requestIdRef.current === requestId) setLoading(false);
     }
-    // select/notify are stable enough for this hook's purpose; url + params drive refetch.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [url, paramsKey]);
+  }, [url, paramsKey, notify]);
 
   useEffect(() => {
     // refetch sets loading/data/error state — a genuine fetch-on-mount/
     // dep-change effect, not state derived from render.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (enabled && url) refetch();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, refetch]);
+  }, [enabled, url, refetch]);
 
   return { data, loading, error, refetch, setData };
 }

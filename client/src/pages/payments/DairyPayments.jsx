@@ -130,8 +130,10 @@ export default function DairyPayments() {
   // Prefill state wired into PaymentForm
   const [paymentPrefill,   setPaymentPrefill]   = useState(null);
 
+  // The ?brandId= the page was opened with seeds the selection once; later URL changes must not refetch.
+  const [preferredId] = useState(() => searchParams.get('brandId'));
+
   useEffect(() => {
-    const preferredId = searchParams.get('brandId');
     api.get('/brands')
       .then(r => {
         const b = r.data.data;
@@ -143,13 +145,7 @@ export default function DairyPayments() {
       })
       .catch(() => notify('Failed to load brands', 'error'))
       .finally(() => setBrandsLoading(false));
-    // Deliberately mount-only: reads the URL's initial ?brandId= once to seed
-    // the selection. searchParams is intentionally excluded — react-router
-    // hands back a new object each navigation, and this must NOT refetch
-    // /brands every time the URL changes. notify is stable (useCallback([])
-    // in NotificationContext) so its omission never affects firing either way.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [preferredId, notify]);
 
   const dataUrls = activeBrandId
     ? [`/dairy-balance/${activeBrandId}?date=${today}`, `/dairy-payments?brandId=${activeBrandId}`]

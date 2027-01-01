@@ -123,10 +123,13 @@ export default function SalespersonCollections() {
   const topUpModal = useDisclosure();
   const resetModal = useDisclosure();
 
+  // The date the page was opened: a midnight rollover must not refetch under the user.
+  const [openedOn] = useState(today);
+
   useEffect(() => {
     Promise.all([
       api.get('/salespeople'),
-      api.get(`/salesperson-balance?date=${today}`),
+      api.get(`/salesperson-balance?date=${openedOn}`),
     ])
       .then(([spRes, balRes]) => {
         const sps = spRes.data.data;
@@ -138,25 +141,13 @@ export default function SalespersonCollections() {
       })
       .catch(() => notify('Failed to load salespeople', 'error'))
       .finally(() => setSpLoading(false));
-    // Mount-only: captures "today" once for the initial load. Adding `today`
-    // would add a real (if rare) new trigger — refetching if the tab is left
-    // open across midnight — so it's intentionally excluded to keep current
-    // behavior unchanged. notify is stable (useCallback([]) in
-    // NotificationContext) so its omission never affects firing either way.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [openedOn, notify]);
 
-  // `today` is intentionally excluded from this memo's deps — same reasoning
-  // as the mount effect above: keeps current behavior (no refetch on a
-  // midnight day-rollover while the tab stays open on the same salesperson)
-  // unchanged. The urls only change (and only then does useApiResources
-  // refetch) when selectedSpId changes.
   const detailUrls = useMemo(() => (
     selectedSpId
-      ? [`/salesperson-balance/${selectedSpId}?date=${today}`, `/salesperson-payments?salespersonId=${selectedSpId}`]
+      ? [`/salesperson-balance/${selectedSpId}?date=${openedOn}`, `/salesperson-payments?salespersonId=${selectedSpId}`]
       : []
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  ), [selectedSpId]);
+  ), [selectedSpId, openedOn]);
   const { data, loading, refetch: fetchDetail, setData } = useApiResources(detailUrls, {
     initialData: { balance: null, payments: [] },
     select: ([bal, pmts]) => ({ balance: bal, payments: pmts ?? [] }),
