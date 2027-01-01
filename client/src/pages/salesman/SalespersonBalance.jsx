@@ -1,46 +1,30 @@
-import React, { useState } from 'react';
-import { TrendingUp, AlertCircle, Calendar, ChevronLeft, ChevronRight, Wallet } from 'lucide-react';
+import React from 'react';
+import { TrendingUp, AlertCircle, Calendar } from 'lucide-react';
 import BrandedLoader from '../../components/ui/BrandedLoader';
 import { useAuth } from '../../context/AuthContext';
-import { getIndiaDate, formatCurrency, formatDateShort, parseLocalDate } from '../../utils/dateUtils';
-import { useApiResources } from '../../hooks/useApiResources';
+import useBalanceHistory from './balance/useBalanceHistory';
+import BalanceCard from './balance/BalanceCard';
+import HistoryCards from './balance/HistoryCards';
+import HistoryTable from './balance/HistoryTable';
+import HistoryPager from './balance/HistoryPager';
 
 export default function SalespersonBalance() {
   const { user } = useAuth();
 
-  const today = getIndiaDate();
-  const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0, limit: 20 });
-
-  // Date range filters — default to today
-  const [fromDate, setFromDate] = useState(getIndiaDate());
-  const [toDate, setToDate] = useState(getIndiaDate());
-
   const salespersonId = user?.salespersonId;
 
-  // A monotonic request-id inside useApiResources drops a slow, now-stale
-  // response if the filters change again before it lands — the same
-  // protection the old cancelled-flag effect gave, now built into the hook.
-  const { data, loading, error } = useApiResources(
-    salespersonId ? [
-      `/salesperson-balance/${salespersonId}?date=${today}`,
-      `/salesperson-balance/${salespersonId}/history?page=${pagination.page}&limit=${pagination.limit}&from=${fromDate}&to=${toDate}`,
-    ] : null,
-    {
-      initialData: [null, null],
-      notifyOnError: false,
-      // The history endpoint's own pagination (server-echoed page/limit,
-      // plus the real total/pages) drives the next fetch's page/limit — set
-      // it here, inside the fetch's async continuation, same as the old
-      // effect did before its cancelled-flag guard.
-      select: ([balPayload, histPayload]) => {
-        if (histPayload?.pagination) setPagination(histPayload.pagination);
-        return [balPayload, histPayload];
-      },
-    }
-  );
-  const [balPayload, histPayload] = data;
-  const balance = balPayload || { openingBalance: 0, stockGiven: 0, amountPaid: 0, closingBalance: 0 };
-  const history = histPayload?.items ?? [];
+  const {
+    pagination,
+    setPagination,
+    fromDate,
+    setFromDate,
+    toDate,
+    setToDate,
+    loading,
+    error,
+    balance,
+    history,
+  } = useBalanceHistory({ salespersonId });
 
   if (!salespersonId) {
     return <div className="p-4 text-center text-slate-500">Unable to load balance</div>;
@@ -93,49 +77,7 @@ export default function SalespersonBalance() {
           ) : (
             <>
               {/* ── Main Balance Card ──────────────────────────────── */}
-              <div className="bg-white rounded-2xl shadow-sm border-2 border-slate-300 overflow-hidden">
-
-                {/* Status badge row */}
-                <div className="px-4 py-3 bg-gradient-to-r from-emerald-50 to-blue-50 border-b-2 border-emerald-200 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <TrendingUp size={14} className="text-emerald-600" />
-                    <span className="text-xs font-bold uppercase tracking-widest text-slate-600">Current Balance</span>
-                  </div>
-                  <span className={`text-xs font-bold px-3 py-1 rounded-full ${
-                    isOwing ? 'bg-red-100 text-red-700' : isCredit ? 'bg-violet-100 text-violet-700' : 'bg-emerald-100 text-emerald-700'
-                  }`}>
-                    {isOwing ? 'Outstanding' : isCredit ? 'Credit' : 'Settled'}
-                  </span>
-                </div>
-
-                {/* Large balance number */}
-                <div className="px-4 py-5 text-center border-b-2 border-slate-200">
-                  <p className="text-[11px] font-bold uppercase tracking-widest text-slate-400 mb-2">
-                    {isOwing ? 'You Owe' : isCredit ? "You're in Credit" : 'Settled'}
-                  </p>
-                  <p className={`text-4xl font-extrabold tabular-nums leading-none ${
-                    isOwing ? 'text-red-600' : isCredit ? 'text-violet-600' : 'text-emerald-600'
-                  }`}>
-                    {formatCurrency(Math.abs(balance?.closingBalance ?? 0))}
-                  </p>
-                </div>
-
-                {/* 4 breakdown metrics — 2 cols on mobile, 4 on desktop */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-0.5 bg-slate-200">
-                  {[
-                    { label: 'Opening',   value: balance?.openingBalance ?? 0, color: 'text-slate-600' },
-                    { label: 'Bill Today', value: balance?.stockGiven     ?? 0, color: 'text-blue-600' },
-                    { label: 'Paid',       value: balance?.amountPaid     ?? 0, color: 'text-emerald-600' },
-                    { label: 'Balance',    value: balance?.closingBalance  ?? 0,
-                      color: isOwing ? 'text-red-600' : isCredit ? 'text-violet-600' : 'text-emerald-600' },
-                  ].map(({ label, value, color }) => (
-                    <div key={label} className="bg-white p-3 text-center">
-                      <p className="text-[10px] text-slate-400 uppercase tracking-wide font-semibold mb-1">{label}</p>
-                      <p className={`text-sm font-extrabold tabular-nums ${color}`}>{formatCurrency(value)}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <BalanceCard isOwing={isOwing} isCredit={isCredit} balance={balance} />
 
               {/* ── Date Range Filter ──────────────────────────────── */}
               <div className="bg-white rounded-2xl shadow-sm p-4 border-2 border-slate-300">
@@ -182,214 +124,27 @@ export default function SalespersonBalance() {
                 {history && history.length > 0 ? (
                   <>
                     {/* ── MOBILE: card list ── */}
-                    <div className="md:hidden divide-y-2 divide-slate-100">
-                      {displayHistory.map((entry, idx) => {
-                        const entryOwing  = entry.closingBalance > 0;
-                        const entryCredit = entry.closingBalance < 0;
-                        return (
-                          <div key={idx} className="px-4 py-3.5 flex items-center gap-3">
-                            {/* Date pill — same style as My Statement */}
-                            <div className="w-12 flex-shrink-0 bg-slate-100 rounded-xl py-2 text-center">
-                              <p className="text-base font-extrabold text-slate-800 leading-none tabular-nums">
-                                {parseLocalDate(entry.balanceDate).toLocaleDateString('en-IN', { day: '2-digit' })}
-                              </p>
-                              <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wide mt-0.5">
-                                {parseLocalDate(entry.balanceDate).toLocaleDateString('en-IN', { month: 'short' })}
-                              </p>
-                            </div>
-
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center justify-between mb-1.5">
-                                <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
-                                  entryOwing  ? 'bg-red-50 text-red-600'
-                                  : entryCredit ? 'bg-violet-50 text-violet-700'
-                                  : 'bg-emerald-50 text-emerald-600'
-                                }`}>
-                                  {entryOwing ? 'Owing' : entryCredit ? 'Credit' : 'Paid'}
-                                </span>
-                              </div>
-                              {/* 3 metrics */}
-                              <div className="grid grid-cols-3 gap-2">
-                                <div className="text-center">
-                                  <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Bill</p>
-                                  <p className="text-sm font-bold text-slate-700 tabular-nums">
-                                    {formatCurrency(entry.stockGiven)}
-                                  </p>
-                                </div>
-                                <div className="text-center">
-                                  <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Paid</p>
-                                  <p className="text-sm font-bold text-emerald-600 tabular-nums">
-                                    {formatCurrency(entry.amountPaid)}
-                                  </p>
-                                </div>
-                                <div className="text-center">
-                                  <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Balance</p>
-                                  <p className={`text-sm font-extrabold tabular-nums ${
-                                    entryOwing ? 'text-red-600' : entryCredit ? 'text-violet-600' : 'text-emerald-600'
-                                  }`}>
-                                    {formatCurrency(Math.abs(entry.closingBalance))}
-                                  </p>
-                                </div>
-                              </div>
-
-                              {/* Old dues loaded by an admin — shown so the salesman
-                                  knows where a jump in balance came from. */}
-                              {(entry.topUps ?? []).map((t, ti) => (
-                                <div key={ti} className="mt-2 flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
-                                  <Wallet size={12} className="text-amber-600 flex-shrink-0 mt-0.5" />
-                                  <div className="min-w-0 flex-1">
-                                    <p className="text-[11px] font-bold text-amber-800 tabular-nums">
-                                      Old balance added: {formatCurrency(t.amount)}
-                                    </p>
-                                    <p className="text-[10px] text-amber-700 leading-tight">
-                                      by {t.createdBy ?? 'admin'}{t.notes ? ` · ${t.notes}` : ''}
-                                    </p>
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        );
-                      })}
-
-                      {/* Mobile totals */}
-                      <div className="flex items-center justify-between px-4 py-3 bg-slate-700">
-                        <div className="flex items-center gap-5">
-                          <div>
-                            <p className="text-[9px] font-bold text-slate-400 uppercase">Bill</p>
-                            <p className="text-xs font-bold text-blue-300 tabular-nums">{formatCurrency(histTotalBill)}</p>
-                          </div>
-                          <div>
-                            <p className="text-[9px] font-bold text-slate-400 uppercase">Paid</p>
-                            <p className="text-xs font-bold text-emerald-300 tabular-nums">{formatCurrency(histTotalPaid)}</p>
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-[9px] font-bold text-slate-400 uppercase">Balance</p>
-                          <p className={`text-sm font-bold tabular-nums ${
-                            histBalOwing ? 'text-red-300' : histBalCredit ? 'text-violet-300' : 'text-emerald-300'
-                          }`}>
-                            {formatCurrency(Math.abs(histLastBalance))}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
+                    <HistoryCards
+                      displayHistory={displayHistory}
+                      histTotalBill={histTotalBill}
+                      histTotalPaid={histTotalPaid}
+                      histBalOwing={histBalOwing}
+                      histBalCredit={histBalCredit}
+                      histLastBalance={histLastBalance}
+                    />
 
                     {/* ── DESKTOP: table ── */}
-                    <div className="hidden md:block table-scroll table-pin table-pin-compact">
-                      <table className="w-full text-sm">
-                        <thead className="bg-emerald-700">
-                          <tr>
-                            <th className="px-4 py-3 text-left text-xs font-bold text-white uppercase tracking-wider">Date</th>
-                            <th className="px-4 py-3 text-right text-xs font-bold text-white uppercase tracking-wider">Bill</th>
-                            <th className="px-4 py-3 text-right text-xs font-bold text-white uppercase tracking-wider">Paid</th>
-                            <th className="px-4 py-3 text-right text-xs font-bold text-white uppercase tracking-wider">Balance</th>
-                            <th className="px-4 py-3 text-center text-xs font-bold text-white uppercase tracking-wider">Status</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y-2 divide-slate-100">
-                          {displayHistory.map((entry, idx) => {
-                            const entryOwing  = entry.closingBalance > 0;
-                            const entryCredit = entry.closingBalance < 0;
-                            const topUps = entry.topUps ?? [];
-                            return (
-                              <React.Fragment key={idx}>
-                              <tr className="hover:bg-slate-50 transition">
-                                <td className="px-4 py-3 text-left text-sm font-semibold text-slate-700 whitespace-nowrap">
-                                  {formatDateShort(entry.balanceDate)}
-                                </td>
-                                <td className="px-4 py-3 text-right text-sm text-slate-700 tabular-nums">
-                                  {formatCurrency(entry.stockGiven)}
-                                </td>
-                                <td className="px-4 py-3 text-right text-sm font-semibold text-emerald-600 tabular-nums">
-                                  {formatCurrency(entry.amountPaid)}
-                                </td>
-                                <td className="px-4 py-3 text-right text-sm font-bold tabular-nums">
-                                  <span className={`${entryOwing ? 'text-red-600' : entryCredit ? 'text-violet-600' : 'text-emerald-600'}`}>
-                                    {formatCurrency(Math.abs(entry.closingBalance))}
-                                  </span>
-                                </td>
-                                <td className="px-4 py-3 text-center">
-                                  <span className={`text-xs font-semibold px-2 py-1 rounded-full ${
-                                    entryOwing  ? 'bg-red-50 text-red-600'
-                                    : entryCredit ? 'bg-violet-50 text-violet-700'
-                                    : 'bg-emerald-50 text-emerald-600'
-                                  }`}>
-                                    {entryOwing ? 'Owing' : entryCredit ? 'Credit' : 'Paid'}
-                                  </span>
-                                </td>
-                              </tr>
-                              {topUps.map((t, ti) => (
-                                <tr key={`${idx}-topup-${ti}`} className="bg-amber-50">
-                                  <td colSpan={5} className="px-4 py-2">
-                                    <span className="sticky left-4 inline-flex items-center gap-1.5 text-xs text-amber-800">
-                                      <Wallet size={12} className="text-amber-600 flex-shrink-0" />
-                                      <span className="font-bold tabular-nums">
-                                        Old balance added: {formatCurrency(t.amount)}
-                                      </span>
-                                      <span className="text-amber-700">
-                                        by {t.createdBy ?? 'admin'}{t.notes ? ` · ${t.notes}` : ''}
-                                      </span>
-                                    </span>
-                                  </td>
-                                </tr>
-                              ))}
-                              </React.Fragment>
-                            );
-                          })}
-                        </tbody>
-                        <tfoot>
-                          <tr className="border-t-2 border-slate-300">
-                            <td className="px-4 py-3 bg-slate-700 text-left text-xs font-bold text-white uppercase tracking-wider">
-                              Totals
-                            </td>
-                            <td className="px-4 py-3 bg-slate-700 text-right text-xs font-bold text-blue-300 tabular-nums">
-                              {formatCurrency(histTotalBill)}
-                            </td>
-                            <td className="px-4 py-3 bg-slate-700 text-right text-xs font-bold text-emerald-300 tabular-nums">
-                              {formatCurrency(histTotalPaid)}
-                            </td>
-                            <td className={`px-4 py-3 bg-slate-700 text-right text-xs font-bold tabular-nums ${
-                              histBalOwing ? 'text-red-300' : histBalCredit ? 'text-violet-300' : 'text-emerald-300'
-                            }`}>
-                              {formatCurrency(Math.abs(histLastBalance))}
-                            </td>
-                            <td className="px-4 py-3 bg-slate-700 text-center">
-                              <span className={`text-xs font-semibold px-2 py-1 rounded-full ${
-                                histBalOwing  ? 'bg-red-900/40 text-red-300'
-                                : histBalCredit ? 'bg-violet-900/40 text-violet-300'
-                                : 'bg-emerald-900/40 text-emerald-300'
-                              }`}>
-                                {histBalOwing ? 'Owing' : histBalCredit ? 'Credit' : 'Settled'}
-                              </span>
-                            </td>
-                          </tr>
-                        </tfoot>
-                      </table>
-                    </div>
+                    <HistoryTable
+                      displayHistory={displayHistory}
+                      histTotalBill={histTotalBill}
+                      histTotalPaid={histTotalPaid}
+                      histBalOwing={histBalOwing}
+                      histBalCredit={histBalCredit}
+                      histLastBalance={histLastBalance}
+                    />
 
                     {/* Pagination */}
-                    {pagination.pages > 1 && (
-                      <div className="px-4 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
-                        <button
-                          onClick={() => setPagination(p => ({ ...p, page: Math.max(1, p.page - 1) }))}
-                          disabled={pagination.page === 1}
-                          className="flex items-center gap-1 px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition"
-                        >
-                          <ChevronLeft size={16} /> Prev
-                        </button>
-                        <span className="text-xs font-semibold text-slate-600">
-                          {pagination.page} / {pagination.pages}
-                        </span>
-                        <button
-                          onClick={() => setPagination(p => ({ ...p, page: Math.min(p.pages, p.page + 1) }))}
-                          disabled={pagination.page === pagination.pages}
-                          className="flex items-center gap-1 px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition"
-                        >
-                          Next <ChevronRight size={16} />
-                        </button>
-                      </div>
-                    )}
+                    {<HistoryPager pagination={pagination} setPagination={setPagination} />}
                   </>
                 ) : (
                   <div className="px-4 py-8 text-center text-slate-400 text-sm">
