@@ -9,6 +9,7 @@ import {
 import { getBrandColors } from '../utils/constants';
 import api from '../api/axios';
 import VersionTag from './VersionTag';
+import { useNotification } from '../context/NotificationContext';
 
 // ─── Admin nav tree ────────────────────────────────────────────────────────────
 
@@ -173,14 +174,15 @@ function SidebarLink({ item, compact, setMobileOpen }) {
 }
 
 function Sidebar({ compact = false, setMobileOpen, onLogoutRequest, user }) {
+  const { notify } = useNotification();
   const [sidebarBrands, setSidebarBrands] = useState([]);
 
   useEffect(() => {
     if (['salesman', 'dispatcher', 'accountant'].includes(user?.role)) return;
     api.get('/brands')
       .then(r => setSidebarBrands(r.data.data ?? []))
-      .catch(() => {});
-  }, [user?.role]);
+      .catch(() => notify('Could not load the brand menu.', 'error'));
+  }, [user?.role, notify]);
 
   const stockItems = sidebarBrands.length > 0
     ? sidebarBrands.map((b, i) => ({

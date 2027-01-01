@@ -32,6 +32,19 @@ function calcContainerDisplay(units, containerType, unitsPerContainer) {
   return `${Number.isInteger(count) ? count : count.toFixed(2)} ${label}${count !== 1 ? 's' : ''}`;
 }
 
+async function fetchBalance(brandId, date) {
+  const r = await api.get(`/dairy-balance?date=${date}`);
+  const entry = (r.data.data?.brands ?? []).find(b => b.brandId === brandId);
+  if (!entry) return { opening: 0, stockValue: 0, depositValue: 0, paid: 0, closing: 0 };
+  return {
+    opening: entry.openingBalance,
+    stockValue: entry.stockValue,
+    depositValue: Number(entry.depositValue ?? 0),
+    paid: entry.amountPaid,
+    closing: entry.closingBalance,
+  };
+}
+
 export default function StockReceipt() {
   const { notify } = useNotification();
   const { brandName } = useParams();
@@ -64,7 +77,9 @@ export default function StockReceipt() {
   const [routesFor, setRoutesFor]               = useState(null);
   const [brandsLoading, setBrandsLoading]       = useState(true);
   const [activeRouteIdx, setActiveRouteIdx]     = useState(0);
-  const [balance, setBalance]                   = useState({ opening: 0, stockValue: 0, depositValue: 0, paid: 0, closing: 0 });
+  // Keyed by brand + date, so a slow or failed load never leaves another day's figures on screen.
+  const [ledger, setLedger]                     = useState({ key: null, balance: null });
+  const balance                                 = ledger.key === lockKey ? ledger.balance : null;
   const [collapsedCategories, setCollapsedCategories] = useState({});
   const [saving, setSaving]                     = useState(false);
   const [search, setSearch]                     = useState('');
@@ -132,17 +147,16 @@ export default function StockReceipt() {
   useEffect(() => {
     if (!activeBrand) return;
     let cancelled = false;
-    api.get(`/dairy-balance?date=${date}`)
-      .then(r => {
+    const key = `${activeBrand.id}|${date}`;
+    fetchBalance(activeBrand.id, date)
+      .then(next => { if (!cancelled) setLedger({ key, balance: next }); })
+      .catch(() => {
         if (cancelled) return;
-        const entry = (r.data.data?.brands ?? []).find(b => b.brandId === activeBrand.id);
-        setBalance(entry
-          ? { opening: entry.openingBalance, stockValue: entry.stockValue, depositValue: Number(entry.depositValue ?? 0), paid: entry.amountPaid, closing: entry.closingBalance }
-          : { opening: 0, stockValue: 0, depositValue: 0, paid: 0, closing: 0 });
-      })
-      .catch(() => {});
+        setLedger({ key, balance: null });
+        notify('Could not load the balance.', 'error');
+      });
     return () => { cancelled = true; };
-  }, [activeBrand, date]);
+  }, [activeBrand, date, notify]);
 
   // ─── Accountant lock ──────────────────────────────────────────────────────
   useEffect(() => {
@@ -154,9 +168,9 @@ export default function StockReceipt() {
         const d = r.data.data;
         setLock({ key: `${activeBrand.id}|${date}`, locked: d?.locked === true, submitted: d?.submitted === true, reopened: d?.reopened === true });
       })
-      .catch(() => {});
+      .catch(() => { if (!cancelled) notify('Could not check whether this date is locked.', 'error'); });
     return () => { cancelled = true; };
-  }, [activeBrand, date, isTooFar]);
+  }, [activeBrand, date, isTooFar, notify]);
 
   const toggleLock = async () => {
     setLockSaving(true);
@@ -196,8 +210,8 @@ export default function StockReceipt() {
     if (!activeBrand) return;
     api.get(`/categories?brandId=${activeBrand.id}`)
       .then(r => setCategories(r.data.data ?? []))
-      .catch(() => {});
-  }, [activeBrand]);
+      .catch(() => notify('Could not load the categories.', 'error'));
+  }, [activeBrand, notify]);
 
   // ─── Products + Receipts ──────────────────────────────────────────────────
   const dataUrls = activeBrand
@@ -313,10 +327,12 @@ export default function StockReceipt() {
         dirty.delete(activeRoute.id);
         return { ...prev, savedRouteIds: saved, dirtyRouteIds: dirty };
       });
-      api.get(`/dairy-balance?date=${date}`).then(r => {
-        const entry = (r.data.data?.brands ?? []).find(b => b.brandId === activeBrand.id);
-        if (entry) setBalance({ opening: entry.openingBalance, stockValue: entry.stockValue, depositValue: Number(entry.depositValue ?? 0), paid: entry.amountPaid, closing: entry.closingBalance });
-      }).catch(() => {});
+      fetchBalance(activeBrand.id, date)
+        .then(next => setLedger({ key: lockKey, balance: next }))
+        .catch(() => {
+          setLedger({ key: lockKey, balance: null });
+          notify('Saved, but the balance could not be reloaded.', 'error');
+        });
     } catch (e) {
       notify(e.response?.data?.error ?? 'Save failed.', 'error');
     } finally {
@@ -385,7 +401,7 @@ export default function StockReceipt() {
     return { routeId: r.id, routeNumber: r.routeNumber, units, amount, crates, crateType };
   });
 
-  const isOwing = balance.closing > 0;
+  const isOwing = balance?.closing > 0;
 
   // ─── Render ───────────────────────────────────────────────────────────────
   return (
@@ -440,14 +456,14 @@ export default function StockReceipt() {
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 mb-3">
               {[
-                { label: 'Opening Balance', value: balance.opening,                                    color: 'text-white' },
-                { label: "Today's Amount",  value: balance.stockValue + balance.depositValue,           color: 'text-blue-200' },
-                { label: 'Amount Paid',     value: balance.paid,                                       color: 'text-emerald-300' },
-                { label: isOwing ? 'You Owe' : 'Settled', value: Math.abs(balance.closing),            color: isOwing ? 'text-red-300' : 'text-emerald-300' },
+                { label: 'Opening Balance', value: balance?.opening,                                   color: 'text-white' },
+                { label: "Today's Amount",  value: balance && balance.stockValue + balance.depositValue,          color: 'text-blue-200' },
+                { label: 'Amount Paid',     value: balance?.paid,                                      color: 'text-emerald-300' },
+                { label: isOwing ? 'You Owe' : 'Settled', value: balance && Math.abs(balance.closing),           color: isOwing ? 'text-red-300' : 'text-emerald-300' },
               ].map(({ label, value, color }) => (
                 <div key={label} className="bg-white/10 rounded-xl px-3 py-2.5">
                   <p className="text-[10px] text-blue-200 font-medium mb-0.5">{label}</p>
-                  <p className={`text-base font-bold tabular-nums ${color}`}>{formatCurrency(value)}</p>
+                  <p className={`text-base font-bold tabular-nums ${color}`}>{balance ? formatCurrency(value) : '—'}</p>
                 </div>
               ))}
             </div>

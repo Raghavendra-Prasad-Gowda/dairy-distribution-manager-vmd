@@ -6,6 +6,7 @@ import { useApiResource } from '../../hooks/useApiResource';
 import { getBrandColors, PRODUCT_COL_MIN_WIDTH } from '../../utils/constants';
 import api from '../../api/axios';
 import { DateRange, SelectFilter, PrintButton } from '../../components/ReportFilters';
+import { useNotification } from '../../context/NotificationContext';
 
 function fmtCrates(qty, upc) {
   const c = upc ? qty / upc : qty;
@@ -30,6 +31,7 @@ function fmtKgs(qty, unitSizeGrams) {
 }
 
 export default function StockSummary({ shellActiveBrandId, inShell } = {}) {
+  const { notify } = useNotification();
   const isShell = inShell || shellActiveBrandId != null;
   const [from, setFrom]             = useState(getFirstDayOfMonth());
   const [to, setTo]                 = useState(getIndiaDate());
@@ -49,8 +51,8 @@ export default function StockSummary({ shellActiveBrandId, inShell } = {}) {
     const brandParam = shellActiveBrandId ? `?brandId=${shellActiveBrandId}` : '';
     api.get(`/routes${brandParam}`)
       .then(r => setRoutes(r.data.data ?? []))
-      .catch(() => {});
-  }, [shellActiveBrandId]);
+      .catch(() => notify('Could not load the routes.', 'error'));
+  }, [shellActiveBrandId, notify]);
 
   const brandParam = shellActiveBrandId ? `&brandId=${shellActiveBrandId}` : '';
   const routeParam = selectedRouteId   ? `&routeId=${selectedRouteId}`     : '';

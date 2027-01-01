@@ -645,3 +645,17 @@ describe('StockEntry — day finalized by the dispatcher', () => {
     expect(await screen.findByText('Day finalized — locked')).toBeInTheDocument();
   });
 });
+
+describe('StockEntry — balance load failure', () => {
+  it('says so and shows no figures instead of stale ones', async () => {
+    mockApiFor([product({ productId: 1, productName: 'Toned Milk', brandId: 1, brandName: 'Nandini' })]);
+    const usual = vi.mocked(api.get).getMockImplementation();
+    vi.mocked(api.get).mockImplementation((url) => (url.includes('/salesperson-balance/')
+      ? Promise.reject(new Error('down'))
+      : usual(url)));
+    render(<StockEntry />);
+
+    await waitFor(() => expect(notify).toHaveBeenCalledWith('Could not load your balance.', 'error'));
+    expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(4);
+  });
+});

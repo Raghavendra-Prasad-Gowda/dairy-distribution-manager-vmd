@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import api from '../api/axios';
 import { useMutation } from './useMutation';
+import { useNotification } from '../context/NotificationContext';
 
 /**
  * The accountant's per-date lock on payments of one entity (a brand, a salesperson). Admins check and toggle the
  * date in the access bar; the accountant's lock is read for the date chosen in the payment form.
  */
 export function useAccountantPaymentLock({ endpoint, idField, id, role, today, allEndpoint }) {
+  const { notify } = useNotification();
   const isAccountant = role === 'accountant';
   const isFullAdmin = role === 'admin' || role === 'superadmin';
   const [lockDate, setLockDate] = useState(today);
@@ -25,9 +27,9 @@ export function useAccountantPaymentLock({ endpoint, idField, id, role, today, a
       .then((r) => {
         if (!cancelled) setLock({ key: `${id}|${date}`, locked: r.data.data?.locked === true });
       })
-      .catch(() => {});
+      .catch(() => { if (!cancelled) notify('Could not check whether this date is locked.', 'error'); });
     return () => { cancelled = true; };
-  }, [endpoint, idField, isFullAdmin, isAccountant, id, date, today]);
+  }, [endpoint, idField, isFullAdmin, isAccountant, id, date, today, notify]);
 
   const { mutate: toggle, loading: saving } = useMutation(
     () => api.put(`${endpoint}/lock`, { [idField]: id, date: lockDate, locked: !locked }),

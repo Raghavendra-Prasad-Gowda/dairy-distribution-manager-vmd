@@ -902,3 +902,17 @@ describe('StockReceipt — balance answers arriving out of order', () => {
     expect(document.body.textContent).not.toMatch(/98,?765/);
   });
 });
+
+describe('StockReceipt — balance load failure', () => {
+  it('says so and shows no figures instead of stale ones', async () => {
+    const usual = vi.mocked(api.get).getMockImplementation();
+    vi.mocked(api.get).mockImplementation((url) => (url.startsWith('/dairy-balance')
+      ? Promise.reject(new Error('down'))
+      : usual(url)));
+    render(<StockReceipt />);
+
+    await waitFor(() => expect(notify).toHaveBeenCalledWith('Could not load the balance.', 'error'));
+    expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(4);
+    vi.mocked(api.get).mockImplementation(usual);
+  });
+});

@@ -140,12 +140,25 @@ function CategoryHeader({ name, collapsed, totalUnits, totalAmount, totalCrates 
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
+async function fetchBalance(salespersonId, date) {
+  const r = await api.get(`/salesperson-balance/${salespersonId}?date=${date}`);
+  const b = r.data.data;
+  return {
+    opening:    Number(b?.openingBalance ?? 0),
+    stockGiven: Number(b?.stockGiven ?? 0),
+    paid:       Number(b?.amountPaid ?? 0),
+    closing:    Number(b?.closingBalance ?? 0),
+  };
+}
+
 export default function SalespersonStockEntry() {
   const { notify } = useNotification();
   const { user } = useAuth();
 
   const [date, setDate]               = useState(getIndiaDate());
-  const [balance, setBalance]         = useState({ opening: 0, stockGiven: 0, paid: 0, closing: 0 });
+  // Keyed by date, so a slow or failed load never leaves another day's figures on screen.
+  const [ledger, setLedger]           = useState({ date: null, balance: null });
+  const balance = ledger.date === date ? ledger.balance : null;
   const [collapsedBrands, setCollapsedBrands] = useState({});
   const [collapsedCats, setCollapsedCats]     = useState({});
   const [saving, setSaving]           = useState(false);
@@ -190,20 +203,15 @@ export default function SalespersonStockEntry() {
   useEffect(() => {
     if (!salespersonId) return;
     let cancelled = false;
-    api.get(`/salesperson-balance/${salespersonId}?date=${date}`)
-      .then(r => {
+    fetchBalance(salespersonId, date)
+      .then(next => { if (!cancelled) setLedger({ date, balance: next }); })
+      .catch(() => {
         if (cancelled) return;
-        const b = r.data.data;
-        setBalance({
-          opening:    Number(b?.openingBalance ?? 0),
-          stockGiven: Number(b?.stockGiven ?? 0),
-          paid:       Number(b?.amountPaid ?? 0),
-          closing:    Number(b?.closingBalance ?? 0),
-        });
-      })
-      .catch(() => {});
+        setLedger({ date, balance: null });
+        notify('Could not load your balance.', 'error');
+      });
     return () => { cancelled = true; };
-  }, [salespersonId, date, dispatch]);
+  }, [salespersonId, date, dispatch, notify]);
 
   // ─── Build hierarchy ──────────────────────────────────────────────────────
   const hierarchy = useMemo(() => {
@@ -334,19 +342,12 @@ export default function SalespersonStockEntry() {
 
   // ─── Refresh after save/submit ────────────────────────────────────────────
   async function refreshState() {
-    const [dispatchRes, balRes] = await Promise.all([
+    const [dispatchRes, next] = await Promise.all([
       api.get(`/dispatches?date=${date}`),
-      api.get(`/salesperson-balance/${salespersonId}?date=${date}`),
+      fetchBalance(salespersonId, date),
     ]);
-    const d = dispatchRes.data.data?.[0] ?? null;
-    setData(prev => ({ ...prev, dispatch: d }));
-    const b = balRes.data.data;
-    setBalance({
-      opening:    Number(b?.openingBalance ?? 0),
-      stockGiven: Number(b?.stockGiven ?? 0),
-      paid:       Number(b?.amountPaid ?? 0),
-      closing:    Number(b?.closingBalance ?? 0),
-    });
+    setData(prev => ({ ...prev, dispatch: dispatchRes.data.data?.[0] ?? null }));
+    setLedger({ date, balance: next });
   }
 
   // ─── Save / Submit ─────────────────────────────────────────────────────────
@@ -397,7 +398,7 @@ export default function SalespersonStockEntry() {
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
 
   const isBusy    = saving || submitting;
-  const isOwing   = balance.closing > 0;
+  const isOwing   = balance?.closing > 0;
   const isPast    = date < today;
   // Locked: submitted or past date, unless admin explicitly unlocked it
   const isLocked  = dispatch
@@ -440,16 +441,16 @@ export default function SalespersonStockEntry() {
             {/* 4 balance metrics — 2-column grid on mobile */}
             <div className="grid grid-cols-2 gap-2 mb-3">
               {[
-                { label: 'Opening',     value: balance.opening,           color: 'text-white' },
-                { label: 'Stock Taken', value: balance.stockGiven,        color: 'text-blue-200' },
-                { label: 'Amount Paid', value: balance.paid,              color: 'text-emerald-300' },
+                { label: 'Opening',     value: balance?.opening,           color: 'text-white' },
+                { label: 'Stock Taken', value: balance?.stockGiven,        color: 'text-blue-200' },
+                { label: 'Amount Paid', value: balance?.paid,              color: 'text-emerald-300' },
                 { label: isOwing ? 'Balance Due' : 'Settled',
-                  value: Math.abs(balance.closing),
+                  value: balance && Math.abs(balance.closing),
                   color: isOwing ? 'text-red-300' : 'text-emerald-300' },
               ].map(({ label, value, color }) => (
                 <div key={label} className="bg-white/10 rounded-xl px-3 py-2.5">
                   <p className="text-[10px] text-blue-200 font-medium mb-0.5">{label}</p>
-                  <p className={`text-base font-bold tabular-nums leading-tight ${color}`}>{formatCurrency(value)}</p>
+                  <p className={`text-base font-bold tabular-nums leading-tight ${color}`}>{balance ? formatCurrency(value) : '—'}</p>
                 </div>
               ))}
             </div>

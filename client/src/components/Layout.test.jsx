@@ -20,6 +20,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import Layout from './Layout';
 import api from '../api/axios';
 
+vi.mock('../context/NotificationContext', () => {
+  const notify = vi.fn();
+  return { useNotification: () => ({ notify }) };
+});
 vi.mock('../api/axios', () => ({
   default: { get: vi.fn(), post: vi.fn() },
 }));

@@ -61,9 +61,9 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
       const list = r.data.data ?? [];
       setBrands(list);
       if (list.length) setActiveBrandId(list[0].id);
-    }).catch(() => {})
+    }).catch(() => notify('Could not load the brands.', 'error'))
       .finally(() => setBrandsLoading(false));
-  }, [inShell]);
+  }, [inShell, notify]);
 
   // Sync local state from shell props when embedded. Adjusted during render
   // (rather than in an Effect) since this is just state derived from props —
