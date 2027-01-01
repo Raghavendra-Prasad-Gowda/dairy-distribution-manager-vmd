@@ -8,6 +8,93 @@ const { assertFullAdmin, round2, round3, marginPct } = require('./_shared');
 const { parseDate } = require('../../utils/validate');
 const money = require('../../utils/money');
 
+/** The cost price in force on a date, and the products for which none could be found. */
+function createCostLookup(costRows) {
+  // productId → rows newest-first, so the first at or before a date is the one in force then.
+  const costHistory = new Map();
+  for (const row of costRows) {
+    if (!costHistory.has(row.productId)) costHistory.set(row.productId, []);
+    costHistory.get(row.productId).push(row);
+  }
+  // Reported rather than silently costed at 0, which would show the line at a 100% margin.
+  const unpriced = new Map();
+
+  const costOn = (product, date) => {
+    const rows = costHistory.get(product.id);
+    // With none yet in force, the earliest known cost is a far better estimate than a 0 denorm.
+    const hit = rows?.find((r) => r.effectiveFrom <= date) ?? rows?.[rows.length - 1];
+    const cost = Number(hit ? hit.costPrice : product.costPrice);
+    if (!(cost > 0) && !unpriced.has(product.id)) {
+      unpriced.set(product.id, {
+        productId: product.id,
+        productName: product.name,
+        brandName: product.brand?.name ?? null,
+      });
+    }
+    return cost;
+  };
+  return { costOn, unpriced };
+}
+
+/** The entry of `map` under `key`, created by `make` the first time. */
+function entryOf(map, key, make) {
+  if (!map.has(key)) map.set(key, make());
+  return map.get(key);
+}
+
+function addTo(total, revenue, cost) {
+  total.revenue = money.add(total.revenue, revenue);
+  total.cost = money.add(total.cost, cost);
+}
+
+const productTotals = (item, catOrderMap) => ({
+  productId: item.productId,
+  productName: item.product.name,
+  brandName: item.product.brand?.name ?? null,
+  brandDisplayOrder: item.product.brand?.displayOrder ?? 0,
+  category: item.product.category ?? 'Other',
+  categoryDisplayOrder: getCategoryOrder(
+    catOrderMap,
+    item.product.brand?.id,
+    item.product.category
+  ),
+  displayOrder: item.product.displayOrder ?? 0,
+  quantity: 0,
+  revenue: 0,
+  cost: 0,
+});
+
+/** Revenue and cost per salesperson (with their products) and per date. */
+function totalDispatches(dispatches, costOn, catOrderMap) {
+  const bySalesperson = new Map();
+  const byDate = new Map();
+
+  for (const dispatch of dispatches) {
+    const day = dispatch.dispatchDate;
+    for (const item of dispatch.items) {
+      const qty = Number(item.quantity);
+      const revenue = money.multiply(qty, item.unitPrice);
+      const cost = money.multiply(qty, costOn(item.product, day));
+
+      const sp = entryOf(bySalesperson, dispatch.salespersonId, () => ({
+        revenue: 0,
+        cost: 0,
+        products: new Map(),
+      }));
+      const product = entryOf(sp.products, item.productId, () => productTotals(item, catOrderMap));
+      product.quantity = money.add(product.quantity, qty);
+      addTo(sp, revenue, cost);
+      addTo(product, revenue, cost);
+      addTo(
+        entryOf(byDate, day.toISOString(), () => ({ date: day, revenue: 0, cost: 0 })),
+        revenue,
+        cost
+      );
+    }
+  }
+  return { bySalesperson, byDate };
+}
+
 /**
  * Profit & loss per salesman over a date range.
  *
@@ -99,85 +186,8 @@ const profitLoss = asyncHandler(async (req, res) => {
       })
     : [];
 
-  // productId → rows already newest-first, so the first entry at or before a
-  // given date is the one in force on that date.
-  const costHistory = new Map();
-  for (const row of costRows) {
-    if (!costHistory.has(row.productId)) costHistory.set(row.productId, []);
-    costHistory.get(row.productId).push(row);
-  }
-  // Products dispatched at a cost we could not establish. Reported rather than
-  // silently costed at 0, which would show the line at a 100% margin.
-  const unpriced = new Map();
-
-  const costOn = (product, date) => {
-    const rows = costHistory.get(product.id);
-    // rows are newest-first, so the first at or before `date` is the one in
-    // force; with none yet in force, the last entry is the earliest known cost
-    // — a far better estimate of what the dairy charged than a 0 denorm.
-    const hit = rows?.find((r) => r.effectiveFrom <= date) ?? rows?.[rows.length - 1];
-    const cost = Number(hit ? hit.costPrice : product.costPrice);
-
-    if (!(cost > 0) && !unpriced.has(product.id)) {
-      unpriced.set(product.id, {
-        productId: product.id,
-        productName: product.name,
-        brandName: product.brand?.name ?? null,
-      });
-    }
-    return cost;
-  };
-
-  // Accumulate per salesperson (and per product within), plus an overall
-  // per-date series for the range view.
-  const bySalesperson = new Map();
-  const byDate = new Map();
-
-  for (const dispatch of dispatches) {
-    for (const item of dispatch.items) {
-      const qty = Number(item.quantity);
-      const billed = Number(item.unitPrice);
-      const unitCst = costOn(item.product, dispatch.dispatchDate);
-      const revenue = money.multiply(qty, billed);
-      const cost = money.multiply(qty, unitCst);
-
-      if (!bySalesperson.has(dispatch.salespersonId)) {
-        bySalesperson.set(dispatch.salespersonId, { revenue: 0, cost: 0, products: new Map() });
-      }
-      const sp = bySalesperson.get(dispatch.salespersonId);
-      sp.revenue = money.add(sp.revenue, revenue);
-      sp.cost = money.add(sp.cost, cost);
-
-      if (!sp.products.has(item.productId)) {
-        sp.products.set(item.productId, {
-          productId: item.productId,
-          productName: item.product.name,
-          brandName: item.product.brand?.name ?? null,
-          brandDisplayOrder: item.product.brand?.displayOrder ?? 0,
-          category: item.product.category ?? 'Other',
-          categoryDisplayOrder: getCategoryOrder(
-            catOrderMap,
-            item.product.brand?.id,
-            item.product.category
-          ),
-          displayOrder: item.product.displayOrder ?? 0,
-          quantity: 0,
-          revenue: 0,
-          cost: 0,
-        });
-      }
-      const prod = sp.products.get(item.productId);
-      prod.quantity = money.add(prod.quantity, qty);
-      prod.revenue = money.add(prod.revenue, revenue);
-      prod.cost = money.add(prod.cost, cost);
-
-      const key = dispatch.dispatchDate.toISOString();
-      if (!byDate.has(key)) byDate.set(key, { date: dispatch.dispatchDate, revenue: 0, cost: 0 });
-      const day = byDate.get(key);
-      day.revenue = money.add(day.revenue, revenue);
-      day.cost = money.add(day.cost, cost);
-    }
-  }
+  const { costOn, unpriced } = createCostLookup(costRows);
+  const { bySalesperson, byDate } = totalDispatches(dispatches, costOn, catOrderMap);
 
   // Every active salesperson is listed, dispatches or not, so the sidebar shows
   // the full roster the way Collections does — plus any INACTIVE salesperson

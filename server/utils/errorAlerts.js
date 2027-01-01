@@ -319,13 +319,23 @@ const rupees = (n) =>
 const change = (before, after) =>
   [before, after].filter((v) => v !== undefined).join(' → ') || undefined;
 
-/** A change someone should check: `title` comes from riskOf(), `details` are the audit line's fields. */
-function buildRiskCard(title, { user, role, ...d }) {
-  const values = [
+/** "On · ₹2/L" or "Off" for a deposit switch, and nothing when it was not part of the change. */
+function depositText({ depositEnabled, depositPerLitre }) {
+  if (depositEnabled === undefined) return undefined;
+  if (!depositEnabled) return 'Off';
+  return depositPerLitre ? `On · ₹${depositPerLitre}/L` : 'On';
+}
+
+const flagText = (flag, on, off) => (flag === undefined ? undefined : flag ? on : off);
+
+/** The card's label and value pairs, without the ones this change does not have. */
+function riskFields({ user, role, ...d }) {
+  const account = d.targetRole ? d : {};
+  return [
     ['User', `${user ?? 'unknown'} (${role ?? 'unknown'})`],
     ['Account', d.targetRole ? `${d.target} (${d.targetRole})` : undefined],
-    ['Changed', d.targetRole ? d.changed : undefined],
-    ['Active', d.targetRole && d.isActive !== undefined ? (d.isActive ? 'Yes' : 'No') : undefined],
+    ['Changed', account.changed],
+    ['Active', flagText(account.isActive, 'Yes', 'No')],
     ['Brand', d.brand],
     ['Salesman', d.salesperson],
     ['Bill no.', d.billNumber],
@@ -340,19 +350,18 @@ function buildRiskCard(title, { user, role, ...d }) {
     ['Copied from', d.copiedFrom],
     ['Salesmen', d.salesmen],
     ['Items', d.count],
-    ['For salesmen', d.isEnabled === undefined ? undefined : d.isEnabled ? 'Available' : 'Hidden'],
-    [
-      'Deposit',
-      d.depositEnabled === undefined
-        ? undefined
-        : d.depositEnabled
-          ? `On${d.depositPerLitre ? ` · ₹${d.depositPerLitre}/L` : ''}`
-          : 'Off',
-    ],
+    ['For salesmen', flagText(d.isEnabled, 'Available', 'Hidden')],
+    ['Deposit', depositText(d)],
     ['Recorded by', d.recordedBy ?? undefined],
     ['Time', nowIST()],
     ['Server', serverLabel()],
   ].filter(([, value]) => value !== undefined);
+}
+
+/** A change someone should check: `title` comes from riskOf(), `details` are the audit line's fields. */
+function buildRiskCard(title, details) {
+  const values = riskFields(details);
+  const d = details;
   const blocks = [
     ...heading(`🚨 ${title}`),
     {

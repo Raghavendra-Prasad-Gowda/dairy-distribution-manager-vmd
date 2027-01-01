@@ -8,6 +8,47 @@ const { buildCategoryOrderMap, getCategoryOrder } = require('../../utils/product
 const { assertAdmin } = require('./_shared');
 const money = require('../../utils/money');
 
+/** How a pack is measured and counted, as the report prints it. */
+function packDetails(product) {
+  return {
+    unitsPerContainer: product.unitsPerContainer ?? null,
+    containerType: product.containerType ?? null,
+    unitSize: product.unitType === 'ml' ? (product.unitSize ?? null) : null,
+    unitSizeGrams: product.unitType === 'gram' ? (product.unitSize ?? null) : null,
+    costPrice: Number(product.costPrice ?? 0),
+    displayOrder: product.displayOrder ?? 0,
+  };
+}
+
+function toReceiptRow(r, routeMap, catOrderMap) {
+  return {
+    brandName: r.brand.name,
+    brandDisplayOrder: r.brand.displayOrder ?? 0,
+    productName: r.product.name,
+    category: r.product.category ?? null,
+    categoryDisplayOrder: getCategoryOrder(catOrderMap, r.brandId, r.product.category),
+    quantity: Number(r.quantity),
+    unitPrice: Number(r.unitPrice),
+    amount: money.multiply(r.quantity, r.unitPrice),
+    routeNumber: r.routeId !== 0 ? (routeMap.get(r.routeId) ?? null) : null,
+    ...packDetails(r.product),
+  };
+}
+
+function toDispatchRow(d) {
+  return {
+    salespersonName: d.salesperson.name,
+    totalAmount: money.sumBy(d.items, (i) => i.totalAmount),
+    items: d.items.map((i) => ({
+      brandName: i.product.brand.name,
+      productName: i.product.name,
+      quantity: Number(i.quantity),
+      unitPrice: Number(i.unitPrice),
+      totalAmount: Number(i.totalAmount),
+    })),
+  };
+}
+
 const stockSummary = asyncHandler(async (req, res) => {
   assertAdmin(req);
   const { from, to, brandId, date, routeId } = req.query;
@@ -80,23 +121,7 @@ const stockSummary = asyncHandler(async (req, res) => {
 
   for (const r of receipts) {
     const key = r.receiptDate.toISOString().slice(0, 10);
-    ensureDay(key).receipts.push({
-      brandName: r.brand.name,
-      brandDisplayOrder: r.brand.displayOrder ?? 0,
-      productName: r.product.name,
-      category: r.product.category ?? null,
-      categoryDisplayOrder: getCategoryOrder(catOrderMap, r.brandId, r.product.category),
-      quantity: Number(r.quantity),
-      unitPrice: Number(r.unitPrice),
-      amount: money.multiply(r.quantity, r.unitPrice),
-      routeNumber: r.routeId !== 0 ? (routeMap.get(r.routeId) ?? null) : null,
-      unitsPerContainer: r.product.unitsPerContainer ?? null,
-      containerType: r.product.containerType ?? null,
-      unitSize: r.product.unitType === 'ml' ? (r.product.unitSize ?? null) : null,
-      unitSizeGrams: r.product.unitType === 'gram' ? (r.product.unitSize ?? null) : null,
-      costPrice: Number(r.product.costPrice ?? 0),
-      displayOrder: r.product.displayOrder ?? 0,
-    });
+    ensureDay(key).receipts.push(toReceiptRow(r, routeMap, catOrderMap));
   }
 
   const filteredDispatches = brandFilter
@@ -105,17 +130,7 @@ const stockSummary = asyncHandler(async (req, res) => {
 
   for (const d of filteredDispatches) {
     const key = d.dispatchDate.toISOString().slice(0, 10);
-    ensureDay(key).dispatches.push({
-      salespersonName: d.salesperson.name,
-      totalAmount: money.sumBy(d.items, (i) => i.totalAmount),
-      items: d.items.map((i) => ({
-        brandName: i.product.brand.name,
-        productName: i.product.name,
-        quantity: Number(i.quantity),
-        unitPrice: Number(i.unitPrice),
-        totalAmount: Number(i.totalAmount),
-      })),
-    });
+    ensureDay(key).dispatches.push(toDispatchRow(d));
   }
 
   const rows = [...dateMap.keys()].sort().map((key) => {

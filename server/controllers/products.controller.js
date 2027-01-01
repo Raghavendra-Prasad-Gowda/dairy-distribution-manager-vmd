@@ -8,6 +8,78 @@ const { getIndiaDateStr, getIndiaDayEnd } = require('../utils/dateUtils');
 const { assertAdmin, assertFullAdmin } = require('../utils/authz');
 const { buildCategoryOrderMap, getCategoryOrder } = require('../utils/productLayout');
 
+/** The first row seen for each product: with rows sorted by date, the one that applies. */
+function firstPerProduct(rows) {
+  const byProduct = {};
+  for (const row of rows ?? []) {
+    if (!(row.productId in byProduct)) byProduct[row.productId] = row;
+  }
+  return byProduct;
+}
+
+/** Shows each product's cost price as it stood on `date`. */
+async function applyCostPricesOn(products, date) {
+  const rows = await prisma.productCostPrice.findMany({
+    where: { productId: { in: products.map((p) => p.id) }, effectiveFrom: { lte: date } },
+    orderBy: { effectiveFrom: 'desc' },
+  });
+  const priceOf = firstPerProduct(rows);
+  for (const p of products) {
+    if (p.id in priceOf) p.costPrice = priceOf[p.id].costPrice;
+  }
+}
+
+/** Adds the next scheduled cost and selling price (the earliest one after today) to each product. */
+async function attachUpcomingPrices(products) {
+  if (!products.length) return;
+  const where = {
+    productId: { in: products.map((p) => p.id) },
+    effectiveFrom: { gt: new Date(getIndiaDateStr()) },
+  };
+  const orderBy = { effectiveFrom: 'asc' };
+  const [costRows, sellRows] = await Promise.all([
+    prisma.productCostPrice.findMany({ where, orderBy }),
+    prisma.productSellingPrice.findMany({ where, orderBy }),
+  ]);
+  const costOf = firstPerProduct(costRows);
+  const sellOf = firstPerProduct(sellRows);
+  for (const p of products) {
+    const cost = costOf[p.id];
+    const sell = sellOf[p.id];
+    p.upcomingCostPrice = cost ? Number(cost.costPrice) : null;
+    p.upcomingCostPriceFrom = cost ? cost.effectiveFrom : null;
+    p.upcomingSellingPrice = sell ? Number(sell.sellingPrice) : null;
+    p.upcomingSellingPriceFrom = sell ? sell.effectiveFrom : null;
+  }
+}
+
+/**
+ * Records a price from `effectiveFromStr` (default today) and copies onto the product the latest price that has
+ * started, never a scheduled one. Returns the price it replaced and the product if it changed.
+ */
+async function savePrice(tx, { model, field, productId, price, effectiveFromStr }) {
+  const todayIST = new Date(getIndiaDateStr());
+  const effectiveFrom = effectiveFromStr ? new Date(effectiveFromStr) : new Date(todayIST);
+  effectiveFrom.setUTCHours(0, 0, 0, 0);
+  const latestUpTo = (date) =>
+    tx[model].findFirst({
+      where: { productId, effectiveFrom: { lte: date } },
+      orderBy: { effectiveFrom: 'desc' },
+    });
+
+  const old = await latestUpTo(effectiveFrom);
+  await tx[model].upsert({
+    where: { productId_effectiveFrom: { productId, effectiveFrom } },
+    update: { [field]: price },
+    create: { productId, [field]: price, effectiveFrom },
+  });
+  const latest = await latestUpTo(todayIST);
+  const updated = latest
+    ? await tx.product.update({ where: { id: productId }, data: { [field]: latest[field] } })
+    : null;
+  return { oldPrice: old ? Number(old[field]) : undefined, updated };
+}
+
 // GET /products?brandId=&date=YYYY-MM-DD
 // When ?date= is supplied, costPrice on each product reflects the price effective on that date.
 // Always returns upcomingCostPrice / upcomingSellingPrice (+ their dates) for any
@@ -68,58 +140,8 @@ const getAll = asyncHandler(async (req, res) => {
     for (const p of products) p.hasReceiptOnDate = receivedIds.has(p.id);
   }
 
-  if (isCalendarDate(req.query.date)) {
-    const targetDate = new Date(req.query.date);
-    const priceRows = await prisma.productCostPrice.findMany({
-      where: {
-        productId: { in: products.map((p) => p.id) },
-        effectiveFrom: { lte: targetDate },
-      },
-      orderBy: { effectiveFrom: 'desc' },
-    });
-    const priceMap = {};
-    for (const row of priceRows) {
-      if (!(row.productId in priceMap)) priceMap[row.productId] = row.costPrice;
-    }
-    for (const p of products) {
-      if (p.id in priceMap) p.costPrice = priceMap[p.id];
-    }
-  }
-
-  // Fetch any future-scheduled price for both cost and selling. Earliest > today
-  // wins (the next scheduled change). productIds is empty-safe.
-  if (products.length) {
-    const productIds = products.map((p) => p.id);
-    const todayIST = new Date(getIndiaDateStr());
-    const [upcomingCostRaw, upcomingSellRaw] = await Promise.all([
-      prisma.productCostPrice.findMany({
-        where: { productId: { in: productIds }, effectiveFrom: { gt: todayIST } },
-        orderBy: { effectiveFrom: 'asc' },
-      }),
-      prisma.productSellingPrice.findMany({
-        where: { productId: { in: productIds }, effectiveFrom: { gt: todayIST } },
-        orderBy: { effectiveFrom: 'asc' },
-      }),
-    ]);
-    const upcomingCost = upcomingCostRaw ?? [];
-    const upcomingSell = upcomingSellRaw ?? [];
-    const upcomingCostMap = {};
-    for (const row of upcomingCost) {
-      if (!(row.productId in upcomingCostMap)) upcomingCostMap[row.productId] = row;
-    }
-    const upcomingSellMap = {};
-    for (const row of upcomingSell) {
-      if (!(row.productId in upcomingSellMap)) upcomingSellMap[row.productId] = row;
-    }
-    for (const p of products) {
-      const uc = upcomingCostMap[p.id];
-      const us = upcomingSellMap[p.id];
-      p.upcomingCostPrice = uc ? Number(uc.costPrice) : null;
-      p.upcomingCostPriceFrom = uc ? uc.effectiveFrom : null;
-      p.upcomingSellingPrice = us ? Number(us.sellingPrice) : null;
-      p.upcomingSellingPriceFrom = us ? us.effectiveFrom : null;
-    }
-  }
+  if (isCalendarDate(req.query.date)) await applyCostPricesOn(products, new Date(req.query.date));
+  await attachUpcomingPrices(products);
 
   res.json({ success: true, data: products });
 });
@@ -220,6 +242,41 @@ const getSalespersonGlobal = asyncHandler(async (req, res) => {
   });
 });
 
+// Cross-field rule: enabling a product requires a positive default price.
+function assertEnabledHavePrices(products) {
+  if (products.some((p) => p.isEnabled === true && !(p.defaultPrice > 0))) {
+    throw new AppError(
+      'Default price must be set and greater than 0 to enable a product for salespeople',
+      400
+    );
+  }
+}
+
+/** The writes for a global access change, to run in one transaction. */
+function accessChanges(products, enablingIds, disablingIds, salesmanIds) {
+  const ops = products.map(({ productId, isEnabled, defaultPrice }) => {
+    const data = {};
+    if (isEnabled !== undefined) data.salespersonEnabled = isEnabled;
+    if (defaultPrice !== undefined) data.salespersonDefaultPrice = defaultPrice;
+    return prisma.product.update({ where: { id: productId }, data });
+  });
+  // Enabled for everyone = no exception rows.
+  if (enablingIds.length) {
+    ops.push(prisma.salespersonProduct.deleteMany({ where: { productId: { in: enablingIds } } }));
+  }
+  // Disabled for everyone = one "off" row per salesman, replacing any exception.
+  if (disablingIds.length) {
+    ops.push(prisma.salespersonProduct.deleteMany({ where: { productId: { in: disablingIds } } }));
+    const records = disablingIds.flatMap((productId) =>
+      salesmanIds.map((salespersonId) => ({ salespersonId, productId, isEnabled: false }))
+    );
+    if (records.length) {
+      ops.push(prisma.salespersonProduct.createMany({ data: records, skipDuplicates: true }));
+    }
+  }
+  return ops;
+}
+
 // PATCH /products/salesperson-global — bulk update salespersonEnabled flag and/or default price
 // Also cascades enable/disable to all salesmen automatically
 const updateSalespersonGlobal = asyncHandler(async (req, res) => {
@@ -229,17 +286,7 @@ const updateSalespersonGlobal = asyncHandler(async (req, res) => {
   if (!data) return;
   const { products } = data;
 
-  // Cross-field rule: enabling a product requires a positive default price.
-  for (const p of products) {
-    if (p.isEnabled === true) {
-      if (p.defaultPrice === undefined || p.defaultPrice === null || p.defaultPrice <= 0) {
-        throw new AppError(
-          'Default price must be set and greater than 0 to enable a product for salespeople',
-          400
-        );
-      }
-    }
-  }
+  assertEnabledHavePrices(products);
 
   // Separate enabling and disabling products
   const enablingIds = products.filter((p) => p.isEnabled === true).map((p) => p.productId);
@@ -261,54 +308,7 @@ const updateSalespersonGlobal = asyncHandler(async (req, res) => {
     (oldDefaults ?? []).map((p) => [p.id, Number(p.salespersonDefaultPrice ?? 0)])
   );
 
-  // Build transaction ops
-  const txOps = [
-    // Update global product settings
-    ...products.map(({ productId, isEnabled, defaultPrice }) => {
-      const updateData = {};
-      if (isEnabled !== undefined) updateData.salespersonEnabled = isEnabled;
-      if (defaultPrice !== undefined) updateData.salespersonDefaultPrice = defaultPrice;
-      return prisma.product.update({ where: { id: productId }, data: updateData });
-    }),
-  ];
-
-  // When enabling: delete any records (defaults to enabled)
-  if (enablingIds.length) {
-    txOps.push(
-      prisma.salespersonProduct.deleteMany({
-        where: { productId: { in: enablingIds } },
-      })
-    );
-  }
-
-  // When disabling: delete existing records and recreate with isEnabled=false for ALL salesmen
-  if (disablingIds.length) {
-    txOps.push(
-      // First delete all existing records
-      prisma.salespersonProduct.deleteMany({
-        where: { productId: { in: disablingIds } },
-      })
-    );
-
-    // Then create new records with isEnabled=false for all salesmen
-    const disableRecords = [];
-    for (const productId of disablingIds) {
-      for (const salespersonId of salesmanIds) {
-        disableRecords.push({ salespersonId, productId, isEnabled: false });
-      }
-    }
-
-    if (disableRecords.length) {
-      txOps.push(
-        prisma.salespersonProduct.createMany({
-          data: disableRecords,
-          skipDuplicates: true,
-        })
-      );
-    }
-  }
-
-  await prisma.$transaction(txOps);
+  await prisma.$transaction(accessChanges(products, enablingIds, disablingIds, salesmanIds));
 
   const changedProducts = await prisma.product.findMany({
     where: { id: { in: products.map((p) => p.productId) } },
@@ -375,6 +375,12 @@ const clearSalespersonPrices = asyncHandler(async (req, res) => {
   });
 });
 
+/** The audit fields for a price the edit changed; nothing when the form sent it unchanged. */
+function priceChange(kind, fromKey, price, oldPrice, from) {
+  if (price === undefined || price === oldPrice) return {};
+  return { [`old${kind}`]: oldPrice, [`new${kind}`]: price, [fromKey]: from };
+}
+
 // PUT /products/:id
 const update = asyncHandler(async (req, res) => {
   assertFullAdmin(req);
@@ -387,8 +393,6 @@ const update = asyncHandler(async (req, res) => {
     sellingPriceEffectiveFrom: spEffectiveFromStr,
     ...productData
   } = data;
-  const todayIST = new Date(getIndiaDateStr());
-
   // Drop costPrice / sellingPrice from the immediate Product update — we set
   // them below from the latest <= today price-history row. Otherwise a
   // future-dated PUT would land the future price on Product.costPrice for an
@@ -416,55 +420,27 @@ const update = asyncHandler(async (req, res) => {
     let updated = await tx.product.update({ where: { id }, data: productData });
 
     if (denormCost !== undefined) {
-      const effectiveFrom = effectiveFromStr ? new Date(effectiveFromStr) : todayIST;
-      effectiveFrom.setUTCHours(0, 0, 0, 0);
-      const old = await tx.productCostPrice.findFirst({
-        where: { productId: id, effectiveFrom: { lte: effectiveFrom } },
-        orderBy: { effectiveFrom: 'desc' },
+      const saved = await savePrice(tx, {
+        model: 'productCostPrice',
+        field: 'costPrice',
+        productId: id,
+        price: denormCost,
+        effectiveFromStr,
       });
-      oldPrices.cost = old ? Number(old.costPrice) : undefined;
-      await tx.productCostPrice.upsert({
-        where: { productId_effectiveFrom: { productId: id, effectiveFrom } },
-        update: { costPrice: denormCost },
-        create: { productId: id, costPrice: denormCost, effectiveFrom },
-      });
-      // Pick the latest price whose effectiveFrom is today or earlier — NEVER
-      // promote a future-scheduled price into Product.costPrice.
-      const latestCost = await tx.productCostPrice.findFirst({
-        where: { productId: id, effectiveFrom: { lte: todayIST } },
-        orderBy: { effectiveFrom: 'desc' },
-      });
-      if (latestCost) {
-        updated = await tx.product.update({
-          where: { id },
-          data: { costPrice: latestCost.costPrice },
-        });
-      }
+      oldPrices.cost = saved.oldPrice;
+      updated = saved.updated ?? updated;
     }
 
     if (denormSelling !== undefined) {
-      const effectiveFrom = spEffectiveFromStr ? new Date(spEffectiveFromStr) : todayIST;
-      effectiveFrom.setUTCHours(0, 0, 0, 0);
-      const old = await tx.productSellingPrice.findFirst({
-        where: { productId: id, effectiveFrom: { lte: effectiveFrom } },
-        orderBy: { effectiveFrom: 'desc' },
+      const saved = await savePrice(tx, {
+        model: 'productSellingPrice',
+        field: 'sellingPrice',
+        productId: id,
+        price: denormSelling,
+        effectiveFromStr: spEffectiveFromStr,
       });
-      oldPrices.selling = old ? Number(old.sellingPrice) : undefined;
-      await tx.productSellingPrice.upsert({
-        where: { productId_effectiveFrom: { productId: id, effectiveFrom } },
-        update: { sellingPrice: denormSelling },
-        create: { productId: id, sellingPrice: denormSelling, effectiveFrom },
-      });
-      const latestSelling = await tx.productSellingPrice.findFirst({
-        where: { productId: id, effectiveFrom: { lte: todayIST } },
-        orderBy: { effectiveFrom: 'desc' },
-      });
-      if (latestSelling) {
-        updated = await tx.product.update({
-          where: { id },
-          data: { sellingPrice: latestSelling.sellingPrice },
-        });
-      }
+      oldPrices.selling = saved.oldPrice;
+      updated = saved.updated ?? updated;
     }
 
     return updated;
@@ -474,18 +450,14 @@ const update = asyncHandler(async (req, res) => {
     product: product.name,
     isActive: product.isActive,
     ...(depositChanged && { depositChanged, depositEnabled: product.depositEnabled }),
-    ...(denormCost !== undefined &&
-      denormCost !== oldPrices.cost && {
-        oldCostPrice: oldPrices.cost,
-        newCostPrice: denormCost,
-        costFrom: effectiveFromStr,
-      }),
-    ...(denormSelling !== undefined &&
-      denormSelling !== oldPrices.selling && {
-        oldSellingPrice: oldPrices.selling,
-        newSellingPrice: denormSelling,
-        sellingFrom: spEffectiveFromStr,
-      }),
+    ...priceChange('CostPrice', 'costFrom', denormCost, oldPrices.cost, effectiveFromStr),
+    ...priceChange(
+      'SellingPrice',
+      'sellingFrom',
+      denormSelling,
+      oldPrices.selling,
+      spEffectiveFromStr
+    ),
   });
   res.json({ success: true, data: product });
 });

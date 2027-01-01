@@ -12,6 +12,62 @@ const {
 const { assertAdmin, round2, round3 } = require('./_shared');
 const money = require('../../utils/money');
 
+/**
+ * One day's deposit lines, one per product (its routes added together), in layout order. Full precision is
+ * kept here and rounded only in the response.
+ */
+function depositLines(receipts, date, brand, categoriesByName, categoryOrderMap) {
+  const lines = new Map();
+  const rateThatDay = depositRateOn(brand, date);
+
+  for (const r of receipts) {
+    if (!qualifiesForDeposit(r.product, brand, categoriesByName, date)) continue;
+    const { name, category, unitType, unitSize, displayOrder } = r.product;
+    const qty = Number(r.quantity);
+    const volumeOrWeight = money.multiply(qty, unitSize, '0.001');
+    const depositAmount = calculateLineDeposit(qty, unitSize, rateThatDay);
+
+    const line = lines.get(name);
+    if (line) {
+      line.quantity = money.add(line.quantity, qty);
+      line.volumeOrWeight = money.add(line.volumeOrWeight, volumeOrWeight);
+      line.depositAmount = money.add(line.depositAmount, depositAmount);
+      continue;
+    }
+    lines.set(name, {
+      productName: name,
+      category: category ?? 'Other',
+      categoryDisplayOrder: categoryOrderMap.get(category ?? '') ?? 9999,
+      productDisplayOrder: displayOrder ?? 0,
+      unitType,
+      quantity: qty,
+      unitSize: Number(unitSize),
+      volumeOrWeight,
+      depositPerLitre: rateThatDay,
+      depositAmount,
+    });
+  }
+
+  return [...lines.values()].sort(
+    (a, b) =>
+      a.categoryDisplayOrder - b.categoryDisplayOrder ||
+      a.productDisplayOrder - b.productDisplayOrder
+  );
+}
+
+/** A manual top-up printed as its own line: an amount and who added it, with no quantity. */
+const toTopUpLine = (t) => ({
+  id: t.id,
+  isTopUp: true,
+  productName: 'Manual Deposit Top-up',
+  category: 'Top-up',
+  categoryDisplayOrder: -1,
+  productDisplayOrder: 0,
+  depositAmount: Number(t.amount),
+  notes: t.notes,
+  createdBy: t.createdBy,
+});
+
 const depositSummary = asyncHandler(async (req, res) => {
   assertAdmin(req);
   const { brandId, from, to } = req.query;
@@ -98,63 +154,12 @@ const depositSummary = asyncHandler(async (req, res) => {
   const rows = [];
 
   for (const { date, items, topUps: dayTopUps } of sortedDates) {
-    const depositItems = [];
-    let dailyDeposit;
-    const rateThatDay = depositRateOn(brand, date);
-
-    for (const r of items) {
-      const { name, category, unitType, unitSize, displayOrder } = r.product;
-      if (!qualifiesForDeposit(r.product, brand, categoriesByName, date)) continue;
-
-      const qty = Number(r.quantity);
-      const volumeOrWeight = money.multiply(qty, unitSize, '0.001');
-      const depositAmount = calculateLineDeposit(qty, unitSize, rateThatDay);
-
-      // Accumulate per product (multiple routes → single line). Keep full
-      // precision during accumulation — round only at the response boundary.
-      const existing = depositItems.find((i) => i.productName === name);
-      if (existing) {
-        existing.quantity = money.add(existing.quantity, qty);
-        existing.volumeOrWeight = money.add(existing.volumeOrWeight, volumeOrWeight);
-        existing.depositAmount = money.add(existing.depositAmount, depositAmount);
-      } else {
-        depositItems.push({
-          productName: name,
-          category: category ?? 'Other',
-          categoryDisplayOrder: categoryOrderMap.get(category ?? '') ?? 9999,
-          productDisplayOrder: displayOrder ?? 0,
-          unitType,
-          quantity: qty,
-          unitSize: Number(unitSize),
-          volumeOrWeight,
-          depositPerLitre: rateThatDay,
-          depositAmount,
-        });
-      }
-    }
-
-    depositItems.sort((a, b) =>
-      a.categoryDisplayOrder !== b.categoryDisplayOrder
-        ? a.categoryDisplayOrder - b.categoryDisplayOrder
-        : a.productDisplayOrder - b.productDisplayOrder
+    const depositItems = depositLines(items, date, brand, categoriesByName, categoryOrderMap);
+    const topUpItems = dayTopUps.map(toTopUpLine);
+    const dailyDeposit = money.add(
+      money.sumBy(depositItems, (i) => i.depositAmount),
+      ...topUpItems.map((t) => t.depositAmount)
     );
-
-    dailyDeposit = money.sumBy(depositItems, (i) => i.depositAmount);
-
-    // Manual top-ups render as their own line items — no qty/volume, just an
-    // amount and who/why — appended after the day's regular receipt items.
-    const topUpItems = dayTopUps.map((t) => ({
-      id: t.id,
-      isTopUp: true,
-      productName: 'Manual Deposit Top-up',
-      category: 'Top-up',
-      categoryDisplayOrder: -1,
-      productDisplayOrder: 0,
-      depositAmount: Number(t.amount),
-      notes: t.notes,
-      createdBy: t.createdBy,
-    }));
-    dailyDeposit = money.add(dailyDeposit, ...topUpItems.map((t) => t.depositAmount));
 
     runningTotal = money.add(runningTotal, dailyDeposit);
     rows.push({

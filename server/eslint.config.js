@@ -41,6 +41,9 @@ module.exports = [
       'no-var': 'error',
       'prefer-const': 'error',
       eqeqeq: ['error', 'smart'],
+      // Keeps functions small enough to read and test.
+      complexity: ['error', 15],
+      'max-lines-per-function': ['error', { max: 150, skipBlankLines: true, skipComments: true }],
     },
   },
   {
@@ -50,7 +53,12 @@ module.exports = [
     // that rule is relaxed here while staying strict on production source.
     files: ['tests/**/*.js', 'scripts/**/*.js', 'prisma/seed.js'],
     languageOptions: { globals: { ...globals.node } },
-    rules: { 'no-console': 'off', 'no-unused-vars': 'off' },
+    rules: {
+      'no-console': 'off',
+      'no-unused-vars': 'off',
+      complexity: 'off',
+      'max-lines-per-function': 'off',
+    },
   },
   {
     // config/env.js writes to stderr before the logger exists (circular-dep safe).

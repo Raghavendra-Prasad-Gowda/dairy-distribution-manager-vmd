@@ -22,6 +22,107 @@ function refuseAccountant(req) {
     throw new AppError('Accountants cannot add, change or delete stock entries.', 403);
 }
 
+/** A salesman may not edit a locked entry, nor start one on a finalised date. */
+async function assertSalesmanMayWrite(existing, dateStr, today) {
+  // A past date with NO entry must be blocked too, or a salesman could post a new one straight into it.
+  // An admin opening a date (openForEntry) creates the entry first, so a missing one was never opened.
+  if (existing) {
+    if (isEffectivelyLocked(existing, today)) {
+      throw new AppError('This stock entry is locked. Contact your admin to unlock it.', 403);
+    }
+  } else if (await isDayFinalizedForDispatcher(dateStr, today)) {
+    // Past dates count as finalised; today does once the dispatcher finalises it.
+    throw new AppError('This date is locked. Contact your admin to unlock it.', 403);
+  }
+}
+
+const itemRow = (item) => ({
+  productId: item.productId,
+  quantity: item.quantity,
+  unitPrice: item.unitPrice,
+  totalAmount: money.multiply(item.quantity, item.unitPrice),
+});
+
+/** Saves the entry and its items and recalculates the ledger, all in one transaction. */
+function saveDispatch({ existing, salespersonId, dispatchDate, totalAmount, data }) {
+  return prisma.$transaction(
+    async (tx) => {
+      let saved;
+      if (existing) {
+        await tx.stockDispatchItem.deleteMany({ where: { dispatchId: existing.id } });
+        await tx.stockDispatch.update({
+          where: { id: existing.id },
+          data: { totalAmount, notes: data.notes ?? null, isSubmitted: false },
+        });
+        await tx.stockDispatchItem.createMany({
+          data: data.items.map((item) => ({ dispatchId: existing.id, ...itemRow(item) })),
+        });
+        saved = await tx.stockDispatch.findUnique({
+          where: { id: existing.id },
+          include: { items: true },
+        });
+      } else {
+        saved = await tx.stockDispatch.create({
+          data: {
+            salespersonId,
+            dispatchDate,
+            totalAmount,
+            notes: data.notes ?? null,
+            items: { create: data.items.map(itemRow) },
+          },
+          include: { items: true },
+        });
+      }
+      // Cascade inside the same transaction so concurrent edits can't interleave dispatch writes
+      // with balance reads.
+      await recalculateSalespersonBalance(salespersonId, data.dispatchDate, tx);
+      return saved;
+    },
+    { isolationLevel: 'Serializable' }
+  );
+}
+
+/**
+ * Empties an entry. An admin-unlocked one keeps its row: deleting it would lose the unlock, and a past date
+ * with no entry defaults back to locked.
+ */
+async function clearDispatch(req, existing, salespersonId, data) {
+  const keepRow = existing.isAdminUnlocked;
+  await prisma.$transaction(
+    async (tx) => {
+      if (keepRow) {
+        await tx.stockDispatchItem.deleteMany({ where: { dispatchId: existing.id } });
+        await tx.stockDispatch.update({
+          where: { id: existing.id },
+          data: { totalAmount: 0, notes: data.notes ?? null },
+        });
+      } else {
+        await tx.stockDispatch.delete({ where: { id: existing.id } });
+      }
+      await recalculateSalespersonBalance(salespersonId, data.dispatchDate, tx);
+    },
+    { isolationLevel: 'Serializable' }
+  );
+  logger.info(keepRow ? 'Stock entry cleared (kept unlocked)' : 'Stock entry cleared', {
+    id: existing.id,
+    salespersonId,
+    date: data.dispatchDate,
+  });
+  void audit(req, 'dispatch.cleared', {
+    salespersonId,
+    businessDate: data.dispatchDate,
+    oldAmount: Number(existing.totalAmount),
+    newAmount: 0,
+  });
+}
+
+/** A salesman always writes their own entry; an admin names whose it is. */
+function targetSalesperson(req, data) {
+  if (req.user.role === 'salesman') return req.user.salespersonId;
+  if (!data.salespersonId) throw new AppError('salespersonId is required', 400);
+  return data.salespersonId;
+}
+
 const createOrUpdate = asyncHandler(async (req, res) => {
   const data = validate(schemas.createDispatch, req, res);
   if (!data) return;
@@ -32,13 +133,7 @@ const createOrUpdate = asyncHandler(async (req, res) => {
     throw new AppError('Dispatchers cannot modify stock entries.', 403);
   refuseAccountant(req);
 
-  let salespersonId;
-  if (req.user.role === 'salesman') {
-    salespersonId = req.user.salespersonId;
-  } else {
-    if (!data.salespersonId) throw new AppError('salespersonId is required', 400);
-    salespersonId = data.salespersonId;
-  }
+  const salespersonId = targetSalesperson(req, data);
 
   const dispatchDate = new Date(data.dispatchDate);
   const today = getIndiaDateStr();
@@ -47,25 +142,9 @@ const createOrUpdate = asyncHandler(async (req, res) => {
     where: { salespersonId_dispatchDate: { salespersonId, dispatchDate } },
   });
 
-  // Block salesman from editing a locked dispatch — checked BEFORE price
-  // resolution / any write, so an unauthorized request fails fast without
-  // doing extra work. A record already existing is checked via
-  // isEffectivelyLocked as before — but a past date with NO record yet must
-  // be blocked too, otherwise a salesman could POST a brand new dispatch
-  // straight into a date they never touched, bypassing the lock entirely
-  // (the UI hides this, but nothing stopped a direct API call). Admin
-  // explicitly opening a date for entry (openForEntry) always creates the
-  // row first, so existing is only null here for dates admin never opened —
-  // safe to treat as locked.
+  // Checked BEFORE price resolution or any write, so a refused request does no extra work.
   if (req.user.role === 'salesman') {
-    if (existing) {
-      if (isEffectivelyLocked(existing, today)) {
-        throw new AppError('This stock entry is locked. Contact your admin to unlock it.', 403);
-      }
-    } else if (await isDayFinalizedForDispatcher(data.dispatchDate, today)) {
-      // Past dates count as finalised; today does once the dispatcher finalises it.
-      throw new AppError('This date is locked. Contact your admin to unlock it.', 403);
-    }
+    await assertSalesmanMayWrite(existing, data.dispatchDate, today);
   }
 
   // A salesman's own request body must never dictate their billed price —
@@ -84,50 +163,7 @@ const createOrUpdate = asyncHandler(async (req, res) => {
       return res.json({ success: true, data: { message: 'Nothing to save' } });
     }
 
-    // An admin-unlocked entry must stay unlocked even when cleared to zero —
-    // deleting the row would lose isAdminUnlocked along with it, and a past
-    // date with no dispatch row at all defaults back to locked, silently
-    // undoing the admin's unlock. Zero it out in place instead.
-    if (existing.isAdminUnlocked) {
-      await prisma.$transaction(
-        async (tx) => {
-          await tx.stockDispatchItem.deleteMany({ where: { dispatchId: existing.id } });
-          await tx.stockDispatch.update({
-            where: { id: existing.id },
-            data: { totalAmount: 0, notes: data.notes ?? null },
-          });
-          await recalculateSalespersonBalance(salespersonId, data.dispatchDate, tx);
-        },
-        { isolationLevel: 'Serializable' }
-      );
-      logger.info('Stock entry cleared (kept unlocked)', {
-        id: existing.id,
-        salespersonId,
-        date: data.dispatchDate,
-      });
-      void audit(req, 'dispatch.cleared', {
-        salespersonId,
-        businessDate: data.dispatchDate,
-        oldAmount: Number(existing.totalAmount),
-        newAmount: 0,
-      });
-      return res.json({ success: true, data: { message: 'Stock entry cleared' } });
-    }
-
-    await prisma.$transaction(
-      async (tx) => {
-        await tx.stockDispatch.delete({ where: { id: existing.id } });
-        await recalculateSalespersonBalance(salespersonId, data.dispatchDate, tx);
-      },
-      { isolationLevel: 'Serializable' }
-    );
-    logger.info('Stock entry cleared', { id: existing.id, salespersonId, date: data.dispatchDate });
-    void audit(req, 'dispatch.cleared', {
-      salespersonId,
-      businessDate: data.dispatchDate,
-      oldAmount: Number(existing.totalAmount),
-      newAmount: 0,
-    });
+    await clearDispatch(req, existing, salespersonId, data);
     return res.json({ success: true, data: { message: 'Stock entry cleared' } });
   }
 
@@ -140,54 +176,13 @@ const createOrUpdate = asyncHandler(async (req, res) => {
         })
       : [];
 
-  const dispatch = await prisma.$transaction(
-    async (tx) => {
-      let saved;
-      if (existing) {
-        await tx.stockDispatchItem.deleteMany({ where: { dispatchId: existing.id } });
-        await tx.stockDispatch.update({
-          where: { id: existing.id },
-          data: { totalAmount, notes: data.notes ?? null, isSubmitted: false },
-        });
-        await tx.stockDispatchItem.createMany({
-          data: data.items.map((item) => ({
-            dispatchId: existing.id,
-            productId: item.productId,
-            quantity: item.quantity,
-            unitPrice: item.unitPrice,
-            totalAmount: money.multiply(item.quantity, item.unitPrice),
-          })),
-        });
-        saved = await tx.stockDispatch.findUnique({
-          where: { id: existing.id },
-          include: { items: true },
-        });
-      } else {
-        saved = await tx.stockDispatch.create({
-          data: {
-            salespersonId,
-            dispatchDate,
-            totalAmount,
-            notes: data.notes ?? null,
-            items: {
-              create: data.items.map((item) => ({
-                productId: item.productId,
-                quantity: item.quantity,
-                unitPrice: item.unitPrice,
-                totalAmount: money.multiply(item.quantity, item.unitPrice),
-              })),
-            },
-          },
-          include: { items: true },
-        });
-      }
-      // Cascade balance recalculation inside the same transaction so concurrent
-      // edits can't interleave dispatch writes with balance reads.
-      await recalculateSalespersonBalance(salespersonId, data.dispatchDate, tx);
-      return saved;
-    },
-    { isolationLevel: 'Serializable' }
-  );
+  const dispatch = await saveDispatch({
+    existing,
+    salespersonId,
+    dispatchDate,
+    totalAmount,
+    data,
+  });
 
   logger.info('Stock entry saved', {
     id: dispatch.id,
