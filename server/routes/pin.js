@@ -1,7 +1,12 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const controller = require('../controllers/pin.controller');
-const { authenticate, requireAdmin, requireFullAdmin, requireSuperAdmin } = require('../middleware/auth');
+const {
+  authenticate,
+  requireAdmin,
+  requireFullAdmin,
+  requireSuperAdmin,
+} = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -17,11 +22,11 @@ const pinLimiter = rateLimit({
   message: { success: false, error: 'Too many PIN attempts. Try again in 15 minutes.' },
 });
 
-router.post('/verify',    pinLimiter,                         controller.verify);
-router.put('/update',     requireSuperAdmin,                  controller.update);
-router.get('/settings',   authenticate, requireAdmin,         controller.getSettings);
-router.put('/settings',   authenticate, requireSuperAdmin,    controller.updateSettings);
-router.post('/verify-pl', requireFullAdmin, pinLimiter,       controller.verifyPl);
-router.put('/update-pl',  requireSuperAdmin,                  controller.updatePl);
+router.post('/verify', pinLimiter, controller.verify);
+router.put('/update', requireSuperAdmin, controller.update);
+router.get('/settings', authenticate, requireAdmin, controller.getSettings);
+router.put('/settings', authenticate, requireSuperAdmin, controller.updateSettings);
+router.post('/verify-pl', requireFullAdmin, pinLimiter, controller.verifyPl);
+router.put('/update-pl', requireSuperAdmin, controller.updatePl);
 
 module.exports = router;

@@ -37,7 +37,10 @@ async function brandRows(date) {
   return balances.flatMap(({ brandId, brandName, stockValue, depositValue, amountPaid }) => {
     const valueByRoute = new Map();
     for (const { routeId, quantity, unitPrice } of receipts.filter((r) => r.brandId === brandId)) {
-      valueByRoute.set(routeId, (valueByRoute.get(routeId) ?? 0) + Number(quantity) * Number(unitPrice));
+      valueByRoute.set(
+        routeId,
+        (valueByRoute.get(routeId) ?? 0) + Number(quantity) * Number(unitPrice)
+      );
     }
     const brandRoutes = routes.filter((r) => r.brandId === brandId);
     const active = brandRoutes.filter((r) => r.isActive);
@@ -54,7 +57,9 @@ async function brandRows(date) {
         depositValue: money(depositValue),
         billValue: money(stockValue + depositValue),
         amountPaid: money(amountPaid),
-        ...(active.length && { routesNotSaved: active.filter((r) => !valueByRoute.has(r.id)).length }),
+        ...(active.length && {
+          routesNotSaved: active.filter((r) => !valueByRoute.has(r.id)).length,
+        }),
       },
       ...shown.map((r) => ({
         kind: 'route',
@@ -114,10 +119,14 @@ async function computeDailyTotals(date = getIndiaDateStr()) {
     kind: 'day',
     stockGiven: sumOf(people, 'stockGiven'),
     collected: sumOf(people, 'collected'),
-    paidToDairies: sumOf(brands.filter((r) => r.kind === 'brand'), 'amountPaid'),
+    paidToDairies: sumOf(
+      brands.filter((r) => r.kind === 'brand'),
+      'amountPaid'
+    ),
     submitted,
     notSubmitted: expected.length - submitted,
-    collectionsLocked: locked === 0 ? LOCKED.NONE : locked === expected.length ? LOCKED.ALL : LOCKED.SOME,
+    collectionsLocked:
+      locked === 0 ? LOCKED.NONE : locked === expected.length ? LOCKED.ALL : LOCKED.SOME,
     dayFinalized: finalized ? 1 : 0,
   };
   return [day, ...brands, ...people].map((row) => ({ date, ...row }));
@@ -135,7 +144,8 @@ async function logDailyTotals({ onlyChanged = false } = {}) {
     const previous = lastLogged;
     lastLogged = new Set(rows.map((row) => JSON.stringify(row)));
     for (const row of rows) {
-      if (!onlyChanged || !previous.has(JSON.stringify(row))) logger.info(DAILY_TOTALS_MESSAGE, row);
+      if (!onlyChanged || !previous.has(JSON.stringify(row)))
+        logger.info(DAILY_TOTALS_MESSAGE, row);
     }
   } catch (err) {
     logger.warn('Daily totals failed', { error: err.message });

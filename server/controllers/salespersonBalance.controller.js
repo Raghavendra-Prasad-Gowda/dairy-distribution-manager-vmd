@@ -12,9 +12,9 @@ function serializeBalance(existing) {
   return {
     ...existing,
     openingBalance: Number(existing.openingBalance),
-    stockGiven:     Number(existing.stockGiven),
-    topUpAmount:    Number(existing.topUpAmount ?? 0),
-    amountPaid:     Number(existing.amountPaid),
+    stockGiven: Number(existing.stockGiven),
+    topUpAmount: Number(existing.topUpAmount ?? 0),
+    amountPaid: Number(existing.amountPaid),
     closingBalance: Number(existing.closingBalance),
   };
 }
@@ -66,9 +66,9 @@ const getAll = asyncHandler(async (req, res) => {
   // findUnique per salesperson (the common path). Only salespeople with no
   // cached row fall through to a compute.
   const existingRows = await prisma.salespersonBalance.findMany({
-    where: { balanceDate: balanceDay, salespersonId: { in: salespeople.map(sp => sp.id) } },
+    where: { balanceDate: balanceDay, salespersonId: { in: salespeople.map((sp) => sp.id) } },
   });
-  const existingBySp = new Map(existingRows.map(r => [r.salespersonId, r]));
+  const existingBySp = new Map(existingRows.map((r) => [r.salespersonId, r]));
 
   const balances = await Promise.all(
     salespeople.map(async (sp) => {
@@ -140,16 +140,16 @@ const getHistory = asyncHandler(async (req, res) => {
 
   // Attach the admin-recorded top-ups behind each date, so the salesman can see
   // who loaded a pre-existing due rather than just an unexplained balance jump.
-  const hasTopUps = balances.some(b => Number(b.topUpAmount ?? 0) !== 0);
+  const hasTopUps = balances.some((b) => Number(b.topUpAmount ?? 0) !== 0);
   const topUps = hasTopUps
-    ? (await prisma.salespersonPayment.findMany({
+    ? ((await prisma.salespersonPayment.findMany({
         where: {
           salespersonId: id,
-          isTopUp:       true,
-          paymentDate:   { in: balances.map(b => b.balanceDate) },
+          isTopUp: true,
+          paymentDate: { in: balances.map((b) => b.balanceDate) },
         },
         select: { paymentDate: true, amount: true, notes: true, createdBy: true },
-      })) ?? []
+      })) ?? [])
     : [];
 
   const topUpsByDate = new Map();
@@ -157,13 +157,13 @@ const getHistory = asyncHandler(async (req, res) => {
     const key = t.paymentDate.toISOString();
     if (!topUpsByDate.has(key)) topUpsByDate.set(key, []);
     topUpsByDate.get(key).push({
-      amount:    Number(t.amount),
-      notes:     t.notes,
+      amount: Number(t.amount),
+      notes: t.notes,
       createdBy: t.createdBy,
     });
   }
 
-  const formatted = balances.map(b => ({
+  const formatted = balances.map((b) => ({
     balanceDate: b.balanceDate,
     openingBalance: Number(b.openingBalance),
     stockGiven: Number(b.stockGiven),

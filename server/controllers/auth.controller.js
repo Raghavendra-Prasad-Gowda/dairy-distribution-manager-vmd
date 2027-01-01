@@ -2,7 +2,12 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const asyncHandler = require('../middleware/asyncHandler');
 const { validate, schemas } = require('../utils/validate');
-const { BCRYPT_ROUNDS, JWT_EXPIRES_IN, MFA_PENDING_EXPIRES_IN, ACCOUNT_LOCK_COOLDOWN_MS } = require('../utils/constants');
+const {
+  BCRYPT_ROUNDS,
+  JWT_EXPIRES_IN,
+  MFA_PENDING_EXPIRES_IN,
+  ACCOUNT_LOCK_COOLDOWN_MS,
+} = require('../utils/constants');
 const AppError = require('../utils/AppError');
 const prisma = require('../lib/prisma');
 const { audit } = require('../utils/audit');
@@ -31,7 +36,8 @@ async function assertNotLocked(adminUser) {
     return;
   }
   if (lock.locked) {
-    const reasonText = lock.reason === 'mfa' ? 'too many wrong MFA codes' : 'too many wrong password attempts';
+    const reasonText =
+      lock.reason === 'mfa' ? 'too many wrong MFA codes' : 'too many wrong password attempts';
     throw new AppError(
       `Account locked due to ${reasonText}. Try again in ${lock.remainingMinutes} minute(s), or contact your super admin to unlock it.`,
       423
@@ -248,7 +254,10 @@ const mfaLogin = asyncHandler(async (req, res) => {
     // Safe to show a remaining-attempts count here (unlike the password
     // step) — the mfaToken already commits this request to one specific
     // account, so there's no username to enumerate.
-    throw new AppError(`Invalid authentication code. ${remaining} attempt(s) remaining before this account is locked.`, 401);
+    throw new AppError(
+      `Invalid authentication code. ${remaining} attempt(s) remaining before this account is locked.`,
+      401
+    );
   }
 
   if (result.usedBackupCode) {
@@ -322,7 +331,10 @@ const mfaConfirmRequired = asyncHandler(async (req, res) => {
         423
       );
     }
-    throw new AppError(`Invalid code. ${remaining} attempt(s) remaining before this account is locked. Please try again.`, 400);
+    throw new AppError(
+      `Invalid code. ${remaining} attempt(s) remaining before this account is locked. Please try again.`,
+      400
+    );
   }
 
   const backupCodes = mfaService.generateBackupCodes();
@@ -337,7 +349,11 @@ const mfaConfirmRequired = asyncHandler(async (req, res) => {
 
   // Not signed in yet, so the account is named here.
   void audit(req, 'adminUser.mfaEnabled', {
-    user: adminUser.username, role: adminUser.role, userId: adminUser.id, target: adminUser.username, targetRole: adminUser.role,
+    user: adminUser.username,
+    role: adminUser.role,
+    userId: adminUser.id,
+    target: adminUser.username,
+    targetRole: adminUser.role,
   });
 
   respondWithAdminSession(res, updated, ip, { backupCodes });
@@ -373,7 +389,10 @@ const changePassword = asyncHandler(async (req, res) => {
     const passwordHash = await bcrypt.hash(data.newPassword, BCRYPT_ROUNDS);
     await prisma.salesperson.update({ where: { id: salespersonId }, data: { passwordHash } });
 
-    void audit(req, 'salesperson.passwordChanged', { salespersonId, salesperson: salesperson.name });
+    void audit(req, 'salesperson.passwordChanged', {
+      salespersonId,
+      salesperson: salesperson.name,
+    });
     res.json({ success: true, data: { message: 'Password changed successfully' } });
   } else {
     throw new AppError('Unauthorized', 403);

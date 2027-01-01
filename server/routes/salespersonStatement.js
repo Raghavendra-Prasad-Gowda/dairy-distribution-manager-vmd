@@ -1,6 +1,6 @@
 'use strict';
 
-const express    = require('express');
+const express = require('express');
 const controller = require('../controllers/salespersonStatement.controller');
 
 const router = express.Router();

@@ -15,7 +15,9 @@ const { getIndiaDateStr } = require('../utils/dateUtils');
 async function isDayFinalizedForDispatcher(dateStr, todayStr = getIndiaDateStr()) {
   if (dateStr < todayStr) return true;
   if (dateStr > todayStr) return false;
-  const row = await prisma.dispatchDayFinalization.findUnique({ where: { date: new Date(dateStr) } });
+  const row = await prisma.dispatchDayFinalization.findUnique({
+    where: { date: new Date(dateStr) },
+  });
   return !!row;
 }
 

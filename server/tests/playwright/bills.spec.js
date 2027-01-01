@@ -31,8 +31,32 @@ const DISPATCHES = [
     salespersonId: 1,
     dispatchDate: new Date('2026-08-05'),
     items: [
-      { quantity: 6650, totalAmount: 172900, product: { name: 'Toned Milk 500ml', category: 'Milk', displayOrder: 1, unitType: 'ml', unitSize: 500, brandId: 1, brand: NANDINI } },
-      { quantity: 4702, totalAmount: 126954, product: { name: 'Curd 500ml',       category: 'Curd', displayOrder: 1, unitType: 'ml', unitSize: 500, brandId: 1, brand: NANDINI } },
+      {
+        quantity: 6650,
+        totalAmount: 172900,
+        product: {
+          name: 'Toned Milk 500ml',
+          category: 'Milk',
+          displayOrder: 1,
+          unitType: 'ml',
+          unitSize: 500,
+          brandId: 1,
+          brand: NANDINI,
+        },
+      },
+      {
+        quantity: 4702,
+        totalAmount: 126954,
+        product: {
+          name: 'Curd 500ml',
+          category: 'Curd',
+          displayOrder: 1,
+          unitType: 'ml',
+          unitSize: 500,
+          brandId: 1,
+          brand: NANDINI,
+        },
+      },
     ],
   },
 ];
@@ -44,7 +68,7 @@ const BILL_LINES = [
     // category internally even though no category row is shown.
     products: [
       { productName: 'Toned Milk 500ml', unit: 'ltr', quantity: 3325, rate: 52, amount: 172900 },
-      { productName: 'Curd 500ml',       unit: 'ltr', quantity: 2351, rate: 54, amount: 126954 },
+      { productName: 'Curd 500ml', unit: 'ltr', quantity: 2351, rate: 54, amount: 126954 },
     ],
     amount: 299854,
   },
@@ -74,7 +98,10 @@ const auth = () => ({ Authorization: `Bearer ${makeAuthToken()}` });
  */
 function capture(mock, returnValue) {
   const calls = [];
-  mock.mockImplementation(async (...args) => { calls.push(args); return returnValue; });
+  mock.mockImplementation(async (...args) => {
+    calls.push(args);
+    return returnValue;
+  });
   return calls;
 }
 
@@ -88,50 +115,70 @@ test.describe('GET /api/v1/bills/preview', () => {
   });
 
   test('returns 403 when no token is provided', async ({ request }) => {
-    const res = await request.get('/api/v1/bills/preview?salespersonId=1&from=2026-08-01&to=2026-08-31');
+    const res = await request.get(
+      '/api/v1/bills/preview?salespersonId=1&from=2026-08-01&to=2026-08-31'
+    );
     expect(res.status()).toBe(403);
   });
 
   test('returns 401 for an expired token', async ({ request }) => {
-    const res = await request.get('/api/v1/bills/preview?salespersonId=1&from=2026-08-01&to=2026-08-31', {
-      headers: { Authorization: `Bearer ${makeExpiredToken()}` },
-    });
+    const res = await request.get(
+      '/api/v1/bills/preview?salespersonId=1&from=2026-08-01&to=2026-08-31',
+      {
+        headers: { Authorization: `Bearer ${makeExpiredToken()}` },
+      }
+    );
     expect(res.status()).toBe(401);
   });
 
   test('returns 403 for a salesman token', async ({ request }) => {
-    const res = await request.get('/api/v1/bills/preview?salespersonId=1&from=2026-08-01&to=2026-08-31', {
-      headers: { Authorization: `Bearer ${makeSalesmanToken(1)}` },
-    });
+    const res = await request.get(
+      '/api/v1/bills/preview?salespersonId=1&from=2026-08-01&to=2026-08-31',
+      {
+        headers: { Authorization: `Bearer ${makeSalesmanToken(1)}` },
+      }
+    );
     expect(res.status()).toBe(403);
   });
 
   test('returns 400 for a malformed date', async ({ request }) => {
-    const res = await request.get('/api/v1/bills/preview?salespersonId=1&from=01-08-2026&to=2026-08-31', {
-      headers: auth(),
-    });
+    const res = await request.get(
+      '/api/v1/bills/preview?salespersonId=1&from=01-08-2026&to=2026-08-31',
+      {
+        headers: auth(),
+      }
+    );
     expect(res.status()).toBe(400);
   });
 
   test('returns 400 when from is after to', async ({ request }) => {
-    const res = await request.get('/api/v1/bills/preview?salespersonId=1&from=2026-08-31&to=2026-08-01', {
-      headers: auth(),
-    });
+    const res = await request.get(
+      '/api/v1/bills/preview?salespersonId=1&from=2026-08-31&to=2026-08-01',
+      {
+        headers: auth(),
+      }
+    );
     expect(res.status()).toBe(400);
   });
 
   test('returns 404 for an unknown salesperson', async ({ request }) => {
     ctx.mockPrisma.salesperson.findUnique.mockResolvedValue(null);
-    const res = await request.get('/api/v1/bills/preview?salespersonId=99&from=2026-08-01&to=2026-08-31', {
-      headers: auth(),
-    });
+    const res = await request.get(
+      '/api/v1/bills/preview?salespersonId=99&from=2026-08-01&to=2026-08-31',
+      {
+        headers: auth(),
+      }
+    );
     expect(res.status()).toBe(404);
   });
 
   test('lists each product under its brand, with a derived rate', async ({ request }) => {
-    const res = await request.get('/api/v1/bills/preview?salespersonId=1&from=2026-08-01&to=2026-08-31', {
-      headers: auth(),
-    });
+    const res = await request.get(
+      '/api/v1/bills/preview?salespersonId=1&from=2026-08-01&to=2026-08-31',
+      {
+        headers: auth(),
+      }
+    );
 
     expect(res.status()).toBe(200);
     const { data } = await res.json();
@@ -142,9 +189,12 @@ test.describe('GET /api/v1/bills/preview', () => {
 
   test('returns no brands and a zero total when nothing was dispatched', async ({ request }) => {
     ctx.mockPrisma.stockDispatch.findMany.mockResolvedValue([]);
-    const res = await request.get('/api/v1/bills/preview?salespersonId=1&from=2026-08-01&to=2026-08-31', {
-      headers: auth(),
-    });
+    const res = await request.get(
+      '/api/v1/bills/preview?salespersonId=1&from=2026-08-01&to=2026-08-31',
+      {
+        headers: auth(),
+      }
+    );
 
     expect(res.status()).toBe(200);
     const { data } = await res.json();
@@ -152,20 +202,51 @@ test.describe('GET /api/v1/bills/preview', () => {
     expect(data.totalAmount).toBe(0);
   });
 
-  test('keeps a litre-priced and a kg-priced product in the same brand as two separate rows', async ({ request }) => {
+  test('keeps a litre-priced and a kg-priced product in the same brand as two separate rows', async ({
+    request,
+  }) => {
     // Each product carries its own unit — there is no shared "row" for
     // several products to mix units on.
-    ctx.mockPrisma.stockDispatch.findMany.mockResolvedValue([{
-      id: 12,
-      items: [
-        { quantity: 100, totalAmount: 2600, product: { name: 'Ghee 500ml', category: 'Ghee', displayOrder: 1, unitType: 'ml',   unitSize: 500, brandId: 1, brand: NANDINI } },
-        { quantity: 20,  totalAmount: 6400, product: { name: 'Paneer 250g', category: 'Ghee', displayOrder: 2, unitType: 'gram', unitSize: 500, brandId: 1, brand: NANDINI } },
-      ],
-    }]);
+    ctx.mockPrisma.stockDispatch.findMany.mockResolvedValue([
+      {
+        id: 12,
+        items: [
+          {
+            quantity: 100,
+            totalAmount: 2600,
+            product: {
+              name: 'Ghee 500ml',
+              category: 'Ghee',
+              displayOrder: 1,
+              unitType: 'ml',
+              unitSize: 500,
+              brandId: 1,
+              brand: NANDINI,
+            },
+          },
+          {
+            quantity: 20,
+            totalAmount: 6400,
+            product: {
+              name: 'Paneer 250g',
+              category: 'Ghee',
+              displayOrder: 2,
+              unitType: 'gram',
+              unitSize: 500,
+              brandId: 1,
+              brand: NANDINI,
+            },
+          },
+        ],
+      },
+    ]);
 
-    const res = await request.get('/api/v1/bills/preview?salespersonId=1&from=2026-08-01&to=2026-08-31', {
-      headers: auth(),
-    });
+    const res = await request.get(
+      '/api/v1/bills/preview?salespersonId=1&from=2026-08-01&to=2026-08-31',
+      {
+        headers: auth(),
+      }
+    );
 
     const { data } = await res.json();
     expect(data.lines[0].products).toEqual([
@@ -175,19 +256,45 @@ test.describe('GET /api/v1/bills/preview', () => {
     expect(data.totalAmount).toBe(9000);
   });
 
-  test('lists a product with no category under its brand by its own name, not a generic bucket', async ({ request }) => {
-    ctx.mockPrisma.stockDispatch.findMany.mockResolvedValue([{
-      id: 11,
-      items: [{ quantity: 10, totalAmount: 500, product: { name: 'Sweet Lassi 200ml', category: null, displayOrder: 1, unitType: 'piece', unitSize: null, brandId: 1, brand: NANDINI } }],
-    }]);
+  test('lists a product with no category under its brand by its own name, not a generic bucket', async ({
+    request,
+  }) => {
+    ctx.mockPrisma.stockDispatch.findMany.mockResolvedValue([
+      {
+        id: 11,
+        items: [
+          {
+            quantity: 10,
+            totalAmount: 500,
+            product: {
+              name: 'Sweet Lassi 200ml',
+              category: null,
+              displayOrder: 1,
+              unitType: 'piece',
+              unitSize: null,
+              brandId: 1,
+              brand: NANDINI,
+            },
+          },
+        ],
+      },
+    ]);
 
-    const res = await request.get('/api/v1/bills/preview?salespersonId=1&from=2026-08-01&to=2026-08-31', {
-      headers: auth(),
-    });
+    const res = await request.get(
+      '/api/v1/bills/preview?salespersonId=1&from=2026-08-01&to=2026-08-31',
+      {
+        headers: auth(),
+      }
+    );
 
     const { data } = await res.json();
     expect(data.lines[0].brandName).toBe('Nandini');
-    expect(data.lines[0].products[0]).toMatchObject({ productName: 'Sweet Lassi 200ml', unit: 'pcs', quantity: 10, rate: 50 });
+    expect(data.lines[0].products[0]).toMatchObject({
+      productName: 'Sweet Lassi 200ml',
+      unit: 'pcs',
+      quantity: 10,
+      rate: 50,
+    });
   });
 });
 
@@ -258,7 +365,13 @@ test.describe('POST /api/v1/bills', () => {
   test('returns 201 and freezes the computed lines on the bill', async ({ request }) => {
     const res = await request.post('/api/v1/bills', {
       headers: auth(),
-      data: { salespersonId: 1, from: '2026-08-01', to: '2026-08-31', partyName: 'A.T & S', poNumber: '798' },
+      data: {
+        salespersonId: 1,
+        from: '2026-08-01',
+        to: '2026-08-31',
+        partyName: 'A.T & S',
+        poNumber: '798',
+      },
     });
 
     expect(res.status()).toBe(201);
@@ -282,9 +395,14 @@ test.describe('POST /api/v1/bills', () => {
     expect(createCalls[0][0].data.billNumber).toBe(799);
   });
 
-  test('starts the series from the configured start number when no bills exist', async ({ request }) => {
+  test('starts the series from the configured start number when no bills exist', async ({
+    request,
+  }) => {
     ctx.mockPrisma.bill.findFirst.mockResolvedValue(null);
-    ctx.mockPrisma.appSettings.findUnique.mockResolvedValue({ key: 'bill_number_start', value: '750' });
+    ctx.mockPrisma.appSettings.findUnique.mockResolvedValue({
+      key: 'bill_number_start',
+      value: '750',
+    });
 
     await request.post('/api/v1/bills', {
       headers: auth(),
@@ -346,7 +464,12 @@ test.describe('GET /api/v1/bills', () => {
     expect(res.status()).toBe(200);
     const { data } = await res.json();
     expect(data).toHaveLength(1);
-    expect(data[0]).toMatchObject({ billNumber: 799, salespersonName: 'Ramesh', fromDate: '2026-08-01', toDate: '2026-08-31' });
+    expect(data[0]).toMatchObject({
+      billNumber: 799,
+      salespersonName: 'Ramesh',
+      fromDate: '2026-08-01',
+      toDate: '2026-08-31',
+    });
     expect(findManyCalls[0][0].orderBy).toEqual({ billNumber: 'desc' });
   });
 

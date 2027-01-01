@@ -13,10 +13,13 @@ const { test, ctx, makeAuthToken } = setupSuite();
 const SALESPERSON = { id: 1, name: 'Raju', route: 'North', isActive: true };
 
 const BALANCE = {
-  id: 1, salespersonId: 1,
+  id: 1,
+  salespersonId: 1,
   balanceDate: new Date('2026-04-30'),
-  openingBalance: 500, stockGiven: 3000,
-  amountPaid: 1500, closingBalance: 2000,
+  openingBalance: 500,
+  stockGiven: 3000,
+  amountPaid: 1500,
+  closingBalance: 2000,
 };
 
 // ─── GET /api/v1/salesperson-balance ─────────────────────────────────────────
@@ -66,9 +69,14 @@ test.describe('GET /api/v1/salesperson-balance', () => {
     expect(body.data[0]).toHaveProperty('closingBalance', 0);
   });
 
-  test('lists salespeople active by that IST day, plus anyone with a dispatch or payment on it', async ({ request }) => {
+  test('lists salespeople active by that IST day, plus anyone with a dispatch or payment on it', async ({
+    request,
+  }) => {
     let args = null;
-    ctx.mockPrisma.salesperson.findMany.mockImplementation(async (a) => { args = a; return []; });
+    ctx.mockPrisma.salesperson.findMany.mockImplementation(async (a) => {
+      args = a;
+      return [];
+    });
     ctx.mockPrisma.salespersonBalance.findMany.mockResolvedValue([]);
 
     const res = await request.get('/api/v1/salesperson-balance?date=2026-11-12', {
@@ -151,7 +159,9 @@ test.describe('GET /api/v1/salesperson-balance/:id', () => {
     expect(res.status()).toBe(403);
   });
 
-  test('returns 403 when a salesman requests another salesperson\'s balance', async ({ request }) => {
+  test("returns 403 when a salesman requests another salesperson's balance", async ({
+    request,
+  }) => {
     const res = await request.get('/api/v1/salesperson-balance/2?date=2026-04-30', {
       headers: { Authorization: `Bearer ${makeSalesmanToken(1)}` },
     });
@@ -180,7 +190,9 @@ test.describe('GET /api/v1/salesperson-balance/:id', () => {
     expect(body.data.closingBalance).toBe(2500);
   });
 
-  test('computed fallback ADDS top-ups (regression: must match balanceService)', async ({ request }) => {
+  test('computed fallback ADDS top-ups (regression: must match balanceService)', async ({
+    request,
+  }) => {
     // No persisted row for the date → controller falls back to balanceService.
     // opening=2500, stockGiven=0, topUp=+1000, realPaid=-400 → closing=3100.
     // Guards against the old fallback that omitted topUpAmount and subtracted
@@ -205,7 +217,9 @@ test.describe('GET /api/v1/salesperson-balance/:id', () => {
     expect(body.data.closingBalance).toBe(3100);
   });
 
-  test('formula: closingBalance = openingBalance + stockGiven - amountPaid', async ({ request }) => {
+  test('formula: closingBalance = openingBalance + stockGiven - amountPaid', async ({
+    request,
+  }) => {
     // openingBalance=500, stockGiven=3000, amountPaid=1500 → closingBalance=2000
     ctx.mockPrisma.salesperson.findUnique.mockResolvedValue(SALESPERSON);
     ctx.mockPrisma.salespersonBalance.findUnique.mockResolvedValue(BALANCE);

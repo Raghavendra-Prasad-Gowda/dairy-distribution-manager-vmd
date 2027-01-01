@@ -59,22 +59,52 @@ test.describe('buildBillLines', () => {
 
   test('lists a single product under its brand, with a derived rate', () => {
     const { brands, totalAmount } = buildBillLines([
-      { brandName: 'Nandini', productName: 'Toned Milk 500ml', quantity: 100, totalAmount: 5200, unitType: 'ml', unitSize: 500 },
+      {
+        brandName: 'Nandini',
+        productName: 'Toned Milk 500ml',
+        quantity: 100,
+        totalAmount: 5200,
+        unitType: 'ml',
+        unitSize: 500,
+      },
     ]);
-    expect(brands).toEqual([{
-      brandName: 'Nandini',
-      products: [{ productName: 'Toned Milk 500ml', unit: 'ltr', quantity: 50, rate: 104, amount: 5200 }],
-      amount: 5200,
-    }]);
+    expect(brands).toEqual([
+      {
+        brandName: 'Nandini',
+        products: [
+          { productName: 'Toned Milk 500ml', unit: 'ltr', quantity: 50, rate: 104, amount: 5200 },
+        ],
+        amount: 5200,
+      },
+    ]);
     expect(totalAmount).toBe(5200);
   });
 
   test('keeps two different products separate under the same brand', () => {
     const { brands } = buildBillLines([
-      { brandName: 'Nandini', productName: 'Toned Milk 500ml', displayOrder: 1, quantity: 6650, totalAmount: 172900, unitType: 'ml', unitSize: 500 },
-      { brandName: 'Nandini', productName: 'Full Cream Milk 500ml', displayOrder: 2, quantity: 200, totalAmount: 6000, unitType: 'ml', unitSize: 500 },
+      {
+        brandName: 'Nandini',
+        productName: 'Toned Milk 500ml',
+        displayOrder: 1,
+        quantity: 6650,
+        totalAmount: 172900,
+        unitType: 'ml',
+        unitSize: 500,
+      },
+      {
+        brandName: 'Nandini',
+        productName: 'Full Cream Milk 500ml',
+        displayOrder: 2,
+        quantity: 200,
+        totalAmount: 6000,
+        unitType: 'ml',
+        unitSize: 500,
+      },
     ]);
-    expect(brands[0].products.map((p) => p.productName)).toEqual(['Toned Milk 500ml', 'Full Cream Milk 500ml']);
+    expect(brands[0].products.map((p) => p.productName)).toEqual([
+      'Toned Milk 500ml',
+      'Full Cream Milk 500ml',
+    ]);
     expect(brands[0].products[0]).toMatchObject({ quantity: 3325, rate: 52, amount: 172900 });
     expect(brands[0].products[1]).toMatchObject({ quantity: 100, rate: 60, amount: 6000 });
     expect(brands[0].amount).toBe(178900);
@@ -82,8 +112,22 @@ test.describe('buildBillLines', () => {
 
   test('sums repeated dispatches of the same product across the period into one row', () => {
     const { brands } = buildBillLines([
-      { brandName: 'Nandini', productName: 'Toned Milk 500ml', quantity: 100, totalAmount: 5200, unitType: 'ml', unitSize: 500 },
-      { brandName: 'Nandini', productName: 'Toned Milk 500ml', quantity: 200, totalAmount: 10400, unitType: 'ml', unitSize: 500 },
+      {
+        brandName: 'Nandini',
+        productName: 'Toned Milk 500ml',
+        quantity: 100,
+        totalAmount: 5200,
+        unitType: 'ml',
+        unitSize: 500,
+      },
+      {
+        brandName: 'Nandini',
+        productName: 'Toned Milk 500ml',
+        quantity: 200,
+        totalAmount: 10400,
+        unitType: 'ml',
+        unitSize: 500,
+      },
     ]);
     const products = brands[0].products;
     expect(products).toHaveLength(1);
@@ -92,9 +136,33 @@ test.describe('buildBillLines', () => {
 
   test('keeps multiple brands separate, each with its own products', () => {
     const { brands, totalAmount } = buildBillLines([
-      { brandName: 'Nandini', brandDisplayOrder: 1, productName: 'Toned Milk', quantity: 100, totalAmount: 5000, unitType: 'ml', unitSize: 500 },
-      { brandName: 'Nandini', brandDisplayOrder: 1, productName: 'Curd Cup',   quantity: 40,  totalAmount: 2000, unitType: 'ml', unitSize: 500 },
-      { brandName: 'Jersey',  brandDisplayOrder: 2, productName: 'HTM 1L',     quantity: 20,  totalAmount: 900,  unitType: 'ml', unitSize: 1000 },
+      {
+        brandName: 'Nandini',
+        brandDisplayOrder: 1,
+        productName: 'Toned Milk',
+        quantity: 100,
+        totalAmount: 5000,
+        unitType: 'ml',
+        unitSize: 500,
+      },
+      {
+        brandName: 'Nandini',
+        brandDisplayOrder: 1,
+        productName: 'Curd Cup',
+        quantity: 40,
+        totalAmount: 2000,
+        unitType: 'ml',
+        unitSize: 500,
+      },
+      {
+        brandName: 'Jersey',
+        brandDisplayOrder: 2,
+        productName: 'HTM 1L',
+        quantity: 20,
+        totalAmount: 900,
+        unitType: 'ml',
+        unitSize: 1000,
+      },
     ]);
     expect(brands.map((b) => b.brandName)).toEqual(['Nandini', 'Jersey']);
     // Neither item sets a categoryDisplayOrder, so both default equal and
@@ -108,17 +176,59 @@ test.describe('buildBillLines', () => {
     // category (1) is meant to print ahead of Curd's (2) — a plain
     // alphabetical or displayOrder-only sort would get this backwards.
     const { brands } = buildBillLines([
-      { brandName: 'Nandini', categoryDisplayOrder: 2, productName: 'Curd 500ml',       displayOrder: 1, quantity: 1, totalAmount: 50, unitType: 'piece' },
-      { brandName: 'Nandini', categoryDisplayOrder: 1, productName: 'Toned Milk 500ml', displayOrder: 1, quantity: 1, totalAmount: 50, unitType: 'piece' },
+      {
+        brandName: 'Nandini',
+        categoryDisplayOrder: 2,
+        productName: 'Curd 500ml',
+        displayOrder: 1,
+        quantity: 1,
+        totalAmount: 50,
+        unitType: 'piece',
+      },
+      {
+        brandName: 'Nandini',
+        categoryDisplayOrder: 1,
+        productName: 'Toned Milk 500ml',
+        displayOrder: 1,
+        quantity: 1,
+        totalAmount: 50,
+        unitType: 'piece',
+      },
     ]);
-    expect(brands[0].products.map((p) => p.productName)).toEqual(['Toned Milk 500ml', 'Curd 500ml']);
+    expect(brands[0].products.map((p) => p.productName)).toEqual([
+      'Toned Milk 500ml',
+      'Curd 500ml',
+    ]);
   });
 
   test('sorts brands and products by display order, falling back to name', () => {
     const { brands } = buildBillLines([
-      { brandName: 'Jersey',  brandDisplayOrder: 2, productName: 'HTM',  quantity: 1, totalAmount: 40, unitType: 'piece' },
-      { brandName: 'Nandini', brandDisplayOrder: 1, productName: 'Full Cream', displayOrder: 2, quantity: 1, totalAmount: 40, unitType: 'piece' },
-      { brandName: 'Nandini', brandDisplayOrder: 1, productName: 'Toned Milk', displayOrder: 1, quantity: 1, totalAmount: 40, unitType: 'piece' },
+      {
+        brandName: 'Jersey',
+        brandDisplayOrder: 2,
+        productName: 'HTM',
+        quantity: 1,
+        totalAmount: 40,
+        unitType: 'piece',
+      },
+      {
+        brandName: 'Nandini',
+        brandDisplayOrder: 1,
+        productName: 'Full Cream',
+        displayOrder: 2,
+        quantity: 1,
+        totalAmount: 40,
+        unitType: 'piece',
+      },
+      {
+        brandName: 'Nandini',
+        brandDisplayOrder: 1,
+        productName: 'Toned Milk',
+        displayOrder: 1,
+        quantity: 1,
+        totalAmount: 40,
+        unitType: 'piece',
+      },
     ]);
     expect(brands.map((b) => b.brandName)).toEqual(['Nandini', 'Jersey']);
     expect(brands[0].products.map((p) => p.productName)).toEqual(['Toned Milk', 'Full Cream']);
@@ -128,7 +238,14 @@ test.describe('buildBillLines', () => {
     // Guards `quantity ? amount / quantity : null` — without it this would
     // print "Infinity/ltr" on the bill instead of a blank rate.
     const { brands } = buildBillLines([
-      { brandName: 'Nandini', productName: 'Toned Milk', quantity: 0, totalAmount: 100, unitType: 'ml', unitSize: 500 },
+      {
+        brandName: 'Nandini',
+        productName: 'Toned Milk',
+        quantity: 0,
+        totalAmount: 100,
+        unitType: 'ml',
+        unitSize: 500,
+      },
     ]);
     const product = brands[0].products[0];
     expect(product.quantity).toBe(0);
@@ -137,9 +254,14 @@ test.describe('buildBillLines', () => {
   });
 
   test('collapses float noise from summing many small quantities to a clean 2dp figure', () => {
-    const items = Array.from({ length: 7 }, () => (
-      { brandName: 'Nandini', productName: 'Toned Milk', quantity: 1, totalAmount: 5.2, unitType: 'ml', unitSize: 100 }
-    ));
+    const items = Array.from({ length: 7 }, () => ({
+      brandName: 'Nandini',
+      productName: 'Toned Milk',
+      quantity: 1,
+      totalAmount: 5.2,
+      unitType: 'ml',
+      unitSize: 100,
+    }));
     const { brands, totalAmount } = buildBillLines(items);
     expect(brands[0].products[0].quantity).toBe(0.7); // 7 × 0.1 litre, not float noise
     expect(totalAmount).toBe(36.4);
@@ -147,8 +269,20 @@ test.describe('buildBillLines', () => {
 
   test('bills a piece product without a unit conversion', () => {
     const { brands } = buildBillLines([
-      { brandName: 'Nandini', productName: 'Ghee 500ml Tin', quantity: 12, totalAmount: 7200, unitType: 'piece', unitSize: null },
+      {
+        brandName: 'Nandini',
+        productName: 'Ghee 500ml Tin',
+        quantity: 12,
+        totalAmount: 7200,
+        unitType: 'piece',
+        unitSize: null,
+      },
     ]);
-    expect(brands[0].products[0]).toMatchObject({ unit: 'pcs', quantity: 12, rate: 600, amount: 7200 });
+    expect(brands[0].products[0]).toMatchObject({
+      unit: 'pcs',
+      quantity: 12,
+      rate: 600,
+      amount: 7200,
+    });
   });
 });

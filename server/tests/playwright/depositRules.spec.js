@@ -6,10 +6,23 @@
  */
 
 const { test, expect } = require('@playwright/test');
-const { qualifiesForDeposit, calculateLineDeposit, depositActiveOn, depositHistory, depositRateOn, rateHistory } = require('../../services/depositRules');
+const {
+  qualifiesForDeposit,
+  calculateLineDeposit,
+  depositActiveOn,
+  depositHistory,
+  depositRateOn,
+  rateHistory,
+} = require('../../services/depositRules');
 
 const BRAND = { depositEnabled: true, depositPerLitre: 0.2 };
-const PRODUCT = { unitType: 'ml', unitSize: 500, containerType: 'crate', depositEnabled: true, category: 'Milk' };
+const PRODUCT = {
+  unitType: 'ml',
+  unitSize: 500,
+  containerType: 'crate',
+  depositEnabled: true,
+  category: 'Milk',
+};
 const ENABLED_CATS = new Map([['Milk', { depositEnabled: true }]]);
 
 test.describe('qualifiesForDeposit', () => {
@@ -22,7 +35,9 @@ test.describe('qualifiesForDeposit', () => {
   });
 
   test('disqualifies when the brand has deposit disabled', () => {
-    expect(qualifiesForDeposit(PRODUCT, { ...BRAND, depositEnabled: false }, ENABLED_CATS)).toBe(false);
+    expect(qualifiesForDeposit(PRODUCT, { ...BRAND, depositEnabled: false }, ENABLED_CATS)).toBe(
+      false
+    );
   });
 
   test('disqualifies when brand is missing entirely', () => {
@@ -30,7 +45,9 @@ test.describe('qualifiesForDeposit', () => {
   });
 
   test('disqualifies when depositPerLitre is zero', () => {
-    expect(qualifiesForDeposit(PRODUCT, { ...BRAND, depositPerLitre: 0 }, ENABLED_CATS)).toBe(false);
+    expect(qualifiesForDeposit(PRODUCT, { ...BRAND, depositPerLitre: 0 }, ENABLED_CATS)).toBe(
+      false
+    );
   });
 
   test('disqualifies when depositPerLitre is missing (defaults to 0)', () => {
@@ -38,7 +55,9 @@ test.describe('qualifiesForDeposit', () => {
   });
 
   test('disqualifies when the product has deposit disabled', () => {
-    expect(qualifiesForDeposit({ ...PRODUCT, depositEnabled: false }, BRAND, ENABLED_CATS)).toBe(false);
+    expect(qualifiesForDeposit({ ...PRODUCT, depositEnabled: false }, BRAND, ENABLED_CATS)).toBe(
+      false
+    );
   });
 
   test('disqualifies when the product is missing entirely', () => {
@@ -50,7 +69,9 @@ test.describe('qualifiesForDeposit', () => {
   });
 
   test('disqualifies a non-crate container', () => {
-    expect(qualifiesForDeposit({ ...PRODUCT, containerType: 'pouch' }, BRAND, ENABLED_CATS)).toBe(false);
+    expect(qualifiesForDeposit({ ...PRODUCT, containerType: 'pouch' }, BRAND, ENABLED_CATS)).toBe(
+      false
+    );
   });
 
   test('disqualifies when unitSize is missing', () => {
@@ -58,7 +79,9 @@ test.describe('qualifiesForDeposit', () => {
   });
 
   test('disqualifies when the category is not in the enabled set', () => {
-    expect(qualifiesForDeposit(PRODUCT, BRAND, new Map([['Curd', { depositEnabled: true }]]))).toBe(false);
+    expect(qualifiesForDeposit(PRODUCT, BRAND, new Map([['Curd', { depositEnabled: true }]]))).toBe(
+      false
+    );
   });
 
   test('disqualifies when the product has no category', () => {
@@ -68,7 +91,11 @@ test.describe('qualifiesForDeposit', () => {
 
 test.describe('deposit history', () => {
   const on = { depositEnabled: true, depositPeriods: null };
-  const apply = (row, enabled, today) => ({ ...row, depositEnabled: enabled, ...depositHistory(row, enabled, today) });
+  const apply = (row, enabled, today) => ({
+    ...row,
+    depositEnabled: enabled,
+    ...depositHistory(row, enabled, today),
+  });
 
   test('switching off keeps every earlier day', () => {
     const off = apply(on, false, '2026-12-10');
@@ -114,7 +141,11 @@ test.describe('deposit history', () => {
 });
 
 test.describe('deposit rate history', () => {
-  const apply = (brand, rate, today) => ({ ...brand, depositPerLitre: rate, ...rateHistory(brand, rate, today) });
+  const apply = (brand, rate, today) => ({
+    ...brand,
+    depositPerLitre: rate,
+    ...rateHistory(brand, rate, today),
+  });
 
   test('a new rate starts today and earlier days keep theirs', () => {
     const changed = apply(BRAND, 0.3, '2026-12-10');
@@ -124,7 +155,10 @@ test.describe('deposit rate history', () => {
 
   test('a second change the same day replaces the first, and reverting leaves only the old rate', () => {
     const twice = apply(apply(BRAND, 0.3, '2026-12-10'), 0.4, '2026-12-10');
-    expect(twice.depositRates).toEqual([{ from: null, rate: 0.2 }, { from: '2026-12-10', rate: 0.4 }]);
+    expect(twice.depositRates).toEqual([
+      { from: null, rate: 0.2 },
+      { from: '2026-12-10', rate: 0.4 },
+    ]);
     expect(apply(twice, 0.2, '2026-12-10').depositRates).toEqual([{ from: null, rate: 0.2 }]);
   });
 

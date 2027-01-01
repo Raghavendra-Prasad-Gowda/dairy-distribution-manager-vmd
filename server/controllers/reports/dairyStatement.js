@@ -30,9 +30,12 @@ const dairyStatement = asyncHandler(async (req, res) => {
       where: { brandId: id, paymentDate: { gte: fromDate, lte: toDate } },
       orderBy: { createdAt: 'asc' },
     }),
-    prisma.route.findMany({ where: { brandId: id }, select: { id: true, routeNumber: true, displayOrder: true } }),
+    prisma.route.findMany({
+      where: { brandId: id },
+      select: { id: true, routeNumber: true, displayOrder: true },
+    }),
   ]);
-  const routeMap = new Map(brandRoutes.map(r => [r.id, r.routeNumber]));
+  const routeMap = new Map(brandRoutes.map((r) => [r.id, r.routeNumber]));
 
   const receiptsByDate = new Map();
   for (const r of allReceipts) {
@@ -50,22 +53,22 @@ const dairyStatement = asyncHandler(async (req, res) => {
   const rows = balances.map((b) => {
     const key = b.balanceDate.toISOString();
     return {
-      date:           b.balanceDate,
+      date: b.balanceDate,
       openingBalance: Number(b.openingBalance),
-      stockValue:     Number(b.stockValue),
-      depositValue:   Number(b.depositValue ?? 0),
+      stockValue: Number(b.stockValue),
+      depositValue: Number(b.depositValue ?? 0),
       // Part of the closing formula (opening + stockValue + depositValue +
       // topUpAmount − amountPaid), so it MUST be returned: without it the row
       // cannot be reconciled and "bill − paid" silently misses the top-up.
-      topUpAmount:    Number(b.topUpAmount ?? 0),
-      amountPaid:     Number(b.amountPaid),
+      topUpAmount: Number(b.topUpAmount ?? 0),
+      amountPaid: Number(b.amountPaid),
       closingBalance: Number(b.closingBalance),
       receipts: (receiptsByDate.get(key) ?? []).map((r) => ({
         productName: r.product.name,
-        quantity:    Number(r.quantity),
-        unitPrice:   Number(r.unitPrice),
-        amount:      Number(r.quantity) * Number(r.unitPrice),
-        routeId:     r.routeId,
+        quantity: Number(r.quantity),
+        unitPrice: Number(r.unitPrice),
+        amount: Number(r.quantity) * Number(r.unitPrice),
+        routeId: r.routeId,
         routeNumber: r.routeId !== 0 ? (routeMap.get(r.routeId) ?? null) : null,
       })),
       // Top-ups are admin-loaded pre-existing dues owed to this brand — they
@@ -75,14 +78,14 @@ const dairyStatement = asyncHandler(async (req, res) => {
         .filter((p) => !p.isTopUp)
         .map((p) => ({
           amount: Number(p.amount),
-          mode:   p.paymentMode,
-          ref:    p.reference,
+          mode: p.paymentMode,
+          ref: p.reference,
         })),
       topUps: (paymentsByDate.get(key) ?? [])
         .filter((p) => p.isTopUp)
         .map((p) => ({
-          amount:    Number(p.amount),
-          notes:     p.notes,
+          amount: Number(p.amount),
+          notes: p.notes,
           createdBy: p.createdBy,
         })),
     };

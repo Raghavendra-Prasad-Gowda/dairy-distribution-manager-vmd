@@ -30,11 +30,15 @@ function fakePrisma(rows) {
         if (data.username && table.some((r) => r.username === data.username && r.id !== where.id)) {
           throw new Error('Unique constraint failed on the constraint: `admin_users_username_key`');
         }
-        Object.assign(table.find((r) => r.id === where.id), data);
+        Object.assign(
+          table.find((r) => r.id === where.id),
+          data
+        );
       },
       create: async ({ data }) => {
         calls.create.push(data);
-        if (table.some((r) => r.username === data.username)) throw new Error('Unique constraint failed');
+        if (table.some((r) => r.username === data.username))
+          throw new Error('Unique constraint failed');
         table.push({ id: Math.max(0, ...table.map((r) => r.id)) + 1, ...data });
       },
     },
@@ -65,7 +69,10 @@ test.describe('syncSuperAdmin', () => {
   test('two superadmins: whichever one the env names is synced and the other is left alone (the production crash)', async () => {
     // Before the fix the seed renamed the first superadmin the database returned to the env username, which
     // collided with the other superadmin whenever the env named the one that was NOT returned first.
-    for (const [envName, targetId, otherId] of [['owner', 2, 7], ['test_super', 7, 2]]) {
+    for (const [envName, targetId, otherId] of [
+      ['owner', 2, 7],
+      ['test_super', 7, 2],
+    ]) {
       const db = fakePrisma([
         { id: 2, username: 'owner', role: 'superadmin' },
         { id: 7, username: 'test_super', role: 'superadmin' },
@@ -96,7 +103,7 @@ test.describe('syncSuperAdmin', () => {
       { id: 6, username: 'automation', role: 'admin' },
     ]);
     await expect(syncSuperAdmin(db, 'automation', 'Secret-123')).rejects.toThrow(
-      /SUPERADMIN_USERNAME "automation" already belongs to a admin account/,
+      /SUPERADMIN_USERNAME "automation" already belongs to a admin account/
     );
     expect(db.calls.update).toHaveLength(0); // nothing was changed, in particular no promotion
     expect(db.table.find((r) => r.id === 6).role).toBe('admin');
@@ -104,7 +111,9 @@ test.describe('syncSuperAdmin', () => {
 
   test('refuses a username held by a dispatcher too', async () => {
     const db = fakePrisma([{ id: 3, username: 'dispatcher', role: 'dispatcher' }]);
-    await expect(syncSuperAdmin(db, 'dispatcher', 'Secret-123')).rejects.toThrow(/belongs to a dispatcher account/);
+    await expect(syncSuperAdmin(db, 'dispatcher', 'Secret-123')).rejects.toThrow(
+      /belongs to a dispatcher account/
+    );
     expect(db.calls.create).toHaveLength(0);
   });
 });

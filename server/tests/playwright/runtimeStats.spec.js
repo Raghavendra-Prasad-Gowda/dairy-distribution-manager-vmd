@@ -24,6 +24,13 @@ test.describe('runtime stats', () => {
     expect(lines[0].message).toBe('runtime');
     expect(lines[0].meta).toMatchObject({ event: 'started' });
     expect(Object.keys(lines[0].meta)).toEqual(['event', 'version', 'commit', 'builtAtMs']);
-    expect(Object.keys(lines[1].meta)).toEqual(['cpuPercent', 'rssMb', 'heapUsedMb', 'version', 'commit', 'builtAtMs']);
+    expect(Object.keys(lines[1].meta)).toEqual([
+      'cpuPercent',
+      'rssMb',
+      'heapUsedMb',
+      'version',
+      'commit',
+      'builtAtMs',
+    ]);
   });
 });

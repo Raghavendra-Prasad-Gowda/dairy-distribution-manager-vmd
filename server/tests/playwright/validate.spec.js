@@ -74,15 +74,21 @@ test.describe('validate() — success path', () => {
     const res = { status: () => res, json: () => {} };
     const result = validate(schemas.createProduct, req, res);
     expect(result.unitType).toBe('piece'); // default
-    expect(result.costPrice).toBe(0);      // default
+    expect(result.costPrice).toBe(0); // default
   });
 });
 
 test.describe('validate() — failure path', () => {
   function fakeRes() {
     const res = { statusCode: null, body: null };
-    res.status = (code) => { res.statusCode = code; return res; };
-    res.json = (payload) => { res.body = payload; return res; };
+    res.status = (code) => {
+      res.statusCode = code;
+      return res;
+    };
+    res.json = (payload) => {
+      res.body = payload;
+      return res;
+    };
     return res;
   }
 
@@ -96,7 +102,7 @@ test.describe('validate() — failure path', () => {
     expect(res.body.code).toBe('VALIDATION_ERROR');
   });
 
-  test('a completely absent field fails Zod\'s base type check before the custom .min() message runs', () => {
+  test("a completely absent field fails Zod's base type check before the custom .min() message runs", () => {
     const req = { body: {} }; // fields entirely absent, not empty strings
     const res = fakeRes();
     validate(schemas.login, req, res);
@@ -122,7 +128,17 @@ test.describe('validate() — failure path', () => {
 test.describe('todayOrLaterDateString — used by product/price effective-from fields', () => {
   test('rejects an invalid date format with a format-specific message, not the past-date one', () => {
     const req = { body: { effectiveFrom: 'not-a-date', prices: [] } };
-    const res = { statusCode: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
+    const res = {
+      statusCode: null,
+      status(c) {
+        this.statusCode = c;
+        return this;
+      },
+      json(b) {
+        this.body = b;
+        return this;
+      },
+    };
     validate(schemas.bulkSalespersonPrices, req, res);
     expect(res.body.error).toMatch(/YYYY-MM-DD/);
     expect(res.body.error).not.toMatch(/today or later/);
@@ -130,7 +146,17 @@ test.describe('todayOrLaterDateString — used by product/price effective-from f
 });
 
 test.describe('notBeyondTomorrowDateString — used by stock receipts / dispatches', () => {
-  const makeRes = () => ({ statusCode: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } });
+  const makeRes = () => ({
+    statusCode: null,
+    status(c) {
+      this.statusCode = c;
+      return this;
+    },
+    json(b) {
+      this.body = b;
+      return this;
+    },
+  });
 
   test('accepts today', () => {
     const req = { body: { brandId: 1, date: getIndiaDateStr(), items: [] } };

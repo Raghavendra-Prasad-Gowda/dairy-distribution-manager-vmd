@@ -10,9 +10,18 @@ const express = require('express');
 const logger = require('../../config/logger');
 const requestLog = require('../../config/requestLog');
 const { maskBody, MASK, MAX_LENGTH } = require('../../utils/maskBody');
-const { buildLokiTransport, closeLokiTransport, ROUTE_LABEL } = require('../../config/lokiTransport');
+const {
+  buildLokiTransport,
+  closeLokiTransport,
+  ROUTE_LABEL,
+} = require('../../config/lokiTransport');
 
-const CONFIG = { LOKI_URL: 'http://127.0.0.1:1', LOKI_USER: '1', LOKI_TOKEN: 't', NODE_ENV: 'test' };
+const CONFIG = {
+  LOKI_URL: 'http://127.0.0.1:1',
+  LOKI_USER: '1',
+  LOKI_TOKEN: 't',
+  NODE_ENV: 'test',
+};
 
 test.describe('request log', () => {
   test('logs method, grouped route and status, without query string, and skips health pings', async () => {
@@ -73,13 +82,17 @@ test.describe('request log user fields', () => {
   });
 
   test('adds role and id of the signed-in user', async () => {
-    const line = await logged((req) => { req.user = { id: 7, role: 'accountant' }; });
+    const line = await logged((req) => {
+      req.user = { id: 7, role: 'accountant' };
+    });
     expect(line).toMatchObject({ role: 'accountant', userId: 7 });
     expect(line).not.toHaveProperty('signIn');
   });
 
   test('marks the request that issued a session', async () => {
-    const line = await logged((req, res) => { res.locals.signedIn = { id: 3, role: 'salesman' }; });
+    const line = await logged((req, res) => {
+      res.locals.signedIn = { id: 3, role: 'salesman' };
+    });
     expect(line).toMatchObject({ role: 'salesman', userId: 3, signIn: true });
   });
 });
@@ -87,11 +100,17 @@ test.describe('request log user fields', () => {
 test.describe('request log bodies', () => {
   test('masks secrets, including nested ones, and keeps the rest', () => {
     const text = maskBody(
-      { username: 'a', password: 'p', data: [{ newPin: '1', accessToken: 't', phone: '9', amount: 5 }] },
+      {
+        username: 'a',
+        password: 'p',
+        data: [{ newPin: '1', accessToken: 't', phone: '9', amount: 5 }],
+      },
       ['code']
     );
     expect(JSON.parse(text)).toEqual({
-      username: 'a', password: MASK, data: [{ newPin: MASK, accessToken: MASK, phone: MASK, amount: 5 }],
+      username: 'a',
+      password: MASK,
+      data: [{ newPin: MASK, accessToken: MASK, phone: MASK, amount: 5 }],
     });
     expect(maskBody({ code: '123456' }, ['code'])).toBe('{"code":"***"}');
     expect(maskBody({ code: 'DUPLICATE' })).toBe('{"code":"DUPLICATE"}');
@@ -100,7 +119,9 @@ test.describe('request log bodies', () => {
   test('omits empty bodies and cuts long ones', () => {
     expect(maskBody(undefined)).toBeUndefined();
     expect(maskBody({})).toBeUndefined();
-    expect(maskBody({ note: 'x'.repeat(MAX_LENGTH * 2) })).toHaveLength(MAX_LENGTH + '…[cut]'.length);
+    expect(maskBody({ note: 'x'.repeat(MAX_LENGTH * 2) })).toHaveLength(
+      MAX_LENGTH + '…[cut]'.length
+    );
   });
 
   test('logs both bodies of a request', async () => {
@@ -110,7 +131,9 @@ test.describe('request log bodies', () => {
     const app = express();
     app.use(requestLog);
     app.use(express.json());
-    app.post('/api/v1/auth/login', (req, res) => res.json({ data: { accessToken: 'secret-token' } }));
+    app.post('/api/v1/auth/login', (req, res) =>
+      res.json({ data: { accessToken: 'secret-token' } })
+    );
     const server = app.listen(0);
     try {
       await fetch(`http://127.0.0.1:${server.address().port}/api/v1/auth/login`, {
@@ -179,12 +202,17 @@ test.describe('Loki transport', () => {
   test('sends the route as a stream label, only where one is set', async () => {
     const pushed = [];
     const transport = buildLokiTransport(CONFIG);
-    transport.batcher.pushLogEntry = async (entry) => { pushed.push(entry); };
+    transport.batcher.pushLogEntry = async (entry) => {
+      pushed.push(entry);
+    };
     const log = require('winston').createLogger({ transports: [transport] });
     log.info('request', { route: '/api/v1/brands', [ROUTE_LABEL]: '/api/v1/brands' });
     log.info('request', { route: '/api/v1/nope' });
     await expect.poll(() => pushed.length).toBe(2);
-    expect(pushed[0].labels).toMatchObject({ app: 'dairy-distribution-vmd-server', route: '/api/v1/brands' });
+    expect(pushed[0].labels).toMatchObject({
+      app: 'dairy-distribution-vmd-server',
+      route: '/api/v1/brands',
+    });
     expect(pushed[0].entries[0].line).not.toContain('labels');
     expect(pushed[1].labels).not.toHaveProperty('route');
     await transport.close();
@@ -202,7 +230,9 @@ test.describe('Loki transport', () => {
 
   test('labels the app and environment, and accepts a full push URL', async () => {
     const transport = buildLokiTransport({
-      ...CONFIG, LOKI_URL: 'http://127.0.0.1:1/loki/api/v1/push', LOKI_ENV: 'production',
+      ...CONFIG,
+      LOKI_URL: 'http://127.0.0.1:1/loki/api/v1/push',
+      LOKI_ENV: 'production',
     });
     expect(transport.labels).toEqual({ app: 'dairy-distribution-vmd-server', env: 'production' });
     expect(transport.batcher.url.pathname).toBe('/loki/api/v1/push');
@@ -223,13 +253,23 @@ test.describe('Loki transport', () => {
 
   test('closing sends the lines still waiting', async () => {
     const received = [];
-    const loki = require('http').createServer((req, res) => {
-      let body = '';
-      req.on('data', (chunk) => { body += chunk; });
-      req.on('end', () => { received.push(body); res.writeHead(204).end(); });
-    }).listen(0);
+    const loki = require('http')
+      .createServer((req, res) => {
+        let body = '';
+        req.on('data', (chunk) => {
+          body += chunk;
+        });
+        req.on('end', () => {
+          received.push(body);
+          res.writeHead(204).end();
+        });
+      })
+      .listen(0);
     try {
-      const transport = buildLokiTransport({ ...CONFIG, LOKI_URL: `http://127.0.0.1:${loki.address().port}` });
+      const transport = buildLokiTransport({
+        ...CONFIG,
+        LOKI_URL: `http://127.0.0.1:${loki.address().port}`,
+      });
       const crashing = require('winston').createLogger({ transports: [transport] });
       crashing.error('Uncaught exception', { stack: 'at index.js:1' });
       await closeLokiTransport(transport);

@@ -37,9 +37,9 @@ const getAll = asyncHandler(async (req, res) => {
   const today = getIndiaDateStr();
   const mapRow = (d) => ({
     ...d,
-    totalAmount:    Number(d.totalAmount),
-    isLocked:       isEffectivelyLocked(d, today),
-    isSubmitted:    d.isSubmitted,
+    totalAmount: Number(d.totalAmount),
+    isLocked: isEffectivelyLocked(d, today),
+    isSubmitted: d.isSubmitted,
     isAdminUnlocked: d.isAdminUnlocked && isUnlockActive(d.adminUnlockedAt),
   });
 
@@ -48,10 +48,22 @@ const getAll = asyncHandler(async (req, res) => {
   const paging = getPaginationParams(req.query);
   if (paging) {
     const [dispatches, total] = await Promise.all([
-      prisma.stockDispatch.findMany({ where, include, orderBy, skip: paging.skip, take: paging.limit }),
+      prisma.stockDispatch.findMany({
+        where,
+        include,
+        orderBy,
+        skip: paging.skip,
+        take: paging.limit,
+      }),
       prisma.stockDispatch.count({ where }),
     ]);
-    return res.json({ success: true, data: { items: dispatches.map(mapRow), pagination: buildPaginationMeta(total, paging.page, paging.limit) } });
+    return res.json({
+      success: true,
+      data: {
+        items: dispatches.map(mapRow),
+        pagination: buildPaginationMeta(total, paging.page, paging.limit),
+      },
+    });
   }
 
   const dispatches = await prisma.stockDispatch.findMany({ where, include, orderBy });

@@ -9,8 +9,8 @@ const { ADMIN_ROLES, assertFullAdmin } = require('../utils/authz');
 const getAll = asyncHandler(async (req, res) => {
   // Disabled brands are hidden everywhere; only the Brands setup page
   // requests includeInactive=true so admins can re-enable them.
-  const includeInactive = req.query.includeInactive === 'true'
-    && ADMIN_ROLES.includes(req.user.role);
+  const includeInactive =
+    req.query.includeInactive === 'true' && ADMIN_ROLES.includes(req.user.role);
   // Archived brands are NEVER returned — archive is permanent from the UI.
   const brands = await prisma.brand.findMany({
     where: includeInactive ? { isArchived: false } : { isActive: true, isArchived: false },
@@ -64,9 +64,19 @@ const update = asyncHandler(async (req, res) => {
   if (data.depositEnabled !== undefined || data.depositPerLitre !== undefined) {
     const current = await prisma.brand.findUnique({
       where: { id },
-      select: { depositEnabled: true, depositPeriods: true, depositPerLitre: true, depositRates: true },
+      select: {
+        depositEnabled: true,
+        depositPeriods: true,
+        depositPerLitre: true,
+        depositRates: true,
+      },
     });
-    if (current) Object.assign(data, depositHistory(current, data.depositEnabled), rateHistory(current, data.depositPerLitre));
+    if (current)
+      Object.assign(
+        data,
+        depositHistory(current, data.depositEnabled),
+        rateHistory(current, data.depositPerLitre)
+      );
   }
   const brand = await prisma.brand.update({ where: { id }, data });
   void audit(req, 'brand.updated', {
@@ -105,54 +115,71 @@ const copyProducts = asyncHandler(async (req, res) => {
     prisma.product.findMany({ where: { brandId: sourceBrandId, isActive: true } }),
   ]);
 
-  const { copiedProducts, copiedCategories, copiedSalespersonAssignments, copiedSalespersonPrices } = await prisma.$transaction(async (tx) => {
+  const {
+    copiedProducts,
+    copiedCategories,
+    copiedSalespersonAssignments,
+    copiedSalespersonPrices,
+  } = await prisma.$transaction(async (tx) => {
     const existingCatNames = new Set(
-      (await tx.category.findMany({ where: { brandId: targetBrandId }, select: { name: true } }))
-        .map(c => c.name)
+      (
+        await tx.category.findMany({ where: { brandId: targetBrandId }, select: { name: true } })
+      ).map((c) => c.name)
     );
     const existingProdNames = new Set(
-      (await tx.product.findMany({ where: { brandId: targetBrandId }, select: { name: true } }))
-        .map(p => p.name)
+      (
+        await tx.product.findMany({ where: { brandId: targetBrandId }, select: { name: true } })
+      ).map((p) => p.name)
     );
 
-    const catsToCreate = sourceCategories.filter(c => !existingCatNames.has(c.name));
-    const prodsToCreate = sourceProducts.filter(p => !existingProdNames.has(p.name));
+    const catsToCreate = sourceCategories.filter((c) => !existingCatNames.has(c.name));
+    const prodsToCreate = sourceProducts.filter((p) => !existingProdNames.has(p.name));
 
-    await Promise.all(catsToCreate.map(cat => tx.category.create({
-      data: {
-        brandId: targetBrandId,
-        name: cat.name,
-        displayOrder: cat.displayOrder,
-        depositEnabled: cat.depositEnabled,
-        ...depositHistory({ depositEnabled: false }, cat.depositEnabled),
-      },
-    })));
+    await Promise.all(
+      catsToCreate.map((cat) =>
+        tx.category.create({
+          data: {
+            brandId: targetBrandId,
+            name: cat.name,
+            displayOrder: cat.displayOrder,
+            depositEnabled: cat.depositEnabled,
+            ...depositHistory({ depositEnabled: false }, cat.depositEnabled),
+          },
+        })
+      )
+    );
 
-    const createdProds = await Promise.all(prodsToCreate.map(prod => tx.product.create({
-      data: {
-        brandId: targetBrandId,
-        name: prod.name,
-        category: prod.category,
-        unitType: prod.unitType,
-        unitSize: prod.unitSize,
-        mlPerCrate: prod.mlPerCrate,
-        containerType: prod.containerType,
-        unitsPerContainer: prod.unitsPerContainer,
-        costPrice: prod.costPrice,
-        sellingPrice: prod.sellingPrice,
-        isActive: true,
-        showInStockReceipt: prod.showInStockReceipt,
-        salespersonEnabled: prod.salespersonEnabled,
-        depositEnabled: prod.depositEnabled,
-        ...depositHistory({ depositEnabled: false }, prod.depositEnabled),
-        displayOrder: prod.displayOrder,
-      },
-    })));
+    const createdProds = await Promise.all(
+      prodsToCreate.map((prod) =>
+        tx.product.create({
+          data: {
+            brandId: targetBrandId,
+            name: prod.name,
+            category: prod.category,
+            unitType: prod.unitType,
+            unitSize: prod.unitSize,
+            mlPerCrate: prod.mlPerCrate,
+            containerType: prod.containerType,
+            unitsPerContainer: prod.unitsPerContainer,
+            costPrice: prod.costPrice,
+            sellingPrice: prod.sellingPrice,
+            isActive: true,
+            showInStockReceipt: prod.showInStockReceipt,
+            salespersonEnabled: prod.salespersonEnabled,
+            depositEnabled: prod.depositEnabled,
+            ...depositHistory({ depositEnabled: false }, prod.depositEnabled),
+            displayOrder: prod.displayOrder,
+          },
+        })
+      )
+    );
 
     // Mirror salesperson product assignments and prices from source to newly created products
-    const nameToNewId = Object.fromEntries(createdProds.map(p => [p.name, p.id]));
-    const sourceIdToNewId = Object.fromEntries(prodsToCreate.map(p => [p.id, nameToNewId[p.name]]));
-    const sourceProductIds = prodsToCreate.map(p => p.id);
+    const nameToNewId = Object.fromEntries(createdProds.map((p) => [p.name, p.id]));
+    const sourceIdToNewId = Object.fromEntries(
+      prodsToCreate.map((p) => [p.id, nameToNewId[p.name]])
+    );
+    const sourceProductIds = prodsToCreate.map((p) => p.id);
 
     const [sourceSPRows, sourcePriceRows] = await Promise.all([
       tx.salespersonProduct.findMany({
@@ -166,27 +193,52 @@ const copyProducts = asyncHandler(async (req, res) => {
     ]);
 
     await Promise.all([
-      ...sourceSPRows.map(row =>
+      ...sourceSPRows.map((row) =>
         tx.salespersonProduct.create({
-          data: { salespersonId: row.salespersonId, productId: sourceIdToNewId[row.productId], isEnabled: true },
+          data: {
+            salespersonId: row.salespersonId,
+            productId: sourceIdToNewId[row.productId],
+            isEnabled: true,
+          },
         })
       ),
-      ...sourcePriceRows.map(row =>
+      ...sourcePriceRows.map((row) =>
         tx.salespersonPrice.create({
-          data: { salespersonId: row.salespersonId, productId: sourceIdToNewId[row.productId], sellingPrice: row.sellingPrice, effectiveFrom: row.effectiveFrom },
+          data: {
+            salespersonId: row.salespersonId,
+            productId: sourceIdToNewId[row.productId],
+            sellingPrice: row.sellingPrice,
+            effectiveFrom: row.effectiveFrom,
+          },
         })
       ),
     ]);
 
-    return { copiedProducts: prodsToCreate.length, copiedCategories: catsToCreate.length, copiedSalespersonAssignments: sourceSPRows.length, copiedSalespersonPrices: sourcePriceRows.length };
+    return {
+      copiedProducts: prodsToCreate.length,
+      copiedCategories: catsToCreate.length,
+      copiedSalespersonAssignments: sourceSPRows.length,
+      copiedSalespersonPrices: sourcePriceRows.length,
+    };
   });
   void audit(req, 'brand.productsCopied', {
-    target: targetBrand.name, brandId: targetBrandId, brand: targetBrand.name, copiedFrom: sourceBrand.name, count: copiedProducts,
+    target: targetBrand.name,
+    brandId: targetBrandId,
+    brand: targetBrand.name,
+    copiedFrom: sourceBrand.name,
+    count: copiedProducts,
   });
 
   res.json({
     success: true,
-    data: { copiedProducts, copiedCategories, copiedSalespersonAssignments, copiedSalespersonPrices, fromBrand: sourceBrand.name, toBrand: targetBrand.name },
+    data: {
+      copiedProducts,
+      copiedCategories,
+      copiedSalespersonAssignments,
+      copiedSalespersonPrices,
+      fromBrand: sourceBrand.name,
+      toBrand: targetBrand.name,
+    },
   });
 });
 

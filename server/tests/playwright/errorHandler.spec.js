@@ -38,13 +38,17 @@ test.describe('Root and health endpoints', () => {
 // ─── Global error handler — Prisma error code mapping ─────────────────────────
 
 test.describe('Global error handler — Prisma error codes', () => {
-  test('P2002 (unique constraint) → 400 with code DUPLICATE, no raw Prisma error leaked', async ({ request }) => {
+  test('P2002 (unique constraint) → 400 with code DUPLICATE, no raw Prisma error leaked', async ({
+    request,
+  }) => {
     // Simulates a race condition: the app-level case-insensitive uniqueness
     // check passes (findFirst → null), but the DB's own unique constraint
     // still catches a concurrent duplicate at the create step.
     ctx.mockPrisma.salesperson.findFirst.mockResolvedValue(null);
     ctx.mockPrisma.salesperson.create.mockRejectedValue(
-      Object.assign(new Error('Unique constraint failed on the fields: (`username`)'), { code: 'P2002' })
+      Object.assign(new Error('Unique constraint failed on the fields: (`username`)'), {
+        code: 'P2002',
+      })
     );
 
     const res = await request.post('/api/v1/salespeople', {
@@ -63,7 +67,9 @@ test.describe('Global error handler — Prisma error codes', () => {
   test('P2003 (foreign key constraint) → 400 with code FK_CONSTRAINT', async ({ request }) => {
     ctx.mockPrisma.category.findUnique.mockResolvedValue({ id: 1, brandId: 1, name: 'Milk' });
     ctx.mockPrisma.category.delete.mockRejectedValue(
-      Object.assign(new Error('Foreign key constraint failed on the field: `category_id`'), { code: 'P2003' })
+      Object.assign(new Error('Foreign key constraint failed on the field: `category_id`'), {
+        code: 'P2003',
+      })
     );
 
     const res = await request.delete('/api/v1/categories/1', {
@@ -93,8 +99,12 @@ test.describe('Global error handler — Prisma error codes', () => {
     expect(body.code).toBe('NOT_FOUND');
   });
 
-  test('unexpected non-operational error → 500 with generic message, no stack leaked (non-dev env)', async ({ request }) => {
-    ctx.mockPrisma.brand.findMany.mockRejectedValue(new Error('Connection terminated unexpectedly'));
+  test('unexpected non-operational error → 500 with generic message, no stack leaked (non-dev env)', async ({
+    request,
+  }) => {
+    ctx.mockPrisma.brand.findMany.mockRejectedValue(
+      new Error('Connection terminated unexpectedly')
+    );
 
     const res = await request.get('/api/v1/brands', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },

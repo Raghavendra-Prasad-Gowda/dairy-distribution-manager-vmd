@@ -47,7 +47,10 @@ test.describe('Timezone — getIndiaDateStr', () => {
     const todayIST = getIndiaDateStr();
     const todayUTC = new Date().toISOString().slice(0, 10);
     // Either equal (most of the day) or IST is one day ahead (between 18:30-23:59 UTC)
-    expect([todayIST, new Date(Date.parse(todayUTC) + 86400000).toISOString().slice(0, 10)]).toContain(todayIST);
+    expect([
+      todayIST,
+      new Date(Date.parse(todayUTC) + 86400000).toISOString().slice(0, 10),
+    ]).toContain(todayIST);
   });
 });
 
@@ -57,7 +60,11 @@ test.describe('Boundary values', () => {
   test('dispatch quantity = 0 → Zod rejects (must be > 0)', async ({ request }) => {
     const res = await request.post('/api/v1/dispatches', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
-      data: { salespersonId: 1, dispatchDate: '2026-04-30', items: [{ productId: 1, quantity: 0, unitPrice: 40 }] },
+      data: {
+        salespersonId: 1,
+        dispatchDate: '2026-04-30',
+        items: [{ productId: 1, quantity: 0, unitPrice: 40 }],
+      },
     });
     expect(res.status()).toBe(400);
   });
@@ -66,12 +73,22 @@ test.describe('Boundary values', () => {
     ctx.mockPrisma.stockReceipt.aggregate.mockResolvedValue({ _sum: { quantity: 100 } });
     ctx.mockPrisma.stockDispatchItem.aggregate.mockResolvedValue({ _sum: { quantity: 0 } });
     ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue(null);
-    ctx.mockPrisma.stockDispatch.create.mockResolvedValue({ id: 1, salespersonId: 1, dispatchDate: new Date('2026-04-30'), totalAmount: 0, items: [] });
+    ctx.mockPrisma.stockDispatch.create.mockResolvedValue({
+      id: 1,
+      salespersonId: 1,
+      dispatchDate: new Date('2026-04-30'),
+      totalAmount: 0,
+      items: [],
+    });
     mockSalespersonCascade(ctx.mockPrisma);
 
     const res = await request.post('/api/v1/dispatches', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
-      data: { salespersonId: 1, dispatchDate: '2026-04-30', items: [{ productId: 1, quantity: 5, unitPrice: 0 }] },
+      data: {
+        salespersonId: 1,
+        dispatchDate: '2026-04-30',
+        items: [{ productId: 1, quantity: 5, unitPrice: 0 }],
+      },
     });
     expect(res.status()).toBe(201);
   });
@@ -84,7 +101,9 @@ test.describe('Boundary values', () => {
     expect(res.status()).toBe(400);
   });
 
-  test('stock receipt quantity = 0 → accepted (means "clear this product for this route")', async ({ request }) => {
+  test('stock receipt quantity = 0 → accepted (means "clear this product for this route")', async ({
+    request,
+  }) => {
     ctx.mockPrisma.stockReceipt.deleteMany.mockResolvedValue({ count: 0 });
     ctx.mockPrisma.stockReceipt.createMany.mockResolvedValue({ count: 0 });
     mockDairyCascade(ctx.mockPrisma);
@@ -92,7 +111,11 @@ test.describe('Boundary values', () => {
 
     const res = await request.post('/api/v1/stock-receipts/bulk', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
-      data: { brandId: 1, date: '2026-04-30', items: [{ productId: 1, quantity: 0, unitPrice: 22 }] },
+      data: {
+        brandId: 1,
+        date: '2026-04-30',
+        items: [{ productId: 1, quantity: 0, unitPrice: 22 }],
+      },
     });
     expect(res.status()).toBe(200);
     const body = await res.json();
@@ -103,7 +126,14 @@ test.describe('Boundary values', () => {
 // ─── Date format strictness ──────────────────────────────────────────────────
 
 test.describe('Date format strictness', () => {
-  for (const badDate of ['30-04-2026', '2026/04/30', '2026-4-30', '2026-04-30T00:00:00', '04-30-2026', 'tomorrow']) {
+  for (const badDate of [
+    '30-04-2026',
+    '2026/04/30',
+    '2026-4-30',
+    '2026-04-30T00:00:00',
+    '04-30-2026',
+    'tomorrow',
+  ]) {
     test(`date "${badDate}" → 400 on dairy-payment create`, async ({ request }) => {
       const res = await request.post('/api/v1/dairy-payments', {
         headers: { Authorization: `Bearer ${makeAuthToken()}` },
@@ -124,13 +154,23 @@ test.describe('Optional fields default to null', () => {
     ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue(null);
     ctx.mockPrisma.stockDispatch.create.mockImplementation(async (args) => {
       createArgs = args;
-      return { id: 1, salespersonId: 1, dispatchDate: new Date('2026-04-30'), totalAmount: 200, items: [] };
+      return {
+        id: 1,
+        salespersonId: 1,
+        dispatchDate: new Date('2026-04-30'),
+        totalAmount: 200,
+        items: [],
+      };
     });
     mockSalespersonCascade(ctx.mockPrisma);
 
     const res = await request.post('/api/v1/dispatches', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
-      data: { salespersonId: 1, dispatchDate: '2026-04-30', items: [{ productId: 1, quantity: 5, unitPrice: 40 }] },
+      data: {
+        salespersonId: 1,
+        dispatchDate: '2026-04-30',
+        items: [{ productId: 1, quantity: 5, unitPrice: 40 }],
+      },
     });
     expect(res.status()).toBe(201);
     expect(createArgs.data.notes).toBeNull();
@@ -161,7 +201,14 @@ test.describe('Optional fields default to null', () => {
 test.describe('Multi-route Nandini receipts', () => {
   test('availability sums quantities across routes for the same product', async ({ request }) => {
     ctx.mockPrisma.product.findMany.mockResolvedValue([
-      { id: 1, name: 'Toned 500ml', brandId: 1, brand: { id: 1, name: 'Nandini' }, costPrice: 22, unitsPerContainer: 20 },
+      {
+        id: 1,
+        name: 'Toned 500ml',
+        brandId: 1,
+        brand: { id: 1, name: 'Nandini' },
+        costPrice: 22,
+        unitsPerContainer: 20,
+      },
     ]);
     // groupBy returns one entry per (productId) — Prisma aggregates the rows
     ctx.mockPrisma.stockReceipt.groupBy.mockResolvedValue([
@@ -182,9 +229,14 @@ test.describe('Multi-route Nandini receipts', () => {
     expect(body.data[0].available).toBe(110);
   });
 
-  test('availability lists products that existed by the date, plus any received or dispatched on it', async ({ request }) => {
+  test('availability lists products that existed by the date, plus any received or dispatched on it', async ({
+    request,
+  }) => {
     let productArgs = null;
-    ctx.mockPrisma.product.findMany.mockImplementation(async (args) => { productArgs = args; return []; });
+    ctx.mockPrisma.product.findMany.mockImplementation(async (args) => {
+      productArgs = args;
+      return [];
+    });
     ctx.mockPrisma.stockReceipt.groupBy.mockResolvedValue([]);
     ctx.mockPrisma.stockDispatchItem.groupBy.mockResolvedValue([]);
 
@@ -199,13 +251,31 @@ test.describe('Multi-route Nandini receipts', () => {
     // end of 12 Nov in IST: a product created any time that IST day already existed
     expect(existedByThen.createdAt.lte.toISOString()).toBe('2026-11-12T18:29:59.999Z');
     expect(received).toEqual({ stockReceipts: { some: { receiptDate: new Date('2026-11-12') } } });
-    expect(dispatched).toEqual({ dispatchItems: { some: { dispatch: { dispatchDate: new Date('2026-11-12') } } } });
+    expect(dispatched).toEqual({
+      dispatchItems: { some: { dispatch: { dispatchDate: new Date('2026-11-12') } } },
+    });
   });
 
-  test('stock-summary aggregates same-product-multiple-routes into one product card', async ({ request }) => {
+  test('stock-summary aggregates same-product-multiple-routes into one product card', async ({
+    request,
+  }) => {
     ctx.mockPrisma.stockReceipt.findMany.mockResolvedValue([
-      { receiptDate: new Date('2026-04-30'), quantity: 100, unitPrice: 22, routeId: 1, product: { name: 'Toned', unitsPerContainer: 20, costPrice: 22, displayOrder: 0 }, brand: { name: 'Nandini' } },
-      { receiptDate: new Date('2026-04-30'), quantity: 50,  unitPrice: 22, routeId: 2, product: { name: 'Toned', unitsPerContainer: 20, costPrice: 22, displayOrder: 0 }, brand: { name: 'Nandini' } },
+      {
+        receiptDate: new Date('2026-04-30'),
+        quantity: 100,
+        unitPrice: 22,
+        routeId: 1,
+        product: { name: 'Toned', unitsPerContainer: 20, costPrice: 22, displayOrder: 0 },
+        brand: { name: 'Nandini' },
+      },
+      {
+        receiptDate: new Date('2026-04-30'),
+        quantity: 50,
+        unitPrice: 22,
+        routeId: 2,
+        product: { name: 'Toned', unitsPerContainer: 20, costPrice: 22, displayOrder: 0 },
+        brand: { name: 'Nandini' },
+      },
     ]);
     ctx.mockPrisma.stockDispatch.findMany.mockResolvedValue([]);
     ctx.mockPrisma.route.findMany.mockResolvedValue([
@@ -284,7 +354,9 @@ test.describe('Soft-delete filtering', () => {
       ctx.mockPrisma.productSellingPrice.findMany.mockResolvedValue([]);
     });
 
-    test('lists active products created by that IST day, plus any product bought on it', async ({ request }) => {
+    test('lists active products created by that IST day, plus any product bought on it', async ({
+      request,
+    }) => {
       let receiptArgs = null;
       let productArgs = null;
       ctx.mockPrisma.stockReceipt.findMany.mockImplementation(async (args) => {
@@ -293,10 +365,15 @@ test.describe('Soft-delete filtering', () => {
       });
       ctx.mockPrisma.product.findMany.mockImplementation(async (args) => {
         productArgs = args;
-        return [{ id: 7, name: 'Old', isActive: false, costPrice: 1 }, { id: 8, name: 'Live', isActive: true, costPrice: 1 }];
+        return [
+          { id: 7, name: 'Old', isActive: false, costPrice: 1 },
+          { id: 8, name: 'Live', isActive: true, costPrice: 1 },
+        ];
       });
 
-      const res = await request.get('/api/v1/products?brandId=3&date=2026-11-12', { headers: headers() });
+      const res = await request.get('/api/v1/products?brandId=3&date=2026-11-12', {
+        headers: headers(),
+      });
       expect(res.status()).toBe(200);
 
       expect(receiptArgs.where).toEqual({ receiptDate: new Date('2026-11-12'), brandId: 3 });
@@ -309,11 +386,13 @@ test.describe('Soft-delete filtering', () => {
       expect(boughtThen).toEqual({ id: { in: [7] } });
 
       const body = await res.json();
-      expect(body.data.find(p => p.id === 7).hasReceiptOnDate).toBe(true);
-      expect(body.data.find(p => p.id === 8).hasReceiptOnDate).toBe(false);
+      expect(body.data.find((p) => p.id === 7).hasReceiptOnDate).toBe(true);
+      expect(body.data.find((p) => p.id === 8).hasReceiptOnDate).toBe(false);
     });
 
-    test('a date with no receipts lists only products that already existed', async ({ request }) => {
+    test('a date with no receipts lists only products that already existed', async ({
+      request,
+    }) => {
       ctx.mockPrisma.stockReceipt.findMany.mockResolvedValue([]);
       let productArgs = null;
       ctx.mockPrisma.product.findMany.mockImplementation(async (args) => {
@@ -328,16 +407,23 @@ test.describe('Soft-delete filtering', () => {
 
     test('an unreadable stock receipt result is treated as no receipts', async ({ request }) => {
       ctx.mockPrisma.stockReceipt.findMany.mockResolvedValue(undefined);
-      ctx.mockPrisma.product.findMany.mockResolvedValue([{ id: 1, name: 'A', isActive: true, costPrice: 1 }]);
+      ctx.mockPrisma.product.findMany.mockResolvedValue([
+        { id: 1, name: 'A', isActive: true, costPrice: 1 },
+      ]);
       const res = await request.get('/api/v1/products?date=2026-11-12', { headers: headers() });
       expect(res.status()).toBe(200);
       expect((await res.json()).data[0].hasReceiptOnDate).toBe(false);
     });
 
-    test('a malformed date falls back to the plain active list (no receipt lookup)', async ({ request }) => {
+    test('a malformed date falls back to the plain active list (no receipt lookup)', async ({
+      request,
+    }) => {
       let productArgs = null;
       let receiptLookups = 0;
-      ctx.mockPrisma.stockReceipt.findMany.mockImplementation(async () => { receiptLookups += 1; return []; });
+      ctx.mockPrisma.stockReceipt.findMany.mockImplementation(async () => {
+        receiptLookups += 1;
+        return [];
+      });
       ctx.mockPrisma.product.findMany.mockImplementation(async (args) => {
         productArgs = args;
         return [];
@@ -354,7 +440,9 @@ test.describe('Soft-delete filtering', () => {
         productArgs = args;
         return [{ id: 1, name: 'A', isActive: false, costPrice: 1 }];
       });
-      const res = await request.get('/api/v1/products?all=true&date=2026-11-12', { headers: headers() });
+      const res = await request.get('/api/v1/products?all=true&date=2026-11-12', {
+        headers: headers(),
+      });
       expect(res.status()).toBe(200);
       expect(productArgs.where.OR).toBeUndefined();
       expect(productArgs.where.isActive).toBeUndefined();
@@ -373,14 +461,28 @@ test.describe('GET /routes?date= (date-aware list)', () => {
   test.beforeEach(() => {
     routeArgs = null;
     receiptArgs = null;
-    ctx.mockPrisma.route.findMany.mockImplementation(async (args) => { routeArgs = args; return [{ id: 4, routeNumber: 'R9', isActive: false }]; });
-    ctx.mockPrisma.stockReceipt.findMany.mockImplementation(async (args) => { receiptArgs = args; return [{ routeId: 4 }]; });
+    ctx.mockPrisma.route.findMany.mockImplementation(async (args) => {
+      routeArgs = args;
+      return [{ id: 4, routeNumber: 'R9', isActive: false }];
+    });
+    ctx.mockPrisma.stockReceipt.findMany.mockImplementation(async (args) => {
+      receiptArgs = args;
+      return [{ routeId: 4 }];
+    });
   });
 
-  test('lists active routes created by that IST day, plus any route stock came in on', async ({ request }) => {
-    const res = await request.get('/api/v1/routes?brandId=3&date=2026-11-12', { headers: headers() });
+  test('lists active routes created by that IST day, plus any route stock came in on', async ({
+    request,
+  }) => {
+    const res = await request.get('/api/v1/routes?brandId=3&date=2026-11-12', {
+      headers: headers(),
+    });
     expect(res.status()).toBe(200);
-    expect(receiptArgs.where).toEqual({ receiptDate: new Date('2026-11-12'), routeId: { not: 0 }, brandId: 3 });
+    expect(receiptArgs.where).toEqual({
+      receiptDate: new Date('2026-11-12'),
+      routeId: { not: 0 },
+      brandId: 3,
+    });
     expect(routeArgs.where.brandId).toBe(3);
     expect(routeArgs.where.isActive).toBeUndefined();
     const [activeByThen, receivedThen] = routeArgs.where.OR;
@@ -396,16 +498,21 @@ test.describe('GET /routes?date= (date-aware list)', () => {
     expect(routeArgs.where.brandId).toBeUndefined();
   });
 
-  test('an unreadable result from the receipt lookup is treated as no receipts', async ({ request }) => {
+  test('an unreadable result from the receipt lookup is treated as no receipts', async ({
+    request,
+  }) => {
     ctx.mockPrisma.stockReceipt.findMany.mockResolvedValue(undefined);
     const res = await request.get('/api/v1/routes?date=2026-11-12', { headers: headers() });
     expect(res.status()).toBe(200);
     expect(routeArgs.where.OR[1]).toEqual({ id: { in: [] } });
   });
 
-  test('no date, or a malformed one: the active routes, with no receipt lookup', async ({ request }) => {
+  test('no date, or a malformed one: the active routes, with no receipt lookup', async ({
+    request,
+  }) => {
     for (const q of ['', '?date=12-11-2026']) {
-      routeArgs = null; receiptArgs = null;
+      routeArgs = null;
+      receiptArgs = null;
       const res = await request.get(`/api/v1/routes${q}`, { headers: headers() });
       expect(res.status()).toBe(200);
       expect(routeArgs.where).toEqual({ isActive: true });
@@ -414,7 +521,9 @@ test.describe('GET /routes?date= (date-aware list)', () => {
   });
 
   test('a bad brand id is refused before anything is queried', async ({ request }) => {
-    const res = await request.get('/api/v1/routes?brandId=abc&date=2026-11-12', { headers: headers() });
+    const res = await request.get('/api/v1/routes?brandId=abc&date=2026-11-12', {
+      headers: headers(),
+    });
     expect(res.status()).toBe(400);
     expect(routeArgs).toBeNull();
   });
@@ -431,47 +540,91 @@ test.describe('GET /reports/daily-dispatch product columns follow the date', () 
     ctx.mockPrisma.stockDispatch.findMany.mockResolvedValue([]);
     ctx.mockPrisma.category.findMany.mockResolvedValue([]);
     ctx.mockPrisma.salesperson.findMany.mockResolvedValue([]);
-    ctx.mockPrisma.product.findMany.mockImplementation(async (args) => { productArgs = args; return []; });
+    ctx.mockPrisma.product.findMany.mockImplementation(async (args) => {
+      productArgs = args;
+      return [];
+    });
   });
 
-  test('columns: dispatchable products created by that day, or anything dispatched on it', async ({ request }) => {
-    const res = await request.get('/api/v1/reports/daily-dispatch?date=2026-11-12', { headers: headers() });
+  test('columns: dispatchable products created by that day, or anything dispatched on it', async ({
+    request,
+  }) => {
+    const res = await request.get('/api/v1/reports/daily-dispatch?date=2026-11-12', {
+      headers: headers(),
+    });
     expect(res.status()).toBe(200);
     expect(productArgs.where.brand).toEqual({ isActive: true });
     expect(productArgs.where.isActive).toBeUndefined();
     const [dispatchable, dispatched, ...more] = productArgs.where.OR;
-    expect(dispatchable).toMatchObject({ isActive: true, showInStockReceipt: true, salespersonEnabled: true });
+    expect(dispatchable).toMatchObject({
+      isActive: true,
+      showInStockReceipt: true,
+      salespersonEnabled: true,
+    });
     expect(dispatchable.createdAt.lte.toISOString()).toBe('2026-11-12T18:29:59.999Z');
-    expect(dispatched).toEqual({ dispatchItems: { some: { dispatch: { dispatchDate: new Date('2026-11-12') } } } });
+    expect(dispatched).toEqual({
+      dispatchItems: { some: { dispatch: { dispatchDate: new Date('2026-11-12') } } },
+    });
     expect(more).toEqual([]); // receipts only count for the stock balance view
   });
 
-  test('"no entry" rows are only for active salespeople who had joined by that IST day', async ({ request }) => {
+  test('"no entry" rows are only for active salespeople who had joined by that IST day', async ({
+    request,
+  }) => {
     let spArgs = null;
-    ctx.mockPrisma.salesperson.findMany.mockImplementation(async (args) => { spArgs = args; return []; });
-    const res = await request.get('/api/v1/reports/daily-dispatch?date=2026-11-12', { headers: headers() });
+    ctx.mockPrisma.salesperson.findMany.mockImplementation(async (args) => {
+      spArgs = args;
+      return [];
+    });
+    const res = await request.get('/api/v1/reports/daily-dispatch?date=2026-11-12', {
+      headers: headers(),
+    });
     expect(res.status()).toBe(200);
     expect(spArgs.where.isActive).toBe(true);
     expect(spArgs.where.createdAt.lte.toISOString()).toBe('2026-11-12T18:29:59.999Z');
   });
 
-  test('includeReceipts=1 also lists any product received on the date, active or not', async ({ request }) => {
-    const res = await request.get('/api/v1/reports/daily-dispatch?date=2026-11-12&includeReceipts=1', { headers: headers() });
+  test('includeReceipts=1 also lists any product received on the date, active or not', async ({
+    request,
+  }) => {
+    const res = await request.get(
+      '/api/v1/reports/daily-dispatch?date=2026-11-12&includeReceipts=1',
+      { headers: headers() }
+    );
     expect(res.status()).toBe(200);
     expect(productArgs.where.OR).toHaveLength(3);
-    expect(productArgs.where.OR[2]).toEqual({ stockReceipts: { some: { receiptDate: new Date('2026-11-12') } } });
+    expect(productArgs.where.OR[2]).toEqual({
+      stockReceipts: { some: { receiptDate: new Date('2026-11-12') } },
+    });
   });
 
-  test('a dispatched product that is disabled since keeps its quantities in the rows and totals', async ({ request }) => {
+  test('a dispatched product that is disabled since keeps its quantities in the rows and totals', async ({
+    request,
+  }) => {
     ctx.mockPrisma.product.findMany.mockResolvedValue([
-      { id: 5, brandId: 1, name: 'Retired', category: null, displayOrder: 0, unitsPerContainer: null, brand: { id: 1, name: 'B', displayOrder: 0 } },
+      {
+        id: 5,
+        brandId: 1,
+        name: 'Retired',
+        category: null,
+        displayOrder: 0,
+        unitsPerContainer: null,
+        brand: { id: 1, name: 'B', displayOrder: 0 },
+      },
     ]);
-    ctx.mockPrisma.stockDispatch.findMany.mockResolvedValue([{
-      id: 9, isSubmitted: true, isAdminUnlocked: false, totalAmount: 10,
-      salesperson: { id: 2, name: 'Sp' },
-      items: [{ productId: 5, quantity: 2, unitPrice: 5, product: { id: 5, brandId: 1 } }],
-    }]);
-    const res = await request.get('/api/v1/reports/daily-dispatch?date=2026-11-12', { headers: headers() });
+    ctx.mockPrisma.stockDispatch.findMany.mockResolvedValue([
+      {
+        id: 9,
+        isSubmitted: true,
+        isAdminUnlocked: false,
+        totalAmount: 10,
+        salesperson: { id: 2, name: 'Sp' },
+        items: [{ productId: 5, quantity: 2, unitPrice: 5, product: { id: 5, brandId: 1 } }],
+      },
+    ]);
+    const res = await request.get('/api/v1/reports/daily-dispatch?date=2026-11-12', {
+      headers: headers(),
+    });
     expect(res.status()).toBe(200);
     const body = (await res.json()).data;
     expect(body.rows[0].items['5'].qty).toBe(2);
@@ -485,10 +638,19 @@ test.describe('GET /reports/daily-dispatch product columns follow the date', () 
 test.describe('Idempotent unlock/lock', () => {
   test('unlocking an already-unlocked dispatch is a no-op (still 200)', async ({ request }) => {
     ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({
-      id: 1, salespersonId: 1, dispatchDate: new Date('2026-04-30'),
-      isSubmitted: false, isAdminUnlocked: true, totalAmount: 100,
+      id: 1,
+      salespersonId: 1,
+      dispatchDate: new Date('2026-04-30'),
+      isSubmitted: false,
+      isAdminUnlocked: true,
+      totalAmount: 100,
     });
-    ctx.mockPrisma.stockDispatch.update.mockResolvedValue({ id: 1, isSubmitted: false, isAdminUnlocked: true, adminUnlockedAt: new Date() });
+    ctx.mockPrisma.stockDispatch.update.mockResolvedValue({
+      id: 1,
+      isSubmitted: false,
+      isAdminUnlocked: true,
+      adminUnlockedAt: new Date(),
+    });
 
     const res = await request.patch('/api/v1/dispatches/1/unlock', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
@@ -498,10 +660,18 @@ test.describe('Idempotent unlock/lock', () => {
 
   test('locking an already-locked dispatch is a no-op (still 200)', async ({ request }) => {
     ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({
-      id: 1, salespersonId: 1, dispatchDate: new Date('2026-04-30'),
-      isSubmitted: true, isAdminUnlocked: false, totalAmount: 100,
+      id: 1,
+      salespersonId: 1,
+      dispatchDate: new Date('2026-04-30'),
+      isSubmitted: true,
+      isAdminUnlocked: false,
+      totalAmount: 100,
     });
-    ctx.mockPrisma.stockDispatch.update.mockResolvedValue({ id: 1, isSubmitted: true, isAdminUnlocked: false });
+    ctx.mockPrisma.stockDispatch.update.mockResolvedValue({
+      id: 1,
+      isSubmitted: true,
+      isAdminUnlocked: false,
+    });
 
     const res = await request.patch('/api/v1/dispatches/1/lock', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },

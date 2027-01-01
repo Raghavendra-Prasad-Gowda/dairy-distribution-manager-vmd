@@ -17,7 +17,9 @@ test.describe('health probes', () => {
     expect(body.status).toBe('ok');
   });
 
-  test('GET /health reports the build identity (version, commit, builtAt) and nothing secret', async ({ request }) => {
+  test('GET /health reports the build identity (version, commit, builtAt) and nothing secret', async ({
+    request,
+  }) => {
     const res = await request.get('/health');
     const body = await res.json();
     expect(body).toHaveProperty('version');

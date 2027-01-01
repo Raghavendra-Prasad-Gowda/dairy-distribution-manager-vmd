@@ -80,7 +80,9 @@ test.describe('GET /api/v1/products/salesperson-global', () => {
     expect(body.data[1]).toHaveProperty('salespersonEnabled', false);
   });
 
-  test('response shape includes all required fields for global settings UI', async ({ request }) => {
+  test('response shape includes all required fields for global settings UI', async ({
+    request,
+  }) => {
     ctx.mockPrisma.product.findMany.mockResolvedValue([GLOBAL_PRODUCT]);
     ctx.mockPrisma.category.findMany.mockResolvedValue([]);
 
@@ -147,7 +149,9 @@ test.describe('GET /api/v1/products/salesperson-global — display order fields'
     expect(product).toHaveProperty('categoryDisplayOrder', 5);
   });
 
-  test('categoryDisplayOrder defaults to 999 when no matching category exists', async ({ request }) => {
+  test('categoryDisplayOrder defaults to 999 when no matching category exists', async ({
+    request,
+  }) => {
     ctx.mockPrisma.product.findMany.mockResolvedValue([PRODUCT_WITH_ORDER]);
     // No category row for brandId=1 + 'Milk'
     ctx.mockPrisma.category.findMany.mockResolvedValue([
@@ -163,14 +167,21 @@ test.describe('GET /api/v1/products/salesperson-global — display order fields'
     expect(product).toHaveProperty('categoryDisplayOrder', 999);
   });
 
-  test('categoryDisplayOrder is keyed by brandId+category so products in same-named category of different brands get their own order', async ({ request }) => {
+  test('categoryDisplayOrder is keyed by brandId+category so products in same-named category of different brands get their own order', async ({
+    request,
+  }) => {
     const BRAND1_MILK = { ...PRODUCT_WITH_ORDER, id: 11, brandId: 1, category: 'Milk' };
     const BRAND2_MILK = {
-      id: 12, name: 'Jersey Full Cream 1L', brandId: 2,
+      id: 12,
+      name: 'Jersey Full Cream 1L',
+      brandId: 2,
       brand: { id: 2, name: 'Jersey', displayOrder: 2 },
-      category: 'Milk', displayOrder: 1,
-      salespersonEnabled: true, salespersonDefaultPrice: '60.00',
-      costPrice: '40.00', sellingPrice: '55.00',
+      category: 'Milk',
+      displayOrder: 1,
+      salespersonEnabled: true,
+      salespersonDefaultPrice: '60.00',
+      costPrice: '40.00',
+      sellingPrice: '55.00',
     };
 
     ctx.mockPrisma.product.findMany.mockResolvedValue([BRAND1_MILK, BRAND2_MILK]);
@@ -185,8 +196,8 @@ test.describe('GET /api/v1/products/salesperson-global — display order fields'
 
     expect(res.status()).toBe(200);
     const data = (await res.json()).data;
-    const brand1 = data.find(p => p.brandId === 1);
-    const brand2 = data.find(p => p.brandId === 2);
+    const brand1 = data.find((p) => p.brandId === 1);
+    const brand2 = data.find((p) => p.brandId === 2);
     expect(brand1.categoryDisplayOrder).toBe(2);
     expect(brand2.categoryDisplayOrder).toBe(7);
   });
@@ -196,9 +207,7 @@ test.describe('GET /api/v1/products/salesperson-global — display order fields'
 
 test.describe('PATCH /api/v1/products/salesperson-global', () => {
   const validPayload = () => ({
-    products: [
-      { productId: 1, isEnabled: true, defaultPrice: 50 },
-    ],
+    products: [{ productId: 1, isEnabled: true, defaultPrice: 50 }],
   });
 
   test('returns 403 when no token provided (unauthenticated)', async ({ request }) => {
@@ -285,9 +294,7 @@ test.describe('PATCH /api/v1/products/salesperson-global', () => {
 
   test('returns 200 when admin updates default price only', async ({ request }) => {
     ctx.mockPrisma.salesperson.findMany.mockResolvedValue([{ id: 1 }, { id: 2 }]);
-    ctx.mockPrisma.$transaction.mockResolvedValue([
-      { id: 1, salespersonDefaultPrice: '55.00' },
-    ]);
+    ctx.mockPrisma.$transaction.mockResolvedValue([{ id: 1, salespersonDefaultPrice: '55.00' }]);
 
     const res = await request.patch('/api/v1/products/salesperson-global', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
@@ -303,9 +310,7 @@ test.describe('PATCH /api/v1/products/salesperson-global', () => {
 
   test('returns 200 when admin disables product (does not require price)', async ({ request }) => {
     ctx.mockPrisma.salesperson.findMany.mockResolvedValue([{ id: 1 }, { id: 2 }]);
-    ctx.mockPrisma.$transaction.mockResolvedValue([
-      { id: 2, salespersonEnabled: false },
-    ]);
+    ctx.mockPrisma.$transaction.mockResolvedValue([{ id: 2, salespersonEnabled: false }]);
 
     const res = await request.patch('/api/v1/products/salesperson-global', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
@@ -350,15 +355,13 @@ test.describe('PATCH /api/v1/products/salesperson-global', () => {
       return { id: args.where.id };
     });
     ctx.mockPrisma.$transaction.mockImplementation(async (ops) => {
-      return ops.map(op => op); // return updated product
+      return ops.map((op) => op); // return updated product
     });
 
     const res = await request.patch('/api/v1/products/salesperson-global', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
       data: {
-        products: [
-          { productId: 1, isEnabled: true, defaultPrice: 60 },
-        ],
+        products: [{ productId: 1, isEnabled: true, defaultPrice: 60 }],
       },
     });
 
@@ -367,11 +370,7 @@ test.describe('PATCH /api/v1/products/salesperson-global', () => {
 
   test('response message shows count of updated products', async ({ request }) => {
     ctx.mockPrisma.salesperson.findMany.mockResolvedValue([{ id: 1 }, { id: 2 }]);
-    ctx.mockPrisma.$transaction.mockResolvedValue([
-      { id: 1 },
-      { id: 2 },
-      { id: 3 },
-    ]);
+    ctx.mockPrisma.$transaction.mockResolvedValue([{ id: 1 }, { id: 2 }, { id: 3 }]);
 
     const res = await request.patch('/api/v1/products/salesperson-global', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
@@ -397,7 +396,12 @@ test.describe('PATCH /api/v1/products/salesperson-global', () => {
     // "defaultPrice omitted, fall back to info.salespersonDefaultPrice"
     // branch are exercised.
     ctx.mockPrisma.product.findMany.mockResolvedValue([
-      { id: 1, name: 'Toned Milk 500ml', salespersonDefaultPrice: '42.00', brand: { name: 'Nandini' } },
+      {
+        id: 1,
+        name: 'Toned Milk 500ml',
+        salespersonDefaultPrice: '42.00',
+        brand: { name: 'Nandini' },
+      },
     ]);
 
     const res = await request.patch('/api/v1/products/salesperson-global', {

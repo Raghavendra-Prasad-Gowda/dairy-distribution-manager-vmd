@@ -14,51 +14,51 @@ const as = (token) => ({ headers: { Authorization: `Bearer ${token}` }, data: {}
 
 // [method, path] — every Dairy module / product edit / price edit / P&L endpoint.
 const REFUSED = [
-  ['get',    '/api/v1/dairy-balance'],
-  ['get',    '/api/v1/dairy-balance/1'],
-  ['get',    '/api/v1/dairy-balance/route-breakdown'],
-  ['get',    '/api/v1/dairy-payments'],
-  ['post',   '/api/v1/dairy-payments'],
-  ['put',    '/api/v1/dairy-payments/1'],
+  ['get', '/api/v1/dairy-balance'],
+  ['get', '/api/v1/dairy-balance/1'],
+  ['get', '/api/v1/dairy-balance/route-breakdown'],
+  ['get', '/api/v1/dairy-payments'],
+  ['post', '/api/v1/dairy-payments'],
+  ['put', '/api/v1/dairy-payments/1'],
   ['delete', '/api/v1/dairy-payments/1'],
-  ['get',    '/api/v1/dairy-payments/lock'],
-  ['put',    '/api/v1/dairy-payments/lock'],
-  ['post',   '/api/v1/dairy-payments/bulk-topup'],
-  ['post',   '/api/v1/dairy-deposit-topups/bulk'],
-  ['get',    '/api/v1/stock-receipts'],
-  ['get',    '/api/v1/stock-receipts/lock'],
-  ['put',    '/api/v1/stock-receipts/lock'],
-  ['post',   '/api/v1/stock-receipts/submit'],
-  ['post',   '/api/v1/stock-receipts/bulk'],
-  ['get',    '/api/v1/reports/profit-loss'],
-  ['post',   '/api/v1/pin/verify-pl'],
-  ['get',    '/api/v1/reports/dairy-statement'],
-  ['get',    '/api/v1/reports/stock-summary'],
-  ['get',    '/api/v1/reports/deposit-summary'],
-  ['post',   '/api/v1/products'],
-  ['put',    '/api/v1/products/1'],
+  ['get', '/api/v1/dairy-payments/lock'],
+  ['put', '/api/v1/dairy-payments/lock'],
+  ['post', '/api/v1/dairy-payments/bulk-topup'],
+  ['post', '/api/v1/dairy-deposit-topups/bulk'],
+  ['get', '/api/v1/stock-receipts'],
+  ['get', '/api/v1/stock-receipts/lock'],
+  ['put', '/api/v1/stock-receipts/lock'],
+  ['post', '/api/v1/stock-receipts/submit'],
+  ['post', '/api/v1/stock-receipts/bulk'],
+  ['get', '/api/v1/reports/profit-loss'],
+  ['post', '/api/v1/pin/verify-pl'],
+  ['get', '/api/v1/reports/dairy-statement'],
+  ['get', '/api/v1/reports/stock-summary'],
+  ['get', '/api/v1/reports/deposit-summary'],
+  ['post', '/api/v1/products'],
+  ['put', '/api/v1/products/1'],
   ['delete', '/api/v1/products/1'],
-  ['patch',  '/api/v1/products/reorder'],
-  ['patch',  '/api/v1/products/salesperson-global'],
+  ['patch', '/api/v1/products/reorder'],
+  ['patch', '/api/v1/products/salesperson-global'],
   ['delete', '/api/v1/products/1/salesperson-prices'],
-  ['post',   '/api/v1/salespeople/1/prices/bulk'],
-  ['post',   '/api/v1/salespeople/1/prices/copy-from/2'],
-  ['post',   '/api/v1/salespeople/bulk-update'],
-  ['post',   '/api/v1/salespeople/1/products/bulk'],
-  ['post',   '/api/v1/salespeople/products/bulk-update'],
-  ['post',   '/api/v1/brands/1/copy-products'],
-  ['post',   '/api/v1/salespeople'],
-  ['put',    '/api/v1/salespeople/1'],
-  ['put',    '/api/v1/salespeople/reorder'],
+  ['post', '/api/v1/salespeople/1/prices/bulk'],
+  ['post', '/api/v1/salespeople/1/prices/copy-from/2'],
+  ['post', '/api/v1/salespeople/bulk-update'],
+  ['post', '/api/v1/salespeople/1/products/bulk'],
+  ['post', '/api/v1/salespeople/products/bulk-update'],
+  ['post', '/api/v1/brands/1/copy-products'],
+  ['post', '/api/v1/salespeople'],
+  ['put', '/api/v1/salespeople/1'],
+  ['put', '/api/v1/salespeople/reorder'],
   ['delete', '/api/v1/salespeople/1'],
-  ['put',    '/api/v1/brands/1'],
-  ['patch',  '/api/v1/brands/reorder'],
-  ['post',   '/api/v1/categories'],
-  ['put',    '/api/v1/categories/1'],
+  ['put', '/api/v1/brands/1'],
+  ['patch', '/api/v1/brands/reorder'],
+  ['post', '/api/v1/categories'],
+  ['put', '/api/v1/categories/1'],
   ['delete', '/api/v1/categories/1'],
-  ['patch',  '/api/v1/categories/reorder'],
-  ['post',   '/api/v1/routes'],
-  ['put',    '/api/v1/routes/1'],
+  ['patch', '/api/v1/categories/reorder'],
+  ['post', '/api/v1/routes'],
+  ['put', '/api/v1/routes/1'],
   ['delete', '/api/v1/routes/1'],
 ];
 
@@ -71,7 +71,11 @@ test.describe('accountant — refused', () => {
   }
 
   test('superadmin-only endpoints stay refused', async ({ request }) => {
-    for (const [method, path] of [['get', '/api/v1/admin-users'], ['post', '/api/v1/brands'], ['put', '/api/v1/pin/update']]) {
+    for (const [method, path] of [
+      ['get', '/api/v1/admin-users'],
+      ['post', '/api/v1/brands'],
+      ['put', '/api/v1/pin/update'],
+    ]) {
       const res = await request[method](path, as(makeAccountantToken()));
       expect(res.status(), path).toBe(403);
     }
@@ -87,7 +91,10 @@ test.describe('accountant — still allowed', () => {
 
   test('GET /brands?includeInactive=true is honoured for the accountant', async ({ request }) => {
     let where;
-    ctx.mockPrisma.brand.findMany.mockImplementation(async (args) => { where = args.where; return []; });
+    ctx.mockPrisma.brand.findMany.mockImplementation(async (args) => {
+      where = args.where;
+      return [];
+    });
     await request.get('/api/v1/brands?includeInactive=true', as(makeAccountantToken()));
     expect(where).toEqual({ isArchived: false });
   });
@@ -101,7 +108,11 @@ test.describe('accountant — still allowed', () => {
 test.describe('accountant — admin user management', () => {
   test('createAdminUser schema accepts role "accountant"', async () => {
     const { schemas } = require('../../utils/validate');
-    const r = schemas.createAdminUser.safeParse({ username: 'acct01', password: 'Str0ng!Passw0rd', role: 'accountant' });
+    const r = schemas.createAdminUser.safeParse({
+      username: 'acct01',
+      password: 'Str0ng!Passw0rd',
+      role: 'accountant',
+    });
     expect(r.success).toBe(true);
   });
 });
@@ -111,7 +122,7 @@ test.describe('accountant — admin user management', () => {
 const { getIndiaDateStr, getIndiaTomorrowStr, isUnlockActive } = require('../../utils/dateUtils');
 const { mockDairyCascade } = require('../helpers/mock-cascade');
 const TODAY = getIndiaDateStr();
-const PAST  = '2020-01-01';
+const PAST = '2020-01-01';
 
 test.describe('accountant — dispatch lock/unlock only for today', () => {
   const dispatch = (date) => ({ id: 5, salespersonId: 1, dispatchDate: new Date(date) });
@@ -146,29 +157,45 @@ test.describe('accountant — dispatch lock/unlock only for today', () => {
 });
 
 test.describe('admin — stock receipt lock and past dates', () => {
-  const body = (date) => ({ brandId: 1, date, items: [{ productId: 1, quantity: 5, unitPrice: 10 }] });
+  const body = (date) => ({
+    brandId: 1,
+    date,
+    items: [{ productId: 1, quantity: 5, unitPrice: 10 }],
+  });
   test.beforeEach(() => {
     mockDairyCascade(ctx.mockPrisma);
     ctx.mockPrisma.product.findMany.mockResolvedValue([{ id: 1, unitsPerContainer: null }]);
   });
 
-  test('unlocking tomorrow removes the row, so it does not expire at midnight', async ({ request }) => {
+  test('unlocking tomorrow removes the row, so it does not expire at midnight', async ({
+    request,
+  }) => {
     const writes = [];
-    ctx.mockPrisma.stockReceiptLock.upsert.mockImplementation(async () => { writes.push('upsert'); });
-    ctx.mockPrisma.stockReceiptLock.deleteMany.mockImplementation(async () => { writes.push('delete'); });
+    ctx.mockPrisma.stockReceiptLock.upsert.mockImplementation(async () => {
+      writes.push('upsert');
+    });
+    ctx.mockPrisma.stockReceiptLock.deleteMany.mockImplementation(async () => {
+      writes.push('delete');
+    });
     const res = await request.put('/api/v1/stock-receipts/lock', {
-      headers: { Authorization: `Bearer ${makeAuthToken()}` }, data: { brandId: 1, date: getIndiaTomorrowStr(), locked: false },
+      headers: { Authorization: `Bearer ${makeAuthToken()}` },
+      data: { brandId: 1, date: getIndiaTomorrowStr(), locked: false },
     });
     expect(res.status()).toBe(200);
     expect(writes).toEqual(['delete']);
   });
   test('admin unlock writes a row for today and for a past date', async ({ request }) => {
     const writes = [];
-    ctx.mockPrisma.stockReceiptLock.upsert.mockImplementation(async () => { writes.push('upsert'); });
-    ctx.mockPrisma.stockReceiptLock.deleteMany.mockImplementation(async () => { writes.push('delete'); });
+    ctx.mockPrisma.stockReceiptLock.upsert.mockImplementation(async () => {
+      writes.push('upsert');
+    });
+    ctx.mockPrisma.stockReceiptLock.deleteMany.mockImplementation(async () => {
+      writes.push('delete');
+    });
     for (const date of [TODAY, PAST]) {
       const res = await request.put('/api/v1/stock-receipts/lock', {
-        headers: { Authorization: `Bearer ${makeAuthToken()}` }, data: { brandId: 1, date, locked: false },
+        headers: { Authorization: `Bearer ${makeAuthToken()}` },
+        data: { brandId: 1, date, locked: false },
       });
       expect(res.status()).toBe(200);
     }
@@ -176,7 +203,8 @@ test.describe('admin — stock receipt lock and past dates', () => {
   });
   test('admin may still save a past date', async ({ request }) => {
     const res = await request.post('/api/v1/stock-receipts/bulk', {
-      headers: { Authorization: `Bearer ${makeAuthToken()}` }, data: body(PAST),
+      headers: { Authorization: `Bearer ${makeAuthToken()}` },
+      data: body(PAST),
     });
     expect(res.status()).toBe(200);
   });
@@ -186,7 +214,7 @@ test.describe('accountant — remaining past-data controls', () => {
   const tok = () => ({ Authorization: `Bearer ${makeAccountantToken()}` });
 
   for (const [method, path] of [
-    ['post',   '/api/v1/salesperson-payments/bulk-topup'],
+    ['post', '/api/v1/salesperson-payments/bulk-topup'],
     ['delete', '/api/v1/bills/1'],
     ['delete', '/api/v1/dispatches/finalize-day'],
   ]) {
@@ -195,32 +223,42 @@ test.describe('accountant — remaining past-data controls', () => {
       expect(res.status()).toBe(403);
     });
     test(`${method.toUpperCase()} ${path} passes the role gate for admin`, async ({ request }) => {
-      const res = await request[method](path, { headers: { Authorization: `Bearer ${makeAuthToken()}` }, data: {} });
+      const res = await request[method](path, {
+        headers: { Authorization: `Bearer ${makeAuthToken()}` },
+        data: {},
+      });
       expect(res.status()).not.toBe(403);
     });
   }
 
   test('backdated salesperson collection → 403 for accountant', async ({ request }) => {
     const res = await request.post('/api/v1/salesperson-payments', {
-      headers: tok(), data: { salespersonId: 1, paymentDate: PAST, amount: 10, paymentMode: 'Cash' },
+      headers: tok(),
+      data: { salespersonId: 1, paymentDate: PAST, amount: 10, paymentMode: 'Cash' },
     });
     expect(res.status()).toBe(403);
   });
   test('backdated payment passes the date gate for admin', async ({ request }) => {
     const res = await request.post('/api/v1/dairy-payments', {
-      headers: { Authorization: `Bearer ${makeAuthToken()}` }, data: { brandId: 1, paymentDate: PAST, amount: 10, paymentMode: 'Cash' },
+      headers: { Authorization: `Bearer ${makeAuthToken()}` },
+      data: { brandId: 1, paymentDate: PAST, amount: 10, paymentMode: 'Cash' },
     });
     expect(res.status()).not.toBe(403);
   });
 
   test('creating a past-dated dispatch → 403 for accountant', async ({ request }) => {
     const res = await request.post('/api/v1/dispatches', {
-      headers: tok(), data: { salespersonId: 1, dispatchDate: PAST, items: [] },
+      headers: tok(),
+      data: { salespersonId: 1, dispatchDate: PAST, items: [] },
     });
     expect(res.status()).toBe(403);
   });
   test('deleting a past-dated dispatch → 403 for accountant', async ({ request }) => {
-    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({ id: 5, salespersonId: 1, dispatchDate: new Date(PAST) });
+    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({
+      id: 5,
+      salespersonId: 1,
+      dispatchDate: new Date(PAST),
+    });
     const res = await request.delete('/api/v1/dispatches/5', { headers: tok() });
     expect(res.status()).toBe(403);
   });
@@ -233,7 +271,7 @@ test.describe('admin unlocks expire at midnight IST', () => {
     ['2026-03-10T10:00:00', '2026-03-11T00:00:00', false],
     ['2026-03-10T23:59:59', '2026-03-11T00:00:00', false],
     ['2026-03-11T00:00:00', '2026-03-11T23:59:59', true],
-]) {
+  ]) {
     test(`unlocked ${unlockedAt}, read ${now} → ${open ? 'open' : 'locked'}`, () => {
       expect(isUnlockActive(ist(unlockedAt), ist(now))).toBe(open);
     });
@@ -245,9 +283,14 @@ test.describe('accountant after the day is finalized', () => {
   test('cannot save or unlock today → 403', async ({ request }) => {
     const headers = { Authorization: `Bearer ${makeAccountantToken()}` };
     ctx.mockPrisma.dispatchDayFinalization.findUnique.mockResolvedValue({ id: 1 });
-    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({ id: 1, salespersonId: 1, dispatchDate: new Date(getIndiaDateStr()) });
+    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({
+      id: 1,
+      salespersonId: 1,
+      dispatchDate: new Date(getIndiaDateStr()),
+    });
     const save = await request.post('/api/v1/dispatches', {
-      headers, data: { salespersonId: 1, dispatchDate: getIndiaDateStr(), items: [] },
+      headers,
+      data: { salespersonId: 1, dispatchDate: getIndiaDateStr(), items: [] },
     });
     const unlock = await request.patch('/api/v1/dispatches/1/unlock', { headers });
     expect(save.status()).toBe(403);
@@ -255,20 +298,31 @@ test.describe('accountant after the day is finalized', () => {
   });
 });
 
-
 test.describe('accountant — collection lock', () => {
   const headers = () => ({ Authorization: `Bearer ${makeAccountantToken()}` });
-  const row = (createdBy = 'acct') => ({ id: 1, salespersonId: 1, paymentDate: new Date(TODAY), amount: 100, createdBy });
+  const row = (createdBy = 'acct') => ({
+    id: 1,
+    salespersonId: 1,
+    paymentDate: new Date(TODAY),
+    amount: 100,
+    createdBy,
+  });
 
   test.beforeEach(() => {
     ctx.mockPrisma.adminUser.findUnique.mockResolvedValue({ username: 'acct' });
-    ctx.mockPrisma.salespersonPaymentLock.findUnique.mockResolvedValue({ isLocked: true, changedAt: new Date() });
+    ctx.mockPrisma.salespersonPaymentLock.findUnique.mockResolvedValue({
+      isLocked: true,
+      changedAt: new Date(),
+    });
     ctx.mockPrisma.salespersonPayment.findUnique.mockResolvedValue(row());
   });
 
   test('a locked date refuses record, edit and delete', async ({ request }) => {
     const data = { paymentDate: TODAY, amount: 10, paymentMode: 'Cash' };
-    const post = await request.post('/api/v1/salesperson-payments', { headers: headers(), data: { ...data, salespersonId: 1 } });
+    const post = await request.post('/api/v1/salesperson-payments', {
+      headers: headers(),
+      data: { ...data, salespersonId: 1 },
+    });
     const put = await request.put('/api/v1/salesperson-payments/1', { headers: headers(), data });
     const del = await request.delete('/api/v1/salesperson-payments/1', { headers: headers() });
     expect([post.status(), put.status(), del.status()]).toEqual([403, 403, 403]);

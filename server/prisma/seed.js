@@ -29,7 +29,7 @@ async function syncSuperAdmin(prisma, username, password) {
     if (sameName.role !== 'superadmin') {
       throw new Error(
         `SUPERADMIN_USERNAME "${username}" already belongs to a ${sameName.role} account. ` +
-        'Set SUPERADMIN_USERNAME to the superadmin\'s own username (or remove the variable) and redeploy.'
+          "Set SUPERADMIN_USERNAME to the superadmin's own username (or remove the variable) and redeploy."
       );
     }
     await prisma.adminUser.update({ where: { id: sameName.id }, data: { passwordHash } });
@@ -42,7 +42,10 @@ async function syncSuperAdmin(prisma, username, password) {
     orderBy: { id: 'asc' }, // deterministic: never depends on physical row order
   });
   if (firstSuperAdmin) {
-    await prisma.adminUser.update({ where: { id: firstSuperAdmin.id }, data: { username, passwordHash } });
+    await prisma.adminUser.update({
+      where: { id: firstSuperAdmin.id },
+      data: { username, passwordHash },
+    });
     logger.info('Renamed superadmin and synced credentials from env vars', { username });
   } else {
     await prisma.adminUser.create({ data: { username, passwordHash, role: 'superadmin' } });
@@ -92,7 +95,9 @@ async function seedFoundationData(externalPrisma) {
 
   // ─── P&L PIN gate toggle (AppSettings table) ──────────────────────────────
   // Default: enabled. The superadmin can toggle this off via the UI.
-  const existingPlPinSetting = await prisma.appSettings.findUnique({ where: { key: 'pl_pin_enabled' } });
+  const existingPlPinSetting = await prisma.appSettings.findUnique({
+    where: { key: 'pl_pin_enabled' },
+  });
   if (!existingPlPinSetting) {
     await prisma.appSettings.create({ data: { key: 'pl_pin_enabled', value: 'true' } });
     logger.info('Seeded pl_pin_enabled = true (default on)');
@@ -104,6 +109,9 @@ module.exports = { seedFoundationData, syncSuperAdmin };
 // Allow running standalone: node prisma/seed.js
 if (require.main === module) {
   seedFoundationData()
-    .catch((e) => { logger.error('Seed failed', { message: e.message, stack: e.stack }); process.exit(1); })
+    .catch((e) => {
+      logger.error('Seed failed', { message: e.message, stack: e.stack });
+      process.exit(1);
+    })
     .finally(() => defaultPrisma.$disconnect());
 }

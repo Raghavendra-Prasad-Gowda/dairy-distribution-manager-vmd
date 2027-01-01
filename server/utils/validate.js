@@ -25,8 +25,7 @@ const todayOrLaterDateString = (msg = 'Effective date must be today or later') =
 // can't be bypassed by calling the API directly.
 const notBeyondTomorrowDateString = (
   msg = 'You can only enter stock for today or tomorrow. Please pick an earlier date.'
-) =>
-  dateString().refine((v) => v <= getIndiaTomorrowStr(), { message: msg });
+) => dateString().refine((v) => v <= getIndiaTomorrowStr(), { message: msg });
 const PAYMENT_MODES = ['Cash', 'UPI', 'NEFT', 'RTGS', 'Cheque', 'Online'];
 const paymentMode = z.enum(PAYMENT_MODES).optional();
 const shortText = z.string().max(500).optional();
@@ -117,7 +116,11 @@ const schemas = {
   updateBrand: z.object({
     name: z.string().min(1, 'Brand name is required').optional(),
     depositEnabled: z.boolean().optional(),
-    depositPerLitre: z.number().min(0).transform(v => Math.round(v * 10000) / 10000).optional(),
+    depositPerLitre: z
+      .number()
+      .min(0)
+      .transform((v) => Math.round(v * 10000) / 10000)
+      .optional(),
     isActive: z.boolean().optional(),
     isArchived: z.boolean().optional(),
   }),

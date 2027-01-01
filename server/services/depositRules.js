@@ -19,7 +19,7 @@ function depositActiveOn(row, date) {
   if (!row) return false;
   if (!row.depositPeriods) return !!row.depositEnabled;
   const day = toDay(date);
-  return row.depositPeriods.some(p => (!p.from || day >= p.from) && (!p.to || day < p.to));
+  return row.depositPeriods.some((p) => (!p.from || day >= p.from) && (!p.to || day < p.to));
 }
 
 /**
@@ -29,7 +29,7 @@ function depositActiveOn(row, date) {
 function depositRateOn(brand, date) {
   if (!brand?.depositRates) return Number(brand?.depositPerLitre ?? 0);
   const day = toDay(date);
-  return brand.depositRates.filter(r => !r.from || day >= r.from).pop()?.rate ?? 0;
+  return brand.depositRates.filter((r) => !r.from || day >= r.from).pop()?.rate ?? 0;
 }
 
 /**
@@ -39,7 +39,7 @@ function depositRateOn(brand, date) {
 function rateHistory(brand, rate, today = getIndiaDateStr()) {
   if (rate === undefined || Number(brand.depositPerLitre ?? 0) === rate) return {};
   const rates = brand.depositRates ?? [{ from: null, rate: Number(brand.depositPerLitre ?? 0) }];
-  const earlier = rates.filter(r => r.from !== today);
+  const earlier = rates.filter((r) => r.from !== today);
   const unchanged = earlier[earlier.length - 1]?.rate === rate;
   return { depositRates: unchanged ? earlier : [...earlier, { from: today, rate }] };
 }
@@ -70,7 +70,12 @@ function depositHistory(row, enabled, today = getIndiaDateStr()) {
   const earlier = periods.slice(0, -1);
   const last = periods[periods.length - 1];
   if (enabled) {
-    return { depositPeriods: last?.to === today ? [...earlier, { ...last, to: null }] : [...periods, { from: today, to: null }] };
+    return {
+      depositPeriods:
+        last?.to === today
+          ? [...earlier, { ...last, to: null }]
+          : [...periods, { from: today, to: null }],
+    };
   }
   if (!last || last.to !== null) return { depositPeriods: periods };
   return { depositPeriods: last.from === today ? earlier : [...earlier, { ...last, to: today }] };
@@ -90,4 +95,11 @@ function calculateLineDeposit(quantity, unitSizeMlOrG, depositPerLitre) {
   return Math.round(Number(quantity) * litres * Number(depositPerLitre) * 100) / 100;
 }
 
-module.exports = { qualifiesForDeposit, calculateLineDeposit, depositActiveOn, depositHistory, depositRateOn, rateHistory };
+module.exports = {
+  qualifiesForDeposit,
+  calculateLineDeposit,
+  depositActiveOn,
+  depositHistory,
+  depositRateOn,
+  rateHistory,
+};

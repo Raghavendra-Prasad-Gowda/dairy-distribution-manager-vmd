@@ -39,7 +39,12 @@ const dailyDispatch = asyncHandler(async (req, res) => {
   const productWhere = {
     brand: { isActive: true },
     OR: [
-      { isActive: true, showInStockReceipt: true, salespersonEnabled: true, createdAt: { lte: getIndiaDayEnd(date) } },
+      {
+        isActive: true,
+        showInStockReceipt: true,
+        salespersonEnabled: true,
+        createdAt: { lte: getIndiaDayEnd(date) },
+      },
       dispatchedThatDay,
       ...(includeReceipts ? [{ stockReceipts: { some: { receiptDate: dispatchDate } } }] : []),
     ],
@@ -88,11 +93,13 @@ const dailyDispatch = asyncHandler(async (req, res) => {
   // products appear in the same order as the dairy layout settings.
   {
     const catOrder = buildCategoryOrderMap(allCategories);
-    allProducts.sort((a, b) =>
-      (a.brand.displayOrder - b.brand.displayOrder) ||
-      (getCategoryOrder(catOrder, a.brandId, a.category) - getCategoryOrder(catOrder, b.brandId, b.category)) ||
-      (a.displayOrder - b.displayOrder) ||
-      a.name.localeCompare(b.name)
+    allProducts.sort(
+      (a, b) =>
+        a.brand.displayOrder - b.brand.displayOrder ||
+        getCategoryOrder(catOrder, a.brandId, a.category) -
+          getCategoryOrder(catOrder, b.brandId, b.category) ||
+        a.displayOrder - b.displayOrder ||
+        a.name.localeCompare(b.name)
     );
   }
 
@@ -101,23 +108,30 @@ const dailyDispatch = asyncHandler(async (req, res) => {
   for (const p of allProducts) {
     if (!brandMap.has(p.brandId)) {
       brandMap.set(p.brandId, {
-        brandId:   p.brandId,
+        brandId: p.brandId,
         brandName: p.brand.name,
-        products:  [],
+        products: [],
       });
     }
-    brandMap.get(p.brandId).products.push({ productId: p.id, productName: p.name, unitsPerContainer: p.unitsPerContainer ?? 0, category: p.category ?? null });
+    brandMap
+      .get(p.brandId)
+      .products.push({
+        productId: p.id,
+        productName: p.name,
+        unitsPerContainer: p.unitsPerContainer ?? 0,
+        category: p.category ?? null,
+      });
   }
   const brands = Array.from(brandMap.values());
-  const productIdSet = new Set(allProducts.map(p => p.id));
+  const productIdSet = new Set(allProducts.map((p) => p.id));
 
   const productTotals = {};
-  const rows = dispatches.map(d => {
+  const rows = dispatches.map((d) => {
     const items = {};
     for (const item of d.items) {
       if (!productIdSet.has(item.productId)) continue;
       items[item.productId] = {
-        qty:       Number(item.quantity),
+        qty: Number(item.quantity),
         unitPrice: Number(item.unitPrice),
       };
       productTotals[item.productId] = (productTotals[item.productId] ?? 0) + Number(item.quantity);
@@ -125,13 +139,13 @@ const dailyDispatch = asyncHandler(async (req, res) => {
     const isUnlocked = d.isAdminUnlocked && isUnlockActive(d.adminUnlockedAt);
     const isLocked = d.isAdminUnlocked ? !isUnlocked : d.isSubmitted || isPastDate;
     return {
-      salespersonId:    d.salesperson.id,
-      salespersonName:  d.salesperson.name,
+      salespersonId: d.salesperson.id,
+      salespersonName: d.salesperson.name,
       items,
-      totalAmount:      Number(d.totalAmount),
-      dispatchId:       d.id,
-      isSubmitted:      d.isSubmitted,
-      isAdminUnlocked:  isUnlocked,
+      totalAmount: Number(d.totalAmount),
+      dispatchId: d.id,
+      isSubmitted: d.isSubmitted,
+      isAdminUnlocked: isUnlocked,
       isLocked,
     };
   });
@@ -139,23 +153,26 @@ const dailyDispatch = asyncHandler(async (req, res) => {
   // Append blank rows for active salespeople who have no dispatch this date —
   // after the entered rows, in the same displayOrder/name ordering as the
   // /salespeople list they used to be assembled from client-side.
-  const dispatchedIds = new Set(rows.map(r => r.salespersonId));
+  const dispatchedIds = new Set(rows.map((r) => r.salespersonId));
   const blankRows = allSalespeople
-    .filter(s => !dispatchedIds.has(s.id))
-    .map(s => ({
-      salespersonId:   s.id,
+    .filter((s) => !dispatchedIds.has(s.id))
+    .map((s) => ({
+      salespersonId: s.id,
       salespersonName: s.name,
-      items:           {},
-      totalAmount:     0,
-      dispatchId:      null,
-      isSubmitted:     false,
+      items: {},
+      totalAmount: 0,
+      dispatchId: null,
+      isSubmitted: false,
       isAdminUnlocked: false,
-      isLocked:        isPastDate,
+      isLocked: isPastDate,
     }));
 
   const isDayFinalized = await isDayFinalizedForDispatcher(date, getIndiaDateStr());
 
-  res.json({ success: true, data: { date, brands, rows: [...rows, ...blankRows], totals: productTotals, isDayFinalized } });
+  res.json({
+    success: true,
+    data: { date, brands, rows: [...rows, ...blankRows], totals: productTotals, isDayFinalized },
+  });
 });
 
 module.exports = { dailyDispatch };

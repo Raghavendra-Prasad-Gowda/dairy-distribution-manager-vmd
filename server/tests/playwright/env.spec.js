@@ -33,13 +33,23 @@ function loadEnv(overrides) {
 test.describe('config/env.js', () => {
   test('throws in production when JWT_SECRET is missing', () => {
     expect(() =>
-      loadEnv({ NODE_ENV: 'production', DATABASE_URL: 'postgres://x', EDIT_PIN: '654321', JWT_SECRET: undefined })
+      loadEnv({
+        NODE_ENV: 'production',
+        DATABASE_URL: 'postgres://x',
+        EDIT_PIN: '654321',
+        JWT_SECRET: undefined,
+      })
     ).toThrow(/Invalid environment configuration/);
   });
 
   test('throws in production when JWT_SECRET is too short', () => {
     expect(() =>
-      loadEnv({ NODE_ENV: 'production', DATABASE_URL: 'postgres://x', EDIT_PIN: '654321', JWT_SECRET: 'short' })
+      loadEnv({
+        NODE_ENV: 'production',
+        DATABASE_URL: 'postgres://x',
+        EDIT_PIN: '654321',
+        JWT_SECRET: 'short',
+      })
     ).toThrow(/Invalid environment configuration/);
   });
 
@@ -48,7 +58,12 @@ test.describe('config/env.js', () => {
     // stored as a bcrypt hash in AppSettings. The env var is only used by
     // seed.js on the very first deploy to initialise the DB row.
     expect(() =>
-      loadEnv({ NODE_ENV: 'production', DATABASE_URL: 'postgres://x', JWT_SECRET: 'a'.repeat(32), EDIT_PIN: undefined })
+      loadEnv({
+        NODE_ENV: 'production',
+        DATABASE_URL: 'postgres://x',
+        JWT_SECRET: 'a'.repeat(32),
+        EDIT_PIN: undefined,
+      })
     ).not.toThrow();
   });
 
@@ -64,7 +79,12 @@ test.describe('config/env.js', () => {
   });
 
   test('applies safe defaults outside production', () => {
-    const env = loadEnv({ NODE_ENV: 'development', JWT_SECRET: undefined, EDIT_PIN: undefined, DATABASE_URL: undefined });
+    const env = loadEnv({
+      NODE_ENV: 'development',
+      JWT_SECRET: undefined,
+      EDIT_PIN: undefined,
+      DATABASE_URL: undefined,
+    });
     expect(env.isDev).toBe(true);
     // EDIT_PIN is optional — no default required now that PIN lives in the DB
     expect(env.EDIT_PIN).toBeUndefined();
@@ -88,44 +108,71 @@ test.describe('config/env.js', () => {
   });
 
   test('defaults NODE_ENV to "development" when unset', () => {
-    const env = loadEnv({ NODE_ENV: undefined, JWT_SECRET: undefined, EDIT_PIN: undefined, DATABASE_URL: undefined });
+    const env = loadEnv({
+      NODE_ENV: undefined,
+      JWT_SECRET: undefined,
+      EDIT_PIN: undefined,
+      DATABASE_URL: undefined,
+    });
     expect(env.NODE_ENV).toBe('development');
     expect(env.isDev).toBe(true);
   });
 
   test('SUPERADMIN_USERNAME/PASSWORD pass through when set', () => {
-    const env = loadEnv({ NODE_ENV: 'development', SUPERADMIN_USERNAME: 'root', SUPERADMIN_PASSWORD: 'hunter2' });
+    const env = loadEnv({
+      NODE_ENV: 'development',
+      SUPERADMIN_USERNAME: 'root',
+      SUPERADMIN_PASSWORD: 'hunter2',
+    });
     expect(env.SUPERADMIN_USERNAME).toBe('root');
     expect(env.SUPERADMIN_PASSWORD).toBe('hunter2');
   });
 
   test('LOGIN_RATE_LIMIT_MAX defaults to 20 when unset or empty', () => {
-    expect(loadEnv({ NODE_ENV: 'development', LOGIN_RATE_LIMIT_MAX: undefined }).LOGIN_RATE_LIMIT_MAX).toBe(20);
-    expect(loadEnv({ NODE_ENV: 'development', LOGIN_RATE_LIMIT_MAX: '' }).LOGIN_RATE_LIMIT_MAX).toBe(20);
+    expect(
+      loadEnv({ NODE_ENV: 'development', LOGIN_RATE_LIMIT_MAX: undefined }).LOGIN_RATE_LIMIT_MAX
+    ).toBe(20);
+    expect(
+      loadEnv({ NODE_ENV: 'development', LOGIN_RATE_LIMIT_MAX: '' }).LOGIN_RATE_LIMIT_MAX
+    ).toBe(20);
   });
 
   test('LOGIN_RATE_LIMIT_MAX can be raised for a test environment', () => {
-    expect(loadEnv({ NODE_ENV: 'development', LOGIN_RATE_LIMIT_MAX: '1000' }).LOGIN_RATE_LIMIT_MAX).toBe(1000);
+    expect(
+      loadEnv({ NODE_ENV: 'development', LOGIN_RATE_LIMIT_MAX: '1000' }).LOGIN_RATE_LIMIT_MAX
+    ).toBe(1000);
   });
 
   test('LOGIN_RATE_LIMIT_MAX rejects zero, negative and non-numeric values', () => {
     for (const bad of ['0', '-5', 'abc', '2.5']) {
-      expect(() => loadEnv({ NODE_ENV: 'development', LOGIN_RATE_LIMIT_MAX: bad })).toThrow(/Invalid environment configuration/);
+      expect(() => loadEnv({ NODE_ENV: 'development', LOGIN_RATE_LIMIT_MAX: bad })).toThrow(
+        /Invalid environment configuration/
+      );
     }
   });
 
   test('BULK_WRITE_RATE_LIMIT_MAX defaults to 30 when unset or empty', () => {
-    expect(loadEnv({ NODE_ENV: 'development', BULK_WRITE_RATE_LIMIT_MAX: undefined }).BULK_WRITE_RATE_LIMIT_MAX).toBe(30);
-    expect(loadEnv({ NODE_ENV: 'development', BULK_WRITE_RATE_LIMIT_MAX: '' }).BULK_WRITE_RATE_LIMIT_MAX).toBe(30);
+    expect(
+      loadEnv({ NODE_ENV: 'development', BULK_WRITE_RATE_LIMIT_MAX: undefined })
+        .BULK_WRITE_RATE_LIMIT_MAX
+    ).toBe(30);
+    expect(
+      loadEnv({ NODE_ENV: 'development', BULK_WRITE_RATE_LIMIT_MAX: '' }).BULK_WRITE_RATE_LIMIT_MAX
+    ).toBe(30);
   });
 
   test('BULK_WRITE_RATE_LIMIT_MAX can be raised for a test environment', () => {
-    expect(loadEnv({ NODE_ENV: 'development', BULK_WRITE_RATE_LIMIT_MAX: '1000' }).BULK_WRITE_RATE_LIMIT_MAX).toBe(1000);
+    expect(
+      loadEnv({ NODE_ENV: 'development', BULK_WRITE_RATE_LIMIT_MAX: '1000' })
+        .BULK_WRITE_RATE_LIMIT_MAX
+    ).toBe(1000);
   });
 
   test('BULK_WRITE_RATE_LIMIT_MAX rejects zero, negative, fractional and non-numeric values', () => {
     for (const bad of ['0', '-5', 'abc', '2.5']) {
-      expect(() => loadEnv({ NODE_ENV: 'development', BULK_WRITE_RATE_LIMIT_MAX: bad })).toThrow(/Invalid environment configuration/);
+      expect(() => loadEnv({ NODE_ENV: 'development', BULK_WRITE_RATE_LIMIT_MAX: bad })).toThrow(
+        /Invalid environment configuration/
+      );
     }
   });
 });

@@ -1,21 +1,7 @@
 {
-  "include": [
-    "controllers/**",
-    "services/**",
-    "utils/**",
-    "middleware/**",
-    "config/**"
-  ],
-  "exclude": [
-    "**/*.test.js",
-    "**/node_modules/**"
-  ],
-  "reporter": [
-    "text",
-    "text-summary",
-    "html",
-    "json-summary"
-  ],
+  "include": ["controllers/**", "services/**", "utils/**", "middleware/**", "config/**"],
+  "exclude": ["**/*.test.js", "**/node_modules/**"],
+  "reporter": ["text", "text-summary", "html", "json-summary"],
   "reports-dir": "coverage",
   "check-coverage": true,
   "statements": 70,

@@ -38,16 +38,16 @@ function round2(n) {
  * conversion the Stock Summary and Dispatch Stock Summary reports use.
  */
 function unitLabel(unitType) {
-  if (unitType === 'ml')   return 'ltr';
+  if (unitType === 'ml') return 'ltr';
   if (unitType === 'gram') return 'kg';
   return 'pcs';
 }
 
 /** A dispatch line's quantity converted into its billable unit. */
 function measureOf(item) {
-  const qty      = Number(item.quantity ?? 0);
+  const qty = Number(item.quantity ?? 0);
   const unitSize = item.unitSize != null ? Number(item.unitSize) : null;
-  if (item.unitType === 'ml'   && unitSize) return (qty * unitSize) / 1000;
+  if (item.unitType === 'ml' && unitSize) return (qty * unitSize) / 1000;
   if (item.unitType === 'gram' && unitSize) return (qty * unitSize) / 1000;
   return qty;
 }
@@ -77,26 +77,41 @@ function buildBillLines(items = []) {
   // brandName -> { displayOrder, products: Map(productName -> {...}) }
   const brandMap = new Map();
 
-  const ensureProduct = (brandName, brandDisplayOrder, categoryDisplayOrder, productName, displayOrder, unit) => {
+  const ensureProduct = (
+    brandName,
+    brandDisplayOrder,
+    categoryDisplayOrder,
+    productName,
+    displayOrder,
+    unit
+  ) => {
     if (!brandMap.has(brandName)) {
       brandMap.set(brandName, { displayOrder: brandDisplayOrder, products: new Map() });
     }
     const brand = brandMap.get(brandName);
     if (!brand.products.has(productName)) {
-      brand.products.set(productName, { displayOrder, categoryOrder: categoryDisplayOrder, unit, quantity: 0, amount: 0 });
+      brand.products.set(productName, {
+        displayOrder,
+        categoryOrder: categoryDisplayOrder,
+        unit,
+        quantity: 0,
+        amount: 0,
+      });
     }
     return brand.products.get(productName);
   };
 
   for (const item of items) {
     const product = ensureProduct(
-      item.brandName, item.brandDisplayOrder ?? DEFAULT_ORDER,
+      item.brandName,
+      item.brandDisplayOrder ?? DEFAULT_ORDER,
       item.categoryDisplayOrder ?? DEFAULT_ORDER,
-      item.productName, item.displayOrder ?? DEFAULT_ORDER,
-      unitLabel(item.unitType),
+      item.productName,
+      item.displayOrder ?? DEFAULT_ORDER,
+      unitLabel(item.unitType)
     );
     product.quantity += measureOf(item);
-    product.amount   += Number(item.totalAmount ?? 0);
+    product.amount += Number(item.totalAmount ?? 0);
   }
 
   const brands = Array.from(brandMap.entries())
@@ -104,10 +119,13 @@ function buildBillLines(items = []) {
       const products = Array.from(brand.products.entries())
         .map(([productName, p]) => {
           const quantity = round2(p.quantity);
-          const amount   = round2(p.amount);
+          const amount = round2(p.amount);
           return {
-            productName, _categoryOrder: p.categoryOrder, _displayOrder: p.displayOrder,
-            unit: p.unit, quantity,
+            productName,
+            _categoryOrder: p.categoryOrder,
+            _displayOrder: p.displayOrder,
+            unit: p.unit,
+            quantity,
             rate: quantity ? round2(amount / quantity) : null,
             amount,
           };
@@ -115,11 +133,18 @@ function buildBillLines(items = []) {
         // Category order is still the primary tiebreak, even though it's
         // never shown — otherwise curd could print ahead of milk just
         // because its product name sorts earlier.
-        .sort((a, b) => a._categoryOrder - b._categoryOrder || a._displayOrder - b._displayOrder || a.productName.localeCompare(b.productName))
+        .sort(
+          (a, b) =>
+            a._categoryOrder - b._categoryOrder ||
+            a._displayOrder - b._displayOrder ||
+            a.productName.localeCompare(b.productName)
+        )
         .map(({ _categoryOrder, _displayOrder, ...rest }) => rest);
 
       return {
-        brandName, _displayOrder: brand.displayOrder, products,
+        brandName,
+        _displayOrder: brand.displayOrder,
+        products,
         amount: round2(products.reduce((s, p) => s + p.amount, 0)),
       };
     })

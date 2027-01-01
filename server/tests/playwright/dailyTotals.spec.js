@@ -24,10 +24,27 @@ const receipts = [
 
 test.beforeEach(() => {
   const db = ctx.mockPrisma;
-  db.brand.findMany.mockResolvedValue([{ id: 1, name: 'Nandini' }, { id: 2, name: 'Jersey' }]);
+  db.brand.findMany.mockResolvedValue([
+    { id: 1, name: 'Nandini' },
+    { id: 2, name: 'Jersey' },
+  ]);
   db.dairyBalance.findMany.mockResolvedValue([
-    { brandId: 1, stockValue: '200.3', depositValue: '15', amountPaid: '100', openingBalance: 0, closingBalance: 0 },
-    { brandId: 2, stockValue: '150', depositValue: '0', amountPaid: '50', openingBalance: 0, closingBalance: 0 },
+    {
+      brandId: 1,
+      stockValue: '200.3',
+      depositValue: '15',
+      amountPaid: '100',
+      openingBalance: 0,
+      closingBalance: 0,
+    },
+    {
+      brandId: 2,
+      stockValue: '150',
+      depositValue: '0',
+      amountPaid: '50',
+      openingBalance: 0,
+      closingBalance: 0,
+    },
   ]);
   db.route.findMany.mockResolvedValue(routes);
   db.stockReceipt.findMany.mockResolvedValue(receipts);
@@ -49,12 +66,16 @@ test.beforeEach(() => {
   db.dispatchDayFinalization.findUnique.mockResolvedValue(null);
 });
 
-const dayRow = async () => (await service().computeDailyTotals(TODAY)).find((row) => row.kind === 'day');
+const dayRow = async () =>
+  (await service().computeDailyTotals(TODAY)).find((row) => row.kind === 'day');
 
 /** Counts how often the totals are read from the database. */
 function countReads() {
   let reads = 0;
-  ctx.mockPrisma.dispatchDayFinalization.findUnique.mockImplementation(async () => { reads += 1; return null; });
+  ctx.mockPrisma.dispatchDayFinalization.findUnique.mockImplementation(async () => {
+    reads += 1;
+    return null;
+  });
   return () => reads;
 }
 
@@ -76,49 +97,101 @@ async function captured(fn) {
 test.describe('daily totals', () => {
   test('adds up the day, counting everyone active or with an entry or collection today', async () => {
     expect(await dayRow()).toEqual({
-      date: TODAY, kind: 'day', stockGiven: 1000.5, collected: 540, paidToDairies: 150,
-      submitted: 1, notSubmitted: 2, collectionsLocked: 1, dayFinalized: 0,
+      date: TODAY,
+      kind: 'day',
+      stockGiven: 1000.5,
+      collected: 540,
+      paidToDairies: 150,
+      submitted: 1,
+      notSubmitted: 2,
+      collectionsLocked: 1,
+      dayFinalized: 0,
     });
   });
 
   test('leaves dues top-ups out of the collections', async () => {
     let query;
-    ctx.mockPrisma.salespersonPayment.groupBy.mockImplementation(async (args) => { query = args; return []; });
+    ctx.mockPrisma.salespersonPayment.groupBy.mockImplementation(async (args) => {
+      query = args;
+      return [];
+    });
     await service().computeDailyTotals(TODAY);
     expect(query.where).toEqual({ paymentDate: new Date(TODAY), isTopUp: false });
   });
 
   test('gives each brand its bill, and how many active routes have no stock', async () => {
-    const brands = (await service().computeDailyTotals(TODAY)).filter((row) => row.kind === 'brand');
+    const brands = (await service().computeDailyTotals(TODAY)).filter(
+      (row) => row.kind === 'brand'
+    );
     expect(brands).toEqual([
-      { date: TODAY, kind: 'brand', brandId: 1, brand: 'Nandini', stockValue: 200.3, depositValue: 15, billValue: 215.3, amountPaid: 100, routesNotSaved: 1 },
-      { date: TODAY, kind: 'brand', brandId: 2, brand: 'Jersey', stockValue: 150, depositValue: 0, billValue: 150, amountPaid: 50 },
+      {
+        date: TODAY,
+        kind: 'brand',
+        brandId: 1,
+        brand: 'Nandini',
+        stockValue: 200.3,
+        depositValue: 15,
+        billValue: 215.3,
+        amountPaid: 100,
+        routesNotSaved: 1,
+      },
+      {
+        date: TODAY,
+        kind: 'brand',
+        brandId: 2,
+        brand: 'Jersey',
+        stockValue: 150,
+        depositValue: 0,
+        billValue: 150,
+        amountPaid: 50,
+      },
     ]);
   });
 
   test('works out a brand that has no saved balance for the day', async () => {
     mockDairyCascade(ctx.mockPrisma);
     ctx.mockPrisma.dairyBalance.findMany.mockResolvedValue([]);
-    ctx.mockPrisma.brand.findUnique.mockResolvedValue({ depositEnabled: false, depositPerLitre: 0 });
+    ctx.mockPrisma.brand.findUnique.mockResolvedValue({
+      depositEnabled: false,
+      depositPerLitre: 0,
+    });
     expect(await dayRow()).toMatchObject({ kind: 'day' });
   });
 
   test('lists active routes, an inactive one only with stock, and stock without a route', async () => {
-    const routeRows = async () => (await service().computeDailyTotals(TODAY))
-      .filter((row) => row.kind === 'route').map((row) => [row.brand, row.routeNumber, row.stockValue]);
-    expect(await routeRows()).toEqual([['Nandini', 'R1', 200.3], ['Nandini', 'R2', 0], ['Jersey', '', 150]]);
+    const routeRows = async () =>
+      (await service().computeDailyTotals(TODAY))
+        .filter((row) => row.kind === 'route')
+        .map((row) => [row.brand, row.routeNumber, row.stockValue]);
+    expect(await routeRows()).toEqual([
+      ['Nandini', 'R1', 200.3],
+      ['Nandini', 'R2', 0],
+      ['Jersey', '', 150],
+    ]);
 
     ctx.mockPrisma.stockReceipt.findMany.mockResolvedValue([
-      { brandId: 1, routeId: 13, quantity: '1', unitPrice: '20' }, { brandId: 1, routeId: 0, quantity: '1', unitPrice: '5' },
+      { brandId: 1, routeId: 13, quantity: '1', unitPrice: '20' },
+      { brandId: 1, routeId: 0, quantity: '1', unitPrice: '5' },
     ]);
     expect(await routeRows()).toEqual([
-      ['Nandini', 'R1', 0], ['Nandini', 'R2', 0], ['Nandini', 'Old', 20], ['Nandini', '', 5], ['Jersey', '', 0],
+      ['Nandini', 'R1', 0],
+      ['Nandini', 'R2', 0],
+      ['Nandini', 'Old', 20],
+      ['Nandini', '', 5],
+      ['Jersey', '', 0],
     ]);
   });
 
   test('someone who no longer counts is logged with zeros, so no old value stays on show', async () => {
-    const people = (await service().computeDailyTotals(TODAY)).filter((row) => row.kind === 'salesperson');
-    expect(people.map((row) => [row.salespersonId, row.expected])).toEqual([[7, 1], [8, 1], [9, 1], [10, 0]]);
+    const people = (await service().computeDailyTotals(TODAY)).filter(
+      (row) => row.kind === 'salesperson'
+    );
+    expect(people.map((row) => [row.salespersonId, row.expected])).toEqual([
+      [7, 1],
+      [8, 1],
+      [9, 1],
+      [10, 0],
+    ]);
     expect(people[3]).toMatchObject({ stockGiven: 0, collected: 0, submitted: 0 });
   });
 
@@ -142,17 +215,29 @@ test.describe('daily totals', () => {
     expect(all.info).toHaveLength(10);
     expect(all.info.every(({ message }) => message === 'dailyTotals')).toBe(true);
 
-    expect((await captured(() => service().logDailyTotals({ onlyChanged: true }))).info).toEqual([]);
+    expect((await captured(() => service().logDailyTotals({ onlyChanged: true }))).info).toEqual(
+      []
+    );
 
-    ctx.mockPrisma.salespersonPayment.groupBy.mockResolvedValue([{ salespersonId: 9, _sum: { amount: '40' } }]);
+    ctx.mockPrisma.salespersonPayment.groupBy.mockResolvedValue([
+      { salespersonId: 9, _sum: { amount: '40' } },
+    ]);
     const changed = await captured(() => service().logDailyTotals({ onlyChanged: true }));
-    expect(changed.info.map(({ meta }) => [meta.kind, meta.salespersonId, meta.collected])).toEqual([['day', undefined, 40], ['salesperson', 7, 0]]);
+    expect(changed.info.map(({ meta }) => [meta.kind, meta.salespersonId, meta.collected])).toEqual(
+      [
+        ['day', undefined, 40],
+        ['salesperson', 7, 0],
+      ]
+    );
   });
 
   test('a database failure is a warning, never a crash', async () => {
     ctx.mockPrisma.brand.findMany.mockRejectedValue(new Error('db down'));
     const lines = await captured(() => service().logDailyTotals());
-    expect(lines).toEqual({ info: [], warn: [{ message: 'Daily totals failed', meta: { error: 'db down' } }] });
+    expect(lines).toEqual({
+      info: [],
+      warn: [{ message: 'Daily totals failed', meta: { error: 'db down' } }],
+    });
   });
 
   test('logs at the start and once after a burst of changes, and nothing when stopped', async () => {
@@ -160,7 +245,9 @@ test.describe('daily totals', () => {
     const reads = countReads();
     await captured(async (lines) => {
       refreshDailyTotals(1); // not started: ignored
-      await new Promise((resolve) => { setTimeout(resolve, 20); });
+      await new Promise((resolve) => {
+        setTimeout(resolve, 20);
+      });
       expect(reads()).toBe(0);
 
       const stop = startDailyTotals(60000);
@@ -170,7 +257,9 @@ test.describe('daily totals', () => {
       await expect.poll(reads).toBe(2);
       stop();
       refreshDailyTotals(1);
-      await new Promise((resolve) => { setTimeout(resolve, 20); });
+      await new Promise((resolve) => {
+        setTimeout(resolve, 20);
+      });
       expect(reads()).toBe(2);
     });
   });

@@ -54,7 +54,10 @@ async function boot() {
     const { seedFoundationData } = require('./prisma/seed');
     await seedFoundationData();
   } catch (err) {
-    logger.error('Failed to seed admin user — shutting down.', { message: err.message, stack: err.stack });
+    logger.error('Failed to seed admin user — shutting down.', {
+      message: err.message,
+      stack: err.stack,
+    });
     await logger.flushBeforeExit();
     process.exit(1);
   }
@@ -76,7 +79,7 @@ async function boot() {
     });
   };
   process.on('SIGTERM', () => shutdown('SIGTERM'));
-  process.on('SIGINT',  () => shutdown('SIGINT'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
 }
 
 boot().catch(async (err) => {

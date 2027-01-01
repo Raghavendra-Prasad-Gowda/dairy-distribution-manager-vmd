@@ -6,7 +6,12 @@
  */
 
 const { test, expect } = require('@playwright/test');
-const { buildCategoryOrderMap, getCategoryOrder, compareProductsByLayout, DEFAULT_ORDER } = require('../../utils/productLayout');
+const {
+  buildCategoryOrderMap,
+  getCategoryOrder,
+  compareProductsByLayout,
+  DEFAULT_ORDER,
+} = require('../../utils/productLayout');
 
 test.describe('buildCategoryOrderMap / getCategoryOrder', () => {
   test('resolves a known brandId+category pair', () => {
@@ -29,8 +34,20 @@ test.describe('compareProductsByLayout', () => {
   const cmp = compareProductsByLayout(catOrderMap);
 
   test('sorts by brand.displayOrder first', () => {
-    const a = { brand: { displayOrder: 2 }, brandId: 1, category: 'Milk', displayOrder: 1, name: 'A' };
-    const b = { brand: { displayOrder: 1 }, brandId: 1, category: 'Milk', displayOrder: 1, name: 'B' };
+    const a = {
+      brand: { displayOrder: 2 },
+      brandId: 1,
+      category: 'Milk',
+      displayOrder: 1,
+      name: 'A',
+    };
+    const b = {
+      brand: { displayOrder: 1 },
+      brandId: 1,
+      category: 'Milk',
+      displayOrder: 1,
+      name: 'B',
+    };
     expect(cmp(a, b)).toBeGreaterThan(0);
   });
 

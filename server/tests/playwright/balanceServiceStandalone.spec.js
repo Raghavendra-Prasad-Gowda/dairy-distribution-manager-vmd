@@ -22,7 +22,14 @@ const SERVICE_PATH = path.resolve(__dirname, '../../services/balanceService.js')
 /** Loads a fresh balanceService bound to a fresh mock prisma. */
 function loadServiceWithMock(mockPrisma) {
   const resolved = require.resolve(PRISMA_PATH);
-  require.cache[resolved] = { id: resolved, filename: resolved, loaded: true, exports: mockPrisma, parent: null, children: [] };
+  require.cache[resolved] = {
+    id: resolved,
+    filename: resolved,
+    loaded: true,
+    exports: mockPrisma,
+    parent: null,
+    children: [],
+  };
   delete require.cache[require.resolve(SERVICE_PATH)];
   return require(SERVICE_PATH);
 }
@@ -33,7 +40,10 @@ test.describe('recalculateDairyBalance — called without a tx', () => {
     mockDairyCascade(mockPrisma);
     let capturedOpts = null;
     const originalTx = mockPrisma.$transaction;
-    mockPrisma.$transaction = async (fn, opts) => { capturedOpts = opts; return originalTx(fn, opts); };
+    mockPrisma.$transaction = async (fn, opts) => {
+      capturedOpts = opts;
+      return originalTx(fn, opts);
+    };
     const { recalculateDairyBalance } = loadServiceWithMock(mockPrisma);
 
     await expect(recalculateDairyBalance(1, '2026-04-30')).resolves.toBeUndefined();
@@ -47,7 +57,10 @@ test.describe('recalculateSalespersonBalance — called without a tx', () => {
     mockSalespersonCascade(mockPrisma);
     let capturedOpts = null;
     const originalTx = mockPrisma.$transaction;
-    mockPrisma.$transaction = async (fn, opts) => { capturedOpts = opts; return originalTx(fn, opts); };
+    mockPrisma.$transaction = async (fn, opts) => {
+      capturedOpts = opts;
+      return originalTx(fn, opts);
+    };
     const { recalculateSalespersonBalance } = loadServiceWithMock(mockPrisma);
 
     await expect(recalculateSalespersonBalance(1, '2026-04-30')).resolves.toBeUndefined();

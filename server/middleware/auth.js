@@ -18,9 +18,7 @@ const authenticate = (req, res, next) => {
   // means only code that deliberately reads the token (this app's own
   // frontend) can authenticate — a form submission from another origin
   // can't attach an Authorization header.
-  const token =
-    req.headers['authorization']?.split(' ')[1] ||
-    req.headers['x-access-token'];
+  const token = req.headers['authorization']?.split(' ')[1] || req.headers['x-access-token'];
 
   if (!token) {
     return next(new AppError('No token provided. Please log in.', 403));
@@ -37,30 +35,38 @@ const authenticate = (req, res, next) => {
       return next(new AppError('Invalid token: missing role claim.', 401));
     }
     req.user = {
-      id:            decoded.id,
-      role:          decoded.role,
+      id: decoded.id,
+      role: decoded.role,
       salespersonId: decoded.salespersonId ?? null,
-      adminUserId:   decoded.adminUserId   ?? null,
+      adminUserId: decoded.adminUserId ?? null,
     };
     next();
   });
 };
 
-const requireRole = (...roles) => (req, res, next) => {
-  if (!roles.includes(req.user?.role)) {
-    return next(new AppError('Access denied.', 403));
-  }
-  next();
-};
+const requireRole =
+  (...roles) =>
+  (req, res, next) => {
+    if (!roles.includes(req.user?.role)) {
+      return next(new AppError('Access denied.', 403));
+    }
+    next();
+  };
 
 // Admin tier: admin, superadmin and accountant.
-const requireAdmin             = requireRole(...ADMIN_ROLES);
+const requireAdmin = requireRole(...ADMIN_ROLES);
 // Admin + superadmin only — Profit & Loss, product edit and price edit; refuses the accountant.
-const requireFullAdmin         = requireRole(...FULL_ADMIN_ROLES);
-const requireSuperAdmin        = requireRole('superadmin');
+const requireFullAdmin = requireRole(...FULL_ADMIN_ROLES);
+const requireSuperAdmin = requireRole('superadmin');
 // Read-only admin-tier access for the two reports a dispatcher may view —
 // deliberately narrower than requireAdmin so it's only ever applied to the
 // specific GET routes a dispatcher needs, never to a whole router.
 const requireAdminOrDispatcher = requireRole(...ADMIN_ROLES, 'dispatcher');
 
-module.exports = { authenticate, requireAdmin, requireFullAdmin, requireSuperAdmin, requireAdminOrDispatcher };
+module.exports = {
+  authenticate,
+  requireAdmin,
+  requireFullAdmin,
+  requireSuperAdmin,
+  requireAdminOrDispatcher,
+};

@@ -25,16 +25,19 @@ const bulkCreate = asyncHandler(async (req, res) => {
   const data = validate(schemas.bulkDairyDepositTopUp, req, res);
   if (!data) return;
 
-  const ids = data.entries.map(e => e.brandId);
+  const ids = data.entries.map((e) => e.brandId);
   const found = await validateBulkEntities({
     ids,
     findMany: (args) => prisma.brand.findMany(args),
     label: 'brand',
     select: { id: true, name: true, depositEnabled: true },
   });
-  const notEnabled = found.filter(b => !b.depositEnabled);
+  const notEnabled = found.filter((b) => !b.depositEnabled);
   if (notEnabled.length) {
-    throw new AppError(`Deposit is not enabled for: ${notEnabled.map(b => b.name).join(', ')}`, 400);
+    throw new AppError(
+      `Deposit is not enabled for: ${notEnabled.map((b) => b.name).join(', ')}`,
+      400
+    );
   }
 
   const createdBy = await getActingUsername(req);
@@ -42,26 +45,33 @@ const bulkCreate = asyncHandler(async (req, res) => {
   const created = await prisma.$transaction(async (tx) => {
     const rows = [];
     for (const entry of data.entries) {
-      rows.push(await tx.dairyDepositTopUp.create({
-        data: {
-          brandId:   entry.brandId,
-          topUpDate: new Date(data.topUpDate),
-          amount:    entry.amount,
-          notes:     data.notes ?? null,
-          createdBy,
-        },
-      }));
+      rows.push(
+        await tx.dairyDepositTopUp.create({
+          data: {
+            brandId: entry.brandId,
+            topUpDate: new Date(data.topUpDate),
+            amount: entry.amount,
+            notes: data.notes ?? null,
+            createdBy,
+          },
+        })
+      );
     }
     return rows;
   });
 
   const total = data.entries.reduce((s, e) => s + e.amount, 0);
   logger.info('Dairy deposit top-up recorded', {
-    count: created.length, total, date: data.topUpDate, createdBy,
+    count: created.length,
+    total,
+    date: data.topUpDate,
+    createdBy,
   });
   for (const entry of data.entries) {
     void audit(req, 'depositTopUp.created', {
-      brandId: entry.brandId, businessDate: data.topUpDate, newAmount: entry.amount,
+      brandId: entry.brandId,
+      businessDate: data.topUpDate,
+      newAmount: entry.amount,
     });
   }
 
@@ -82,7 +92,11 @@ const remove = asyncHandler(async (req, res) => {
   if (!existing) throw new AppError('Deposit top-up not found', 404);
 
   await prisma.dairyDepositTopUp.delete({ where: { id } });
-  logger.info('Dairy deposit top-up deleted', { id, brandId: existing.brandId, amount: Number(existing.amount) });
+  logger.info('Dairy deposit top-up deleted', {
+    id,
+    brandId: existing.brandId,
+    amount: Number(existing.amount),
+  });
   void audit(req, 'depositTopUp.deleted', {
     brandId: existing.brandId,
     businessDate: existing.topUpDate?.toISOString().slice(0, 10),

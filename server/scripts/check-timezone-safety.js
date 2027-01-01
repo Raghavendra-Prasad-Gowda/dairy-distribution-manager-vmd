@@ -18,7 +18,7 @@
  * audit timestamps). Only Prisma where-filter operators are blocked.
  */
 
-const fs   = require('fs');
+const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -47,7 +47,7 @@ for (const sub of DIRS) {
   const base = path.join(ROOT, sub);
   if (!fs.existsSync(base)) continue;
   for (const file of walk(base)) {
-    const text  = fs.readFileSync(file, 'utf8');
+    const text = fs.readFileSync(file, 'utf8');
     const lines = text.split('\n');
     lines.forEach((line, i) => {
       // Skip comments — including the explanatory note in salespersonPrices
@@ -58,7 +58,9 @@ for (const sub of DIRS) {
         violations += 1;
         const rel = path.relative(ROOT, file);
         console.error(`  ${rel}:${i + 1}  ${line.trim()}`);
-        console.error(`    → ${m[1]}: new Date() compares a stored DATE column to the UTC instant; use new Date(getIndiaDateStr()) instead.`);
+        console.error(
+          `    → ${m[1]}: new Date() compares a stored DATE column to the UTC instant; use new Date(getIndiaDateStr()) instead.`
+        );
       }
     });
   }
@@ -71,4 +73,6 @@ if (violations > 0) {
   process.exit(1);
 }
 
-console.log('✓ Timezone-safety check passed — no naive `lte/gte: new Date()` filters in controllers or services.');
+console.log(
+  '✓ Timezone-safety check passed — no naive `lte/gte: new Date()` filters in controllers or services.'
+);

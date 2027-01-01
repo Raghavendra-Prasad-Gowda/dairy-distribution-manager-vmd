@@ -251,7 +251,8 @@ const setMfaRequired = asyncHandler(async (req, res) => {
     select: SAFE_SELECT,
   });
   void audit(req, data.required ? 'adminUser.mfaRequired' : 'adminUser.mfaNotRequired', {
-    target: target.username, targetRole: target.role,
+    target: target.username,
+    targetRole: target.role,
   });
   res.json({ success: true, data: user });
 });

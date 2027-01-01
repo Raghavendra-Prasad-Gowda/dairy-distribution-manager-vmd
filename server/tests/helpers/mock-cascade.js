@@ -21,7 +21,7 @@
  */
 function makeFindFirstRouter(outstanding) {
   return async ({ where }) => {
-    if (where && where.balanceDate) return null;       // cascade "prior" lookup
+    if (where && where.balanceDate) return null; // cascade "prior" lookup
     return outstanding > 0 ? { closingBalance: outstanding } : null; // guard lookup
   };
 }
@@ -35,10 +35,13 @@ function makeFindFirstRouter(outstanding) {
  * payment call; use `onTopUpAggregate` for the top-up call. Without it,
  * top-ups default to 0 so payment-only tests keep their old arithmetic.
  */
-function mockDairyCascade(mockPrisma, { subsequentDates = [], onPaymentAggregate, onTopUpAggregate, outstanding = 1e9 } = {}) {
+function mockDairyCascade(
+  mockPrisma,
+  { subsequentDates = [], onPaymentAggregate, onTopUpAggregate, outstanding = 1e9 } = {}
+) {
   mockPrisma.dairyBalance.findFirst.mockImplementation(makeFindFirstRouter(outstanding));
   mockPrisma.dairyBalance.findMany.mockResolvedValue(
-    subsequentDates.map(d => ({ balanceDate: new Date(d) }))
+    subsequentDates.map((d) => ({ balanceDate: new Date(d) }))
   );
   mockPrisma.brand.findUnique.mockResolvedValue({ depositEnabled: false, depositPerLitre: 0 });
   mockPrisma.stockReceipt.findMany.mockResolvedValue([]);
@@ -46,7 +49,7 @@ function mockDairyCascade(mockPrisma, { subsequentDates = [], onPaymentAggregate
 
   const empty = { _sum: { amount: null } };
   const payments = onPaymentAggregate ?? (async () => empty);
-  const topUps   = onTopUpAggregate   ?? (async () => empty);
+  const topUps = onTopUpAggregate ?? (async () => empty);
   mockPrisma.dairyPayment.aggregate.mockImplementation(async (args) =>
     args?.where?.isTopUp === true ? topUps(args) : payments(args)
   );
@@ -63,16 +66,19 @@ function mockDairyCascade(mockPrisma, { subsequentDates = [], onPaymentAggregate
  * call; use `onTopUpAggregate` for the top-up call. Without it, top-ups
  * default to 0 so existing payment-only tests keep their old arithmetic.
  */
-function mockSalespersonCascade(mockPrisma, { subsequentDates = [], onPaymentAggregate, onTopUpAggregate, outstanding = 1e9 } = {}) {
+function mockSalespersonCascade(
+  mockPrisma,
+  { subsequentDates = [], onPaymentAggregate, onTopUpAggregate, outstanding = 1e9 } = {}
+) {
   mockPrisma.salespersonBalance.findFirst.mockImplementation(makeFindFirstRouter(outstanding));
   mockPrisma.salespersonBalance.findMany.mockResolvedValue(
-    subsequentDates.map(d => ({ balanceDate: new Date(d) }))
+    subsequentDates.map((d) => ({ balanceDate: new Date(d) }))
   );
   mockPrisma.stockDispatch.aggregate.mockResolvedValue({ _sum: { totalAmount: null } });
 
   const empty = { _sum: { amount: null } };
   const payments = onPaymentAggregate ?? (async () => empty);
-  const topUps   = onTopUpAggregate   ?? (async () => empty);
+  const topUps = onTopUpAggregate ?? (async () => empty);
   mockPrisma.salespersonPayment.aggregate.mockImplementation(async (args) =>
     args?.where?.isTopUp === true ? topUps(args) : payments(args)
   );

@@ -89,7 +89,12 @@ test.describe('Input limits — notes / reference (max 500)', () => {
   });
 
   test('dairy-payment with 500-char notes → 201 (boundary)', async ({ request }) => {
-    ctx.mockPrisma.dairyPayment.create.mockResolvedValue({ id: 1, brandId: 1, amount: 100, paymentDate: new Date('2026-04-30') });
+    ctx.mockPrisma.dairyPayment.create.mockResolvedValue({
+      id: 1,
+      brandId: 1,
+      amount: 100,
+      paymentDate: new Date('2026-04-30'),
+    });
     mockDairyCascade(ctx.mockPrisma);
 
     const res = await request.post('/api/v1/dairy-payments', {
@@ -102,7 +107,12 @@ test.describe('Input limits — notes / reference (max 500)', () => {
   test('salesperson-payment with 501-char reference → 400', async ({ request }) => {
     const res = await request.post('/api/v1/salesperson-payments', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
-      data: { salespersonId: 1, amount: 100, paymentDate: '2026-04-30', reference: 'r'.repeat(501) },
+      data: {
+        salespersonId: 1,
+        amount: 100,
+        paymentDate: '2026-04-30',
+        reference: 'r'.repeat(501),
+      },
     });
     expect(res.status()).toBe(400);
   });
@@ -130,7 +140,11 @@ test.describe('Negative values — update endpoints (mirror create-side checks)'
   test('POST /dispatches with negative quantity → 400', async ({ request }) => {
     const res = await request.post('/api/v1/dispatches', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
-      data: { salespersonId: 1, dispatchDate: '2026-04-30', items: [{ productId: 1, quantity: -5, unitPrice: 40 }] },
+      data: {
+        salespersonId: 1,
+        dispatchDate: '2026-04-30',
+        items: [{ productId: 1, quantity: -5, unitPrice: 40 }],
+      },
     });
     expect(res.status()).toBe(400);
   });
@@ -141,8 +155,10 @@ test.describe('Negative values — update endpoints (mirror create-side checks)'
 test.describe('JWT — algorithm hardening', () => {
   test('alg=none token is rejected', async ({ request }) => {
     // hand-craft a JWT with alg: none — header & payload b64, no signature
-    const header  = Buffer.from(JSON.stringify({ alg: 'none', typ: 'JWT' })).toString('base64url');
-    const payload = Buffer.from(JSON.stringify({ id: 1, role: 'admin', exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url');
+    const header = Buffer.from(JSON.stringify({ alg: 'none', typ: 'JWT' })).toString('base64url');
+    const payload = Buffer.from(
+      JSON.stringify({ id: 1, role: 'admin', exp: Math.floor(Date.now() / 1000) + 3600 })
+    ).toString('base64url');
     const token = `${header}.${payload}.`;
 
     const res = await request.get('/api/v1/brands', {
@@ -153,11 +169,9 @@ test.describe('JWT — algorithm hardening', () => {
 
   test('token with future-dated nbf (not yet valid) is rejected', async ({ request }) => {
     // notBefore 1 hour from now → token not yet valid
-    const token = jwt.sign(
-      { id: 1, nbf: Math.floor(Date.now() / 1000) + 3600 },
-      SECRET,
-      { expiresIn: '2h' }
-    );
+    const token = jwt.sign({ id: 1, nbf: Math.floor(Date.now() / 1000) + 3600 }, SECRET, {
+      expiresIn: '2h',
+    });
     const res = await request.get('/api/v1/brands', {
       headers: { Authorization: `Bearer ${token}` },
     });
@@ -185,7 +199,9 @@ test.describe('Body size limit', () => {
 // ─── CORS ────────────────────────────────────────────────────────────────────
 
 test.describe('CORS', () => {
-  test('allowed origin (default localhost:5173) sets Access-Control-Allow-Origin', async ({ request }) => {
+  test('allowed origin (default localhost:5173) sets Access-Control-Allow-Origin', async ({
+    request,
+  }) => {
     ctx.mockPrisma.brand.findMany.mockResolvedValue([]);
     const res = await request.get('/api/v1/brands', {
       headers: {
@@ -216,7 +232,13 @@ test.describe('CORS', () => {
 test.describe('Rate limits — auth login', () => {
   test('21 login attempts in the window → 429 on the 21st', async ({ request }) => {
     ctx.mockBcrypt.compare = async () => false; // login always fails
-    ctx.mockPrisma.adminUser.findFirst.mockResolvedValue({ id: 1, username: 'admin', passwordHash: 'x', role: 'admin', isActive: true });
+    ctx.mockPrisma.adminUser.findFirst.mockResolvedValue({
+      id: 1,
+      username: 'admin',
+      passwordHash: 'x',
+      role: 'admin',
+      isActive: true,
+    });
     ctx.mockPrisma.salesperson.findFirst.mockResolvedValue(null);
 
     let last;

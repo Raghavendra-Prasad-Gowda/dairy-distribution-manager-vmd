@@ -8,7 +8,12 @@ const { recalculateSalespersonBalance } = require('../../services/balanceService
 const logger = require('../../config/logger');
 const { audit } = require('../../utils/audit');
 const { assertAdmin } = require('../../utils/authz');
-const { ADMIN_TIER, assertDispatcherCanToggleLock, assertAccountantTodayOnly, assertAccountantDayOpen } = require('./_shared');
+const {
+  ADMIN_TIER,
+  assertDispatcherCanToggleLock,
+  assertAccountantTodayOnly,
+  assertAccountantDayOpen,
+} = require('./_shared');
 
 // Salesman submits their entry — locks it. Admin may also call this as a
 // convenience, but dispatcher is excluded (they use lock/unlock, not submit).
@@ -31,7 +36,9 @@ const submit = asyncHandler(async (req, res) => {
   logger.info('Stock entry submitted', { id, salespersonId: dispatch.salespersonId });
   const dateStr = dispatch.dispatchDate.toISOString().slice(0, 10);
   void audit(req, 'dispatch.submitted', {
-    salespersonId: dispatch.salespersonId, businessDate: dateStr, newAmount: Number(dispatch.totalAmount),
+    salespersonId: dispatch.salespersonId,
+    businessDate: dateStr,
+    newAmount: Number(dispatch.totalAmount),
   });
   res.json({ success: true, data: { message: 'Stock entry submitted and locked' } });
 });
@@ -46,7 +53,8 @@ const lock = asyncHandler(async (req, res) => {
   if (!dispatch) throw new AppError('Stock entry not found', 404);
 
   if (req.user.role === 'dispatcher') await assertDispatcherCanToggleLock(dispatch);
-  if (req.user.role === 'accountant') assertAccountantTodayOnly(dispatch.dispatchDate.toISOString().slice(0, 10));
+  if (req.user.role === 'accountant')
+    assertAccountantTodayOnly(dispatch.dispatchDate.toISOString().slice(0, 10));
   await assertAccountantDayOpen(req, dispatch.dispatchDate.toISOString().slice(0, 10));
 
   await prisma.stockDispatch.update({
@@ -56,7 +64,8 @@ const lock = asyncHandler(async (req, res) => {
 
   logger.info('Stock entry locked by admin', { id, salespersonId: dispatch.salespersonId });
   void audit(req, 'dispatch.locked', {
-    salespersonId: dispatch.salespersonId, businessDate: dispatch.dispatchDate.toISOString().slice(0, 10),
+    salespersonId: dispatch.salespersonId,
+    businessDate: dispatch.dispatchDate.toISOString().slice(0, 10),
   });
   res.json({ success: true, data: { message: 'Stock entry locked' } });
 });
@@ -72,7 +81,8 @@ const unlock = asyncHandler(async (req, res) => {
   if (!dispatch) throw new AppError('Stock entry not found', 404);
 
   if (req.user.role === 'dispatcher') await assertDispatcherCanToggleLock(dispatch);
-  if (req.user.role === 'accountant') assertAccountantTodayOnly(dispatch.dispatchDate.toISOString().slice(0, 10));
+  if (req.user.role === 'accountant')
+    assertAccountantTodayOnly(dispatch.dispatchDate.toISOString().slice(0, 10));
   await assertAccountantDayOpen(req, dispatch.dispatchDate.toISOString().slice(0, 10));
 
   await prisma.stockDispatch.update({
@@ -82,7 +92,8 @@ const unlock = asyncHandler(async (req, res) => {
 
   logger.info('Stock entry unlocked by admin', { id, salespersonId: dispatch.salespersonId });
   void audit(req, 'dispatch.unlocked', {
-    salespersonId: dispatch.salespersonId, businessDate: dispatch.dispatchDate.toISOString().slice(0, 10),
+    salespersonId: dispatch.salespersonId,
+    businessDate: dispatch.dispatchDate.toISOString().slice(0, 10),
   });
   res.json({ success: true, data: { message: 'Stock entry unlocked' } });
 });
@@ -100,33 +111,43 @@ const openForEntry = asyncHandler(async (req, res) => {
   await assertAccountantDayOpen(req, data.dispatchDate);
   const dispatchDate = new Date(data.dispatchDate);
 
-  const dispatch = await prisma.$transaction(async (tx) => {
-    const existing = await tx.stockDispatch.findUnique({
-      where: { salespersonId_dispatchDate: { salespersonId: data.salespersonId, dispatchDate } },
-    });
+  const dispatch = await prisma.$transaction(
+    async (tx) => {
+      const existing = await tx.stockDispatch.findUnique({
+        where: { salespersonId_dispatchDate: { salespersonId: data.salespersonId, dispatchDate } },
+      });
 
-    const saved = existing
-      ? await tx.stockDispatch.update({
-          where: { id: existing.id },
-          data: { isSubmitted: false, isAdminUnlocked: true, adminUnlockedAt: new Date() },
-        })
-      : await tx.stockDispatch.create({
-          data: {
-            salespersonId: data.salespersonId,
-            dispatchDate,
-            totalAmount:   0,
-            isSubmitted:   false,
-            isAdminUnlocked: true,
-            adminUnlockedAt: new Date(),
-          },
-        });
+      const saved = existing
+        ? await tx.stockDispatch.update({
+            where: { id: existing.id },
+            data: { isSubmitted: false, isAdminUnlocked: true, adminUnlockedAt: new Date() },
+          })
+        : await tx.stockDispatch.create({
+            data: {
+              salespersonId: data.salespersonId,
+              dispatchDate,
+              totalAmount: 0,
+              isSubmitted: false,
+              isAdminUnlocked: true,
+              adminUnlockedAt: new Date(),
+            },
+          });
 
-    await recalculateSalespersonBalance(data.salespersonId, data.dispatchDate, tx);
-    return saved;
-  }, { isolationLevel: 'Serializable' });
+      await recalculateSalespersonBalance(data.salespersonId, data.dispatchDate, tx);
+      return saved;
+    },
+    { isolationLevel: 'Serializable' }
+  );
 
-  logger.info('Stock entry opened for entry by admin', { id: dispatch.id, salespersonId: data.salespersonId, date: data.dispatchDate });
-  void audit(req, 'dispatch.opened', { salespersonId: data.salespersonId, businessDate: data.dispatchDate });
+  logger.info('Stock entry opened for entry by admin', {
+    id: dispatch.id,
+    salespersonId: data.salespersonId,
+    date: data.dispatchDate,
+  });
+  void audit(req, 'dispatch.opened', {
+    salespersonId: data.salespersonId,
+    businessDate: data.dispatchDate,
+  });
   res.json({ success: true, data: { message: 'Entry opened', dispatchId: dispatch.id } });
 });
 

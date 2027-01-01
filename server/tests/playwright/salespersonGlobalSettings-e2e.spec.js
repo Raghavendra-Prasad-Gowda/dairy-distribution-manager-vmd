@@ -18,7 +18,9 @@ const { test, ctx, makeAuthToken } = setupSuite();
 // ─── E2E: Admin changes global price, salesman sees update ────────────────────
 
 test.describe('E2E: Global price changes propagate to salesman view', () => {
-  test('salesman fetches prices and uses global default when no custom price', async ({ request }) => {
+  test('salesman fetches prices and uses global default when no custom price', async ({
+    request,
+  }) => {
     const PRODUCT_ID = 1;
     const SALESMAN_ID = 5;
     const salesmanToken = makeSalesmanToken(SALESMAN_ID);
@@ -61,7 +63,7 @@ test.describe('E2E: Global price changes propagate to salesman view', () => {
 
     expect(res.status()).toBe(200);
     const body = await res.json();
-    const product = body.data.find(p => p.productId === PRODUCT_ID);
+    const product = body.data.find((p) => p.productId === PRODUCT_ID);
 
     // Verify fallback to global default price
     expect(product).toBeDefined();
@@ -121,7 +123,7 @@ test.describe('E2E: Global price changes propagate to salesman view', () => {
 
     expect(res.status()).toBe(200);
     const body = await res.json();
-    const product = body.data.find(p => p.productId === PRODUCT_ID);
+    const product = body.data.find((p) => p.productId === PRODUCT_ID);
 
     // Verify custom price takes precedence
     expect(product).toBeDefined();
@@ -132,7 +134,9 @@ test.describe('E2E: Global price changes propagate to salesman view', () => {
 // ─── E2E: Admin disables product globally, salesman no longer sees it ────────
 
 test.describe('E2E: Global disable filters from salesman view', () => {
-  test('product disabled globally without per-salesman exception is excluded from salesman price list', async ({ request }) => {
+  test('product disabled globally without per-salesman exception is excluded from salesman price list', async ({
+    request,
+  }) => {
     const PRODUCT_ID = 2;
     const SALESMAN_ID = 5;
     const salesmanToken = makeSalesmanToken(SALESMAN_ID);
@@ -194,11 +198,11 @@ test.describe('E2E: Global disable filters from salesman view', () => {
     const body = await res.json();
 
     // Verify disabled product is excluded
-    const disabledProduct = body.data.find(p => p.productId === PRODUCT_ID);
+    const disabledProduct = body.data.find((p) => p.productId === PRODUCT_ID);
     expect(disabledProduct).toBeUndefined();
 
     // Verify enabled product is included
-    const enabledProduct = body.data.find(p => p.productId === 1);
+    const enabledProduct = body.data.find((p) => p.productId === 1);
     expect(enabledProduct).toBeDefined();
   });
 
@@ -245,7 +249,7 @@ test.describe('E2E: Global disable filters from salesman view', () => {
 
     expect(res.status()).toBe(200);
     const body = await res.json();
-    const product = body.data.find(p => p.productId === PRODUCT_ID);
+    const product = body.data.find((p) => p.productId === PRODUCT_ID);
 
     // Verify product is visible and uses global default price
     expect(product).toBeDefined();
@@ -300,7 +304,7 @@ test.describe('E2E: Global enable grants salesman access', () => {
 
     expect(res.status()).toBe(200);
     const body = await res.json();
-    const product = body.data.find(p => p.productId === PRODUCT_ID);
+    const product = body.data.find((p) => p.productId === PRODUCT_ID);
 
     // Verify product is visible with global default price
     expect(product).toBeDefined();

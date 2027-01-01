@@ -14,12 +14,12 @@ const { getIndiaDateStr, getIndiaTomorrowStr } = require('../../utils/dateUtils'
 const { test, ctx, makeAuthToken, makeDispatcherToken, makeSuperAdminToken } = setupSuite();
 
 const DISPATCH = {
-  id:            1,
+  id: 1,
   salespersonId: 1,
-  dispatchDate:  new Date('2026-04-30'),
-  totalAmount:   1200,
-  notes:         null,
-  items:         [],
+  dispatchDate: new Date('2026-04-30'),
+  totalAmount: 1200,
+  notes: null,
+  items: [],
 };
 
 /**
@@ -108,7 +108,7 @@ test.describe('GET /api/v1/dispatches/summary', () => {
 test.describe('POST /api/v1/dispatches', () => {
   const validPayload = {
     salespersonId: 1,
-    dispatchDate:  '2026-04-30',
+    dispatchDate: '2026-04-30',
     items: [{ productId: 1, quantity: 5, unitPrice: 40 }],
   };
 
@@ -133,7 +133,9 @@ test.describe('POST /api/v1/dispatches', () => {
     expect(body.success).toBe(true);
   });
 
-  test('empty items + no existing dispatch → 200 no-op ("Nothing to save")', async ({ request }) => {
+  test('empty items + no existing dispatch → 200 no-op ("Nothing to save")', async ({
+    request,
+  }) => {
     ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue(null);
 
     const res = await request.post('/api/v1/dispatches', {
@@ -145,7 +147,9 @@ test.describe('POST /api/v1/dispatches', () => {
     expect(body.data.message).toMatch(/Nothing to save/i);
   });
 
-  test('empty items + existing dispatch → deletes dispatch and cascades balance', async ({ request }) => {
+  test('empty items + existing dispatch → deletes dispatch and cascades balance', async ({
+    request,
+  }) => {
     ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue(DISPATCH);
     ctx.mockPrisma.stockDispatch.delete.mockResolvedValue(DISPATCH);
     mockSalespersonCascade(ctx.mockPrisma);
@@ -159,8 +163,14 @@ test.describe('POST /api/v1/dispatches', () => {
     expect(body.data.message).toMatch(/cleared/i);
   });
 
-  test('empty items + admin-unlocked dispatch → clears in place, does not delete or re-lock', async ({ request }) => {
-    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({ ...DISPATCH, isAdminUnlocked: true, adminUnlockedAt: new Date() });
+  test('empty items + admin-unlocked dispatch → clears in place, does not delete or re-lock', async ({
+    request,
+  }) => {
+    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({
+      ...DISPATCH,
+      isAdminUnlocked: true,
+      adminUnlockedAt: new Date(),
+    });
     let deleteCalled = false;
     let updateArgs = null;
     ctx.mockPrisma.stockDispatch.delete.mockImplementation(async () => {
@@ -197,12 +207,18 @@ test.describe('POST /api/v1/dispatches', () => {
   test('returns 400 when dispatchDate format is invalid', async ({ request }) => {
     const res = await request.post('/api/v1/dispatches', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
-      data: { salespersonId: 1, dispatchDate: '30-04-2026', items: [{ productId: 1, quantity: 5, unitPrice: 40 }] },
+      data: {
+        salespersonId: 1,
+        dispatchDate: '30-04-2026',
+        items: [{ productId: 1, quantity: 5, unitPrice: 40 }],
+      },
     });
     expect(res.status()).toBe(400);
   });
 
-  test('accepts dispatchDate = tomorrow — one day ahead is allowed for both roles', async ({ request }) => {
+  test('accepts dispatchDate = tomorrow — one day ahead is allowed for both roles', async ({
+    request,
+  }) => {
     mockStockAvailable(ctx.mockPrisma);
     ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue(null); // new dispatch
     ctx.mockPrisma.stockDispatch.create.mockResolvedValue(DISPATCH);
@@ -221,12 +237,18 @@ test.describe('POST /api/v1/dispatches', () => {
     // dispatch stock for a date further out than tomorrow.
     const res = await request.post('/api/v1/dispatches', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
-      data: { salespersonId: 1, dispatchDate: '2099-01-01', items: [{ productId: 1, quantity: 5, unitPrice: 40 }] },
+      data: {
+        salespersonId: 1,
+        dispatchDate: '2099-01-01',
+        items: [{ productId: 1, quantity: 5, unitPrice: 40 }],
+      },
     });
     expect(res.status()).toBe(400);
   });
 
-  test('returns 200 when updating an existing dispatch for the same salesperson+date', async ({ request }) => {
+  test('returns 200 when updating an existing dispatch for the same salesperson+date', async ({
+    request,
+  }) => {
     mockStockAvailable(ctx.mockPrisma);
 
     // The controller calls findUnique twice: once to check for existing, once after update.
@@ -251,7 +273,11 @@ test.describe('POST /api/v1/dispatches', () => {
 
     const res = await request.post('/api/v1/dispatches', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
-      data: { salespersonId: 1, dispatchDate: '2026-04-30', items: [{ productId: 1, quantity: 10, unitPrice: 40 }] },
+      data: {
+        salespersonId: 1,
+        dispatchDate: '2026-04-30',
+        items: [{ productId: 1, quantity: 10, unitPrice: 40 }],
+      },
     });
 
     expect(res.status()).toBe(200);
@@ -259,7 +285,9 @@ test.describe('POST /api/v1/dispatches', () => {
     expect(body.success).toBe(true);
   });
 
-  test('triggers balance cascade for subsequent dates after dispatch create', async ({ request }) => {
+  test('triggers balance cascade for subsequent dates after dispatch create', async ({
+    request,
+  }) => {
     const recalcDates = [];
 
     mockStockAvailable(ctx.mockPrisma);
@@ -281,7 +309,11 @@ test.describe('POST /api/v1/dispatches', () => {
 
     const res = await request.post('/api/v1/dispatches', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
-      data: { salespersonId: 1, dispatchDate: '2026-04-30', items: [{ productId: 1, quantity: 5, unitPrice: 40 }] },
+      data: {
+        salespersonId: 1,
+        dispatchDate: '2026-04-30',
+        items: [{ productId: 1, quantity: 5, unitPrice: 40 }],
+      },
     });
 
     expect(res.status()).toBe(201);
@@ -290,7 +322,6 @@ test.describe('POST /api/v1/dispatches', () => {
     expect(recalcDates).toContain('2026-05-01');
     expect(recalcDates).toContain('2026-05-02');
   });
-
 });
 
 // ─── DELETE /api/v1/dispatches/:id ───────────────────────────────────────────
@@ -332,7 +363,9 @@ test.describe('DELETE /api/v1/dispatches/:id', () => {
     expect(res.status()).toBe(400);
   });
 
-  test('triggers balance cascade for subsequent dates after dispatch delete', async ({ request }) => {
+  test('triggers balance cascade for subsequent dates after dispatch delete', async ({
+    request,
+  }) => {
     const recalcDates = [];
 
     ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue(DISPATCH);
@@ -416,7 +449,7 @@ test.describe('PATCH /api/v1/dispatches/:id/submit', () => {
     expect(res.status()).toBe(200);
   });
 
-  test('a salesman cannot submit another salesperson\'s dispatch', async ({ request }) => {
+  test("a salesman cannot submit another salesperson's dispatch", async ({ request }) => {
     ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue(DISPATCH); // salespersonId: 1
 
     const res = await request.patch('/api/v1/dispatches/1/submit', {
@@ -425,7 +458,6 @@ test.describe('PATCH /api/v1/dispatches/:id/submit', () => {
 
     expect(res.status()).toBe(403);
   });
-
 });
 
 // ─── PATCH /api/v1/dispatches/:id/lock ───────────────────────────────────────
@@ -451,9 +483,16 @@ test.describe('PATCH /api/v1/dispatches/:id/lock', () => {
     expect(res.status()).toBe(404);
   });
 
-  test('admin locks the dispatch (sets isSubmitted=true, isAdminUnlocked=false)', async ({ request }) => {
+  test('admin locks the dispatch (sets isSubmitted=true, isAdminUnlocked=false)', async ({
+    request,
+  }) => {
     let updateArgs = null;
-    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({ ...DISPATCH, isSubmitted: false, isAdminUnlocked: true, adminUnlockedAt: new Date() });
+    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({
+      ...DISPATCH,
+      isSubmitted: false,
+      isAdminUnlocked: true,
+      adminUnlockedAt: new Date(),
+    });
     ctx.mockPrisma.stockDispatch.update.mockImplementation(async (args) => {
       updateArgs = args;
       return { ...DISPATCH, isSubmitted: true, isAdminUnlocked: false };
@@ -469,7 +508,13 @@ test.describe('PATCH /api/v1/dispatches/:id/lock', () => {
 
   test('dispatcher locks a dispatch dated today', async ({ request }) => {
     let updateArgs = null;
-    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({ ...DISPATCH, dispatchDate: new Date(getIndiaDateStr()), isSubmitted: false, isAdminUnlocked: true, adminUnlockedAt: new Date() });
+    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({
+      ...DISPATCH,
+      dispatchDate: new Date(getIndiaDateStr()),
+      isSubmitted: false,
+      isAdminUnlocked: true,
+      adminUnlockedAt: new Date(),
+    });
     ctx.mockPrisma.dispatchDayFinalization.findUnique.mockResolvedValue(null);
     ctx.mockPrisma.stockDispatch.update.mockImplementation(async (args) => {
       updateArgs = args;
@@ -485,7 +530,10 @@ test.describe('PATCH /api/v1/dispatches/:id/lock', () => {
   });
 
   test('dispatcher is blocked from locking a dispatch dated in the past', async ({ request }) => {
-    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({ ...DISPATCH, dispatchDate: new Date('2020-01-01') });
+    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({
+      ...DISPATCH,
+      dispatchDate: new Date('2020-01-01'),
+    });
 
     const res = await request.patch('/api/v1/dispatches/1/lock', {
       headers: { Authorization: `Bearer ${makeDispatcherToken()}` },
@@ -495,7 +543,10 @@ test.describe('PATCH /api/v1/dispatches/:id/lock', () => {
   });
 
   test('dispatcher is blocked from locking a dispatch dated in the future', async ({ request }) => {
-    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({ ...DISPATCH, dispatchDate: new Date(getIndiaTomorrowStr()) });
+    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({
+      ...DISPATCH,
+      dispatchDate: new Date(getIndiaTomorrowStr()),
+    });
 
     const res = await request.patch('/api/v1/dispatches/1/lock', {
       headers: { Authorization: `Bearer ${makeDispatcherToken()}` },
@@ -504,9 +555,17 @@ test.describe('PATCH /api/v1/dispatches/:id/lock', () => {
     expect(res.status()).toBe(403);
   });
 
-  test('dispatcher is blocked from locking today once today has been finalized', async ({ request }) => {
-    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({ ...DISPATCH, dispatchDate: new Date(getIndiaDateStr()) });
-    ctx.mockPrisma.dispatchDayFinalization.findUnique.mockResolvedValue({ id: 1, date: new Date(getIndiaDateStr()) });
+  test('dispatcher is blocked from locking today once today has been finalized', async ({
+    request,
+  }) => {
+    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({
+      ...DISPATCH,
+      dispatchDate: new Date(getIndiaDateStr()),
+    });
+    ctx.mockPrisma.dispatchDayFinalization.findUnique.mockResolvedValue({
+      id: 1,
+      date: new Date(getIndiaDateStr()),
+    });
 
     const res = await request.patch('/api/v1/dispatches/1/lock', {
       headers: { Authorization: `Bearer ${makeDispatcherToken()}` },
@@ -539,9 +598,15 @@ test.describe('PATCH /api/v1/dispatches/:id/unlock', () => {
     expect(res.status()).toBe(404);
   });
 
-  test('admin unlocks the dispatch (sets isSubmitted=false, isAdminUnlocked=true)', async ({ request }) => {
+  test('admin unlocks the dispatch (sets isSubmitted=false, isAdminUnlocked=true)', async ({
+    request,
+  }) => {
     let updateArgs = null;
-    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({ ...DISPATCH, isSubmitted: true, isAdminUnlocked: false });
+    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({
+      ...DISPATCH,
+      isSubmitted: true,
+      isAdminUnlocked: false,
+    });
     ctx.mockPrisma.stockDispatch.update.mockImplementation(async (args) => {
       updateArgs = args;
       return { ...DISPATCH, isSubmitted: false, isAdminUnlocked: true };
@@ -555,9 +620,21 @@ test.describe('PATCH /api/v1/dispatches/:id/unlock', () => {
     expect(updateArgs.data).toMatchObject({ isSubmitted: false, isAdminUnlocked: true });
   });
 
-  test('returns 200 and is idempotent when called on already-unlocked dispatch', async ({ request }) => {
-    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({ ...DISPATCH, isSubmitted: false, isAdminUnlocked: true, adminUnlockedAt: new Date() });
-    ctx.mockPrisma.stockDispatch.update.mockResolvedValue({ ...DISPATCH, isSubmitted: false, isAdminUnlocked: true, adminUnlockedAt: new Date() });
+  test('returns 200 and is idempotent when called on already-unlocked dispatch', async ({
+    request,
+  }) => {
+    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({
+      ...DISPATCH,
+      isSubmitted: false,
+      isAdminUnlocked: true,
+      adminUnlockedAt: new Date(),
+    });
+    ctx.mockPrisma.stockDispatch.update.mockResolvedValue({
+      ...DISPATCH,
+      isSubmitted: false,
+      isAdminUnlocked: true,
+      adminUnlockedAt: new Date(),
+    });
 
     const res = await request.patch('/api/v1/dispatches/1/unlock', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
@@ -567,7 +644,12 @@ test.describe('PATCH /api/v1/dispatches/:id/unlock', () => {
 
   test('dispatcher unlocks a dispatch dated today', async ({ request }) => {
     let updateArgs = null;
-    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({ ...DISPATCH, dispatchDate: new Date(getIndiaDateStr()), isSubmitted: true, isAdminUnlocked: false });
+    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({
+      ...DISPATCH,
+      dispatchDate: new Date(getIndiaDateStr()),
+      isSubmitted: true,
+      isAdminUnlocked: false,
+    });
     ctx.mockPrisma.dispatchDayFinalization.findUnique.mockResolvedValue(null);
     ctx.mockPrisma.stockDispatch.update.mockImplementation(async (args) => {
       updateArgs = args;
@@ -583,7 +665,10 @@ test.describe('PATCH /api/v1/dispatches/:id/unlock', () => {
   });
 
   test('dispatcher is blocked from unlocking a dispatch dated yesterday', async ({ request }) => {
-    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({ ...DISPATCH, dispatchDate: new Date('2020-01-01') });
+    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({
+      ...DISPATCH,
+      dispatchDate: new Date('2020-01-01'),
+    });
 
     const res = await request.patch('/api/v1/dispatches/1/unlock', {
       headers: { Authorization: `Bearer ${makeDispatcherToken()}` },
@@ -592,9 +677,17 @@ test.describe('PATCH /api/v1/dispatches/:id/unlock', () => {
     expect(res.status()).toBe(403);
   });
 
-  test('dispatcher is blocked from unlocking today once today has been finalized', async ({ request }) => {
-    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({ ...DISPATCH, dispatchDate: new Date(getIndiaDateStr()) });
-    ctx.mockPrisma.dispatchDayFinalization.findUnique.mockResolvedValue({ id: 1, date: new Date(getIndiaDateStr()) });
+  test('dispatcher is blocked from unlocking today once today has been finalized', async ({
+    request,
+  }) => {
+    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({
+      ...DISPATCH,
+      dispatchDate: new Date(getIndiaDateStr()),
+    });
+    ctx.mockPrisma.dispatchDayFinalization.findUnique.mockResolvedValue({
+      id: 1,
+      date: new Date(getIndiaDateStr()),
+    });
 
     const res = await request.patch('/api/v1/dispatches/1/unlock', {
       headers: { Authorization: `Bearer ${makeDispatcherToken()}` },
@@ -606,10 +699,20 @@ test.describe('PATCH /api/v1/dispatches/:id/unlock', () => {
   // Regression guard: admin/superadmin's unlock must stay completely
   // unrestricted regardless of finalization — the dispatcher-only check in
   // assertDispatcherCanToggleLock must never run for the admin/superadmin path.
-  test('admin can still unlock a dispatch on a day that has been finalized', async ({ request }) => {
+  test('admin can still unlock a dispatch on a day that has been finalized', async ({
+    request,
+  }) => {
     let updateArgs = null;
-    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({ ...DISPATCH, dispatchDate: new Date(getIndiaDateStr()), isSubmitted: true, isAdminUnlocked: false });
-    ctx.mockPrisma.dispatchDayFinalization.findUnique.mockResolvedValue({ id: 1, date: new Date(getIndiaDateStr()) });
+    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({
+      ...DISPATCH,
+      dispatchDate: new Date(getIndiaDateStr()),
+      isSubmitted: true,
+      isAdminUnlocked: false,
+    });
+    ctx.mockPrisma.dispatchDayFinalization.findUnique.mockResolvedValue({
+      id: 1,
+      date: new Date(getIndiaDateStr()),
+    });
     ctx.mockPrisma.stockDispatch.update.mockImplementation(async (args) => {
       updateArgs = args;
       return { ...DISPATCH, isSubmitted: false, isAdminUnlocked: true };
@@ -649,7 +752,9 @@ test.describe('POST /api/v1/dispatches/open-for-entry', () => {
     expect(res.status()).toBe(400);
   });
 
-  test('creates a new blank, unlocked dispatch when none exists for that date', async ({ request }) => {
+  test('creates a new blank, unlocked dispatch when none exists for that date', async ({
+    request,
+  }) => {
     let createArgs = null;
     ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue(null);
     ctx.mockPrisma.stockDispatch.create.mockImplementation(async (args) => {
@@ -665,16 +770,22 @@ test.describe('POST /api/v1/dispatches/open-for-entry', () => {
 
     expect(res.status()).toBe(200);
     expect(createArgs.data).toMatchObject({
-      salespersonId:   1,
-      totalAmount:     0,
-      isSubmitted:     false,
+      salespersonId: 1,
+      totalAmount: 0,
+      isSubmitted: false,
       isAdminUnlocked: true,
     });
   });
 
-  test('unlocks the existing dispatch when one already exists for that date', async ({ request }) => {
+  test('unlocks the existing dispatch when one already exists for that date', async ({
+    request,
+  }) => {
     let updateArgs = null;
-    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({ ...DISPATCH, isSubmitted: true, isAdminUnlocked: false });
+    ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({
+      ...DISPATCH,
+      isSubmitted: true,
+      isAdminUnlocked: false,
+    });
     ctx.mockPrisma.stockDispatch.update.mockImplementation(async (args) => {
       updateArgs = args;
       return { ...DISPATCH, isSubmitted: false, isAdminUnlocked: true };
@@ -706,14 +817,18 @@ test.describe('POST /api/v1/dispatches/finalize-day', () => {
     expect(res.status()).toBe(403);
   });
 
-  test('returns 403 for an admin token — finalize-day is dispatcher-only, no escape hatch', async ({ request }) => {
+  test('returns 403 for an admin token — finalize-day is dispatcher-only, no escape hatch', async ({
+    request,
+  }) => {
     const res = await request.post('/api/v1/dispatches/finalize-day', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
     });
     expect(res.status()).toBe(403);
   });
 
-  test('dispatcher finalizes today: force-locks stragglers and creates a finalization row', async ({ request }) => {
+  test('dispatcher finalizes today: force-locks stragglers and creates a finalization row', async ({
+    request,
+  }) => {
     let updateManyArgs = null;
     let createArgs = null;
     ctx.mockPrisma.dispatchDayFinalization.findUnique.mockResolvedValue(null);
@@ -723,7 +838,12 @@ test.describe('POST /api/v1/dispatches/finalize-day', () => {
     });
     ctx.mockPrisma.dispatchDayFinalization.create.mockImplementation(async (args) => {
       createArgs = args;
-      return { id: 1, date: args.data.date, finalizedByAdminUserId: args.data.finalizedByAdminUserId, isAuto: false };
+      return {
+        id: 1,
+        date: args.data.date,
+        finalizedByAdminUserId: args.data.finalizedByAdminUserId,
+        isAuto: false,
+      };
     });
 
     const res = await request.post('/api/v1/dispatches/finalize-day', {
@@ -736,15 +856,24 @@ test.describe('POST /api/v1/dispatches/finalize-day', () => {
     expect(createArgs.data).toMatchObject({ finalizedByAdminUserId: 2, isAuto: false });
   });
 
-  test('finalization row records null finalizedByAdminUserId when the token carries none', async ({ request }) => {
+  test('finalization row records null finalizedByAdminUserId when the token carries none', async ({
+    request,
+  }) => {
     let createArgs = null;
     ctx.mockPrisma.dispatchDayFinalization.findUnique.mockResolvedValue(null);
     ctx.mockPrisma.stockDispatch.updateMany.mockResolvedValue({ count: 0 });
     ctx.mockPrisma.dispatchDayFinalization.create.mockImplementation(async (args) => {
       createArgs = args;
-      return { id: 1, date: args.data.date, finalizedByAdminUserId: args.data.finalizedByAdminUserId, isAuto: false };
+      return {
+        id: 1,
+        date: args.data.date,
+        finalizedByAdminUserId: args.data.finalizedByAdminUserId,
+        isAuto: false,
+      };
     });
-    const tokenWithNoAdminUserId = jwt.sign({ id: 9, role: 'dispatcher' }, 'test-secret-for-ci', { expiresIn: '1h' });
+    const tokenWithNoAdminUserId = jwt.sign({ id: 9, role: 'dispatcher' }, 'test-secret-for-ci', {
+      expiresIn: '1h',
+    });
 
     const res = await request.post('/api/v1/dispatches/finalize-day', {
       headers: { Authorization: `Bearer ${tokenWithNoAdminUserId}` },
@@ -755,7 +884,10 @@ test.describe('POST /api/v1/dispatches/finalize-day', () => {
   });
 
   test('returns 400 when today has already been finalized', async ({ request }) => {
-    ctx.mockPrisma.dispatchDayFinalization.findUnique.mockResolvedValue({ id: 1, date: new Date(getIndiaDateStr()) });
+    ctx.mockPrisma.dispatchDayFinalization.findUnique.mockResolvedValue({
+      id: 1,
+      date: new Date(getIndiaDateStr()),
+    });
 
     const res = await request.post('/api/v1/dispatches/finalize-day', {
       headers: { Authorization: `Bearer ${makeDispatcherToken()}` },
@@ -828,12 +960,20 @@ test.describe('POST /api/v1/dispatches — salesman price integrity', () => {
   const salesmanAuth = () => ({ Authorization: `Bearer ${makeSalesmanToken(7)}` });
   const TODAY = getIndiaDateStr();
 
-  test('overrides a manipulated unitPrice with the real salespersonDefaultPrice', async ({ request }) => {
+  test('overrides a manipulated unitPrice with the real salespersonDefaultPrice', async ({
+    request,
+  }) => {
     let createArgs = null;
     ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue(null);
     ctx.mockPrisma.stockDispatch.create.mockImplementation(async (args) => {
       createArgs = args;
-      return { id: 1, salespersonId: 7, dispatchDate: args.data.dispatchDate, totalAmount: args.data.totalAmount, items: [] };
+      return {
+        id: 1,
+        salespersonId: 7,
+        dispatchDate: args.data.dispatchDate,
+        totalAmount: args.data.totalAmount,
+        items: [],
+      };
     });
     ctx.mockPrisma.product.findMany.mockResolvedValue([
       { id: 1, isActive: true, salespersonEnabled: true, salespersonDefaultPrice: 30 },
@@ -853,12 +993,20 @@ test.describe('POST /api/v1/dispatches — salesman price integrity', () => {
     expect(createArgs.data.totalAmount).toBe(3000); // 100 * 30, not 100 * 0.01
   });
 
-  test('uses a custom SalespersonPrice row over the global default when one is effective', async ({ request }) => {
+  test('uses a custom SalespersonPrice row over the global default when one is effective', async ({
+    request,
+  }) => {
     let createArgs = null;
     ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue(null);
     ctx.mockPrisma.stockDispatch.create.mockImplementation(async (args) => {
       createArgs = args;
-      return { id: 1, salespersonId: 7, dispatchDate: args.data.dispatchDate, totalAmount: args.data.totalAmount, items: [] };
+      return {
+        id: 1,
+        salespersonId: 7,
+        dispatchDate: args.data.dispatchDate,
+        totalAmount: args.data.totalAmount,
+        items: [],
+      };
     });
     ctx.mockPrisma.product.findMany.mockResolvedValue([
       { id: 1, isActive: true, salespersonEnabled: true, salespersonDefaultPrice: 30 },
@@ -879,7 +1027,9 @@ test.describe('POST /api/v1/dispatches — salesman price integrity', () => {
     expect(createArgs.data.totalAmount).toBe(220);
   });
 
-  test('falls back to salespersonDefaultPrice when no SalespersonPrice row is effective yet', async ({ request }) => {
+  test('falls back to salespersonDefaultPrice when no SalespersonPrice row is effective yet', async ({
+    request,
+  }) => {
     // The resolver's own query filters effectiveFrom: { lte: dispatchDate },
     // so a future-scheduled price row would never appear in what it sees —
     // simulated here by an empty result set.
@@ -887,7 +1037,13 @@ test.describe('POST /api/v1/dispatches — salesman price integrity', () => {
     ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue(null);
     ctx.mockPrisma.stockDispatch.create.mockImplementation(async (args) => {
       createArgs = args;
-      return { id: 1, salespersonId: 7, dispatchDate: args.data.dispatchDate, totalAmount: args.data.totalAmount, items: [] };
+      return {
+        id: 1,
+        salespersonId: 7,
+        dispatchDate: args.data.dispatchDate,
+        totalAmount: args.data.totalAmount,
+        items: [],
+      };
     });
     ctx.mockPrisma.product.findMany.mockResolvedValue([
       { id: 1, isActive: true, salespersonEnabled: true, salespersonDefaultPrice: 30 },
@@ -905,10 +1061,18 @@ test.describe('POST /api/v1/dispatches — salesman price integrity', () => {
     expect(createArgs.data.items.create[0].unitPrice).toBe(30);
   });
 
-  test('the price-resolution query scopes SalespersonPrice by salespersonId, productId and effectiveFrom<=dispatchDate', async ({ request }) => {
+  test('the price-resolution query scopes SalespersonPrice by salespersonId, productId and effectiveFrom<=dispatchDate', async ({
+    request,
+  }) => {
     let priceFindManyArgs = null;
     ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue(null);
-    ctx.mockPrisma.stockDispatch.create.mockResolvedValue({ id: 1, salespersonId: 7, dispatchDate: TODAY, totalAmount: 300, items: [] });
+    ctx.mockPrisma.stockDispatch.create.mockResolvedValue({
+      id: 1,
+      salespersonId: 7,
+      dispatchDate: TODAY,
+      totalAmount: 300,
+      items: [],
+    });
     ctx.mockPrisma.product.findMany.mockResolvedValue([
       { id: 1, isActive: true, salespersonEnabled: true, salespersonDefaultPrice: 30 },
     ]);
@@ -929,16 +1093,26 @@ test.describe('POST /api/v1/dispatches — salesman price integrity', () => {
     expect(priceFindManyArgs.where.effectiveFrom).toEqual({ lte: new Date(TODAY) });
   });
 
-  test('allows a globally-disabled product when a per-salesperson exception enables it', async ({ request }) => {
+  test('allows a globally-disabled product when a per-salesperson exception enables it', async ({
+    request,
+  }) => {
     // The Exception Manager (superadmin) creates a salespersonProduct row with
     // isEnabled=true for an otherwise globally-disabled product. That exception
     // must take precedence over the global gate so the salesperson can dispatch it.
     ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue(null);
-    ctx.mockPrisma.stockDispatch.create.mockResolvedValue({ id: 1, salespersonId: 7, dispatchDate: TODAY, totalAmount: 300, items: [] });
+    ctx.mockPrisma.stockDispatch.create.mockResolvedValue({
+      id: 1,
+      salespersonId: 7,
+      dispatchDate: TODAY,
+      totalAmount: 300,
+      items: [],
+    });
     ctx.mockPrisma.product.findMany.mockResolvedValue([
       { id: 1, isActive: true, salespersonEnabled: false, salespersonDefaultPrice: 30 },
     ]);
-    ctx.mockPrisma.salespersonProduct.findMany.mockResolvedValue([{ productId: 1, isEnabled: true }]);
+    ctx.mockPrisma.salespersonProduct.findMany.mockResolvedValue([
+      { productId: 1, isEnabled: true },
+    ]);
     ctx.mockPrisma.salespersonPrice.findMany.mockResolvedValue([]);
     mockSalespersonCascade(ctx.mockPrisma);
 
@@ -950,7 +1124,9 @@ test.describe('POST /api/v1/dispatches — salesman price integrity', () => {
     expect(res.status()).toBe(201);
   });
 
-  test('rejects a globally-disabled product when no per-salesperson exception exists', async ({ request }) => {
+  test('rejects a globally-disabled product when no per-salesperson exception exists', async ({
+    request,
+  }) => {
     // Without an exception row, a globally-disabled product stays blocked.
     ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue(null);
     ctx.mockPrisma.product.findMany.mockResolvedValue([
@@ -967,7 +1143,9 @@ test.describe('POST /api/v1/dispatches — salesman price integrity', () => {
     expect(res.status()).toBe(403);
   });
 
-  test('rejects when globally-disabled product has an explicit isEnabled=false row (double-block)', async ({ request }) => {
+  test('rejects when globally-disabled product has an explicit isEnabled=false row (double-block)', async ({
+    request,
+  }) => {
     // enabledMap[id] = false (not undefined) → false ?? false = false → blocked.
     // Confirms the ?? operator doesn't accidentally allow an explicit false row
     // to fall through to the global flag and somehow become true.
@@ -975,7 +1153,9 @@ test.describe('POST /api/v1/dispatches — salesman price integrity', () => {
     ctx.mockPrisma.product.findMany.mockResolvedValue([
       { id: 1, isActive: true, salespersonEnabled: false, salespersonDefaultPrice: 30 },
     ]);
-    ctx.mockPrisma.salespersonProduct.findMany.mockResolvedValue([{ productId: 1, isEnabled: false }]);
+    ctx.mockPrisma.salespersonProduct.findMany.mockResolvedValue([
+      { productId: 1, isEnabled: false },
+    ]);
     ctx.mockPrisma.salespersonPrice.findMany.mockResolvedValue([]);
 
     const res = await request.post('/api/v1/dispatches', {
@@ -991,7 +1171,9 @@ test.describe('POST /api/v1/dispatches — salesman price integrity', () => {
     ctx.mockPrisma.product.findMany.mockResolvedValue([
       { id: 1, isActive: true, salespersonEnabled: true, salespersonDefaultPrice: 30 },
     ]);
-    ctx.mockPrisma.salespersonProduct.findMany.mockResolvedValue([{ productId: 1, isEnabled: false }]);
+    ctx.mockPrisma.salespersonProduct.findMany.mockResolvedValue([
+      { productId: 1, isEnabled: false },
+    ]);
     ctx.mockPrisma.salespersonPrice.findMany.mockResolvedValue([]);
 
     const res = await request.post('/api/v1/dispatches', {
@@ -1002,9 +1184,17 @@ test.describe('POST /api/v1/dispatches — salesman price integrity', () => {
     expect(res.status()).toBe(403);
   });
 
-  test('allows a product with no per-salesperson override row (defaults to enabled)', async ({ request }) => {
+  test('allows a product with no per-salesperson override row (defaults to enabled)', async ({
+    request,
+  }) => {
     ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue(null);
-    ctx.mockPrisma.stockDispatch.create.mockResolvedValue({ id: 1, salespersonId: 7, dispatchDate: TODAY, totalAmount: 300, items: [] });
+    ctx.mockPrisma.stockDispatch.create.mockResolvedValue({
+      id: 1,
+      salespersonId: 7,
+      dispatchDate: TODAY,
+      totalAmount: 300,
+      items: [],
+    });
     ctx.mockPrisma.product.findMany.mockResolvedValue([
       { id: 1, isActive: true, salespersonEnabled: true, salespersonDefaultPrice: 30 },
     ]);
@@ -1051,7 +1241,14 @@ test.describe('POST /api/v1/dispatches — salesman price integrity', () => {
   });
 
   test('re-resolves price on the UPDATE path too, not just create', async ({ request }) => {
-    const EXISTING = { id: 9, salespersonId: 7, dispatchDate: new Date(TODAY), totalAmount: 100, isSubmitted: false, isAdminUnlocked: false };
+    const EXISTING = {
+      id: 9,
+      salespersonId: 7,
+      dispatchDate: new Date(TODAY),
+      totalAmount: 100,
+      isSubmitted: false,
+      isAdminUnlocked: false,
+    };
     let findUniqueCallCount = 0;
     let updateArgs = null;
     ctx.mockPrisma.stockDispatch.findUnique.mockImplementation(async () => {
@@ -1081,12 +1278,20 @@ test.describe('POST /api/v1/dispatches — salesman price integrity', () => {
     expect(updateArgs.data.totalAmount).toBe(750); // 30 * 25, not 30 * 1
   });
 
-  test('admin-supplied unitPrice is NOT overridden (admin flexibility preserved)', async ({ request }) => {
+  test('admin-supplied unitPrice is NOT overridden (admin flexibility preserved)', async ({
+    request,
+  }) => {
     let createArgs = null;
     ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue(null);
     ctx.mockPrisma.stockDispatch.create.mockImplementation(async (args) => {
       createArgs = args;
-      return { id: 1, salespersonId: 2, dispatchDate: args.data.dispatchDate, totalAmount: args.data.totalAmount, items: [] };
+      return {
+        id: 1,
+        salespersonId: 2,
+        dispatchDate: args.data.dispatchDate,
+        totalAmount: args.data.totalAmount,
+        items: [],
+      };
     });
     mockSalespersonCascade(ctx.mockPrisma);
 
@@ -1094,7 +1299,11 @@ test.describe('POST /api/v1/dispatches — salesman price integrity', () => {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
       // No product/salespersonProduct/salespersonPrice mocks needed at all —
       // an admin request never calls resolveSalespersonItemPricing.
-      data: { salespersonId: 2, dispatchDate: TODAY, items: [{ productId: 1, quantity: 10, unitPrice: 99 }] },
+      data: {
+        salespersonId: 2,
+        dispatchDate: TODAY,
+        items: [{ productId: 1, quantity: 10, unitPrice: 99 }],
+      },
     });
 
     expect(res.status()).toBe(201);
@@ -1136,7 +1345,11 @@ test.describe('POST /api/v1/dispatches — salesman lock enforcement', () => {
 
   test('blocked when the existing entry has been submitted', async ({ request }) => {
     ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({
-      id: 1, salespersonId: 7, dispatchDate: new Date(TODAY), isSubmitted: true, isAdminUnlocked: false,
+      id: 1,
+      salespersonId: 7,
+      dispatchDate: new Date(TODAY),
+      isSubmitted: true,
+      isAdminUnlocked: false,
     });
 
     const res = await request.post('/api/v1/dispatches', {
@@ -1148,7 +1361,15 @@ test.describe('POST /api/v1/dispatches — salesman lock enforcement', () => {
   });
 
   test('allowed when submitted but admin has unlocked it', async ({ request }) => {
-    mockUnlockedSave({ id: 1, salespersonId: 7, dispatchDate: new Date(TODAY), isSubmitted: true, isAdminUnlocked: true, adminUnlockedAt: new Date(), totalAmount: 100 });
+    mockUnlockedSave({
+      id: 1,
+      salespersonId: 7,
+      dispatchDate: new Date(TODAY),
+      isSubmitted: true,
+      isAdminUnlocked: true,
+      adminUnlockedAt: new Date(),
+      totalAmount: 100,
+    });
 
     const res = await request.post('/api/v1/dispatches', {
       headers: salesmanAuth(),
@@ -1160,7 +1381,11 @@ test.describe('POST /api/v1/dispatches — salesman lock enforcement', () => {
 
   test('blocked when an un-submitted draft has aged into a past date', async ({ request }) => {
     ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({
-      id: 1, salespersonId: 7, dispatchDate: new Date(PAST_DATE), isSubmitted: false, isAdminUnlocked: false,
+      id: 1,
+      salespersonId: 7,
+      dispatchDate: new Date(PAST_DATE),
+      isSubmitted: false,
+      isAdminUnlocked: false,
     });
 
     const res = await request.post('/api/v1/dispatches', {
@@ -1172,7 +1397,15 @@ test.describe('POST /api/v1/dispatches — salesman lock enforcement', () => {
   });
 
   test('allowed when a past-date draft has been admin-unlocked', async ({ request }) => {
-    mockUnlockedSave({ id: 1, salespersonId: 7, dispatchDate: new Date(PAST_DATE), isSubmitted: false, isAdminUnlocked: true, adminUnlockedAt: new Date(), totalAmount: 0 });
+    mockUnlockedSave({
+      id: 1,
+      salespersonId: 7,
+      dispatchDate: new Date(PAST_DATE),
+      isSubmitted: false,
+      isAdminUnlocked: true,
+      adminUnlockedAt: new Date(),
+      totalAmount: 0,
+    });
 
     const res = await request.post('/api/v1/dispatches', {
       headers: salesmanAuth(),
@@ -1182,7 +1415,9 @@ test.describe('POST /api/v1/dispatches — salesman lock enforcement', () => {
     expect(res.status()).toBe(200);
   });
 
-  test('blocked when NO existing record and the date is in the past (never opened by admin)', async ({ request }) => {
+  test('blocked when NO existing record and the date is in the past (never opened by admin)', async ({
+    request,
+  }) => {
     ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue(null);
 
     const res = await request.post('/api/v1/dispatches', {
@@ -1195,7 +1430,13 @@ test.describe('POST /api/v1/dispatches — salesman lock enforcement', () => {
 
   test('allowed when NO existing record and the date is today', async ({ request }) => {
     ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue(null);
-    ctx.mockPrisma.stockDispatch.create.mockResolvedValue({ id: 1, salespersonId: 7, dispatchDate: TODAY, totalAmount: 300, items: [] });
+    ctx.mockPrisma.stockDispatch.create.mockResolvedValue({
+      id: 1,
+      salespersonId: 7,
+      dispatchDate: TODAY,
+      totalAmount: 300,
+      items: [],
+    });
     ctx.mockPrisma.product.findMany.mockResolvedValue([
       { id: 1, isActive: true, salespersonEnabled: true, salespersonDefaultPrice: 30 },
     ]);
@@ -1211,20 +1452,34 @@ test.describe('POST /api/v1/dispatches — salesman lock enforcement', () => {
     expect(res.status()).toBe(201);
   });
 
-  test('admin bypasses the past-date lock entirely, even with no existing record', async ({ request }) => {
+  test('admin bypasses the past-date lock entirely, even with no existing record', async ({
+    request,
+  }) => {
     ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue(null);
-    ctx.mockPrisma.stockDispatch.create.mockResolvedValue({ id: 1, salespersonId: 2, dispatchDate: PAST_DATE, totalAmount: 250, items: [] });
+    ctx.mockPrisma.stockDispatch.create.mockResolvedValue({
+      id: 1,
+      salespersonId: 2,
+      dispatchDate: PAST_DATE,
+      totalAmount: 250,
+      items: [],
+    });
     mockSalespersonCascade(ctx.mockPrisma);
 
     const res = await request.post('/api/v1/dispatches', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
-      data: { salespersonId: 2, dispatchDate: PAST_DATE, items: [{ productId: 1, quantity: 10, unitPrice: 25 }] },
+      data: {
+        salespersonId: 2,
+        dispatchDate: PAST_DATE,
+        items: [{ productId: 1, quantity: 10, unitPrice: 25 }],
+      },
     });
 
     expect(res.status()).toBe(201);
   });
 
-  test('empty items (clear) is also blocked on a past date with no existing record — nothing to clear anyway', async ({ request }) => {
+  test('empty items (clear) is also blocked on a past date with no existing record — nothing to clear anyway', async ({
+    request,
+  }) => {
     // Empty items against a past date with no row already short-circuits to
     // "Nothing to save" for lack of an existing record — the lock check
     // (which now runs first) blocks it before that branch is even reached.
@@ -1245,9 +1500,14 @@ test.describe('DELETE /api/v1/dispatches/:id — salesman', () => {
   const salesmanAuth = () => ({ Authorization: `Bearer ${makeSalesmanToken(7)}` });
   const TODAY = getIndiaDateStr();
 
-  test('returns 403 when deleting another salesperson\'s dispatch', async ({ request }) => {
+  test("returns 403 when deleting another salesperson's dispatch", async ({ request }) => {
     ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({
-      id: 1, salespersonId: 999, dispatchDate: new Date(TODAY), isSubmitted: false, isAdminUnlocked: false, totalAmount: 100,
+      id: 1,
+      salespersonId: 999,
+      dispatchDate: new Date(TODAY),
+      isSubmitted: false,
+      isAdminUnlocked: false,
+      totalAmount: 100,
     });
 
     const res = await request.delete('/api/v1/dispatches/1', { headers: salesmanAuth() });
@@ -1257,7 +1517,12 @@ test.describe('DELETE /api/v1/dispatches/:id — salesman', () => {
 
   test('returns 403 when own dispatch has been submitted', async ({ request }) => {
     ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({
-      id: 1, salespersonId: 7, dispatchDate: new Date(TODAY), isSubmitted: true, isAdminUnlocked: false, totalAmount: 100,
+      id: 1,
+      salespersonId: 7,
+      dispatchDate: new Date(TODAY),
+      isSubmitted: true,
+      isAdminUnlocked: false,
+      totalAmount: 100,
     });
 
     const res = await request.delete('/api/v1/dispatches/1', { headers: salesmanAuth() });
@@ -1267,7 +1532,12 @@ test.describe('DELETE /api/v1/dispatches/:id — salesman', () => {
 
   test('returns 403 when own draft has aged into a past date', async ({ request }) => {
     ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({
-      id: 1, salespersonId: 7, dispatchDate: new Date('2020-01-01'), isSubmitted: false, isAdminUnlocked: false, totalAmount: 100,
+      id: 1,
+      salespersonId: 7,
+      dispatchDate: new Date('2020-01-01'),
+      isSubmitted: false,
+      isAdminUnlocked: false,
+      totalAmount: 100,
     });
 
     const res = await request.delete('/api/v1/dispatches/1', { headers: salesmanAuth() });
@@ -1275,9 +1545,16 @@ test.describe('DELETE /api/v1/dispatches/:id — salesman', () => {
     expect(res.status()).toBe(403);
   });
 
-  test('returns 200 when own dispatch is an editable draft (today, unsubmitted)', async ({ request }) => {
+  test('returns 200 when own dispatch is an editable draft (today, unsubmitted)', async ({
+    request,
+  }) => {
     ctx.mockPrisma.stockDispatch.findUnique.mockResolvedValue({
-      id: 1, salespersonId: 7, dispatchDate: new Date(TODAY), isSubmitted: false, isAdminUnlocked: false, totalAmount: 100,
+      id: 1,
+      salespersonId: 7,
+      dispatchDate: new Date(TODAY),
+      isSubmitted: false,
+      isAdminUnlocked: false,
+      totalAmount: 100,
     });
     ctx.mockPrisma.stockDispatch.delete.mockResolvedValue({});
     mockSalespersonCascade(ctx.mockPrisma);
@@ -1303,7 +1580,9 @@ test.describe('DELETE /api/v1/dispatches/finalize-day', () => {
     expect(res.status()).toBe(403);
   });
 
-  test('returns 403 for a dispatcher token — only admin/superadmin can undo finalization', async ({ request }) => {
+  test('returns 403 for a dispatcher token — only admin/superadmin can undo finalization', async ({
+    request,
+  }) => {
     const res = await request.delete('/api/v1/dispatches/finalize-day', {
       headers: { Authorization: `Bearer ${makeDispatcherToken()}` },
     });
@@ -1325,7 +1604,10 @@ test.describe('DELETE /api/v1/dispatches/finalize-day', () => {
 
   test('admin deletes finalization row and returns 200', async ({ request }) => {
     ctx.mockPrisma.dispatchDayFinalization.findUnique.mockResolvedValue({
-      id: 1, date: new Date(getIndiaDateStr()), finalizedByAdminUserId: 2, isAuto: false,
+      id: 1,
+      date: new Date(getIndiaDateStr()),
+      finalizedByAdminUserId: 2,
+      isAuto: false,
     });
     let deleteCalled = false;
     ctx.mockPrisma.dispatchDayFinalization.delete.mockImplementation(async () => {
@@ -1346,7 +1628,10 @@ test.describe('DELETE /api/v1/dispatches/finalize-day', () => {
 
   test('superadmin can also undo finalization', async ({ request }) => {
     ctx.mockPrisma.dispatchDayFinalization.findUnique.mockResolvedValue({
-      id: 1, date: new Date(getIndiaDateStr()), finalizedByAdminUserId: null, isAuto: false,
+      id: 1,
+      date: new Date(getIndiaDateStr()),
+      finalizedByAdminUserId: null,
+      isAuto: false,
     });
     ctx.mockPrisma.dispatchDayFinalization.delete.mockResolvedValue({ id: 1 });
 
@@ -1367,14 +1652,18 @@ test.describe('DELETE /api/v1/dispatches/finalize-day', () => {
 // open up a write path to a dispatcher.
 
 test.describe('Dispatcher — blocked actions', () => {
-  test('GET /api/v1/dispatches → 403 (raw list; dispatcher uses /reports/daily-dispatch)', async ({ request }) => {
+  test('GET /api/v1/dispatches → 403 (raw list; dispatcher uses /reports/daily-dispatch)', async ({
+    request,
+  }) => {
     const res = await request.get('/api/v1/dispatches', {
       headers: { Authorization: `Bearer ${makeDispatcherToken()}` },
     });
     expect(res.status()).toBe(403);
   });
 
-  test('POST /api/v1/dispatches → 403 (cannot create or modify stock entries)', async ({ request }) => {
+  test('POST /api/v1/dispatches → 403 (cannot create or modify stock entries)', async ({
+    request,
+  }) => {
     const res = await request.post('/api/v1/dispatches', {
       headers: { Authorization: `Bearer ${makeDispatcherToken()}` },
       data: { salespersonId: 1, dispatchDate: getIndiaDateStr(), items: [] },
@@ -1382,7 +1671,9 @@ test.describe('Dispatcher — blocked actions', () => {
     expect(res.status()).toBe(403);
   });
 
-  test('PATCH /api/v1/dispatches/1/submit → 403 (submit is a salesman/admin action)', async ({ request }) => {
+  test('PATCH /api/v1/dispatches/1/submit → 403 (submit is a salesman/admin action)', async ({
+    request,
+  }) => {
     const res = await request.patch('/api/v1/dispatches/1/submit', {
       headers: { Authorization: `Bearer ${makeDispatcherToken()}` },
     });
@@ -1396,14 +1687,18 @@ test.describe('Dispatcher — blocked actions', () => {
     expect(res.status()).toBe(403);
   });
 
-  test('DELETE /api/v1/dispatches/finalize-day → 403 (undo is an admin-only action)', async ({ request }) => {
+  test('DELETE /api/v1/dispatches/finalize-day → 403 (undo is an admin-only action)', async ({
+    request,
+  }) => {
     const res = await request.delete('/api/v1/dispatches/finalize-day', {
       headers: { Authorization: `Bearer ${makeDispatcherToken()}` },
     });
     expect(res.status()).toBe(403);
   });
 
-  test('POST /api/v1/dispatches/open-for-entry → 403 (admin-only, not dispatcher)', async ({ request }) => {
+  test('POST /api/v1/dispatches/open-for-entry → 403 (admin-only, not dispatcher)', async ({
+    request,
+  }) => {
     const res = await request.post('/api/v1/dispatches/open-for-entry', {
       headers: { Authorization: `Bearer ${makeDispatcherToken()}` },
       data: { salespersonId: 1, dispatchDate: getIndiaDateStr() },

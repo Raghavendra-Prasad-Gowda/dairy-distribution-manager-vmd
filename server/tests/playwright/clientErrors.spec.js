@@ -43,12 +43,16 @@ test.describe('POST /api/v1/errors/client', () => {
     expect(body.success).toBe(true);
   });
 
-  test('logs the crash as a warning, with the page, build and signed-in user', async ({ request }) => {
+  test('logs the crash as a warning, with the page, build and signed-in user', async ({
+    request,
+  }) => {
     ctx.mockPrisma.adminUser.findUnique.mockResolvedValue({ username: 'testadmin' });
     const logger = require('../../config/logger');
     const lines = [];
     const original = logger.warn;
-    logger.warn = (message, meta) => { lines.push([message, meta]); };
+    logger.warn = (message, meta) => {
+      lines.push([message, meta]);
+    };
     try {
       await request.post('/api/v1/errors/client', {
         headers: { Cookie: `token=${makeAuthToken()}` },
@@ -58,7 +62,16 @@ test.describe('POST /api/v1/errors/client', () => {
       logger.warn = original;
     }
     expect(lines).toEqual([
-      ['Client error', { error: 'boom', stack: 'at Page.jsx:1', page: '/stock', clientVersion: 'v1.4.0', username: 'testadmin' }],
+      [
+        'Client error',
+        {
+          error: 'boom',
+          stack: 'at Page.jsx:1',
+          page: '/stock',
+          clientVersion: 'v1.4.0',
+          username: 'testadmin',
+        },
+      ],
     ]);
   });
 

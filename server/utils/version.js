@@ -19,9 +19,11 @@ const VERSION_FILE = path.join(__dirname, '..', 'version.json');
 
 function git(...args) {
   try {
-    return execFileSync('git', args, { stdio: ['ignore', 'pipe', 'ignore'], cwd: __dirname })
-      .toString()
-      .trim() || null;
+    return (
+      execFileSync('git', args, { stdio: ['ignore', 'pipe', 'ignore'], cwd: __dirname })
+        .toString()
+        .trim() || null
+    );
   } catch {
     return null;
   }
@@ -30,9 +32,7 @@ function git(...args) {
 /** Detects tag + commit from the platform env vars, falling back to git. */
 function detectVersion() {
   const commit =
-    process.env.RENDER_GIT_COMMIT ||
-    process.env.SOURCE_VERSION ||
-    git('rev-parse', 'HEAD');
+    process.env.RENDER_GIT_COMMIT || process.env.SOURCE_VERSION || git('rev-parse', 'HEAD');
   // Tag wins; with no tag (or none in the host's clone) fall back to package.json.
   const tag = process.env.APP_VERSION || git('describe', '--tags', '--abbrev=0') || pkgVersion;
   return {
@@ -46,7 +46,9 @@ function loadVersion() {
   try {
     const parsed = JSON.parse(fs.readFileSync(VERSION_FILE, 'utf8'));
     if (parsed && typeof parsed === 'object') return parsed;
-  } catch { /* no build-time file — detect live */ }
+  } catch {
+    /* no build-time file — detect live */
+  }
   return detectVersion();
 }
 

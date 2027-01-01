@@ -20,7 +20,7 @@ const { test, ctx, makeAuthToken, makeSuperAdminToken } = setupSuite();
 
 // A dummy row returned by appSettings.findUnique for tests that need a non-null row.
 // The actual value doesn't matter since mock bcrypt ignores the hash.
-const DUMMY_PIN_ROW    = { key: 'edit_pin',      value: '$2b$10$dummyhashvalue' };
+const DUMMY_PIN_ROW = { key: 'edit_pin', value: '$2b$10$dummyhashvalue' };
 const DUMMY_PL_PIN_ROW = { key: 'pl_pin_enabled', value: 'true' };
 
 // ─── POST /api/v1/pin/verify ──────────────────────────────────────────────────
@@ -98,7 +98,7 @@ test.describe('POST /api/v1/pin/verify', () => {
     expect(body.success).toBe(true);
   });
 
-  test('reports the failing admin\'s username and role on a wrong PIN', async ({ request }) => {
+  test("reports the failing admin's username and role on a wrong PIN", async ({ request }) => {
     ctx.mockPrisma.adminUser.findUnique.mockResolvedValue({ username: 'root', role: 'superadmin' });
 
     const res = await request.post('/api/v1/pin/verify', {
@@ -223,8 +223,11 @@ test.describe('PUT /api/v1/pin/update', () => {
 
   test('happy path: returns 200 and upserts new hash', async ({ request }) => {
     ctx.mockBcrypt.compare = async () => true; // currentPin accepted
-    ctx.mockBcrypt.hash    = async () => 'new_hashed_pin';
-    ctx.mockPrisma.appSettings.upsert.mockResolvedValue({ key: 'edit_pin', value: 'new_hashed_pin' });
+    ctx.mockBcrypt.hash = async () => 'new_hashed_pin';
+    ctx.mockPrisma.appSettings.upsert.mockResolvedValue({
+      key: 'edit_pin',
+      value: 'new_hashed_pin',
+    });
 
     const res = await request.put('/api/v1/pin/update', {
       headers: { Authorization: `Bearer ${makeSuperAdminToken()}` },
@@ -246,7 +249,9 @@ test.describe('GET /api/v1/pin/settings', () => {
     expect(res.status()).toBe(403);
   });
 
-  test('returns 200 with plPinEnabled: true when the DB row exists and is "true"', async ({ request }) => {
+  test('returns 200 with plPinEnabled: true when the DB row exists and is "true"', async ({
+    request,
+  }) => {
     ctx.mockPrisma.appSettings.findUnique.mockResolvedValue(DUMMY_PL_PIN_ROW);
 
     const res = await request.get('/api/v1/pin/settings', {
@@ -260,7 +265,10 @@ test.describe('GET /api/v1/pin/settings', () => {
   });
 
   test('returns plPinEnabled: false when the DB row has value "false"', async ({ request }) => {
-    ctx.mockPrisma.appSettings.findUnique.mockResolvedValue({ key: 'pl_pin_enabled', value: 'false' });
+    ctx.mockPrisma.appSettings.findUnique.mockResolvedValue({
+      key: 'pl_pin_enabled',
+      value: 'false',
+    });
 
     const res = await request.get('/api/v1/pin/settings', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
@@ -271,7 +279,9 @@ test.describe('GET /api/v1/pin/settings', () => {
     expect(body.data.plPinEnabled).toBe(false);
   });
 
-  test('returns plPinEnabled: true (fail-closed) when the DB row does not exist', async ({ request }) => {
+  test('returns plPinEnabled: true (fail-closed) when the DB row does not exist', async ({
+    request,
+  }) => {
     ctx.mockPrisma.appSettings.findUnique.mockResolvedValue(null);
 
     const res = await request.get('/api/v1/pin/settings', {
@@ -356,7 +366,9 @@ test.describe('PUT /api/v1/pin/settings', () => {
   });
 
   // The acting superadmin is looked up from adminUserId for the audit line: the token carries no username.
-  test('resolves the acting superadmin via a DB lookup, not the non-existent req.user.username', async ({ request }) => {
+  test('resolves the acting superadmin via a DB lookup, not the non-existent req.user.username', async ({
+    request,
+  }) => {
     ctx.mockPrisma.appSettings.upsert.mockResolvedValue({ key: 'pl_pin_enabled', value: 'false' });
     let lookupArgs = null;
     ctx.mockPrisma.adminUser.findUnique.mockImplementation(async (args) => {
@@ -493,8 +505,11 @@ test.describe('PUT /api/v1/pin/update-pl', () => {
 
   test('happy path: returns 200 and upserts new P&L PIN hash', async ({ request }) => {
     ctx.mockBcrypt.compare = async () => true;
-    ctx.mockBcrypt.hash    = async () => 'new_pl_pin_hash';
-    ctx.mockPrisma.appSettings.upsert.mockResolvedValue({ key: 'pl_pin', value: 'new_pl_pin_hash' });
+    ctx.mockBcrypt.hash = async () => 'new_pl_pin_hash';
+    ctx.mockPrisma.appSettings.upsert.mockResolvedValue({
+      key: 'pl_pin',
+      value: 'new_pl_pin_hash',
+    });
 
     const res = await request.put('/api/v1/pin/update-pl', {
       headers: { Authorization: `Bearer ${makeSuperAdminToken()}` },

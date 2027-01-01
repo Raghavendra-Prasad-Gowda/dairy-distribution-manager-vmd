@@ -7,7 +7,13 @@
  */
 
 const { test, expect } = require('@playwright/test');
-const { assertRole, assertAdmin, assertFullAdmin, ADMIN_ROLES, FULL_ADMIN_ROLES } = require('../../utils/authz');
+const {
+  assertRole,
+  assertAdmin,
+  assertFullAdmin,
+  ADMIN_ROLES,
+  FULL_ADMIN_ROLES,
+} = require('../../utils/authz');
 
 test.describe('assertRole', () => {
   test('does not throw when req.user.role is in the allowed list', () => {
@@ -15,7 +21,9 @@ test.describe('assertRole', () => {
   });
 
   test('throws AppError(403) when req.user.role is not in the allowed list', () => {
-    expect(() => assertRole({ user: { role: 'salesman' } }, 'admin', 'dispatcher')).toThrow(/Admin access required/);
+    expect(() => assertRole({ user: { role: 'salesman' } }, 'admin', 'dispatcher')).toThrow(
+      /Admin access required/
+    );
   });
 
   test('falls back to ADMIN_ROLES when called with no explicit roles', () => {
@@ -49,7 +57,9 @@ test.describe('assertFullAdmin', () => {
   test('allows admin and superadmin only — never the accountant', () => {
     expect(() => assertFullAdmin({ user: { role: 'admin' } })).not.toThrow();
     expect(() => assertFullAdmin({ user: { role: 'superadmin' } })).not.toThrow();
-    expect(() => assertFullAdmin({ user: { role: 'accountant' } })).toThrow(/Admin access required/);
+    expect(() => assertFullAdmin({ user: { role: 'accountant' } })).toThrow(
+      /Admin access required/
+    );
     expect(() => assertFullAdmin({ user: { role: 'dispatcher' } })).toThrow();
     expect(() => assertFullAdmin({ user: { role: 'salesman' } })).toThrow();
     expect(() => assertFullAdmin({ user: {} })).toThrow();

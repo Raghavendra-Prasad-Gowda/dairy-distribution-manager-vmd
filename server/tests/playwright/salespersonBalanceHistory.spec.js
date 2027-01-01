@@ -184,7 +184,7 @@ test.describe('GET /api/v1/salesperson-balance/:id/history — salesman RBAC', (
     expect(res.status()).toBe(200);
   });
 
-  test('salesman cannot access another salesperson\'s balance history', async ({ request }) => {
+  test("salesman cannot access another salesperson's balance history", async ({ request }) => {
     // Token has salespersonId: 2; accessing id: 1 → denied
     const res = await request.get('/api/v1/salesperson-balance/1/history', {
       headers: { Authorization: `Bearer ${makeSalesmanToken(2)}` },
@@ -203,9 +203,9 @@ test.describe('GET /api/v1/salesperson-balance/:id/history — admin top-ups', (
   };
   const TOP_UP = {
     paymentDate: BALANCE_ROWS[0].balanceDate,
-    amount:      50000,
-    notes:       'Opening dues',
-    createdBy:   'raghav',
+    amount: 50000,
+    notes: 'Opening dues',
+    createdBy: 'raghav',
   };
 
   test('exposes topUpAmount on each row', async ({ request }) => {
@@ -234,7 +234,11 @@ test.describe('GET /api/v1/salesperson-balance/:id/history — admin top-ups', (
 
     const item = (await res.json()).data.items[0];
     expect(item.topUps).toHaveLength(1);
-    expect(item.topUps[0]).toMatchObject({ amount: 50000, createdBy: 'raghav', notes: 'Opening dues' });
+    expect(item.topUps[0]).toMatchObject({
+      amount: 50000,
+      createdBy: 'raghav',
+      notes: 'Opening dues',
+    });
   });
 
   test('queries only top-up rows, scoped to this salesperson', async ({ request }) => {
@@ -242,7 +246,10 @@ test.describe('GET /api/v1/salesperson-balance/:id/history — admin top-ups', (
     ctx.mockPrisma.salespersonBalance.findMany.mockResolvedValue([ROW_WITH_TOPUP]);
     ctx.mockPrisma.salespersonBalance.count.mockResolvedValue(1);
     let args;
-    ctx.mockPrisma.salespersonPayment.findMany.mockImplementation(async (a) => { args = a; return [TOP_UP]; });
+    ctx.mockPrisma.salespersonPayment.findMany.mockImplementation(async (a) => {
+      args = a;
+      return [TOP_UP];
+    });
 
     await request.get('/api/v1/salesperson-balance/1/history', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
@@ -258,7 +265,10 @@ test.describe('GET /api/v1/salesperson-balance/:id/history — admin top-ups', (
     ctx.mockPrisma.salespersonBalance.findMany.mockResolvedValue(BALANCE_ROWS);
     ctx.mockPrisma.salespersonBalance.count.mockResolvedValue(2);
     let queried = false;
-    ctx.mockPrisma.salespersonPayment.findMany.mockImplementation(async () => { queried = true; return []; });
+    ctx.mockPrisma.salespersonPayment.findMany.mockImplementation(async () => {
+      queried = true;
+      return [];
+    });
 
     const res = await request.get('/api/v1/salesperson-balance/1/history', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
@@ -268,10 +278,18 @@ test.describe('GET /api/v1/salesperson-balance/:id/history — admin top-ups', (
     expect(queried).toBe(false);
   });
 
-  test('defaults to an empty top-ups list if the lookup itself resolves nullish', async ({ request }) => {
+  test('defaults to an empty top-ups list if the lookup itself resolves nullish', async ({
+    request,
+  }) => {
     ctx.mockPrisma.salesperson.findUnique.mockResolvedValue(SALESPERSON);
     ctx.mockPrisma.salespersonBalance.findMany.mockResolvedValue([
-      { balanceDate: new Date('2026-05-01'), stockGiven: 500, amountPaid: 0, closingBalance: 5000, topUpAmount: 5000 },
+      {
+        balanceDate: new Date('2026-05-01'),
+        stockGiven: 500,
+        amountPaid: 0,
+        closingBalance: 5000,
+        topUpAmount: 5000,
+      },
     ]);
     ctx.mockPrisma.salespersonBalance.count.mockResolvedValue(1);
     ctx.mockPrisma.salespersonPayment.findMany.mockResolvedValue(undefined);

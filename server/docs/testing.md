@@ -40,7 +40,9 @@ const { setupSuite, makeSalesmanToken } = require('../helpers/test-setup');
 const { test, ctx, makeAuthToken, makeSuperAdminToken, makeDispatcherToken } = setupSuite();
 
 test.beforeEach(() => {
-  ctx.mockPrisma.category.findMany.mockResolvedValue([{ brandId: 1, name: 'Milk', displayOrder: 1 }]);
+  ctx.mockPrisma.category.findMany.mockResolvedValue([
+    { brandId: 1, name: 'Milk', displayOrder: 1 },
+  ]);
 });
 
 test('admin lists products in layout order', async ({ request }) => {
@@ -53,13 +55,13 @@ test('admin lists products in layout order', async ({ request }) => {
 });
 ```
 
-| Helper | Purpose |
-|---|---|
+| Helper                        | Purpose                                                                |
+| ----------------------------- | ---------------------------------------------------------------------- |
 | `tests/helpers/test-setup.js` | `setupSuite()`, token makers (admin, superadmin, dispatcher, salesman) |
-| `create-mock-prisma.js` | Mock of every model + `$transaction` |
-| `create-test-server.js` | In-process server on a random port |
-| `mock-cascade.js` | Shortcuts for balance-cascade mocks |
-| `mock-fn.js` | Minimal `jest.fn`-style mock |
+| `create-mock-prisma.js`       | Mock of every model + `$transaction`                                   |
+| `create-test-server.js`       | In-process server on a random port                                     |
+| `mock-cascade.js`             | Shortcuts for balance-cascade mocks                                    |
+| `mock-fn.js`                  | Minimal `jest.fn`-style mock                                           |
 
 > ⚠️ If a handler calls a Prisma model your test did not mock, it returns `undefined` and the handler crashes with
 > "Cannot read properties of undefined". Mock it in `beforeEach`.
@@ -67,20 +69,20 @@ test('admin lists products in layout order', async ({ request }) => {
 ## 3. 📏 Coverage gate (`.c8rc.json`)
 
 | Statements | Branches | Functions | Lines |
-|---:|---:|---:|---:|
-| 70 % | 80 % | 85 % | 70 % |
+| ---------: | -------: | --------: | ----: |
+|       70 % |     80 % |      85 % |  70 % |
 
 Scope: `controllers/`, `services/`, `utils/`, `middleware/`, `config/`. Run `npm run test:coverage`; HTML report in
 `coverage/`.
 
 ## 4. 🧭 What goes where
 
-| Test type | Suite |
-|---|---|
-| Pure functions (`depositRules`, `billFormat`, `productLayout`, `pagination`, `validate`, `dbUrl`, `env`, `version`) | mocked |
-| Rate-limit exhaustion, lock-out, full MFA, log lines, forged tokens | mocked |
-| Status codes, validation messages, role matrix, cascades, reports | live (`automation/`) |
-| Day finalization | mocked (live scenarios are `@shared-state`, on demand) |
+| Test type                                                                                                           | Suite                                                  |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Pure functions (`depositRules`, `billFormat`, `productLayout`, `pagination`, `validate`, `dbUrl`, `env`, `version`) | mocked                                                 |
+| Rate-limit exhaustion, lock-out, full MFA, log lines, forged tokens                                                 | mocked                                                 |
+| Status codes, validation messages, role matrix, cascades, reports                                                   | live (`automation/`)                                   |
+| Day finalization                                                                                                    | mocked (live scenarios are `@shared-state`, on demand) |
 
 ## 5. ▶️ Commands
 

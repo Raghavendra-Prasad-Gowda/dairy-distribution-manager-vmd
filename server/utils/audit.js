@@ -40,7 +40,10 @@ async function audit(req, action, details = {}) {
   const today = getIndiaDateStr();
 
   // Kept on the request: a bulk change writes many lines for the same person.
-  req.auditUser ??= role === 'salesman' ? lookup('salesperson', ownId, 'name') : lookup('adminUser', adminUserId, 'username');
+  req.auditUser ??=
+    role === 'salesman'
+      ? lookup('salesperson', ownId, 'name')
+      : lookup('adminUser', adminUserId, 'username');
 
   const [user, brand, salesperson] = await Promise.all([
     req.auditUser,

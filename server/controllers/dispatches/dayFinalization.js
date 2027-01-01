@@ -23,15 +23,18 @@ const finalizeDay = asyncHandler(async (req, res) => {
   }
   const today = new Date(todayStr);
 
-  await prisma.$transaction(async (tx) => {
-    await tx.stockDispatch.updateMany({
-      where: { dispatchDate: today, isSubmitted: false },
-      data:  { isSubmitted: true, isAdminUnlocked: false },
-    });
-    await tx.dispatchDayFinalization.create({
-      data: { date: today, finalizedByAdminUserId: req.user.adminUserId ?? null, isAuto: false },
-    });
-  }, { isolationLevel: 'Serializable' });
+  await prisma.$transaction(
+    async (tx) => {
+      await tx.stockDispatch.updateMany({
+        where: { dispatchDate: today, isSubmitted: false },
+        data: { isSubmitted: true, isAdminUnlocked: false },
+      });
+      await tx.dispatchDayFinalization.create({
+        data: { date: today, finalizedByAdminUserId: req.user.adminUserId ?? null, isAuto: false },
+      });
+    },
+    { isolationLevel: 'Serializable' }
+  );
 
   logger.info('Dispatch day finalized', { date: todayStr, adminUserId: req.user.adminUserId });
   void audit(req, 'dispatchDay.finalized', { businessDate: todayStr });
@@ -48,14 +51,22 @@ const unfinalizeDay = asyncHandler(async (req, res) => {
   // Past dates are auto-finalized by date comparison — there is no DB row to
   // delete, so reversing them is not supported (and would have no effect anyway
   // since isDayFinalizedForDispatcher returns true for any date < today).
-  const row = await prisma.dispatchDayFinalization.findUnique({ where: { date: new Date(todayStr) } });
+  const row = await prisma.dispatchDayFinalization.findUnique({
+    where: { date: new Date(todayStr) },
+  });
   if (!row) {
-    throw new AppError("Today has not been explicitly finalized — nothing to reverse. Past dates are auto-finalized and cannot be reversed.", 400);
+    throw new AppError(
+      'Today has not been explicitly finalized — nothing to reverse. Past dates are auto-finalized and cannot be reversed.',
+      400
+    );
   }
 
   await prisma.dispatchDayFinalization.delete({ where: { date: new Date(todayStr) } });
 
-  logger.info('Dispatch day finalization reversed', { date: todayStr, adminUserId: req.user.adminUserId });
+  logger.info('Dispatch day finalization reversed', {
+    date: todayStr,
+    adminUserId: req.user.adminUserId,
+  });
   void audit(req, 'dispatchDay.unfinalized', { businessDate: todayStr });
   res.json({ success: true, data: { message: 'Finalization reversed', date: todayStr } });
 });

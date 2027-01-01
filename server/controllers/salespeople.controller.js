@@ -8,12 +8,25 @@ const { audit } = require('../utils/audit');
 const logger = require('../config/logger');
 const { assertFullAdmin } = require('../utils/authz');
 
-const SP_SELECT = { id: true, name: true, phone: true, route: true, username: true, isActive: true, displayOrder: true, createdAt: true };
-const SP_ORDER  = [{ displayOrder: 'asc' }, { name: 'asc' }];
+const SP_SELECT = {
+  id: true,
+  name: true,
+  phone: true,
+  route: true,
+  username: true,
+  isActive: true,
+  displayOrder: true,
+  createdAt: true,
+};
+const SP_ORDER = [{ displayOrder: 'asc' }, { name: 'asc' }];
 
 const getAll = asyncHandler(async (req, res) => {
   const where = req.query.all === 'true' ? {} : { isActive: true };
-  const salespeople = await prisma.salesperson.findMany({ where, orderBy: SP_ORDER, select: SP_SELECT });
+  const salespeople = await prisma.salesperson.findMany({
+    where,
+    orderBy: SP_ORDER,
+    select: SP_SELECT,
+  });
   res.json({ success: true, data: salespeople });
 });
 
@@ -43,8 +56,10 @@ const create = asyncHandler(async (req, res) => {
 
   const { password, ...rest } = data;
 
-  if (rest.username && !password) throw new AppError('Password is required when setting a username', 400);
-  if (password && !rest.username) throw new AppError('Username is required when setting a password', 400);
+  if (rest.username && !password)
+    throw new AppError('Password is required when setting a username', 400);
+  if (password && !rest.username)
+    throw new AppError('Username is required when setting a password', 400);
 
   if (rest.username) {
     // Login matches usernames case-insensitively, so "John" and "john"
@@ -89,9 +104,15 @@ const update = asyncHandler(async (req, res) => {
     updateData.passwordHash = null;
   }
 
-  const sp = await prisma.salesperson.update({ where: { id }, data: updateData, select: SP_SELECT });
+  const sp = await prisma.salesperson.update({
+    where: { id },
+    data: updateData,
+    select: SP_SELECT,
+  });
   void audit(req, 'salesperson.updated', {
-    salespersonId: sp.id, isActive: sp.isActive, passwordChanged: Boolean(password),
+    salespersonId: sp.id,
+    isActive: sp.isActive,
+    passwordChanged: Boolean(password),
   });
   res.json({ success: true, data: sp });
 });
@@ -107,7 +128,10 @@ const remove = asyncHandler(async (req, res) => {
   ]);
 
   if (dispatchCount + balanceCount + paymentCount > 0) {
-    throw new AppError('Cannot delete a salesperson with existing transactions. Deactivate them instead.', 400);
+    throw new AppError(
+      'Cannot delete a salesperson with existing transactions. Deactivate them instead.',
+      400
+    );
   }
 
   const deleted = await prisma.salesperson.delete({ where: { id } });
@@ -139,39 +163,49 @@ const resetLedger = asyncHandler(async (req, res) => {
   }
 
   const found = await prisma.salesperson.findMany({
-    where:  { id: { in: ids } },
+    where: { id: { in: ids } },
     select: { id: true, name: true },
   });
   if (found.length !== ids.length) {
-    const missing = ids.filter(id => !found.some(s => s.id === id));
+    const missing = ids.filter((id) => !found.some((s) => s.id === id));
     throw new AppError(`Salesperson not found: ${missing.join(', ')}`, 404);
   }
 
   // Stamped on the log line so it's clear who ran an
   // irreversible wipe, not just an opaque numeric admin id.
   const admin = await prisma.adminUser.findUnique({
-    where:  { id: req.user.adminUserId },
+    where: { id: req.user.adminUserId },
     select: { username: true },
   });
   const resetBy = admin?.username ?? 'admin';
 
   // One transaction for the whole batch: either every selected salesperson is
   // reset or none is, so a partial failure can't leave some wiped and some not.
-  const counts = await prisma.$transaction(async (tx) => {
-    const payments   = await tx.salespersonPayment.deleteMany({ where: { salespersonId: { in: ids } } });
-    const dispatches = await tx.stockDispatch.deleteMany({ where: { salespersonId: { in: ids } } });
-    const balances   = await tx.salespersonBalance.deleteMany({ where: { salespersonId: { in: ids } } });
-    return { payments: payments.count, dispatches: dispatches.count, balances: balances.count };
-  }, { isolationLevel: 'Serializable' });
+  const counts = await prisma.$transaction(
+    async (tx) => {
+      const payments = await tx.salespersonPayment.deleteMany({
+        where: { salespersonId: { in: ids } },
+      });
+      const dispatches = await tx.stockDispatch.deleteMany({
+        where: { salespersonId: { in: ids } },
+      });
+      const balances = await tx.salespersonBalance.deleteMany({
+        where: { salespersonId: { in: ids } },
+      });
+      return { payments: payments.count, dispatches: dispatches.count, balances: balances.count };
+    },
+    { isolationLevel: 'Serializable' }
+  );
 
-  const names = found.map(s => s.name);
+  const names = found.map((s) => s.name);
   logger.warn('Salesperson ledger reset', {
     salespersonIds: ids,
     names,
     ...counts,
     by: resetBy,
   });
-  for (const { id, name } of found) void audit(req, 'ledger.reset', { salespersonId: id, salesperson: name });
+  for (const { id, name } of found)
+    void audit(req, 'ledger.reset', { salespersonId: id, salesperson: name });
 
   res.json({
     success: true,

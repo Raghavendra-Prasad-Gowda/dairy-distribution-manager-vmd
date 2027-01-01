@@ -33,13 +33,12 @@ const schema = z.object({
     (val) => val || 'development',
     z.enum(['development', 'test', 'production'])
   ),
-  PORT: z.preprocess(
-    (val) => val ?? '3001',
-    z.coerce.number().int().positive()
-  ),
+  PORT: z.preprocess((val) => val ?? '3001', z.coerce.number().int().positive()),
 
   // Database
-  DATABASE_URL: isProd ? z.string().min(1, 'DATABASE_URL is required in production') : z.string().optional(),
+  DATABASE_URL: isProd
+    ? z.string().min(1, 'DATABASE_URL is required in production')
+    : z.string().optional(),
   DIRECT_URL: z.string().optional(),
   // PEM contents of the managed Postgres provider's CA certificate (Aiven,
   // etc.) — pins TLS verification to the real CA instead of falling back to
@@ -71,7 +70,7 @@ const schema = z.object({
   // many logins from one address.
   LOGIN_RATE_LIMIT_MAX: z.preprocess(
     (val) => (val === undefined || val === '' ? 20 : val),
-    z.coerce.number().int().min(1),
+    z.coerce.number().int().min(1)
   ),
 
   // Requests per IP per minute on the bulk-write routes (/stock-receipts, salesperson products and price
@@ -79,20 +78,20 @@ const schema = z.object({
   // where one UI-automation runner drives many of these routes from one address.
   BULK_WRITE_RATE_LIMIT_MAX: z.preprocess(
     (val) => (val === undefined || val === '' ? 30 : val),
-    z.coerce.number().int().min(1),
+    z.coerce.number().int().min(1)
   ),
 
   // CORS / links
-  CLIENT_ORIGIN: z.preprocess(
-    (val) => val || 'http://localhost:5173',
-    z.string()
-  ),
+  CLIENT_ORIGIN: z.preprocess((val) => val || 'http://localhost:5173', z.string()),
 
   // Optional integrations
   SLACK_WEBHOOK_URL: z.string().url().optional(),
   // 4xx/5xx alert cards (utils/errorAlerts.js). The alert webhook is optional:
   // set it to send alerts to their own channel, otherwise SLACK_WEBHOOK_URL is used.
-  SLACK_ERROR_ALERTS_ENABLED: z.string().optional().transform((val) => val === 'true'),
+  SLACK_ERROR_ALERTS_ENABLED: z
+    .string()
+    .optional()
+    .transform((val) => val === 'true'),
   SLACK_ALERT_WEBHOOK_URL: z.string().url().optional(),
   // Adds an "Open in Grafana" link to the alert cards. Not validated here: a typo must not stop the server booting.
   GRAFANA_DASHBOARD_URL: z.string().optional(),
@@ -108,9 +107,7 @@ const schema = z.object({
 const parsed = schema.safeParse(process.env);
 
 if (!parsed.success) {
-  const issues = parsed.error.issues
-    .map((i) => `  - ${i.path.join('.')}: ${i.message}`)
-    .join('\n');
+  const issues = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`).join('\n');
   // Logger imports env, so avoid a circular dependency here and write to stderr.
   console.error(`\n[env] Invalid environment configuration:\n${issues}\n`);
   throw new Error('Invalid environment configuration — see errors above.');
@@ -121,7 +118,9 @@ const env = Object.freeze({
   isProd,
   isDev: NODE_ENV === 'development',
   isTest: NODE_ENV === 'test',
-  allowedOrigins: parsed.data.CLIENT_ORIGIN.split(',').map((o) => o.trim()).filter(Boolean),
+  allowedOrigins: parsed.data.CLIENT_ORIGIN.split(',')
+    .map((o) => o.trim())
+    .filter(Boolean),
 });
 
 module.exports = env;

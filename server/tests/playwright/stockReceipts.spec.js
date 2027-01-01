@@ -13,9 +13,13 @@ const { getIndiaTomorrowStr } = require('../../utils/dateUtils');
 const { test, ctx, makeAuthToken } = setupSuite();
 
 const RECEIPT = {
-  id: 1, brandId: 1, productId: 1, routeId: 0,
+  id: 1,
+  brandId: 1,
+  productId: 1,
+  routeId: 0,
   receiptDate: new Date('2026-04-30'),
-  quantity: 100, unitPrice: 22,
+  quantity: 100,
+  unitPrice: 22,
   product: { id: 1, name: 'Milk 500ml', costPrice: 22 },
   brand: { id: 1, name: 'Nandini' },
 };
@@ -87,7 +91,13 @@ test.describe('GET /api/v1/stock-receipts/availability', () => {
   });
 
   test('returns 200 with availability data', async ({ request }) => {
-    const product = { id: 1, name: 'Milk 500ml', brandId: 1, costPrice: 22, brand: { id: 1, name: 'Nandini' } };
+    const product = {
+      id: 1,
+      name: 'Milk 500ml',
+      brandId: 1,
+      costPrice: 22,
+      brand: { id: 1, name: 'Nandini' },
+    };
     ctx.mockPrisma.product.findMany.mockResolvedValue([product]);
     ctx.mockPrisma.stockReceipt.groupBy.mockResolvedValue([
       { productId: 1, _sum: { quantity: 100 } },
@@ -122,11 +132,20 @@ test.describe('GET /api/v1/stock-receipts/availability', () => {
     expect(body.data).toHaveLength(0);
   });
 
-  test('defaults received/dispatched to 0 and unitsPerContainer to null for a product with no groupBy rows', async ({ request }) => {
+  test('defaults received/dispatched to 0 and unitsPerContainer to null for a product with no groupBy rows', async ({
+    request,
+  }) => {
     // A product exists but has neither a receipt nor a dispatch groupBy row
     // for this date, and no unitsPerContainer set — exercises every `?? `
     // fallback in the per-product mapping.
-    const product = { id: 2, name: 'Curd 200g', brandId: 1, costPrice: 15, unitsPerContainer: null, brand: { id: 1, name: 'Nandini' } };
+    const product = {
+      id: 2,
+      name: 'Curd 200g',
+      brandId: 1,
+      costPrice: 15,
+      unitsPerContainer: null,
+      brand: { id: 1, name: 'Nandini' },
+    };
     ctx.mockPrisma.product.findMany.mockResolvedValue([product]);
     ctx.mockPrisma.stockReceipt.groupBy.mockResolvedValue([]);
     ctx.mockPrisma.stockDispatchItem.groupBy.mockResolvedValue([]);
@@ -143,14 +162,27 @@ test.describe('GET /api/v1/stock-receipts/availability', () => {
     expect(body.data[0]).toHaveProperty('unitsPerContainer', null);
   });
 
-  test('defaults a groupBy row\'s _sum.quantity to 0 when Prisma returns a null sum', async ({ request }) => {
+  test("defaults a groupBy row's _sum.quantity to 0 when Prisma returns a null sum", async ({
+    request,
+  }) => {
     // Prisma can return _sum: { quantity: null } for a groupBy bucket with no
     // matching rows summed (distinct from "no bucket at all", already covered
     // above) — exercises the `?? 0` fallback on the _sum value itself.
-    const product = { id: 1, name: 'Milk 500ml', brandId: 1, costPrice: 22, unitsPerContainer: 24, brand: { id: 1, name: 'Nandini' } };
+    const product = {
+      id: 1,
+      name: 'Milk 500ml',
+      brandId: 1,
+      costPrice: 22,
+      unitsPerContainer: 24,
+      brand: { id: 1, name: 'Nandini' },
+    };
     ctx.mockPrisma.product.findMany.mockResolvedValue([product]);
-    ctx.mockPrisma.stockReceipt.groupBy.mockResolvedValue([{ productId: 1, _sum: { quantity: null } }]);
-    ctx.mockPrisma.stockDispatchItem.groupBy.mockResolvedValue([{ productId: 1, _sum: { quantity: null } }]);
+    ctx.mockPrisma.stockReceipt.groupBy.mockResolvedValue([
+      { productId: 1, _sum: { quantity: null } },
+    ]);
+    ctx.mockPrisma.stockDispatchItem.groupBy.mockResolvedValue([
+      { productId: 1, _sum: { quantity: null } },
+    ]);
 
     const res = await request.get('/api/v1/stock-receipts/availability?date=2026-04-30', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
@@ -219,7 +251,11 @@ test.describe('POST /api/v1/stock-receipts/bulk', () => {
   test('returns 400 when date format is invalid', async ({ request }) => {
     const res = await request.post('/api/v1/stock-receipts/bulk', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
-      data: { brandId: 1, date: '30-04-2026', items: [{ productId: 1, quantity: 100, unitPrice: 22 }] },
+      data: {
+        brandId: 1,
+        date: '30-04-2026',
+        items: [{ productId: 1, quantity: 100, unitPrice: 22 }],
+      },
     });
     expect(res.status()).toBe(400);
   });
@@ -241,12 +277,18 @@ test.describe('POST /api/v1/stock-receipts/bulk', () => {
     // receive stock for a date further out than tomorrow.
     const res = await request.post('/api/v1/stock-receipts/bulk', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
-      data: { brandId: 1, date: '2099-01-01', items: [{ productId: 1, quantity: 100, unitPrice: 22 }] },
+      data: {
+        brandId: 1,
+        date: '2099-01-01',
+        items: [{ productId: 1, quantity: 100, unitPrice: 22 }],
+      },
     });
     expect(res.status()).toBe(400);
   });
 
-  test('returns 200 when items is omitted — defaults to empty array (clears route)', async ({ request }) => {
+  test('returns 200 when items is omitted — defaults to empty array (clears route)', async ({
+    request,
+  }) => {
     // items has .default([]) — omitting it is valid and means "clear this route"
     ctx.mockPrisma.$transaction.mockResolvedValue([]);
     ctx.mockPrisma.product.findMany.mockResolvedValue([]);
@@ -261,7 +303,9 @@ test.describe('POST /api/v1/stock-receipts/bulk', () => {
     expect(body.success).toBe(true);
   });
 
-  test('returns 200 when items is an empty array (clears existing receipts for the route)', async ({ request }) => {
+  test('returns 200 when items is an empty array (clears existing receipts for the route)', async ({
+    request,
+  }) => {
     ctx.mockPrisma.$transaction.mockResolvedValue([]);
     ctx.mockPrisma.product.findMany.mockResolvedValue([]);
 
@@ -278,7 +322,11 @@ test.describe('POST /api/v1/stock-receipts/bulk', () => {
   test('returns 400 when an item has a negative quantity', async ({ request }) => {
     const res = await request.post('/api/v1/stock-receipts/bulk', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
-      data: { brandId: 1, date: '2026-04-30', items: [{ productId: 1, quantity: -5, unitPrice: 22 }] },
+      data: {
+        brandId: 1,
+        date: '2026-04-30',
+        items: [{ productId: 1, quantity: -5, unitPrice: 22 }],
+      },
     });
     expect(res.status()).toBe(400);
   });
@@ -286,12 +334,18 @@ test.describe('POST /api/v1/stock-receipts/bulk', () => {
   test('returns 400 when unitPrice is negative', async ({ request }) => {
     const res = await request.post('/api/v1/stock-receipts/bulk', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
-      data: { brandId: 1, date: '2026-04-30', items: [{ productId: 1, quantity: 100, unitPrice: -5 }] },
+      data: {
+        brandId: 1,
+        date: '2026-04-30',
+        items: [{ productId: 1, quantity: 100, unitPrice: -5 }],
+      },
     });
     expect(res.status()).toBe(400);
   });
 
-  test('triggers retroactive balance cascade for subsequent dates after bulk create', async ({ request }) => {
+  test('triggers retroactive balance cascade for subsequent dates after bulk create', async ({
+    request,
+  }) => {
     // Posting a receipt retroactively (2026-04-28) when balances for later dates already exist
     // Expected: balanceService recalculates 2026-04-28 then cascades to 2026-04-29 and 2026-04-30
     const recalcDates = [];
@@ -309,7 +363,11 @@ test.describe('POST /api/v1/stock-receipts/bulk', () => {
 
     const res = await request.post('/api/v1/stock-receipts/bulk', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
-      data: { brandId: 1, date: '2026-04-28', items: [{ productId: 1, quantity: 100, unitPrice: 22 }] },
+      data: {
+        brandId: 1,
+        date: '2026-04-28',
+        items: [{ productId: 1, quantity: 100, unitPrice: 22 }],
+      },
     });
 
     expect(res.status()).toBe(200);
@@ -333,10 +391,11 @@ test.describe('POST /api/v1/stock-receipts/bulk', () => {
     const res = await request.post('/api/v1/stock-receipts/bulk', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
       data: {
-        brandId: 1, date: '2026-04-30',
+        brandId: 1,
+        date: '2026-04-30',
         items: [
-          { productId: 1, quantity: 0, unitPrice: 22 },  // should be excluded
-          { productId: 2, quantity: 50, unitPrice: 25 },  // should be inserted
+          { productId: 1, quantity: 0, unitPrice: 22 }, // should be excluded
+          { productId: 2, quantity: 50, unitPrice: 25 }, // should be inserted
         ],
       },
     });

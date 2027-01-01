@@ -4,7 +4,6 @@ Backend sub-contract. The root `CLAUDE.md` still applies in full (route map, aud
 product display order, change checklist); this file adds the server-only rules. The API automation suite in
 `automation/` has its own contract: `automation/CLAUDE.md`.
 
-
 Detailed documentation: `README.md` and `docs/` (architecture, API reference, data model, ledger and dispatch engines,
 security, notifications, testing, coding standards, runbook). Keep them in sync with behaviour changes.
 
@@ -50,6 +49,7 @@ server/
 ## Principles
 
 ### Controller/Route Split
+
 - **Routes** (`routes/*.js`): path + HTTP method + guard middleware + controller reference only. Zero logic.
   The one historical exception is `routes/clientErrors.js` (public crash beacon with its own limiter) — do not add more.
 - **Controllers** (`controllers/*.controller.js`): all handler logic, DB calls, response formatting.
@@ -61,6 +61,7 @@ server/
 - Never put business logic in route files.
 
 ### Authorization
+
 - Guards are applied at the mount in `app.js` (`requireAdmin`, `requireSuperAdmin`) or per route inside the router
   when a router mixes roles (`brands`, `reports`, `stockReceipts`, `salespersonPrices`, `salespersonPayments`, `pin`, `dairyPayments`).
 - Inside controllers, re-check with `assertRole(req, ...roles)` / `assertAdmin(req)` from `utils/authz.js` —
@@ -69,6 +70,7 @@ server/
 - Use `utils/actor.js` to resolve the acting admin's username for `createdBy` / `updatedBy` fields.
 
 ### Error Handling
+
 - **Never** wrap controller bodies in try/catch. Wrap every handler in `asyncHandler`
   (`middleware/asyncHandler.js`) so rejected promises propagate to the single global
   error handler in `app.js`.
@@ -84,17 +86,20 @@ server/
   immediately if it yields `null`. Parse route ids with `parseId()`.
 
 ### Lists & Pagination
+
 - List endpoints that may grow use `utils/pagination.js`: opt-in via `?page`/`?limit` (default 20, max 100),
   envelope `{ items, pagination: { total, page, limit, pages, hasMore } }`. Without those params the response
   stays un-paginated — never break an existing caller.
 - Any list of products is sorted with `utils/productLayout.js` (root `CLAUDE.md` §9).
 
 ### Dates
+
 - Dates are business dates in **IST**. Use `utils/dateUtils.js` (`getIndiaDateStr`, `getIndiaTomorrowStr`).
 - Never compare a stored DATE column against `new Date()` in a Prisma filter — `npm run lint:tz` (CI) fails it.
   Use `new Date(getIndiaDateStr())`.
 
 ### Balance Invariant
+
 > Every balance record = sum of all prior + current transactions for that entity/date.
 
 - **Never** update a balance directly. Always call `recalculateDairyBalance` or `recalculateSalespersonBalance` from `services/balanceService.js`.
@@ -103,6 +108,7 @@ server/
 - Payment create/update/delete with a changed date goes through `services/paymentLedger.js`, which recalculates both the old and the new date.
 
 ### Migrations
+
 - Schema changes → `npx prisma migrate dev --name <description>` locally.
 - `prisma migrate deploy` runs automatically on boot in production (via `index.js`).
 - Never edit a migration file after it has been applied.
@@ -110,6 +116,7 @@ server/
 - Prisma 7: the datasource URL is in `prisma.config.ts`; the runtime client gets it via the adapter in `lib/prisma.js`. A bare `new PrismaClient()` does not work.
 
 ### Seeding
+
 - `prisma/seed.js` → `seedFoundationData()` only: the superadmin (created/synced from `SUPERADMIN_USERNAME` /
   `SUPERADMIN_PASSWORD` when both are set) and the `AppSettings` rows `edit_pin`, `pl_pin`, `pl_pin_enabled`
   (each written only if missing, so UI changes survive redeploys). Brands are created in the UI, not seeded.
@@ -117,7 +124,8 @@ server/
 - `seedFoundationData` must be idempotent (upsert / create-if-missing, never insert-only).
 
 ### Security
-- PIN endpoints: rate-limited to 20 *wrong* attempts per 15 min (express-rate-limit with `skipSuccessfulRequests`, so correct PINs don't count). PINs are bcrypt hashes in
+
+- PIN endpoints: rate-limited to 20 _wrong_ attempts per 15 min (express-rate-limit with `skipSuccessfulRequests`, so correct PINs don't count). PINs are bcrypt hashes in
   `AppSettings` — never compare against `env.EDIT_PIN` at runtime.
 - MFA: TOTP secrets are encrypted with `utils/mfaCrypto.js` (key derived from `JWT_SECRET`); backup codes are
   bcrypt-hashed and consumed on use. Never log or return a secret after enrolment.
@@ -136,16 +144,17 @@ server/
   and `index.js` read `NODE_ENV`, `utils/version.js` reads build metadata.
 
 ### Logging
+
 - Use Winston logger (`config/logger.js`) — never `console.log/error` (ESLint `no-console` is an error).
 - Console transport always active (stdout visible on Render/any platform).
 - Production: JSON format. Development: colorized simple format.
 
 ## Testing (this folder)
 
-| Suite | Where | Runs | Proves |
-|---|---|---|---|
-| Mocked Playwright specs | `tests/playwright/*.spec.js` | every PR (`npm run test:coverage`, c8 gate 70/80/85/70) | code logic with a mocked Prisma |
-| API automation | `automation/` (see `automation/CLAUDE.md`) | after merge to `develop`; `@smoke` after merge to `main` | the deployed backend + real DB |
+| Suite                   | Where                                      | Runs                                                     | Proves                          |
+| ----------------------- | ------------------------------------------ | -------------------------------------------------------- | ------------------------------- |
+| Mocked Playwright specs | `tests/playwright/*.spec.js`               | every PR (`npm run test:coverage`, c8 gate 70/80/85/70)  | code logic with a mocked Prisma |
+| API automation          | `automation/` (see `automation/CLAUDE.md`) | after merge to `develop`; `@smoke` after merge to `main` | the deployed backend + real DB  |
 
 - Endpoint behaviour → a scenario in `automation/`. Unit logic, rate-limit exhaustion, lock-out/MFA, log lines
   shape, forged tokens → a mocked spec in `tests/playwright/`. `automation/COVERAGE.md` maps one to the other —
@@ -155,6 +164,7 @@ server/
 - `automation/` is excluded from `eslint`, Prettier and c8; never import from it in server code (or vice versa).
 
 ## What NOT to Do
+
 - Do not add retry loops for DB connections (Render/Aiven handles uptime).
 - Do not add `waitForDb` or similar — `app.listen()` must fire first.
 - Do not put logic in route files.

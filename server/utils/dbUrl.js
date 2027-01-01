@@ -42,8 +42,8 @@ function buildProdSsl(caCert, logger) {
   }
   logger?.warn(
     'DATABASE_CA_CERT is not set — production Postgres connection is using ' +
-    'unverified TLS (rejectUnauthorized: false). Set DATABASE_CA_CERT to the ' +
-    "provider's CA certificate to restore full certificate verification."
+      'unverified TLS (rejectUnauthorized: false). Set DATABASE_CA_CERT to the ' +
+      "provider's CA certificate to restore full certificate verification."
   );
   return { rejectUnauthorized: false };
 }

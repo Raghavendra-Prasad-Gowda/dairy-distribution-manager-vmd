@@ -44,7 +44,8 @@ const update = asyncHandler(async (req, res) => {
 
   // Validate name early — before hitting DB — so empty-name returns 400 not 404
   if (name !== undefined && !name.trim()) throw new AppError('Category name is required', 400);
-  if (!name?.trim() && depositEnabled === undefined) throw new AppError('Category name is required', 400);
+  if (!name?.trim() && depositEnabled === undefined)
+    throw new AppError('Category name is required', 400);
 
   const category = await prisma.category.findUnique({ where: { id } });
   if (!category) throw new AppError('Category not found', 404);
@@ -53,23 +54,41 @@ const update = asyncHandler(async (req, res) => {
 
   // depositEnabled-only update (no name change)
   if (depositEnabled !== undefined && !name?.trim()) {
-    const updated = await prisma.category.update({ where: { id }, data: { depositEnabled, ...depositHistory(category, depositEnabled) } });
+    const updated = await prisma.category.update({
+      where: { id },
+      data: { depositEnabled, ...depositHistory(category, depositEnabled) },
+    });
     void audit(req, 'category.updated', {
-      brandId: category.brandId, target: category.name, depositEnabled: updated.depositEnabled, depositChanged,
+      brandId: category.brandId,
+      target: category.name,
+      depositEnabled: updated.depositEnabled,
+      depositChanged,
     });
     return res.json({ success: true, data: updated });
   }
 
   const oldName = category.name;
   const newName = name.trim();
-  const data = { name: newName, ...(depositEnabled !== undefined ? { depositEnabled, ...depositHistory(category, depositEnabled) } : {}) };
+  const data = {
+    name: newName,
+    ...(depositEnabled !== undefined
+      ? { depositEnabled, ...depositHistory(category, depositEnabled) }
+      : {}),
+  };
 
   const [updated] = await prisma.$transaction([
     prisma.category.update({ where: { id }, data }),
-    prisma.product.updateMany({ where: { brandId: category.brandId, category: oldName }, data: { category: newName } }),
+    prisma.product.updateMany({
+      where: { brandId: category.brandId, category: oldName },
+      data: { category: newName },
+    }),
   ]);
   void audit(req, 'category.updated', {
-    brandId: category.brandId, target: newName, oldName, depositEnabled: updated.depositEnabled, depositChanged,
+    brandId: category.brandId,
+    target: newName,
+    oldName,
+    depositEnabled: updated.depositEnabled,
+    depositChanged,
   });
   res.json({ success: true, data: updated });
 });

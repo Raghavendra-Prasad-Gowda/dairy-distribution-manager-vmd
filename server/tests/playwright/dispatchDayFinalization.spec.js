@@ -52,7 +52,10 @@ test.describe('isDayFinalizedForDispatcher', () => {
   test('today with an existing finalization row is finalized', async () => {
     const { isDayFinalizedForDispatcher } = require('../../services/dispatchDayFinalization');
     ctx.mockPrisma.dispatchDayFinalization.findUnique.mockResolvedValue({
-      id: 1, date: new Date(TODAY), finalizedByAdminUserId: 2, isAuto: false,
+      id: 1,
+      date: new Date(TODAY),
+      finalizedByAdminUserId: 2,
+      isAuto: false,
     });
 
     const result = await isDayFinalizedForDispatcher(TODAY, TODAY);

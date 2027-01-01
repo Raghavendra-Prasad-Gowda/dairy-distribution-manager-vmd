@@ -25,9 +25,19 @@ const router = express.Router();
 // Price edit is admin/superadmin only — requireFullAdmin refuses the accountant.
 // requireFullAdmin runs BEFORE bulkWriteLimiter so a rejected salesman request
 // never eats into the 30/min budget real admins share.
-router.get('/:id/prices',                        controller.getPrices);
-router.post('/:id/prices/bulk',                  requireFullAdmin, bulkWriteLimiter, controller.bulkSave);
-router.post('/:id/prices/copy-from/:sourceId',  requireFullAdmin, bulkWriteLimiter, controller.copyFromSalesman);
-router.post('/bulk-update',                      requireFullAdmin, bulkWriteLimiter, controller.bulkUpdateMultipleSalesmen);
+router.get('/:id/prices', controller.getPrices);
+router.post('/:id/prices/bulk', requireFullAdmin, bulkWriteLimiter, controller.bulkSave);
+router.post(
+  '/:id/prices/copy-from/:sourceId',
+  requireFullAdmin,
+  bulkWriteLimiter,
+  controller.copyFromSalesman
+);
+router.post(
+  '/bulk-update',
+  requireFullAdmin,
+  bulkWriteLimiter,
+  controller.bulkUpdateMultipleSalesmen
+);
 
 module.exports = router;

@@ -142,7 +142,11 @@ test.describe('POST /api/v1/salespeople/products/bulk-update', () => {
   test('creates upserts for every (salespersonId × productId) combination', async ({ request }) => {
     const upsertCalls = [];
     ctx.mockPrisma.salespersonProduct.upsert.mockImplementation(async (args) => {
-      upsertCalls.push({ salespersonId: args.create.salespersonId, productId: args.create.productId, isEnabled: args.create.isEnabled });
+      upsertCalls.push({
+        salespersonId: args.create.salespersonId,
+        productId: args.create.productId,
+        isEnabled: args.create.isEnabled,
+      });
       return {};
     });
 
@@ -161,7 +165,7 @@ test.describe('POST /api/v1/salespeople/products/bulk-update', () => {
     // 2 salespeople × 2 products = 4 upsert calls
     expect(upsertCalls).toHaveLength(4);
 
-    const combinations = upsertCalls.map(c => `${c.salespersonId}:${c.productId}`).sort();
+    const combinations = upsertCalls.map((c) => `${c.salespersonId}:${c.productId}`).sort();
     expect(combinations).toEqual(['1:10', '1:11', '2:10', '2:11'].sort());
   });
 });

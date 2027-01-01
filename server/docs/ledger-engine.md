@@ -9,18 +9,18 @@ Code: [`services/balanceService.js`](../services/balanceService.js), [`services/
 
 ## 1. 📐 Formulas
 
-| Ledger | Formula |
-|---|---|
-| 🏭 `DairyBalance` (brand, day) | `closing = opening + stockValue + depositValue + topUpAmount − amountPaid` |
-| 🛵 `SalespersonBalance` (salesperson, day) | `closing = opening + stockGiven + topUpAmount − amountPaid` |
+| Ledger                                     | Formula                                                                    |
+| ------------------------------------------ | -------------------------------------------------------------------------- |
+| 🏭 `DairyBalance` (brand, day)             | `closing = opening + stockValue + depositValue + topUpAmount − amountPaid` |
+| 🛵 `SalespersonBalance` (salesperson, day) | `closing = opening + stockGiven + topUpAmount − amountPaid`                |
 
-| Component | Dairy source | Salesperson source |
-|---|---|---|
-| `opening` | closing of the latest earlier `DairyBalance` (or 0) | closing of the latest earlier `SalespersonBalance` (or 0) |
-| stock | Σ receipts `quantity × unitPrice` for the day | Σ `StockDispatch.totalAmount` for the day |
-| `depositValue` | Σ `calculateLineDeposit` for qualifying receipt lines | — |
-| `topUpAmount` | Σ `DairyPayment.amount` where `isTopUp = true` | Σ `SalespersonPayment.amount` where `isTopUp = true` |
-| `amountPaid` | Σ `DairyPayment.amount` where `isTopUp = false` | Σ `SalespersonPayment.amount` where `isTopUp = false` |
+| Component      | Dairy source                                          | Salesperson source                                        |
+| -------------- | ----------------------------------------------------- | --------------------------------------------------------- |
+| `opening`      | closing of the latest earlier `DairyBalance` (or 0)   | closing of the latest earlier `SalespersonBalance` (or 0) |
+| stock          | Σ receipts `quantity × unitPrice` for the day         | Σ `StockDispatch.totalAmount` for the day                 |
+| `depositValue` | Σ `calculateLineDeposit` for qualifying receipt lines | —                                                         |
+| `topUpAmount`  | Σ `DairyPayment.amount` where `isTopUp = true`        | Σ `SalespersonPayment.amount` where `isTopUp = true`      |
+| `amountPaid`   | Σ `DairyPayment.amount` where `isTopUp = false`       | Σ `SalespersonPayment.amount` where `isTopUp = false`     |
 
 ## 2. 🔁 Cascade algorithm
 
@@ -93,11 +93,11 @@ flowchart LR
 
 ## 6. ⚡ Performance notes
 
-| Concern | Mitigation |
-|---|---|
-| Old edits recompute many days | Cascade only touches rows **after** the edited date for that one entity |
-| Concurrent edits to one ledger | Serializable isolation; one transaction fails instead of corrupting |
-| Date-range reports | Indexes on `(brand_id, receipt_date)`, `(salesperson_id, payment_date)`, `dispatch_date` |
+| Concern                        | Mitigation                                                                               |
+| ------------------------------ | ---------------------------------------------------------------------------------------- |
+| Old edits recompute many days  | Cascade only touches rows **after** the edited date for that one entity                  |
+| Concurrent edits to one ledger | Serializable isolation; one transaction fails instead of corrupting                      |
+| Date-range reports             | Indexes on `(brand_id, receipt_date)`, `(salesperson_id, payment_date)`, `dispatch_date` |
 
 ## 7. 🧪 Tests
 

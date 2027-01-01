@@ -21,11 +21,29 @@ async function _computeDairyBalance(brandId, balanceDate, tx = prisma) {
   const [brand, receipts, categories, paymentAgg, topUpAgg] = await Promise.all([
     tx.brand.findUnique({
       where: { id: brandId },
-      select: { depositEnabled: true, depositPerLitre: true, depositPeriods: true, depositRates: true },
+      select: {
+        depositEnabled: true,
+        depositPerLitre: true,
+        depositPeriods: true,
+        depositRates: true,
+      },
     }),
     tx.stockReceipt.findMany({
       where: { brandId, receiptDate: balanceDate },
-      select: { quantity: true, unitPrice: true, product: { select: { unitType: true, unitSize: true, containerType: true, category: true, depositEnabled: true, depositPeriods: true } } },
+      select: {
+        quantity: true,
+        unitPrice: true,
+        product: {
+          select: {
+            unitType: true,
+            unitSize: true,
+            containerType: true,
+            category: true,
+            depositEnabled: true,
+            depositPeriods: true,
+          },
+        },
+      },
     }),
     tx.category.findMany({
       where: { brandId },
@@ -43,23 +61,31 @@ async function _computeDairyBalance(brandId, balanceDate, tx = prisma) {
     }),
   ]);
 
-  const stockValue = receipts.reduce(
-    (sum, r) => sum + Number(r.quantity) * Number(r.unitPrice),
-    0
-  );
+  const stockValue = receipts.reduce((sum, r) => sum + Number(r.quantity) * Number(r.unitPrice), 0);
 
-  const categoriesByName = new Map(categories.map(c => [c.name, c]));
+  const categoriesByName = new Map(categories.map((c) => [c.name, c]));
 
   const depositValue = receipts.reduce((sum, r) => {
     if (!qualifiesForDeposit(r.product, brand, categoriesByName, balanceDate)) return sum;
-    return sum + calculateLineDeposit(r.quantity, r.product.unitSize, depositRateOn(brand, balanceDate));
+    return (
+      sum + calculateLineDeposit(r.quantity, r.product.unitSize, depositRateOn(brand, balanceDate))
+    );
   }, 0);
 
-  const amountPaid  = Number(paymentAgg._sum.amount ?? 0);
+  const amountPaid = Number(paymentAgg._sum.amount ?? 0);
   const topUpAmount = Number(topUpAgg._sum.amount ?? 0);
   const closingBalance = openingBalance + stockValue + depositValue + topUpAmount - amountPaid;
 
-  return { brandId, balanceDate, openingBalance, stockValue, depositValue, topUpAmount, amountPaid, closingBalance };
+  return {
+    brandId,
+    balanceDate,
+    openingBalance,
+    stockValue,
+    depositValue,
+    topUpAmount,
+    amountPaid,
+    closingBalance,
+  };
 }
 
 /**
@@ -71,8 +97,24 @@ async function _calcDairyBalance(brandId, balanceDate, tx = prisma) {
   const b = await _computeDairyBalance(brandId, balanceDate, tx);
   return tx.dairyBalance.upsert({
     where: { brandId_balanceDate: { brandId, balanceDate } },
-    update: { openingBalance: b.openingBalance, stockValue: b.stockValue, depositValue: b.depositValue, topUpAmount: b.topUpAmount, amountPaid: b.amountPaid, closingBalance: b.closingBalance },
-    create: { brandId, balanceDate, openingBalance: b.openingBalance, stockValue: b.stockValue, depositValue: b.depositValue, topUpAmount: b.topUpAmount, amountPaid: b.amountPaid, closingBalance: b.closingBalance },
+    update: {
+      openingBalance: b.openingBalance,
+      stockValue: b.stockValue,
+      depositValue: b.depositValue,
+      topUpAmount: b.topUpAmount,
+      amountPaid: b.amountPaid,
+      closingBalance: b.closingBalance,
+    },
+    create: {
+      brandId,
+      balanceDate,
+      openingBalance: b.openingBalance,
+      stockValue: b.stockValue,
+      depositValue: b.depositValue,
+      topUpAmount: b.topUpAmount,
+      amountPaid: b.amountPaid,
+      closingBalance: b.closingBalance,
+    },
   });
 }
 
@@ -106,12 +148,20 @@ async function _computeSalespersonBalance(salespersonId, balanceDate, tx = prism
   ]);
 
   const openingBalance = Number(prev?.closingBalance ?? 0);
-  const stockGiven     = Number(dispatchAgg._sum.totalAmount ?? 0);
-  const amountPaid     = Number(paymentAgg._sum.amount ?? 0);
-  const topUpAmount    = Number(topUpAgg._sum.amount ?? 0);
+  const stockGiven = Number(dispatchAgg._sum.totalAmount ?? 0);
+  const amountPaid = Number(paymentAgg._sum.amount ?? 0);
+  const topUpAmount = Number(topUpAgg._sum.amount ?? 0);
   const closingBalance = openingBalance + stockGiven + topUpAmount - amountPaid;
 
-  return { salespersonId, balanceDate, openingBalance, stockGiven, topUpAmount, amountPaid, closingBalance };
+  return {
+    salespersonId,
+    balanceDate,
+    openingBalance,
+    stockGiven,
+    topUpAmount,
+    amountPaid,
+    closingBalance,
+  };
 }
 
 /**
@@ -122,8 +172,22 @@ async function _calcSalespersonBalance(salespersonId, balanceDate, tx = prisma) 
   const b = await _computeSalespersonBalance(salespersonId, balanceDate, tx);
   return tx.salespersonBalance.upsert({
     where: { salespersonId_balanceDate: { salespersonId, balanceDate } },
-    update: { openingBalance: b.openingBalance, stockGiven: b.stockGiven, topUpAmount: b.topUpAmount, amountPaid: b.amountPaid, closingBalance: b.closingBalance },
-    create: { salespersonId, balanceDate, openingBalance: b.openingBalance, stockGiven: b.stockGiven, topUpAmount: b.topUpAmount, amountPaid: b.amountPaid, closingBalance: b.closingBalance },
+    update: {
+      openingBalance: b.openingBalance,
+      stockGiven: b.stockGiven,
+      topUpAmount: b.topUpAmount,
+      amountPaid: b.amountPaid,
+      closingBalance: b.closingBalance,
+    },
+    create: {
+      salespersonId,
+      balanceDate,
+      openingBalance: b.openingBalance,
+      stockGiven: b.stockGiven,
+      topUpAmount: b.topUpAmount,
+      amountPaid: b.amountPaid,
+      closingBalance: b.closingBalance,
+    },
   });
 }
 
@@ -168,10 +232,9 @@ async function recalculateDairyBalance(brandId, date, tx = null) {
   if (tx) {
     await _cascadeDairy(brandId, balanceDate, tx);
   } else {
-    await prisma.$transaction(
-      (innerTx) => _cascadeDairy(brandId, balanceDate, innerTx),
-      { isolationLevel: 'Serializable' }
-    );
+    await prisma.$transaction((innerTx) => _cascadeDairy(brandId, balanceDate, innerTx), {
+      isolationLevel: 'Serializable',
+    });
   }
 }
 
@@ -216,10 +279,10 @@ function serializeBalance(existing) {
   return {
     ...existing,
     openingBalance: Number(existing.openingBalance),
-    stockValue:     Number(existing.stockValue),
-    depositValue:   Number(existing.depositValue ?? 0),
-    topUpAmount:    Number(existing.topUpAmount ?? 0),
-    amountPaid:     Number(existing.amountPaid),
+    stockValue: Number(existing.stockValue),
+    depositValue: Number(existing.depositValue ?? 0),
+    topUpAmount: Number(existing.topUpAmount ?? 0),
+    amountPaid: Number(existing.amountPaid),
     closingBalance: Number(existing.closingBalance),
   };
 }
@@ -236,15 +299,18 @@ function resolveDairyBalance(brandId, date, existing) {
 
 /** The balance snapshot of every active brand for a date, as the Dashboard shows it. */
 async function dairyBalancesOn(date) {
-  const brands = await prisma.brand.findMany({ where: { isActive: true }, orderBy: { name: 'asc' } });
+  const brands = await prisma.brand.findMany({
+    where: { isActive: true },
+    orderBy: { name: 'asc' },
+  });
 
   // Batch-fetch every persisted row for the date in ONE query instead of a
   // findUnique per brand (the common path where rows already exist). Only
   // brands with no cached row fall through to a compute.
   const existingRows = await prisma.dairyBalance.findMany({
-    where: { balanceDate: new Date(date), brandId: { in: brands.map(b => b.id) } },
+    where: { balanceDate: new Date(date), brandId: { in: brands.map((b) => b.id) } },
   });
-  const existingByBrand = new Map(existingRows.map(r => [r.brandId, r]));
+  const existingByBrand = new Map(existingRows.map((r) => [r.brandId, r]));
 
   return Promise.all(
     brands.map(async (b) => {

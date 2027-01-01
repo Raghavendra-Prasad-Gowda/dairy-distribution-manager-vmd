@@ -20,9 +20,13 @@ test.describe('versionLabel', () => {
 
 test.describe('POST /errors/client', () => {
   test('accepts a version field and rejects an oversized one', async ({ request }) => {
-    const ok = await request.post('/api/v1/errors/client', { data: { message: 'boom', version: 'v1.4.0 · a3f9c21' } });
+    const ok = await request.post('/api/v1/errors/client', {
+      data: { message: 'boom', version: 'v1.4.0 · a3f9c21' },
+    });
     expect(ok.status()).toBe(200);
-    const bad = await request.post('/api/v1/errors/client', { data: { message: 'boom', version: 'x'.repeat(61) } });
+    const bad = await request.post('/api/v1/errors/client', {
+      data: { message: 'boom', version: 'x'.repeat(61) },
+    });
     expect(bad.status()).toBe(400);
   });
 });

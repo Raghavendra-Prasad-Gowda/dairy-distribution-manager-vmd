@@ -50,4 +50,9 @@ function compareProductsByLayout(catOrderMap) {
     (a.name ?? '').localeCompare(b.name ?? '');
 }
 
-module.exports = { buildCategoryOrderMap, getCategoryOrder, compareProductsByLayout, DEFAULT_ORDER };
+module.exports = {
+  buildCategoryOrderMap,
+  getCategoryOrder,
+  compareProductsByLayout,
+  DEFAULT_ORDER,
+};

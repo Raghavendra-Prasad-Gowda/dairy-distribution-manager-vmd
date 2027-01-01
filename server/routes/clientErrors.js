@@ -1,8 +1,8 @@
 const express = require('express');
-const jwt     = require('jsonwebtoken');
+const jwt = require('jsonwebtoken');
 const rateLimit = require('express-rate-limit');
-const prisma  = require('../lib/prisma');
-const logger  = require('../config/logger');
+const prisma = require('../lib/prisma');
+const logger = require('../config/logger');
 const { alertClientCrash } = require('../utils/errorAlerts');
 const { validate, schemas } = require('../utils/validate');
 const env = require('../config/env');
@@ -40,16 +40,31 @@ router.post('/', clientErrorLimiter, async (req, res) => {
     if (token) {
       const decoded = jwt.verify(token, env.JWT_SECRET);
       if (decoded.adminUserId) {
-        const au = await prisma.adminUser.findUnique({ where: { id: decoded.adminUserId }, select: { username: true } });
+        const au = await prisma.adminUser.findUnique({
+          where: { id: decoded.adminUserId },
+          select: { username: true },
+        });
         username = au?.username ?? null;
       } else if (decoded.salespersonId) {
-        const sp = await prisma.salesperson.findUnique({ where: { id: decoded.salespersonId }, select: { username: true, name: true } });
+        const sp = await prisma.salesperson.findUnique({
+          where: { id: decoded.salespersonId },
+          select: { username: true, name: true },
+        });
         username = sp?.username ?? sp?.name ?? null;
       }
     }
-  } catch (_) { /* no valid session — report anonymously */ }
+  } catch (_) {
+    /* no valid session — report anonymously */
+  }
 
-  logger.warn('Client error', { error: message, stack, page, clientVersion: version, device, username });
+  logger.warn('Client error', {
+    error: message,
+    stack,
+    page,
+    clientVersion: version,
+    device,
+    username,
+  });
   void alertClientCrash({ message, stack, page, version, device, username });
   res.json({ success: true });
 });

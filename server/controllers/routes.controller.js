@@ -19,7 +19,11 @@ const getAll = asyncHandler(async (req, res) => {
   let listWhere = where;
   if (dateStr) {
     const receiptRows = await prisma.stockReceipt.findMany({
-      where: { receiptDate: new Date(dateStr), routeId: { not: 0 }, ...(where.brandId ? { brandId: where.brandId } : {}) },
+      where: {
+        receiptDate: new Date(dateStr),
+        routeId: { not: 0 },
+        ...(where.brandId ? { brandId: where.brandId } : {}),
+      },
       select: { routeId: true },
       distinct: ['routeId'],
     });
@@ -27,7 +31,7 @@ const getAll = asyncHandler(async (req, res) => {
       ...(where.brandId ? { brandId: where.brandId } : {}),
       OR: [
         { isActive: true, createdAt: { lte: getIndiaDayEnd(dateStr) } },
-        { id: { in: (receiptRows ?? []).map(r => r.routeId) } },
+        { id: { in: (receiptRows ?? []).map((r) => r.routeId) } },
       ],
     };
   }
@@ -57,7 +61,10 @@ const update = asyncHandler(async (req, res) => {
   if (!route) throw new AppError('Route not found', 404);
   const updated = await prisma.route.update({ where: { id }, data });
   void audit(req, 'route.updated', {
-    brandId: updated.brandId, target: updated.routeNumber, isActive: updated.isActive, changed: Object.keys(data).join(', '),
+    brandId: updated.brandId,
+    target: updated.routeNumber,
+    isActive: updated.isActive,
+    changed: Object.keys(data).join(', '),
   });
   res.json({ success: true, data: updated });
 });
@@ -70,7 +77,10 @@ const remove = asyncHandler(async (req, res) => {
   // stock_receipts.route_id is not a foreign key (0 = no route), so the database would not stop this and the
   // receipts would be left pointing at nothing. Deactivating keeps them attributable.
   if (await prisma.stockReceipt.count({ where: { routeId: id } })) {
-    throw new AppError('This route has stock received on it and cannot be deleted. Mark it inactive instead.', 400);
+    throw new AppError(
+      'This route has stock received on it and cannot be deleted. Mark it inactive instead.',
+      400
+    );
   }
   await prisma.route.delete({ where: { id } });
   void audit(req, 'route.deleted', { brandId: route.brandId, target: route.routeNumber });

@@ -27,21 +27,21 @@ const getProducts = asyncHandler(async (req, res) => {
   ]);
 
   const catOrderMap = buildCategoryOrderMap(categories);
-  const enabledMap = Object.fromEntries(enabledRows.map(r => [r.productId, r.isEnabled]));
+  const enabledMap = Object.fromEntries(enabledRows.map((r) => [r.productId, r.isEnabled]));
 
-  const result = products.map(p => ({
-    productId:            p.id,
-    productName:          p.name,
-    brandId:              p.brandId,
-    brandName:            p.brand.name,
-    category:             p.category,
+  const result = products.map((p) => ({
+    productId: p.id,
+    productName: p.name,
+    brandId: p.brandId,
+    brandName: p.brand.name,
+    category: p.category,
     categoryDisplayOrder: getCategoryOrder(catOrderMap, p.brandId, p.category),
-    displayOrder:         p.displayOrder,
-    unitType:             p.unitType,
-    unitSize:             p.unitSize,
-    containerType:        p.containerType,
-    unitsPerContainer:    p.unitsPerContainer,
-    isEnabled:            enabledMap[p.id] ?? false,
+    displayOrder: p.displayOrder,
+    unitType: p.unitType,
+    unitSize: p.unitSize,
+    containerType: p.containerType,
+    unitsPerContainer: p.unitsPerContainer,
+    isEnabled: enabledMap[p.id] ?? false,
   }));
 
   res.json({ success: true, data: result });
@@ -61,7 +61,7 @@ const bulkUpdate = asyncHandler(async (req, res) => {
   const data = validate(schemas.bulkSalespersonProducts, req, res);
   if (!data) return;
 
-  const upserts = data.products.map(item =>
+  const upserts = data.products.map((item) =>
     prisma.salespersonProduct.upsert({
       where: { salespersonId_productId: { salespersonId, productId: item.productId } },
       update: { isEnabled: item.isEnabled },
@@ -70,7 +70,10 @@ const bulkUpdate = asyncHandler(async (req, res) => {
   );
 
   await prisma.$transaction(upserts);
-  void audit(req, 'salesperson.productAccessUpdated', { salespersonId, ...accessCounts(data.products) });
+  void audit(req, 'salesperson.productAccessUpdated', {
+    salespersonId,
+    ...accessCounts(data.products),
+  });
   res.json({ success: true, data: { message: `${data.products.length} products updated` } });
 });
 
@@ -97,7 +100,8 @@ const bulkUpdateMultipleSalesmen = asyncHandler(async (req, res) => {
 
   await prisma.$transaction(upserts);
   void audit(req, 'salesperson.productAccessUpdated', {
-    salesmen: data.salespersonIds.length, ...accessCounts(data.products),
+    salesmen: data.salespersonIds.length,
+    ...accessCounts(data.products),
   });
   res.json({
     success: true,

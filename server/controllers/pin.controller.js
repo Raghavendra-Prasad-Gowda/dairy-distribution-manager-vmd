@@ -18,7 +18,7 @@ const verify = asyncHandler(async (req, res) => {
   const { pin } = data;
 
   const row = await prisma.appSettings.findUnique({ where: { key: 'edit_pin' } });
-  const ok  = row ? await bcrypt.compare(String(pin), row.value) : false;
+  const ok = row ? await bcrypt.compare(String(pin), row.value) : false;
 
   if (!ok) {
     throw new AppError('Incorrect PIN', 400);
@@ -37,7 +37,7 @@ const update = asyncHandler(async (req, res) => {
   const { currentPin, newPin } = data;
 
   const row = await prisma.appSettings.findUnique({ where: { key: 'edit_pin' } });
-  const ok  = row ? await bcrypt.compare(String(currentPin), row.value) : false;
+  const ok = row ? await bcrypt.compare(String(currentPin), row.value) : false;
 
   if (!ok) {
     throw new AppError('Incorrect current PIN', 400);
@@ -45,7 +45,7 @@ const update = asyncHandler(async (req, res) => {
 
   const newHash = await bcrypt.hash(String(newPin), BCRYPT_ROUNDS);
   await prisma.appSettings.upsert({
-    where:  { key: 'edit_pin' },
+    where: { key: 'edit_pin' },
     update: { value: newHash },
     create: { key: 'edit_pin', value: newHash },
   });
@@ -72,7 +72,7 @@ const updateSettings = asyncHandler(async (req, res) => {
   if (!data) return;
 
   await prisma.appSettings.upsert({
-    where:  { key: 'pl_pin_enabled' },
+    where: { key: 'pl_pin_enabled' },
     update: { value: String(data.plPinEnabled) },
     create: { key: 'pl_pin_enabled', value: String(data.plPinEnabled) },
   });
@@ -92,7 +92,7 @@ const verifyPl = asyncHandler(async (req, res) => {
   if (!data) return;
 
   const row = await prisma.appSettings.findUnique({ where: { key: 'pl_pin' } });
-  const ok  = row ? await bcrypt.compare(String(data.pin), row.value) : false;
+  const ok = row ? await bcrypt.compare(String(data.pin), row.value) : false;
 
   if (!ok) {
     throw new AppError('Incorrect PIN', 400);
@@ -111,7 +111,7 @@ const updatePl = asyncHandler(async (req, res) => {
   const { currentPin, newPin } = data;
 
   const row = await prisma.appSettings.findUnique({ where: { key: 'pl_pin' } });
-  const ok  = row ? await bcrypt.compare(String(currentPin), row.value) : false;
+  const ok = row ? await bcrypt.compare(String(currentPin), row.value) : false;
 
   if (!ok) {
     throw new AppError('Incorrect current PIN', 400);
@@ -119,7 +119,7 @@ const updatePl = asyncHandler(async (req, res) => {
 
   const newHash = await bcrypt.hash(String(newPin), BCRYPT_ROUNDS);
   await prisma.appSettings.upsert({
-    where:  { key: 'pl_pin' },
+    where: { key: 'pl_pin' },
     update: { value: newHash },
     create: { key: 'pl_pin', value: newHash },
   });

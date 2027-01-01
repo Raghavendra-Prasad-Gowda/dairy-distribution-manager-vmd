@@ -14,10 +14,17 @@ const AUDIT_MESSAGE = 'audit';
 const DAILY_TOTALS_MESSAGE = 'dailyTotals';
 // Symbol, so the label never shows up inside a log line: `logger.info(message, { [ROUTE_LABEL]: '/api/v1/x' })`.
 const ROUTE_LABEL = Symbol('lokiRouteLabel');
-const SHIPPED_MESSAGES = new Set([REQUEST_MESSAGE, RUNTIME_MESSAGE, AUDIT_MESSAGE, DAILY_TOTALS_MESSAGE]);
+const SHIPPED_MESSAGES = new Set([
+  REQUEST_MESSAGE,
+  RUNTIME_MESSAGE,
+  AUDIT_MESSAGE,
+  DAILY_TOTALS_MESSAGE,
+]);
 
 const onlyShippable = format((info) =>
-  info.level === 'error' || info.level === 'warn' || SHIPPED_MESSAGES.has(info.message) ? info : false
+  info.level === 'error' || info.level === 'warn' || SHIPPED_MESSAGES.has(info.message)
+    ? info
+    : false
 );
 
 // Runs after json(): winston-loki sends `info.labels` as stream labels.
@@ -30,7 +37,9 @@ const withRouteLabel = format((info) => {
 function buildLokiTransport({ LOKI_URL, LOKI_USER, LOKI_TOKEN, LOKI_ENV, NODE_ENV }) {
   if (!LOKI_URL || !LOKI_USER || !LOKI_TOKEN) return null;
   // The transport appends the push path itself; accept the URL with or without it.
-  const host = LOKI_URL.trim().replace(/\/+$/, '').replace(/\/loki\/api\/v1\/push$/, '');
+  const host = LOKI_URL.trim()
+    .replace(/\/+$/, '')
+    .replace(/\/loki\/api\/v1\/push$/, '');
   if (!/^https?:\/\//.test(host) || !URL.canParse(host)) {
     process.stderr.write('[loki] LOKI_URL is not a valid http(s) URL; log shipping is off.\n');
     return null;
@@ -58,11 +67,19 @@ function buildLokiTransport({ LOKI_URL, LOKI_USER, LOKI_TOKEN, LOKI_ENV, NODE_EN
 async function closeLokiTransport(transport, timeoutMs = 3000) {
   if (!transport) return;
   let timer;
-  const timeout = new Promise((resolve) => { timer = setTimeout(resolve, timeoutMs); });
+  const timeout = new Promise((resolve) => {
+    timer = setTimeout(resolve, timeoutMs);
+  });
   await Promise.race([Promise.resolve(transport.close()).catch(() => {}), timeout]);
   clearTimeout(timer);
 }
 
 module.exports = {
-  buildLokiTransport, closeLokiTransport, REQUEST_MESSAGE, RUNTIME_MESSAGE, AUDIT_MESSAGE, DAILY_TOTALS_MESSAGE, ROUTE_LABEL,
+  buildLokiTransport,
+  closeLokiTransport,
+  REQUEST_MESSAGE,
+  RUNTIME_MESSAGE,
+  AUDIT_MESSAGE,
+  DAILY_TOTALS_MESSAGE,
+  ROUTE_LABEL,
 };

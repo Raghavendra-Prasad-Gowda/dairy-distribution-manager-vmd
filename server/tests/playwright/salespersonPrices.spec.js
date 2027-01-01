@@ -11,13 +11,19 @@ const { setupSuite, makeSalesmanToken, makeDispatcherToken } = require('../helpe
 const { test, ctx, makeAuthToken } = setupSuite();
 
 const PRODUCT = {
-  id: 1, brandId: 1, name: 'Milk 500ml', isActive: true,
+  id: 1,
+  brandId: 1,
+  name: 'Milk 500ml',
+  isActive: true,
   brand: { id: 1, name: 'Nandini' },
 };
 
 const PRICE_ROW = {
-  id: 1, salespersonId: 1, productId: 1,
-  sellingPrice: 25, effectiveFrom: new Date('2026-04-01'),
+  id: 1,
+  salespersonId: 1,
+  productId: 1,
+  sellingPrice: 25,
+  effectiveFrom: new Date('2026-04-01'),
 };
 
 // ─── GET /api/v1/salespeople/:id/prices ──────────────────────────────────────
@@ -74,14 +80,16 @@ test.describe('GET /api/v1/salespeople/:id/prices', () => {
     expect(res.status()).toBe(403);
   });
 
-  test('returns 403 when a salesman requests another salesperson\'s prices', async ({ request }) => {
+  test("returns 403 when a salesman requests another salesperson's prices", async ({ request }) => {
     const res = await request.get('/api/v1/salespeople/2/prices', {
       headers: { Authorization: `Bearer ${makeSalesmanToken(1)}` },
     });
     expect(res.status()).toBe(403);
   });
 
-  test('GET splits price rows into current (latest <= today) and upcoming (earliest > today)', async ({ request }) => {
+  test('GET splits price rows into current (latest <= today) and upcoming (earliest > today)', async ({
+    request,
+  }) => {
     // Three price rows: a past, an "in-effect-since" current, and a future.
     // Response must surface the latest <=today as `sellingPrice`+`effectiveFrom`,
     // and the earliest >today as `upcomingSellingPrice`+`upcomingEffectiveFrom`.
@@ -89,8 +97,10 @@ test.describe('GET /api/v1/salespeople/:id/prices', () => {
     ctx.mockPrisma.salespersonProduct.findMany.mockResolvedValue([]);
     ctx.mockPrisma.category.findMany.mockResolvedValue([]);
     const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-    const past   = new Date(today); past.setDate(past.getDate() - 30);
-    const future = new Date(today); future.setDate(future.getDate() + 7);
+    const past = new Date(today);
+    past.setDate(past.getDate() - 30);
+    const future = new Date(today);
+    future.setDate(future.getDate() + 7);
     ctx.mockPrisma.salespersonPrice.findMany.mockResolvedValue([
       // desc order
       { productId: 1, sellingPrice: 30, effectiveFrom: future },
@@ -134,7 +144,8 @@ test.describe('GET /api/v1/salespeople/:id/prices', () => {
 test.describe('GET /api/v1/salespeople/:id/prices?date=', () => {
   const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
   const daysAgo = (n) => {
-    const d = new Date(today()); d.setUTCDate(d.getUTCDate() - n);
+    const d = new Date(today());
+    d.setUTCDate(d.getUTCDate() - n);
     return d.toISOString().slice(0, 10);
   };
   let productArgs;
@@ -145,8 +156,14 @@ test.describe('GET /api/v1/salespeople/:id/prices?date=', () => {
     productArgs = null;
     dispatchItemArgs = null;
     dispatchedRows = [];
-    ctx.mockPrisma.product.findMany.mockImplementation(async (args) => { productArgs = args; return [PRODUCT]; });
-    ctx.mockPrisma.stockDispatchItem.findMany.mockImplementation(async (args) => { dispatchItemArgs = args; return dispatchedRows; });
+    ctx.mockPrisma.product.findMany.mockImplementation(async (args) => {
+      productArgs = args;
+      return [PRODUCT];
+    });
+    ctx.mockPrisma.stockDispatchItem.findMany.mockImplementation(async (args) => {
+      dispatchItemArgs = args;
+      return dispatchedRows;
+    });
     ctx.mockPrisma.salespersonProduct.findMany.mockResolvedValue([]);
     ctx.mockPrisma.salespersonPrice.findMany.mockResolvedValue([]);
     ctx.mockPrisma.category.findMany.mockResolvedValue([]);
@@ -157,10 +174,14 @@ test.describe('GET /api/v1/salespeople/:id/prices?date=', () => {
       headers: { Authorization: `Bearer ${token}` },
     });
 
-  test('no date: today\'s list, unchanged', async ({ request }) => {
+  test("no date: today's list, unchanged", async ({ request }) => {
     const res = await get(request, makeAuthToken());
     expect(res.status()).toBe(200);
-    expect(productArgs.where).toEqual({ isActive: true, showInStockReceipt: true, brand: { isActive: true } });
+    expect(productArgs.where).toEqual({
+      isActive: true,
+      showInStockReceipt: true,
+      brand: { isActive: true },
+    });
     expect(dispatchItemArgs).toBeNull();
     expect((await res.json()).data[0].hasDispatchOnDate).toBeUndefined();
   });
@@ -172,7 +193,9 @@ test.describe('GET /api/v1/salespeople/:id/prices?date=', () => {
     expect(dispatchItemArgs).toBeNull();
   });
 
-  test('today: products existing by today, and no dispatch lookup (a disabled product cannot be dispatched)', async ({ request }) => {
+  test('today: products existing by today, and no dispatch lookup (a disabled product cannot be dispatched)', async ({
+    request,
+  }) => {
     const res = await get(request, makeAuthToken(), today());
     expect(res.status()).toBe(200);
     expect(productArgs.where.brand).toEqual({ isActive: true });
@@ -182,12 +205,16 @@ test.describe('GET /api/v1/salespeople/:id/prices?date=', () => {
     expect((await res.json()).data[0].hasDispatchOnDate).toBeUndefined();
   });
 
-  test('a past date adds what this salesperson was dispatched that day, even if disabled since', async ({ request }) => {
+  test('a past date adds what this salesperson was dispatched that day, even if disabled since', async ({
+    request,
+  }) => {
     const day = daysAgo(3);
     dispatchedRows = [{ productId: 1, unitPrice: 17 }];
     const res = await get(request, makeAuthToken(), day);
     expect(res.status()).toBe(200);
-    expect(dispatchItemArgs.where).toEqual({ dispatch: { salespersonId: 1, dispatchDate: new Date(day) } });
+    expect(dispatchItemArgs.where).toEqual({
+      dispatch: { salespersonId: 1, dispatchDate: new Date(day) },
+    });
     expect(productArgs.where.OR).toHaveLength(2);
     expect(productArgs.where.OR[0].createdAt.lte.toISOString()).toBe(`${day}T18:29:59.999Z`);
     expect(productArgs.where.OR[1]).toEqual({ id: { in: [1] } });
@@ -196,14 +223,18 @@ test.describe('GET /api/v1/salespeople/:id/prices?date=', () => {
     expect(row.hasDispatchOnDate).toBe(true);
   });
 
-  test('a past date with no dispatch adds nothing and flags the product as not dispatched', async ({ request }) => {
+  test('a past date with no dispatch adds nothing and flags the product as not dispatched', async ({
+    request,
+  }) => {
     const res = await get(request, makeAuthToken(), daysAgo(3));
     expect(res.status()).toBe(200);
     expect(productArgs.where.OR).toHaveLength(1);
     expect((await res.json()).data[0].hasDispatchOnDate).toBe(false);
   });
 
-  test('a salesman sees a dispatched product that is off for them today; an undispatched one stays hidden', async ({ request }) => {
+  test('a salesman sees a dispatched product that is off for them today; an undispatched one stays hidden', async ({
+    request,
+  }) => {
     // salespersonEnabled=false and no per-salesman opt-in -> hidden today
     const offProduct = { ...PRODUCT, salespersonEnabled: false };
     const other = { ...PRODUCT, id: 2, name: 'Curd', salespersonEnabled: false };
@@ -212,7 +243,7 @@ test.describe('GET /api/v1/salespeople/:id/prices?date=', () => {
 
     const res = await get(request, makeSalesmanToken(1), daysAgo(3));
     expect(res.status()).toBe(200);
-    const ids = (await res.json()).data.map(r => r.productId);
+    const ids = (await res.json()).data.map((r) => r.productId);
     expect(ids).toEqual([1]);
 
     const today_ = await get(request, makeSalesmanToken(1), today());
@@ -291,7 +322,9 @@ test.describe('POST /api/v1/salespeople/:id/prices/bulk', () => {
     expect(res.status()).toBe(400);
   });
 
-  test('returns 400 when effectiveFrom is a past date (today-or-later validation)', async ({ request }) => {
+  test('returns 400 when effectiveFrom is a past date (today-or-later validation)', async ({
+    request,
+  }) => {
     const res = await request.post('/api/v1/salespeople/1/prices/bulk', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
       data: { effectiveFrom: '2020-01-01', prices: [{ productId: 1, sellingPrice: 25 }] },
@@ -320,7 +353,9 @@ test.describe('POST /api/v1/salespeople/:id/prices/bulk', () => {
     expect(res.status()).toBe(400);
   });
 
-  test('today-dated save preserves an existing future-scheduled row (no deleteMany)', async ({ request }) => {
+  test('today-dated save preserves an existing future-scheduled row (no deleteMany)', async ({
+    request,
+  }) => {
     // Saving today's price must NOT wipe a previously-scheduled future change.
     // The two prices are independent: today's becomes the new current, the
     // future schedule still kicks in on its date.
@@ -345,10 +380,16 @@ test.describe('POST /api/v1/salespeople/:id/prices/bulk', () => {
 
     expect(res.status()).toBe(200);
     expect(deleteCalled).toBe(false);
-    expect(upsertArgs.where.salespersonId_productId_effectiveFrom.effectiveFrom.toISOString().slice(0, 10)).toBe(today());
+    expect(
+      upsertArgs.where.salespersonId_productId_effectiveFrom.effectiveFrom
+        .toISOString()
+        .slice(0, 10)
+    ).toBe(today());
   });
 
-  test('future-dated save replaces existing future row (only one upcoming at a time)', async ({ request }) => {
+  test('future-dated save replaces existing future row (only one upcoming at a time)', async ({
+    request,
+  }) => {
     let deleteArgs = null;
     let upsertArgs = null;
     ctx.mockPrisma.salespersonPrice.deleteMany.mockImplementation(async (args) => {
@@ -375,7 +416,11 @@ test.describe('POST /api/v1/salespeople/:id/prices/bulk', () => {
     // deleteMany targets other future rows: gt today, not the row we're upserting
     expect(deleteArgs.where.effectiveFrom.gt).toBeInstanceOf(Date);
     expect(deleteArgs.where.effectiveFrom.not).toBeInstanceOf(Date);
-    expect(upsertArgs.where.salespersonId_productId_effectiveFrom.effectiveFrom.toISOString().slice(0, 10)).toBe(futureDate);
+    expect(
+      upsertArgs.where.salespersonId_productId_effectiveFrom.effectiveFrom
+        .toISOString()
+        .slice(0, 10)
+    ).toBe(futureDate);
   });
 
   test('item without effectiveFrom falls back to the global date', async ({ request }) => {
@@ -395,7 +440,11 @@ test.describe('POST /api/v1/salespeople/:id/prices/bulk', () => {
     });
 
     expect(res.status()).toBe(200);
-    expect(upsertArgs.where.salespersonId_productId_effectiveFrom.effectiveFrom.toISOString().slice(0, 10)).toBe(todayStr);
+    expect(
+      upsertArgs.where.salespersonId_productId_effectiveFrom.effectiveFrom
+        .toISOString()
+        .slice(0, 10)
+    ).toBe(todayStr);
   });
 });
 
@@ -403,13 +452,22 @@ test.describe('POST /api/v1/salespeople/:id/prices/bulk', () => {
 
 test.describe('GET /api/v1/salespeople/:id/prices — display order fields', () => {
   const PRODUCT_FULL = {
-    id: 1, name: 'Toned 500ml', brandId: 10,
+    id: 1,
+    name: 'Toned 500ml',
+    brandId: 10,
     brand: { id: 10, name: 'Nandini', displayOrder: 1 },
-    category: 'Milk', displayOrder: 4,
-    isActive: true, showInStockReceipt: true,
-    salespersonEnabled: true, salespersonDefaultPrice: '50.00',
-    costPrice: '22.00', sellingPrice: '24.00',
-    unitType: 'ml', unitSize: 500, containerType: 'crate', unitsPerContainer: 20,
+    category: 'Milk',
+    displayOrder: 4,
+    isActive: true,
+    showInStockReceipt: true,
+    salespersonEnabled: true,
+    salespersonDefaultPrice: '50.00',
+    costPrice: '22.00',
+    sellingPrice: '24.00',
+    unitType: 'ml',
+    unitSize: 500,
+    containerType: 'crate',
+    unitsPerContainer: 20,
   };
 
   test('response includes displayOrder field from product', async ({ request }) => {
@@ -464,9 +522,19 @@ test.describe('GET /api/v1/salespeople/:id/prices — display order fields', () 
   });
 
   test('multiple products receive correct per-category display orders', async ({ request }) => {
-    const MILK_PRODUCT = { ...PRODUCT_FULL, id: 1, name: 'Toned Milk', category: 'Milk', displayOrder: 1 };
+    const MILK_PRODUCT = {
+      ...PRODUCT_FULL,
+      id: 1,
+      name: 'Toned Milk',
+      category: 'Milk',
+      displayOrder: 1,
+    };
     const CURD_PRODUCT = {
-      ...PRODUCT_FULL, id: 2, name: 'Curd 400g', category: 'Curd', displayOrder: 1,
+      ...PRODUCT_FULL,
+      id: 2,
+      name: 'Curd 400g',
+      category: 'Curd',
+      displayOrder: 1,
     };
     ctx.mockPrisma.product.findMany.mockResolvedValue([MILK_PRODUCT, CURD_PRODUCT]);
     ctx.mockPrisma.salespersonProduct.findMany.mockResolvedValue([]);
@@ -482,8 +550,8 @@ test.describe('GET /api/v1/salespeople/:id/prices — display order fields', () 
 
     expect(res.status()).toBe(200);
     const data = (await res.json()).data;
-    const milk = data.find(p => p.productId === 1);
-    const curd = data.find(p => p.productId === 2);
+    const milk = data.find((p) => p.productId === 1);
+    const curd = data.find((p) => p.productId === 2);
     expect(milk.categoryDisplayOrder).toBe(1);
     expect(curd.categoryDisplayOrder).toBe(2);
   });
@@ -498,13 +566,24 @@ test.describe('GET /api/v1/salespeople/:id/prices — UI contract', () => {
     // dairySellingPrice, sellingPrice (current), effectiveFrom (current).
     // Locking the shape so a casual controller refactor can't silently drop a
     // field the UI depends on.
-    ctx.mockPrisma.product.findMany.mockResolvedValue([{
-      id: 1, name: 'Toned 500ml', brandId: 10, brand: { id: 10, name: 'Nandini', displayOrder: 1 },
-      category: 'Milk', displayOrder: 1,
-      unitType: 'ml', unitSize: 500, containerType: 'crate', unitsPerContainer: 20,
-      showInStockReceipt: true, salespersonEnabled: true,
-      costPrice: 22, sellingPrice: 24,
-    }]);
+    ctx.mockPrisma.product.findMany.mockResolvedValue([
+      {
+        id: 1,
+        name: 'Toned 500ml',
+        brandId: 10,
+        brand: { id: 10, name: 'Nandini', displayOrder: 1 },
+        category: 'Milk',
+        displayOrder: 1,
+        unitType: 'ml',
+        unitSize: 500,
+        containerType: 'crate',
+        unitsPerContainer: 20,
+        showInStockReceipt: true,
+        salespersonEnabled: true,
+        costPrice: 22,
+        sellingPrice: 24,
+      },
+    ]);
     ctx.mockPrisma.salespersonProduct.findMany.mockResolvedValue([]);
     ctx.mockPrisma.salespersonPrice.findMany.mockResolvedValue([
       { id: 99, productId: 1, sellingPrice: 25, effectiveFrom: new Date('2026-05-01') },
@@ -517,18 +596,18 @@ test.describe('GET /api/v1/salespeople/:id/prices — UI contract', () => {
     expect(res.status()).toBe(200);
     const row = (await res.json()).data[0];
     expect(row).toMatchObject({
-      productId:         1,
-      productName:       'Toned 500ml',
-      brandId:           10,
-      brandName:         'Nandini',
-      category:          'Milk',
-      unitType:          'ml',
-      unitSize:          500,
-      containerType:     'crate',
+      productId: 1,
+      productName: 'Toned 500ml',
+      brandId: 10,
+      brandName: 'Nandini',
+      category: 'Milk',
+      unitType: 'ml',
+      unitSize: 500,
+      containerType: 'crate',
       unitsPerContainer: 20,
-      dairyCostPrice:    22,
+      dairyCostPrice: 22,
       dairySellingPrice: 24,
-      sellingPrice:      25,
+      sellingPrice: 25,
     });
     expect(row.effectiveFrom).toBeTruthy();
     expect(String(row.effectiveFrom).slice(0, 10)).toBe('2026-05-01');
@@ -538,9 +617,14 @@ test.describe('GET /api/v1/salespeople/:id/prices — UI contract', () => {
 // ─── Global Default Price Fallback Tests ─────────────────────────────────────
 
 test.describe('Global default price fallback behavior', () => {
-  test('returns global salespersonDefaultPrice when no custom price exists', async ({ request }) => {
+  test('returns global salespersonDefaultPrice when no custom price exists', async ({
+    request,
+  }) => {
     const PRODUCT_WITH_GLOBAL_DEFAULT = {
-      id: 1, brandId: 1, name: 'Nandini Milk', isActive: true,
+      id: 1,
+      brandId: 1,
+      name: 'Nandini Milk',
+      isActive: true,
       showInStockReceipt: true,
       salespersonEnabled: true,
       salespersonDefaultPrice: '50.00',
@@ -565,7 +649,10 @@ test.describe('Global default price fallback behavior', () => {
 
   test('custom price takes precedence over global default', async ({ request }) => {
     const PRODUCT_WITH_GLOBAL_DEFAULT = {
-      id: 1, brandId: 1, name: 'Nandini Milk', isActive: true,
+      id: 1,
+      brandId: 1,
+      name: 'Nandini Milk',
+      isActive: true,
       showInStockReceipt: true,
       salespersonEnabled: true,
       salespersonDefaultPrice: '50.00',
@@ -593,7 +680,10 @@ test.describe('Global default price fallback behavior', () => {
 
   test('returns zero when no custom price and global default is zero', async ({ request }) => {
     const PRODUCT_NO_DEFAULT = {
-      id: 1, brandId: 1, name: 'Nandini Milk', isActive: true,
+      id: 1,
+      brandId: 1,
+      name: 'Nandini Milk',
+      isActive: true,
       showInStockReceipt: true,
       salespersonEnabled: true,
       salespersonDefaultPrice: '0.00',
@@ -616,9 +706,14 @@ test.describe('Global default price fallback behavior', () => {
     expect(body.data[0].sellingPrice).toBe(0); // No fallback if global default is 0
   });
 
-  test('globally disabled product without per-salesman exception is excluded from salesman view', async ({ request }) => {
+  test('globally disabled product without per-salesman exception is excluded from salesman view', async ({
+    request,
+  }) => {
     const ENABLED_PRODUCT = {
-      id: 1, brandId: 1, name: 'Nandini Milk', isActive: true,
+      id: 1,
+      brandId: 1,
+      name: 'Nandini Milk',
+      isActive: true,
       showInStockReceipt: true,
       salespersonEnabled: true,
       salespersonDefaultPrice: '50.00',
@@ -633,7 +728,10 @@ test.describe('Global default price fallback behavior', () => {
     };
 
     const DISABLED_PRODUCT = {
-      id: 2, brandId: 1, name: 'Jersey Milk', isActive: true,
+      id: 2,
+      brandId: 1,
+      name: 'Jersey Milk',
+      isActive: true,
       showInStockReceipt: true,
       salespersonEnabled: false, // Globally disabled
       salespersonDefaultPrice: '0.00',
@@ -667,7 +765,10 @@ test.describe('Global default price fallback behavior', () => {
 
   test('globally enabled product shows with isEnabled flag', async ({ request }) => {
     const GLOBAL_ENABLED_PRODUCT = {
-      id: 1, brandId: 1, name: 'Nandini Milk', isActive: true,
+      id: 1,
+      brandId: 1,
+      name: 'Nandini Milk',
+      isActive: true,
       showInStockReceipt: true,
       salespersonEnabled: true, // Globally enabled
       salespersonDefaultPrice: '50.00',
@@ -706,7 +807,11 @@ test.describe('POST /api/v1/salespeople/bulk-update', () => {
 
   test('returns 403 when no token is provided', async ({ request }) => {
     const res = await request.post('/api/v1/salespeople/bulk-update', {
-      data: { salespersonIds: [1], productPrices: [{ productId: 1, sellingPrice: 30 }], effectiveFrom: todayStr() },
+      data: {
+        salespersonIds: [1],
+        productPrices: [{ productId: 1, sellingPrice: 30 }],
+        effectiveFrom: todayStr(),
+      },
     });
     expect(res.status()).toBe(403);
   });
@@ -714,7 +819,11 @@ test.describe('POST /api/v1/salespeople/bulk-update', () => {
   test('returns 403 when a salesman calls it', async ({ request }) => {
     const res = await request.post('/api/v1/salespeople/bulk-update', {
       headers: { Authorization: `Bearer ${makeSalesmanToken(1)}` },
-      data: { salespersonIds: [1], productPrices: [{ productId: 1, sellingPrice: 30 }], effectiveFrom: todayStr() },
+      data: {
+        salespersonIds: [1],
+        productPrices: [{ productId: 1, sellingPrice: 30 }],
+        effectiveFrom: todayStr(),
+      },
     });
     expect(res.status()).toBe(403);
   });
@@ -722,12 +831,18 @@ test.describe('POST /api/v1/salespeople/bulk-update', () => {
   test('returns 400 when salespersonIds is empty', async ({ request }) => {
     const res = await request.post('/api/v1/salespeople/bulk-update', {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
-      data: { salespersonIds: [], productPrices: [{ productId: 1, sellingPrice: 30 }], effectiveFrom: todayStr() },
+      data: {
+        salespersonIds: [],
+        productPrices: [{ productId: 1, sellingPrice: 30 }],
+        effectiveFrom: todayStr(),
+      },
     });
     expect(res.status()).toBe(400);
   });
 
-  test('returns 200 and updates a single product for multiple salesmen (today-dated, no deleteMany)', async ({ request }) => {
+  test('returns 200 and updates a single product for multiple salesmen (today-dated, no deleteMany)', async ({
+    request,
+  }) => {
     ctx.mockPrisma.product.findUnique.mockResolvedValue({ name: 'Toned Milk' });
 
     const res = await request.post('/api/v1/salespeople/bulk-update', {
@@ -749,7 +864,10 @@ test.describe('POST /api/v1/salespeople/bulk-update', () => {
       headers: { Authorization: `Bearer ${makeAuthToken()}` },
       data: {
         salespersonIds: [1],
-        productPrices: [{ productId: 1, sellingPrice: 32 }, { productId: 2, sellingPrice: 40 }],
+        productPrices: [
+          { productId: 1, sellingPrice: 32 },
+          { productId: 2, sellingPrice: 40 },
+        ],
         effectiveFrom: todayStr(),
       },
     });
@@ -759,9 +877,14 @@ test.describe('POST /api/v1/salespeople/bulk-update', () => {
     expect(body.data.message).toMatch(/1 salesmen and 2 products/);
   });
 
-  test('future-dated effectiveFrom clears any other future rows before upserting', async ({ request }) => {
+  test('future-dated effectiveFrom clears any other future rows before upserting', async ({
+    request,
+  }) => {
     let deleteManyArgs = null;
-    ctx.mockPrisma.salespersonPrice.deleteMany.mockImplementation(async (args) => { deleteManyArgs = args; return { count: 1 }; });
+    ctx.mockPrisma.salespersonPrice.deleteMany.mockImplementation(async (args) => {
+      deleteManyArgs = args;
+      return { count: 1 };
+    });
     ctx.mockPrisma.product.findUnique.mockResolvedValue({ name: 'Toned Milk' });
 
     const res = await request.post('/api/v1/salespeople/bulk-update', {
@@ -783,15 +906,26 @@ test.describe('POST /api/v1/salespeople/bulk-update', () => {
 
 test.describe('GET /api/v1/salespeople/:id/prices — exception overrides', () => {
   const enabledProduct = (overrides = {}) => ({
-    id: 1, brandId: 1, name: 'Nandini Milk', isActive: true, showInStockReceipt: true,
-    salespersonEnabled: true, salespersonDefaultPrice: '50.00', costPrice: '30.00', sellingPrice: '45.00',
+    id: 1,
+    brandId: 1,
+    name: 'Nandini Milk',
+    isActive: true,
+    showInStockReceipt: true,
+    salespersonEnabled: true,
+    salespersonDefaultPrice: '50.00',
+    costPrice: '30.00',
+    sellingPrice: '45.00',
     brand: { id: 1, name: 'Nandini' },
     ...overrides,
   });
 
-  test('an explicit isEnabled:false override hides a globally-enabled product', async ({ request }) => {
+  test('an explicit isEnabled:false override hides a globally-enabled product', async ({
+    request,
+  }) => {
     ctx.mockPrisma.product.findMany.mockResolvedValue([enabledProduct()]);
-    ctx.mockPrisma.salespersonProduct.findMany.mockResolvedValue([{ productId: 1, isEnabled: false }]);
+    ctx.mockPrisma.salespersonProduct.findMany.mockResolvedValue([
+      { productId: 1, isEnabled: false },
+    ]);
     ctx.mockPrisma.salespersonPrice.findMany.mockResolvedValue([]);
     ctx.mockPrisma.category.findMany.mockResolvedValue([]);
 
@@ -804,9 +938,15 @@ test.describe('GET /api/v1/salespeople/:id/prices — exception overrides', () =
     expect(body.data).toHaveLength(0);
   });
 
-  test('an explicit isEnabled:true override shows a globally-disabled product', async ({ request }) => {
-    ctx.mockPrisma.product.findMany.mockResolvedValue([enabledProduct({ salespersonEnabled: false })]);
-    ctx.mockPrisma.salespersonProduct.findMany.mockResolvedValue([{ productId: 1, isEnabled: true }]);
+  test('an explicit isEnabled:true override shows a globally-disabled product', async ({
+    request,
+  }) => {
+    ctx.mockPrisma.product.findMany.mockResolvedValue([
+      enabledProduct({ salespersonEnabled: false }),
+    ]);
+    ctx.mockPrisma.salespersonProduct.findMany.mockResolvedValue([
+      { productId: 1, isEnabled: true },
+    ]);
     ctx.mockPrisma.salespersonPrice.findMany.mockResolvedValue([]);
     ctx.mockPrisma.category.findMany.mockResolvedValue([]);
 
@@ -823,7 +963,9 @@ test.describe('GET /api/v1/salespeople/:id/prices — exception overrides', () =
 // ─── POST /api/v1/salespeople/:id/prices/copy-from/:sourceId — fallback names ──
 
 test.describe('POST /api/v1/salespeople/:id/prices/copy-from/:sourceId — fallback names', () => {
-  test('falls back to "Salesperson #id" when the source/target lookup finds nothing', async ({ request }) => {
+  test('falls back to "Salesperson #id" when the source/target lookup finds nothing', async ({
+    request,
+  }) => {
     ctx.mockPrisma.product.findMany.mockResolvedValue([{ id: 1 }]);
     ctx.mockPrisma.salespersonPrice.findMany.mockResolvedValue([
       { productId: 1, sellingPrice: 30, effectiveFrom: new Date('2026-04-01') },

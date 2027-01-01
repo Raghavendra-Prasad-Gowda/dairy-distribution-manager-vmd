@@ -15,7 +15,7 @@ const prisma = require('../lib/prisma');
  */
 async function getActingUsername(req, fallback = 'admin') {
   const actor = await prisma.adminUser.findUnique({
-    where:  { id: req.user.adminUserId },
+    where: { id: req.user.adminUserId },
     select: { username: true },
   });
   return actor?.username ?? fallback;

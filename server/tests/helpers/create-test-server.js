@@ -12,9 +12,7 @@ const SERVER_ROOT = path.resolve(__dirname, '../../');
 function clearAppCache() {
   const toDelete = Object.keys(require.cache).filter(
     (key) =>
-      key.startsWith(SERVER_ROOT) &&
-      !key.includes('/node_modules/') &&
-      !key.includes('/tests/')
+      key.startsWith(SERVER_ROOT) && !key.includes('/node_modules/') && !key.includes('/tests/')
   );
   toDelete.forEach((key) => delete require.cache[key]);
 }
@@ -26,11 +24,11 @@ function clearAppCache() {
 function injectIntoCache(modulePath, exports) {
   const resolved = require.resolve(modulePath);
   require.cache[resolved] = {
-    id:       resolved,
+    id: resolved,
     filename: resolved,
-    loaded:   true,
+    loaded: true,
     exports,
-    parent:   null,
+    parent: null,
     children: [],
   };
 }
@@ -58,9 +56,7 @@ async function createTestServer(mockPrisma, mockBcrypt) {
   const baseURL = `http://127.0.0.1:${port}`;
 
   const stop = () =>
-    new Promise((resolve, reject) =>
-      server.close((err) => (err ? reject(err) : resolve()))
-    );
+    new Promise((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
 
   return { baseURL, stop };
 }

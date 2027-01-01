@@ -39,7 +39,12 @@ async function computeBill(salespersonId, fromDate, toDate) {
           include: {
             product: {
               select: {
-                name: true, category: true, displayOrder: true, unitType: true, unitSize: true, brandId: true,
+                name: true,
+                category: true,
+                displayOrder: true,
+                unitType: true,
+                unitSize: true,
+                brandId: true,
                 brand: { select: { name: true, displayOrder: true } },
               },
             },
@@ -54,16 +59,16 @@ async function computeBill(salespersonId, fromDate, toDate) {
 
   const items = dispatches.flatMap((d) =>
     d.items.map((i) => ({
-      brandName:            i.product.brand.name,
-      brandDisplayOrder:    i.product.brand.displayOrder ?? 999,
+      brandName: i.product.brand.name,
+      brandDisplayOrder: i.product.brand.displayOrder ?? 999,
       // Sort key only — the bill lists Brand → Product, no category row.
       categoryDisplayOrder: getCategoryOrder(catOrder, i.product.brandId, i.product.category),
-      productName:          i.product.name,
-      displayOrder:         i.product.displayOrder ?? 999,
-      quantity:             Number(i.quantity),
-      totalAmount:          Number(i.totalAmount),
-      unitType:             i.product.unitType,
-      unitSize:             i.product.unitSize != null ? Number(i.product.unitSize) : null,
+      productName: i.product.name,
+      displayOrder: i.product.displayOrder ?? 999,
+      quantity: Number(i.quantity),
+      totalAmount: Number(i.totalAmount),
+      unitType: i.product.unitType,
+      unitSize: i.product.unitSize != null ? Number(i.product.unitSize) : null,
     }))
   );
 
@@ -73,18 +78,18 @@ async function computeBill(salespersonId, fromDate, toDate) {
 /** Serializes a Bill row for the API (Decimal → Number, Date → YYYY-MM-DD). */
 function toResponse(bill) {
   return {
-    id:            bill.id,
-    billNumber:    bill.billNumber,
-    poNumber:      bill.poNumber,
-    partyName:     bill.partyName,
+    id: bill.id,
+    billNumber: bill.billNumber,
+    poNumber: bill.poNumber,
+    partyName: bill.partyName,
     salespersonId: bill.salespersonId,
     salespersonName: bill.salesperson?.name ?? null,
-    fromDate:      bill.fromDate.toISOString().slice(0, 10),
-    toDate:        bill.toDate.toISOString().slice(0, 10),
-    totalAmount:   Number(bill.totalAmount),
-    lines:         bill.lines,
-    createdBy:     bill.createdBy,
-    createdAt:     bill.createdAt,
+    fromDate: bill.fromDate.toISOString().slice(0, 10),
+    toDate: bill.toDate.toISOString().slice(0, 10),
+    totalAmount: Number(bill.totalAmount),
+    lines: bill.lines,
+    createdBy: bill.createdBy,
+    createdAt: bill.createdAt,
   };
 }
 
@@ -93,7 +98,8 @@ function toResponse(bill) {
 /** GET /bills — the bill register, newest first. */
 const getAll = asyncHandler(async (req, res) => {
   const where = {};
-  if (req.query.salespersonId) where.salespersonId = parseId(req.query.salespersonId, 'Salesperson ID');
+  if (req.query.salespersonId)
+    where.salespersonId = parseId(req.query.salespersonId, 'Salesperson ID');
 
   const bills = await prisma.bill.findMany({
     where,
@@ -113,7 +119,7 @@ const getAll = asyncHandler(async (req, res) => {
 const preview = asyncHandler(async (req, res) => {
   const salespersonId = parseId(req.query.salespersonId, 'Salesperson ID');
   const fromDate = parseDate(req.query.from, 'from');
-  const toDate   = parseDate(req.query.to, 'to');
+  const toDate = parseDate(req.query.to, 'to');
   if (fromDate > toDate) throw new AppError('from date must not be after to date', 400);
 
   const salesperson = await prisma.salesperson.findUnique({ where: { id: salespersonId } });
@@ -129,7 +135,7 @@ const preview = asyncHandler(async (req, res) => {
       salespersonId,
       salespersonName: salesperson.name,
       from: req.query.from,
-      to:   req.query.to,
+      to: req.query.to,
       lines,
       totalAmount,
     },
@@ -160,7 +166,7 @@ const create = asyncHandler(async (req, res) => {
   if (!data) return;
 
   const fromDate = new Date(data.from);
-  const toDate   = new Date(data.to);
+  const toDate = new Date(data.to);
   if (fromDate > toDate) throw new AppError('from date must not be after to date', 400);
 
   const salesperson = await prisma.salesperson.findUnique({ where: { id: data.salespersonId } });
@@ -173,34 +179,40 @@ const create = asyncHandler(async (req, res) => {
 
   const createdBy = await getActingUsername(req);
 
-  const bill = await prisma.$transaction(async (tx) => {
-    const last = await tx.bill.findFirst({ orderBy: { billNumber: 'desc' }, select: { billNumber: true } });
-    let billNumber;
-    if (last) {
-      billNumber = last.billNumber + 1;
-    } else {
-      const startSetting = await tx.appSettings.findUnique({ where: { key: BILL_START_KEY } });
-      const start = Number(startSetting?.value);
-      billNumber = Number.isInteger(start) && start > 0 ? start : 1;
-    }
+  const bill = await prisma.$transaction(
+    async (tx) => {
+      const last = await tx.bill.findFirst({
+        orderBy: { billNumber: 'desc' },
+        select: { billNumber: true },
+      });
+      let billNumber;
+      if (last) {
+        billNumber = last.billNumber + 1;
+      } else {
+        const startSetting = await tx.appSettings.findUnique({ where: { key: BILL_START_KEY } });
+        const start = Number(startSetting?.value);
+        billNumber = Number.isInteger(start) && start > 0 ? start : 1;
+      }
 
-    return tx.bill.create({
-      data: {
-        billNumber,
-        poNumber:      data.poNumber ?? null,
-        // M/s defaults to the salesperson the bill is for — the pad's M/s line
-        // is usually just their name, but a firm name can be typed instead.
-        partyName:     data.partyName?.trim() || salesperson.name,
-        salespersonId: data.salespersonId,
-        fromDate,
-        toDate,
-        totalAmount,
-        lines,
-        createdBy,
-      },
-      include: { salesperson: { select: { name: true } } },
-    });
-  }, { isolationLevel: 'Serializable' });
+      return tx.bill.create({
+        data: {
+          billNumber,
+          poNumber: data.poNumber ?? null,
+          // M/s defaults to the salesperson the bill is for — the pad's M/s line
+          // is usually just their name, but a firm name can be typed instead.
+          partyName: data.partyName?.trim() || salesperson.name,
+          salespersonId: data.salespersonId,
+          fromDate,
+          toDate,
+          totalAmount,
+          lines,
+          createdBy,
+        },
+        include: { salesperson: { select: { name: true } } },
+      });
+    },
+    { isolationLevel: 'Serializable' }
+  );
 
   void audit(req, 'bill.created', {
     salespersonId: bill.salespersonId,

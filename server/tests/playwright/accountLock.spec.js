@@ -45,11 +45,16 @@ const baseAdmin = (overrides = {}) => ({
 // ─── login() — password lockout ────────────────────────────────────────────
 
 test.describe('POST /api/v1/auth/login — password lockout', () => {
-  test('a wrong password before the threshold returns the generic message, not a lock', async ({ request }) => {
+  test('a wrong password before the threshold returns the generic message, not a lock', async ({
+    request,
+  }) => {
     ctx.mockPrisma.adminUser.findFirst.mockResolvedValue(baseAdmin({ failedPasswordAttempts: 2 }));
     ctx.mockBcrypt.compare = async () => false;
     let updateArgs = null;
-    ctx.mockPrisma.adminUser.update.mockImplementation(async (args) => { updateArgs = args; return {}; });
+    ctx.mockPrisma.adminUser.update.mockImplementation(async (args) => {
+      updateArgs = args;
+      return {};
+    });
 
     const res = await request.post('/api/v1/auth/login', {
       data: { username: 'manager', password: 'wrong' },
@@ -66,15 +71,24 @@ test.describe('POST /api/v1/auth/login — password lockout', () => {
     ctx.mockPrisma.adminUser.findFirst.mockResolvedValue(baseAdmin({ failedPasswordAttempts: 4 }));
     ctx.mockBcrypt.compare = async () => false;
     let updateArgs = null;
-    ctx.mockPrisma.adminUser.update.mockImplementation(async (args) => { updateArgs = args; return {}; });
+    ctx.mockPrisma.adminUser.update.mockImplementation(async (args) => {
+      updateArgs = args;
+      return {};
+    });
 
     const logger = require('../../config/logger');
     const warnings = [];
     const original = logger.warn;
-    logger.warn = (message, meta) => { warnings.push([message, meta]); };
-    const res = await request.post('/api/v1/auth/login', {
-      data: { username: 'manager', password: 'wrong' },
-    }).finally(() => { logger.warn = original; });
+    logger.warn = (message, meta) => {
+      warnings.push([message, meta]);
+    };
+    const res = await request
+      .post('/api/v1/auth/login', {
+        data: { username: 'manager', password: 'wrong' },
+      })
+      .finally(() => {
+        logger.warn = original;
+      });
 
     expect(res.status()).toBe(423);
     const body = await res.json();
@@ -82,10 +96,14 @@ test.describe('POST /api/v1/auth/login — password lockout', () => {
     expect(updateArgs.data.failedPasswordAttempts).toBe(5);
     expect(updateArgs.data.lockedAt).toBeInstanceOf(Date);
     expect(updateArgs.data.lockedReason).toBe('password');
-    expect(warnings).toEqual([['Account locked', { username: 'manager', role: 'admin', reason: 'password' }]]);
+    expect(warnings).toEqual([
+      ['Account locked', { username: 'manager', role: 'admin', reason: 'password' }],
+    ]);
   });
 
-  test('an already-locked account rejects login with 423 even with the correct password', async ({ request }) => {
+  test('an already-locked account rejects login with 423 even with the correct password', async ({
+    request,
+  }) => {
     ctx.mockPrisma.adminUser.findFirst.mockResolvedValue(
       baseAdmin({ lockedAt: new Date(), lockedReason: 'password' })
     );
@@ -100,14 +118,19 @@ test.describe('POST /api/v1/auth/login — password lockout', () => {
     expect(body.error).toMatch(/locked/i);
   });
 
-  test('a lock older than the cooldown auto-clears and a correct password logs in normally', async ({ request }) => {
+  test('a lock older than the cooldown auto-clears and a correct password logs in normally', async ({
+    request,
+  }) => {
     const expiredLockedAt = new Date(Date.now() - ACCOUNT_LOCK_COOLDOWN_MS - 1000);
     ctx.mockPrisma.adminUser.findFirst.mockResolvedValue(
       baseAdmin({ lockedAt: expiredLockedAt, lockedReason: 'password', failedPasswordAttempts: 5 })
     );
     ctx.mockBcrypt.compare = async () => true;
     const updateCalls = [];
-    ctx.mockPrisma.adminUser.update.mockImplementation(async (args) => { updateCalls.push(args); return {}; });
+    ctx.mockPrisma.adminUser.update.mockImplementation(async (args) => {
+      updateCalls.push(args);
+      return {};
+    });
 
     const res = await request.post('/api/v1/auth/login', {
       data: { username: 'manager', password: 'correctpass' },
@@ -118,16 +141,21 @@ test.describe('POST /api/v1/auth/login — password lockout', () => {
     expect(body.data).toHaveProperty('accessToken');
     // First update clears the expired lock (assertNotLocked's lazy heal),
     // second clears it again on full login success — both zero it out.
-    expect(updateCalls.some(c => c.data.lockedAt === null)).toBe(true);
+    expect(updateCalls.some((c) => c.data.lockedAt === null)).toBe(true);
   });
 
-  test('a correct password resets only the password-attempt counter, keeping any MFA counter', async ({ request }) => {
+  test('a correct password resets only the password-attempt counter, keeping any MFA counter', async ({
+    request,
+  }) => {
     ctx.mockPrisma.adminUser.findFirst.mockResolvedValue(
       baseAdmin({ mfaEnabled: true, failedPasswordAttempts: 3, failedMfaAttempts: 2 })
     );
     ctx.mockBcrypt.compare = async () => true;
     let updateArgs = null;
-    ctx.mockPrisma.adminUser.update.mockImplementation(async (args) => { updateArgs = args; return {}; });
+    ctx.mockPrisma.adminUser.update.mockImplementation(async (args) => {
+      updateArgs = args;
+      return {};
+    });
 
     const res = await request.post('/api/v1/auth/login', {
       data: { username: 'manager', password: 'correctpass' },
@@ -144,12 +172,17 @@ test.describe('POST /api/v1/auth/login — password lockout', () => {
 // ─── POST /api/v1/auth/mfa/verify — MFA lockout ────────────────────────────
 
 test.describe('POST /api/v1/auth/mfa/verify — MFA lockout', () => {
-  test('a wrong code before the threshold shows a remaining-attempts count, not a lock', async ({ request }) => {
+  test('a wrong code before the threshold shows a remaining-attempts count, not a lock', async ({
+    request,
+  }) => {
     ctx.mockPrisma.adminUser.findUnique.mockResolvedValue(
       baseAdmin({ mfaEnabled: true, mfaSecret: null, failedMfaAttempts: 1 })
     );
     let updateArgs = null;
-    ctx.mockPrisma.adminUser.update.mockImplementation(async (args) => { updateArgs = args; return {}; });
+    ctx.mockPrisma.adminUser.update.mockImplementation(async (args) => {
+      updateArgs = args;
+      return {};
+    });
 
     const res = await request.post('/api/v1/auth/mfa/verify', {
       data: { mfaToken: makeMfaToken(5), code: '000000' },
@@ -166,7 +199,10 @@ test.describe('POST /api/v1/auth/mfa/verify — MFA lockout', () => {
       baseAdmin({ mfaEnabled: true, mfaSecret: null, failedMfaAttempts: 4 })
     );
     let updateArgs = null;
-    ctx.mockPrisma.adminUser.update.mockImplementation(async (args) => { updateArgs = args; return {}; });
+    ctx.mockPrisma.adminUser.update.mockImplementation(async (args) => {
+      updateArgs = args;
+      return {};
+    });
 
     const res = await request.post('/api/v1/auth/mfa/verify', {
       data: { mfaToken: makeMfaToken(5), code: '000000' },
@@ -178,7 +214,9 @@ test.describe('POST /api/v1/auth/mfa/verify — MFA lockout', () => {
     expect(updateArgs.data.lockedReason).toBe('mfa');
   });
 
-  test('an already-locked account rejects mfa/verify with 423 even with a correct code', async ({ request }) => {
+  test('an already-locked account rejects mfa/verify with 423 even with a correct code', async ({
+    request,
+  }) => {
     ctx.mockPrisma.adminUser.findUnique.mockResolvedValue(
       baseAdmin({ mfaEnabled: true, lockedAt: new Date(), lockedReason: 'mfa' })
     );
@@ -194,7 +232,9 @@ test.describe('POST /api/v1/auth/mfa/verify — MFA lockout', () => {
 // ─── POST /api/v1/auth/mfa/confirm-required — MFA lockout (forced enrollment) ──
 
 test.describe('POST /api/v1/auth/mfa/confirm-required — MFA lockout', () => {
-  test('the 5th wrong code during forced enrollment locks the account and returns 423', async ({ request }) => {
+  test('the 5th wrong code during forced enrollment locks the account and returns 423', async ({
+    request,
+  }) => {
     ctx.mockPrisma.adminUser.findUnique.mockResolvedValue(
       baseAdmin({
         mfaRequired: true,
@@ -204,7 +244,10 @@ test.describe('POST /api/v1/auth/mfa/confirm-required — MFA lockout', () => {
       })
     );
     let updateArgs = null;
-    ctx.mockPrisma.adminUser.update.mockImplementation(async (args) => { updateArgs = args; return {}; });
+    ctx.mockPrisma.adminUser.update.mockImplementation(async (args) => {
+      updateArgs = args;
+      return {};
+    });
 
     const res = await request.post('/api/v1/auth/mfa/confirm-required', {
       data: { mfaToken: makeMfaToken(5), code: '000000' },
@@ -255,14 +298,30 @@ test.describe('PUT /api/v1/admin-users/:id/unlock', () => {
     expect(res.status()).toBe(400);
   });
 
-  test('returns 200, clears lock state, and returns the updated (unlocked) user', async ({ request }) => {
+  test('returns 200, clears lock state, and returns the updated (unlocked) user', async ({
+    request,
+  }) => {
     ctx.mockPrisma.adminUser.findUnique.mockResolvedValue(
-      baseAdmin({ id: 2, lockedAt: new Date(), lockedReason: 'password', failedPasswordAttempts: 5 })
+      baseAdmin({
+        id: 2,
+        lockedAt: new Date(),
+        lockedReason: 'password',
+        failedPasswordAttempts: 5,
+      })
     );
     let updateArgs = null;
     ctx.mockPrisma.adminUser.update.mockImplementation(async (args) => {
       updateArgs = args;
-      return { id: 2, username: 'manager', role: 'admin', isActive: true, mfaEnabled: false, mfaRequired: false, lockedAt: null, lockedReason: null };
+      return {
+        id: 2,
+        username: 'manager',
+        role: 'admin',
+        isActive: true,
+        mfaEnabled: false,
+        mfaRequired: false,
+        lockedAt: null,
+        lockedReason: null,
+      };
     });
 
     const res = await request.put('/api/v1/admin-users/2/unlock', {
@@ -280,12 +339,18 @@ test.describe('PUT /api/v1/admin-users/:id/unlock', () => {
     });
   });
 
-  test('can target another superadmin account (no self-guard needed — a caller is never their own locked account)', async ({ request }) => {
+  test('can target another superadmin account (no self-guard needed — a caller is never their own locked account)', async ({
+    request,
+  }) => {
     ctx.mockPrisma.adminUser.findUnique.mockResolvedValue(
       baseAdmin({ id: 3, role: 'superadmin', lockedAt: new Date(), lockedReason: 'mfa' })
     );
     ctx.mockPrisma.adminUser.update.mockResolvedValue({
-      id: 3, username: 'other-super', role: 'superadmin', lockedAt: null, lockedReason: null,
+      id: 3,
+      username: 'other-super',
+      role: 'superadmin',
+      lockedAt: null,
+      lockedReason: null,
     });
 
     const res = await request.put('/api/v1/admin-users/3/unlock', {

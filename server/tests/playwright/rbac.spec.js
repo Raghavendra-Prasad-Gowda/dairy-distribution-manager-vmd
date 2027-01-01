@@ -20,11 +20,7 @@ const expiredToken = () => jwt.sign({ id: 1 }, SECRET, { expiresIn: '-1h' });
 
 test.describe('RBAC — JWT lifecycle', () => {
   test('expired token → 401 across multiple endpoints', async ({ request }) => {
-    const paths = [
-      '/api/v1/brands',
-      '/api/v1/dispatches',
-      '/api/v1/dairy-payments',
-    ];
+    const paths = ['/api/v1/brands', '/api/v1/dispatches', '/api/v1/dairy-payments'];
     for (const path of paths) {
       const res = await request.get(path, {
         headers: { Authorization: `Bearer ${expiredToken()}` },

@@ -6,28 +6,28 @@
 
 ## 1. 📜 Logging (`config/logger.js`)
 
-| Setting | Production | Development |
-|---|---|---|
-| Level | `info` | `debug` |
-| Console | JSON with timestamp | colourised simple |
-| Files | `logs/error.log`, `logs/combined.log` (5 MB × 5) | same |
-| Runtime stats | `config/runtimeStats.js` → `logger.info('runtime', {cpuPercent, rssMb, heapUsedMb, version, commit, builtAtMs})` every minute, and one `{event: 'started', …}` line at boot | same |
-| HTTP access | morgan → `logger.info('request', {method, path, route, status, ms})`, plus `role` and `userId` when signed in and `signIn` on the request that issued the session, and `reqBody` / `resBody` (JSON strings cut at 2000 characters; passwords, PINs, tokens, MFA codes and secrets, and phone numbers are masked by `utils/maskBody.js`). Bodies hold business data such as names and amounts, and go wherever the logs go, Loki included; `/health*` skipped. `route` has ids as `:id`, and is also a Loki label when an API route handled the request (not on unknown URLs or calls refused before the route) | same |
+| Setting       | Production                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Development       |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| Level         | `info`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | `debug`           |
+| Console       | JSON with timestamp                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | colourised simple |
+| Files         | `logs/error.log`, `logs/combined.log` (5 MB × 5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | same              |
+| Runtime stats | `config/runtimeStats.js` → `logger.info('runtime', {cpuPercent, rssMb, heapUsedMb, version, commit, builtAtMs})` every minute, and one `{event: 'started', …}` line at boot                                                                                                                                                                                                                                                                                                                                                                                                                                    | same              |
+| HTTP access   | morgan → `logger.info('request', {method, path, route, status, ms})`, plus `role` and `userId` when signed in and `signIn` on the request that issued the session, and `reqBody` / `resBody` (JSON strings cut at 2000 characters; passwords, PINs, tokens, MFA codes and secrets, and phone numbers are masked by `utils/maskBody.js`). Bodies hold business data such as names and amounts, and go wherever the logs go, Loki included; `/health*` skipped. `route` has ids as `:id`, and is also a Loki label when an API route handled the request (not on unknown URLs or calls refused before the route) | same              |
 
 **Audit lines** (`utils/audit.js`) — `logger.info('audit', {...})`, one per business change once it is saved. Refused
 requests write none.
 
-| Field | Meaning |
-|---|---|
-| `action` | `<record>.<verb>`: `stockReceipt`, `dispatch`, `dispatchDay`, `collection`, `dairyPayment`, `depositTopUp`, `ledger`, `bill`, `salespersonPrices`, `product`, `brand`, `category`, `route`, `salesperson`, `adminUser`, `pin` |
-| `target` | The brand, category, route or account that was changed |
-| `user`, `role`, `userId` | Who made the change |
-| `brand`, `salesperson` (and their ids) | What it was for |
-| `businessDate`, `previousDate` | The day the record belongs to, and the day it was moved from |
-| `pastDay` | `true` when either day is before today (IST) |
-| `oldAmount`, `newAmount` | Value before and after |
-| `recordedBy` | Who first recorded an edited or deleted payment, bill or top-up |
-| `isTopUp` | `true` when an edited or deleted collection or dairy payment is a dues top-up |
+| Field                                  | Meaning                                                                                                                                                                                                                       |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `action`                               | `<record>.<verb>`: `stockReceipt`, `dispatch`, `dispatchDay`, `collection`, `dairyPayment`, `depositTopUp`, `ledger`, `bill`, `salespersonPrices`, `product`, `brand`, `category`, `route`, `salesperson`, `adminUser`, `pin` |
+| `target`                               | The brand, category, route or account that was changed                                                                                                                                                                        |
+| `user`, `role`, `userId`               | Who made the change                                                                                                                                                                                                           |
+| `brand`, `salesperson` (and their ids) | What it was for                                                                                                                                                                                                               |
+| `businessDate`, `previousDate`         | The day the record belongs to, and the day it was moved from                                                                                                                                                                  |
+| `pastDay`                              | `true` when either day is before today (IST)                                                                                                                                                                                  |
+| `oldAmount`, `newAmount`               | Value before and after                                                                                                                                                                                                        |
+| `recordedBy`                           | Who first recorded an edited or deleted payment, bill or top-up                                                                                                                                                               |
+| `isTopUp`                              | `true` when an edited or deleted collection or dairy payment is a dues top-up                                                                                                                                                 |
 
 Prices use `oldCostPrice` / `newCostPrice` and `oldSellingPrice` / `newSellingPrice` (`oldPrice` / `newPrice` for a default
 salesman price), logged only when the price changed. Per-salesperson price saves log the
@@ -37,12 +37,12 @@ number of prices, not the old ones. A name that cannot be looked up is left out;
 database. Written only when Loki is on: at boot, every 10 minutes (every row), and 2 seconds after an audit line (changed
 rows). Use the latest value; never add these lines up. A failed run logs the warning `Daily totals failed`.
 
-| `kind` | Fields |
-|---|---|
-| `day` | `stockGiven`, `collected`, `paidToDairies`, `submitted`, `notSubmitted`, `collectionsLocked` (0 none, 1 some, 2 all), `dayFinalized` |
-| `brand` | `stockValue`, `depositValue`, `billValue` (both together, as on the app's Dashboard), `amountPaid`, `routesNotSaved` (brands with routes) |
-| `route` | `routeNumber`, `stockValue` without deposit |
-| `salesperson` | `stockGiven`, `collected`, `submitted`, `collectionsLocked`, `expected` (counted in the day's totals) |
+| `kind`        | Fields                                                                                                                                    |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `day`         | `stockGiven`, `collected`, `paidToDairies`, `submitted`, `notSubmitted`, `collectionsLocked` (0 none, 1 some, 2 all), `dayFinalized`      |
+| `brand`       | `stockValue`, `depositValue`, `billValue` (both together, as on the app's Dashboard), `amountPaid`, `routesNotSaved` (brands with routes) |
+| `route`       | `routeNumber`, `stockValue` without deposit                                                                                               |
+| `salesperson` | `stockGiven`, `collected`, `submitted`, `collectionsLocked`, `expected` (counted in the day's totals)                                     |
 
 **Grafana Loki (optional)** — set `LOKI_URL`, `LOKI_USER` and `LOKI_TOKEN` (a token with `logs:write`) and
 `config/lokiTransport.js` also sends request lines, runtime stats, audit lines, daily totals, warnings and errors (not other `info` logs) with the labels
@@ -66,10 +66,10 @@ Rules: never `console.*` (ESLint `no-console`), never log secrets/tokens/PINs, l
 
 ## 2. 💓 Health probes
 
-| Probe | Checks | Use |
-|---|---|---|
-| `GET /health` | process alive; returns `version`, `commit`, `builtAt` | liveness, deploy verification (`wait-for-backend.sh`) |
-| `GET /health/ready` | `SELECT 1` against PostgreSQL | readiness |
+| Probe               | Checks                                                | Use                                                   |
+| ------------------- | ----------------------------------------------------- | ----------------------------------------------------- |
+| `GET /health`       | process alive; returns `version`, `commit`, `builtAt` | liveness, deploy verification (`wait-for-backend.sh`) |
+| `GET /health/ready` | `SELECT 1` against PostgreSQL                         | readiness                                             |
 
 ## 3. 🚨 Errors
 

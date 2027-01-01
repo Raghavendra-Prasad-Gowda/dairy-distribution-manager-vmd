@@ -10,7 +10,15 @@ const prettier = require('eslint-config-prettier');
  * caught in CI, not by review discipline alone (e.g. "never console.log").
  */
 module.exports = [
-  { ignores: ['node_modules/**', 'prisma/migrations/**', 'test-results/**', 'coverage/**', 'automation/**'] },
+  {
+    ignores: [
+      'node_modules/**',
+      'prisma/migrations/**',
+      'test-results/**',
+      'coverage/**',
+      'automation/**',
+    ],
+  },
   js.configs.recommended,
   {
     files: ['**/*.js'],
@@ -22,11 +30,14 @@ module.exports = [
     rules: {
       // Contract: use the Winston logger, never console.* in server source.
       'no-console': 'error',
-      'no-unused-vars': ['error', {
-        argsIgnorePattern: '^_',
-        varsIgnorePattern: '^_',
-        caughtErrorsIgnorePattern: '^_',
-      }],
+      'no-unused-vars': [
+        'error',
+        {
+          argsIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+          caughtErrorsIgnorePattern: '^_',
+        },
+      ],
       'no-var': 'error',
       'prefer-const': 'error',
       eqeqeq: ['error', 'smart'],

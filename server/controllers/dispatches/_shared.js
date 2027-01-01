@@ -25,7 +25,7 @@ async function assertDispatcherCanToggleLock(dispatch) {
 
 // Once the dispatcher has finalised today, only admin/superadmin can still change or reopen its entries.
 async function assertAccountantDayOpen(req, dateStr) {
-  if (req.user.role === 'accountant' && await isDayFinalizedForDispatcher(dateStr)) {
+  if (req.user.role === 'accountant' && (await isDayFinalizedForDispatcher(dateStr))) {
     throw new AppError('The day has been finalized. Ask an admin to make changes.', 403);
   }
 }
@@ -63,7 +63,7 @@ async function resolveSalespersonItemPricing(salespersonId, items, dispatchDate)
   ]);
 
   const productMap = Object.fromEntries(products.map((p) => [p.id, p]));
-  const enabledMap  = Object.fromEntries(enabledRows.map((r) => [r.productId, r.isEnabled]));
+  const enabledMap = Object.fromEntries(enabledRows.map((r) => [r.productId, r.isEnabled]));
 
   // priceRows is effectiveFrom-desc, so the first row seen per product is the
   // latest one effective on or before dispatchDate.

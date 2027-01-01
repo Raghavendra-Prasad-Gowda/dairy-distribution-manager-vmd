@@ -48,7 +48,10 @@ async function clearLockState(adminUserId) {
 }
 
 async function resetPasswordAttempts(adminUserId) {
-  return prisma.adminUser.update({ where: { id: adminUserId }, data: { failedPasswordAttempts: 0 } });
+  return prisma.adminUser.update({
+    where: { id: adminUserId },
+    data: { failedPasswordAttempts: 0 },
+  });
 }
 
 /**

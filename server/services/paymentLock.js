@@ -40,12 +40,16 @@ function createPaymentLock({ model, idField, subject }) {
   async function assertDateOpen(db, req, id, date) {
     if (req.user.role !== 'accountant') return;
     if (await isLocked(db, id, date)) {
-      throw new AppError(`Payments for this ${subject} and date are locked. Ask an admin to unlock it.`, 403);
+      throw new AppError(
+        `Payments for this ${subject} and date are locked. Ask an admin to unlock it.`,
+        403
+      );
     }
   }
 
   /** The accountant's username (null for other roles, or if the account is gone), for the ownership check. */
-  const accountantUsername = (req) => (req.user.role === 'accountant' ? getActingUsername(req, null) : null);
+  const accountantUsername = (req) =>
+    req.user.role === 'accountant' ? getActingUsername(req, null) : null;
 
   async function assertMayChange(db, req, payment, username) {
     if (req.user.role !== 'accountant') return;
@@ -60,20 +64,28 @@ function createPaymentLock({ model, idField, subject }) {
     if (req.user.role !== 'accountant') return payments;
     const username = await accountantUsername(req);
     const locks = new Map();
-    return Promise.all(payments.map(async (p) => {
-      if (!p.createdBy || p.createdBy !== username) return { ...p, canModify: false };
-      const key = `${p[idField]}|${dateOf(p)}`;
-      if (!locks.has(key)) locks.set(key, isLocked(db, p[idField], dateOf(p)));
-      return { ...p, canModify: !(await locks.get(key)) };
-    }));
+    return Promise.all(
+      payments.map(async (p) => {
+        if (!p.createdBy || p.createdBy !== username) return { ...p, canModify: false };
+        const key = `${p[idField]}|${dateOf(p)}`;
+        if (!locks.has(key)) locks.set(key, isLocked(db, p[idField], dateOf(p)));
+        return { ...p, canModify: !(await locks.get(key)) };
+      })
+    );
   }
 
   return { isLocked, write, assertDateOpen, assertMayChange, accountantUsername, withCanModify };
 }
 
-const dairyPaymentLock = createPaymentLock({ model: 'dairyPaymentLock', idField: 'brandId', subject: 'brand' });
+const dairyPaymentLock = createPaymentLock({
+  model: 'dairyPaymentLock',
+  idField: 'brandId',
+  subject: 'brand',
+});
 const collectionLock = createPaymentLock({
-  model: 'salespersonPaymentLock', idField: 'salespersonId', subject: 'salesperson',
+  model: 'salespersonPaymentLock',
+  idField: 'salespersonId',
+  subject: 'salesperson',
 });
 
 module.exports = { dairyPaymentLock, collectionLock, dateOf };

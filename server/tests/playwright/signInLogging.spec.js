@@ -13,7 +13,9 @@ async function signInLine(request) {
     if (message === 'request') lines.push(meta);
   };
   try {
-    const res = await request.post('/api/v1/auth/login', { data: { username: 'u', password: 'pass-word' } });
+    const res = await request.post('/api/v1/auth/login', {
+      data: { username: 'u', password: 'pass-word' },
+    });
     expect(res.status()).toBe(200);
     await expect.poll(() => lines.length).toBe(1);
   } finally {
@@ -23,9 +25,15 @@ async function signInLine(request) {
 }
 
 test.describe('sign-in access log', () => {
-  test('records the role and id of an admin-table user, with secrets masked', async ({ request }) => {
+  test('records the role and id of an admin-table user, with secrets masked', async ({
+    request,
+  }) => {
     ctx.mockPrisma.adminUser.findFirst.mockResolvedValue({
-      id: 4, username: 'u', role: 'accountant', isActive: true, passwordHash: 'h',
+      id: 4,
+      username: 'u',
+      role: 'accountant',
+      isActive: true,
+      passwordHash: 'h',
     });
     const line = await signInLine(request);
     expect(line).toMatchObject({ role: 'accountant', userId: 4, signIn: true });
@@ -36,7 +44,10 @@ test.describe('sign-in access log', () => {
   test('records the role and id of a salesman', async ({ request }) => {
     ctx.mockPrisma.adminUser.findFirst.mockResolvedValue(null);
     ctx.mockPrisma.salesperson.findFirst.mockResolvedValue({
-      id: 9, name: 'S', username: 'u', passwordHash: 'h',
+      id: 9,
+      name: 'S',
+      username: 'u',
+      passwordHash: 'h',
     });
     expect(await signInLine(request)).toMatchObject({ role: 'salesman', userId: 9, signIn: true });
   });

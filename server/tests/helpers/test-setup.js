@@ -16,14 +16,14 @@
  *   });
  */
 
-process.env.JWT_SECRET  = 'test-secret-for-ci';
-process.env.NODE_ENV    = 'test';
-process.env.EDIT_PIN    = '123456';
+process.env.JWT_SECRET = 'test-secret-for-ci';
+process.env.NODE_ENV = 'test';
+process.env.EDIT_PIN = '123456';
 
 const { test: base } = require('@playwright/test');
 const jwt = require('jsonwebtoken');
-const { createMockPrisma }  = require('./create-mock-prisma');
-const { createTestServer }  = require('./create-test-server');
+const { createMockPrisma } = require('./create-mock-prisma');
+const { createTestServer } = require('./create-test-server');
 
 const SECRET = 'test-secret-for-ci';
 
@@ -51,8 +51,7 @@ const makeAccountantToken = () =>
   jwt.sign({ id: 3, role: 'accountant', adminUserId: 3 }, SECRET, { expiresIn: '1h' });
 
 /** Returns a JWT that expired 1 hour ago — used to test 401 path. */
-const makeExpiredToken = () =>
-  jwt.sign({ id: 1 }, SECRET, { expiresIn: '-1h' });
+const makeExpiredToken = () => jwt.sign({ id: 1 }, SECRET, { expiresIn: '-1h' });
 
 /**
  * Sets up a complete test suite with a fresh server + mock per file.
@@ -67,12 +66,12 @@ function setupSuite(bcryptDefaults = {}) {
   const ctx = {
     mockPrisma: null,
     mockBcrypt: {
-      hash:    bcryptDefaults.hash    ?? (async () => 'hashed_password'),
+      hash: bcryptDefaults.hash ?? (async () => 'hashed_password'),
       compare: bcryptDefaults.compare ?? (async () => false),
     },
   };
 
-  const defaultHash    = bcryptDefaults.hash    ?? (async () => 'hashed_password');
+  const defaultHash = bcryptDefaults.hash ?? (async () => 'hashed_password');
   const defaultCompare = bcryptDefaults.compare ?? (async () => false);
 
   const test = base.extend({
@@ -87,7 +86,7 @@ function setupSuite(bcryptDefaults = {}) {
     ctx.mockPrisma = createMockPrisma();
     ({ baseURL: serverBaseURL, stop: stopServer } = await createTestServer(
       ctx.mockPrisma,
-      ctx.mockBcrypt,
+      ctx.mockBcrypt
     ));
   });
 
@@ -97,11 +96,26 @@ function setupSuite(bcryptDefaults = {}) {
 
   test.beforeEach(() => {
     ctx.mockPrisma.reset();
-    ctx.mockBcrypt.hash    = defaultHash;
+    ctx.mockBcrypt.hash = defaultHash;
     ctx.mockBcrypt.compare = defaultCompare;
   });
 
-  return { test, ctx, makeAuthToken, makeSuperAdminToken, makeDispatcherToken, makeAccountantToken };
+  return {
+    test,
+    ctx,
+    makeAuthToken,
+    makeSuperAdminToken,
+    makeDispatcherToken,
+    makeAccountantToken,
+  };
 }
 
-module.exports = { setupSuite, makeAuthToken, makeSuperAdminToken, makeSalesmanToken, makeExpiredToken, makeDispatcherToken, makeAccountantToken };
+module.exports = {
+  setupSuite,
+  makeAuthToken,
+  makeSuperAdminToken,
+  makeSalesmanToken,
+  makeExpiredToken,
+  makeDispatcherToken,
+  makeAccountantToken,
+};

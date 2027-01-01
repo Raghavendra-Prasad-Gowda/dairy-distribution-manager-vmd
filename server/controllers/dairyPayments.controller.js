@@ -18,17 +18,27 @@ const create = asyncHandler(async (req, res) => {
 
   const createdBy = await getActingUsername(req, null);
 
-  const payment = await prisma.$transaction(async (tx) => {
-    await lock.assertDateOpen(tx, req, data.brandId, data.paymentDate);
-    const created = await tx.dairyPayment.create({
-      data: { ...data, paymentDate: new Date(data.paymentDate), createdBy },
-    });
-    await recalculateDairyBalance(data.brandId, data.paymentDate, tx);
-    return created;
-  }, { isolationLevel: 'Serializable' });
-  logger.info('Dairy payment created', { id: payment.id, brandId: data.brandId, amount: data.amount, date: data.paymentDate });
+  const payment = await prisma.$transaction(
+    async (tx) => {
+      await lock.assertDateOpen(tx, req, data.brandId, data.paymentDate);
+      const created = await tx.dairyPayment.create({
+        data: { ...data, paymentDate: new Date(data.paymentDate), createdBy },
+      });
+      await recalculateDairyBalance(data.brandId, data.paymentDate, tx);
+      return created;
+    },
+    { isolationLevel: 'Serializable' }
+  );
+  logger.info('Dairy payment created', {
+    id: payment.id,
+    brandId: data.brandId,
+    amount: data.amount,
+    date: data.paymentDate,
+  });
   void audit(req, 'dairyPayment.created', {
-    brandId: data.brandId, businessDate: data.paymentDate, newAmount: data.amount,
+    brandId: data.brandId,
+    businessDate: data.paymentDate,
+    newAmount: data.amount,
   });
   res.status(201).json({ success: true, data: payment });
 });
@@ -42,7 +52,7 @@ const bulkTopUp = asyncHandler(async (req, res) => {
   const data = validate(schemas.bulkDairyTopUp, req, res);
   if (!data) return;
 
-  const ids = data.entries.map(e => e.brandId);
+  const ids = data.entries.map((e) => e.brandId);
   await validateBulkEntities({
     ids,
     findMany: (args) => prisma.brand.findMany(args),
@@ -51,32 +61,42 @@ const bulkTopUp = asyncHandler(async (req, res) => {
 
   const createdBy = await getActingUsername(req);
 
-  const created = await prisma.$transaction(async (tx) => {
-    const rows = [];
-    for (const entry of data.entries) {
-      rows.push(await tx.dairyPayment.create({
-        data: {
-          brandId:     entry.brandId,
-          paymentDate: new Date(data.paymentDate),
-          amount:      entry.amount,
-          paymentMode: 'Top-up',
-          notes:       data.notes ?? null,
-          isTopUp:     true,
-          createdBy,
-        },
-      }));
-      await recalculateDairyBalance(entry.brandId, data.paymentDate, tx);
-    }
-    return rows;
-  }, { isolationLevel: 'Serializable' });
+  const created = await prisma.$transaction(
+    async (tx) => {
+      const rows = [];
+      for (const entry of data.entries) {
+        rows.push(
+          await tx.dairyPayment.create({
+            data: {
+              brandId: entry.brandId,
+              paymentDate: new Date(data.paymentDate),
+              amount: entry.amount,
+              paymentMode: 'Top-up',
+              notes: data.notes ?? null,
+              isTopUp: true,
+              createdBy,
+            },
+          })
+        );
+        await recalculateDairyBalance(entry.brandId, data.paymentDate, tx);
+      }
+      return rows;
+    },
+    { isolationLevel: 'Serializable' }
+  );
 
   const total = data.entries.reduce((s, e) => s + e.amount, 0);
   logger.info('Dairy bulk top-up recorded', {
-    count: created.length, total, date: data.paymentDate, createdBy,
+    count: created.length,
+    total,
+    date: data.paymentDate,
+    createdBy,
   });
   for (const entry of data.entries) {
     void audit(req, 'dairyPayment.toppedUp', {
-      brandId: entry.brandId, businessDate: data.paymentDate, newAmount: entry.amount,
+      brandId: entry.brandId,
+      businessDate: data.paymentDate,
+      newAmount: entry.amount,
     });
   }
 
@@ -93,7 +113,7 @@ const getAll = asyncHandler(async (req, res) => {
   if (from || to) {
     where.paymentDate = {};
     if (from) where.paymentDate.gte = parseDate(from, 'from');
-    if (to)   where.paymentDate.lte = parseDate(to, 'to');
+    if (to) where.paymentDate.lte = parseDate(to, 'to');
   }
   const include = { brand: { select: { id: true, name: true } } };
   const orderBy = { paymentDate: 'desc' };
@@ -103,10 +123,22 @@ const getAll = asyncHandler(async (req, res) => {
   const paging = getPaginationParams(req.query);
   if (paging) {
     const [items, total] = await Promise.all([
-      prisma.dairyPayment.findMany({ where, include, orderBy, skip: paging.skip, take: paging.limit }),
+      prisma.dairyPayment.findMany({
+        where,
+        include,
+        orderBy,
+        skip: paging.skip,
+        take: paging.limit,
+      }),
       prisma.dairyPayment.count({ where }),
     ]);
-    return res.json({ success: true, data: { items: await lock.withCanModify(prisma, req, items), pagination: buildPaginationMeta(total, paging.page, paging.limit) } });
+    return res.json({
+      success: true,
+      data: {
+        items: await lock.withCanModify(prisma, req, items),
+        pagination: buildPaginationMeta(total, paging.page, paging.limit),
+      },
+    });
   }
 
   const payments = await prisma.dairyPayment.findMany({ where, include, orderBy });
@@ -126,13 +158,15 @@ const setLock = asyncHandler(async (req, res) => {
   assertFullAdmin(req);
   const data = validate(schemas.setDairyPaymentLock, req, res);
   if (!data) return;
-  if (data.date > getIndiaDateStr()) throw new AppError('Future dates cannot be locked or unlocked', 400);
+  if (data.date > getIndiaDateStr())
+    throw new AppError('Future dates cannot be locked or unlocked', 400);
 
   const by = await getActingUsername(req);
   await lock.write(prisma, data.brandId, data.date, data.locked, by);
 
   void audit(req, data.locked ? 'dairyPayment.locked' : 'dairyPayment.unlocked', {
-    brandId: data.brandId, businessDate: data.date,
+    brandId: data.brandId,
+    businessDate: data.date,
   });
   res.json({ success: true, data: { locked: data.locked } });
 });
@@ -149,19 +183,33 @@ const update = asyncHandler(async (req, res) => {
   const oldDate = dateOf(existing);
   const newDate = data.paymentDate;
   const username = await lock.accountantUsername(req);
-  const updated = await prisma.$transaction(async (tx) => {
-    // Checked inside the transaction so a concurrent lock can't be slipped past.
-    await lock.assertMayChange(tx, req, existing, username);
-    if (newDate !== oldDate) await lock.assertDateOpen(tx, req, existing.brandId, newDate);
-    const u = await tx.dairyPayment.update({
-      where: { id },
-      data: { ...data, paymentDate: new Date(data.paymentDate) },
-    });
-    // Cascade the older date first; if the date changed, the new date too.
-    await cascadeAroundDateChange(recalculateDairyBalance, existing.brandId, oldDate, newDate, tx);
-    return u;
-  }, { isolationLevel: 'Serializable' });
-  logger.info('Dairy payment updated', { id, brandId: existing.brandId, amount: data.amount, date: newDate });
+  const updated = await prisma.$transaction(
+    async (tx) => {
+      // Checked inside the transaction so a concurrent lock can't be slipped past.
+      await lock.assertMayChange(tx, req, existing, username);
+      if (newDate !== oldDate) await lock.assertDateOpen(tx, req, existing.brandId, newDate);
+      const u = await tx.dairyPayment.update({
+        where: { id },
+        data: { ...data, paymentDate: new Date(data.paymentDate) },
+      });
+      // Cascade the older date first; if the date changed, the new date too.
+      await cascadeAroundDateChange(
+        recalculateDairyBalance,
+        existing.brandId,
+        oldDate,
+        newDate,
+        tx
+      );
+      return u;
+    },
+    { isolationLevel: 'Serializable' }
+  );
+  logger.info('Dairy payment updated', {
+    id,
+    brandId: existing.brandId,
+    amount: data.amount,
+    date: newDate,
+  });
   void audit(req, 'dairyPayment.updated', {
     brandId: existing.brandId,
     businessDate: newDate,
@@ -182,12 +230,20 @@ const remove = asyncHandler(async (req, res) => {
 
   const dateStr = dateOf(payment);
   const username = await lock.accountantUsername(req);
-  await prisma.$transaction(async (tx) => {
-    await lock.assertMayChange(tx, req, payment, username);
-    await tx.dairyPayment.delete({ where: { id } });
-    await recalculateDairyBalance(payment.brandId, dateStr, tx);
-  }, { isolationLevel: 'Serializable' });
-  logger.info('Dairy payment deleted', { id, brandId: payment.brandId, amount: Number(payment.amount), date: dateStr });
+  await prisma.$transaction(
+    async (tx) => {
+      await lock.assertMayChange(tx, req, payment, username);
+      await tx.dairyPayment.delete({ where: { id } });
+      await recalculateDairyBalance(payment.brandId, dateStr, tx);
+    },
+    { isolationLevel: 'Serializable' }
+  );
+  logger.info('Dairy payment deleted', {
+    id,
+    brandId: payment.brandId,
+    amount: Number(payment.amount),
+    date: dateStr,
+  });
   void audit(req, 'dairyPayment.deleted', {
     brandId: payment.brandId,
     businessDate: dateStr,

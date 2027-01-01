@@ -22,7 +22,7 @@ const getAll = asyncHandler(async (req, res) => {
     where,
     include: {
       product: { select: { id: true, name: true, costPrice: true } },
-      brand:   { select: { id: true, name: true } },
+      brand: { select: { id: true, name: true } },
     },
     orderBy: [{ brandId: 'asc' }, { productId: 'asc' }],
   });
@@ -64,18 +64,22 @@ const getAvailability = asyncHandler(async (req, res) => {
     }),
   ]);
 
-  const receivedMap = Object.fromEntries(receipts.map(r => [r.productId, Number(r._sum.quantity ?? 0)]));
-  const dispatchedMap = Object.fromEntries(dispatched.map(d => [d.productId, Number(d._sum.quantity ?? 0)]));
+  const receivedMap = Object.fromEntries(
+    receipts.map((r) => [r.productId, Number(r._sum.quantity ?? 0)])
+  );
+  const dispatchedMap = Object.fromEntries(
+    dispatched.map((d) => [d.productId, Number(d._sum.quantity ?? 0)])
+  );
 
   const result = products.map((p) => ({
-    productId:         p.id,
-    productName:       p.name,
-    brandId:           p.brandId,
-    brandName:         p.brand.name,
-    received:          receivedMap[p.id] ?? 0,
-    dispatched:        dispatchedMap[p.id] ?? 0,
-    available:         (receivedMap[p.id] ?? 0) - (dispatchedMap[p.id] ?? 0),
-    costPrice:         Number(p.costPrice),
+    productId: p.id,
+    productName: p.name,
+    brandId: p.brandId,
+    brandName: p.brand.name,
+    received: receivedMap[p.id] ?? 0,
+    dispatched: dispatchedMap[p.id] ?? 0,
+    available: (receivedMap[p.id] ?? 0) - (dispatchedMap[p.id] ?? 0),
+    costPrice: Number(p.costPrice),
     unitsPerContainer: p.unitsPerContainer ?? null,
   }));
 
@@ -86,7 +90,9 @@ const lockKey = (brandId, date) => ({ brandId, receiptDate: new Date(date) });
 
 /** The accountant's stock receipt lock for one brand + date (see services/accountantLock.js). */
 async function readLock(db, brandId, date) {
-  const row = await db.stockReceiptLock.findUnique({ where: { brandId_receiptDate: lockKey(brandId, date) } });
+  const row = await db.stockReceiptLock.findUnique({
+    where: { brandId_receiptDate: lockKey(brandId, date) },
+  });
   const locked = isLockedForAccountant(row, date);
   // reopened: an admin's unlock is still running, so it can be locked again.
   return { locked, submitted: Boolean(row?.isLocked), reopened: Boolean(row) && !locked };
@@ -112,7 +118,8 @@ const setLock = asyncHandler(async (req, res) => {
   assertFullAdmin(req);
   const data = validate(schemas.setStockReceiptLock, req, res);
   if (!data) return;
-  if (data.date > getIndiaTomorrowStr()) throw new AppError('Dates after tomorrow cannot be locked or unlocked', 400);
+  if (data.date > getIndiaTomorrowStr())
+    throw new AppError('Dates after tomorrow cannot be locked or unlocked', 400);
 
   const by = await getActingUsername(req);
   // Tomorrow is open by default. Unlocking it removes the row: an unlock row would expire at midnight and lock
@@ -124,7 +131,8 @@ const setLock = asyncHandler(async (req, res) => {
   }
 
   void audit(req, data.locked ? 'stockReceipt.locked' : 'stockReceipt.unlocked', {
-    brandId: data.brandId, businessDate: data.date,
+    brandId: data.brandId,
+    businessDate: data.date,
   });
   res.json({ success: true, data: { locked: data.locked } });
 });
@@ -138,19 +146,23 @@ const submit = asyncHandler(async (req, res) => {
   assertRole(req, 'accountant');
   const data = validate(schemas.submitStockReceipt, req, res);
   if (!data) return;
-  if (data.date > getIndiaTomorrowStr()) throw new AppError('Dates after tomorrow cannot be submitted', 400);
+  if (data.date > getIndiaTomorrowStr())
+    throw new AppError('Dates after tomorrow cannot be submitted', 400);
   if ((await readLock(prisma, data.brandId, data.date)).locked) {
     throw new AppError('This date is already locked. Ask an admin to unlock it.', 403);
   }
   const saved = await prisma.stockReceipt.findMany({
-    where: lockKey(data.brandId, data.date), select: { id: true }, take: 1,
+    where: lockKey(data.brandId, data.date),
+    select: { id: true },
+    take: 1,
   });
   if (!saved.length) throw new AppError('Save stock for this date before submitting', 400);
 
   const by = await getActingUsername(req);
   await prisma.$transaction(async (tx) => {
     await writeLock(data.brandId, data.date, true, by, tx);
-    if (data.date <= getIndiaDateStr()) await dairyPaymentLock.write(tx, data.brandId, data.date, true, by);
+    if (data.date <= getIndiaDateStr())
+      await dairyPaymentLock.write(tx, data.brandId, data.date, true, by);
   });
 
   void audit(req, 'stockReceipt.submitted', { brandId: data.brandId, businessDate: data.date });
@@ -163,56 +175,65 @@ const bulkCreate = asyncHandler(async (req, res) => {
 
   const receiptDate = new Date(data.date);
   const routeId = data.routeId ?? 0;
-  const nonZeroItems = data.items.filter(item => item.quantity > 0);
+  const nonZeroItems = data.items.filter((item) => item.quantity > 0);
 
   // Full replace + balance cascade in one serializable transaction so two
   // concurrent saves can't lose each other's items or race on balance writes.
-  const replaced = await prisma.$transaction(async (tx) => {
-    // Past days, and any day the accountant has submitted, stay locked to them until an admin unlocks it.
-    if (req.user.role === 'accountant' && (await readLock(tx, data.brandId, data.date)).locked) {
-      throw new AppError('Accountants can change only today and tomorrow, until submitted. Ask an admin to unlock this date.', 403);
-    }
-    const previous = await tx.stockReceipt.findMany({
-      where: { brandId: data.brandId, receiptDate, routeId },
-      select: { quantity: true, unitPrice: true },
-    });
-    await tx.stockReceipt.deleteMany({
-      where: { brandId: data.brandId, receiptDate, routeId },
-    });
-    if (nonZeroItems.length) {
-      await tx.stockReceipt.createMany({
-        data: nonZeroItems.map(item => ({
-          brandId:    data.brandId,
-          productId:  item.productId,
-          routeId,
-          receiptDate,
-          quantity:   item.quantity,
-          unitPrice:  item.unitPrice,
-        })),
+  const replaced = await prisma.$transaction(
+    async (tx) => {
+      // Past days, and any day the accountant has submitted, stay locked to them until an admin unlocks it.
+      if (req.user.role === 'accountant' && (await readLock(tx, data.brandId, data.date)).locked) {
+        throw new AppError(
+          'Accountants can change only today and tomorrow, until submitted. Ask an admin to unlock this date.',
+          403
+        );
+      }
+      const previous = await tx.stockReceipt.findMany({
+        where: { brandId: data.brandId, receiptDate, routeId },
+        select: { quantity: true, unitPrice: true },
       });
-    }
-    await recalculateDairyBalance(data.brandId, data.date, tx);
-    return previous;
-  }, { isolationLevel: 'Serializable' });
+      await tx.stockReceipt.deleteMany({
+        where: { brandId: data.brandId, receiptDate, routeId },
+      });
+      if (nonZeroItems.length) {
+        await tx.stockReceipt.createMany({
+          data: nonZeroItems.map((item) => ({
+            brandId: data.brandId,
+            productId: item.productId,
+            routeId,
+            receiptDate,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+          })),
+        });
+      }
+      await recalculateDairyBalance(data.brandId, data.date, tx);
+      return previous;
+    },
+    { isolationLevel: 'Serializable' }
+  );
 
   const totalValue = nonZeroItems.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
 
-  const routeRow = routeId !== 0
-    ? await prisma.route.findUnique({ where: { id: routeId }, select: { routeNumber: true } })
-    : null;
+  const routeRow =
+    routeId !== 0
+      ? await prisma.route.findUnique({ where: { id: routeId }, select: { routeNumber: true } })
+      : null;
   const routeNumber = routeRow?.routeNumber ?? null;
 
   void audit(req, 'stockReceipt.saved', {
-    brandId:      data.brandId,
+    brandId: data.brandId,
     businessDate: data.date,
     routeNumber,
-    itemCount:    nonZeroItems.length,
-    oldAmount:    replaced.reduce((sum, row) => sum + Number(row.quantity) * Number(row.unitPrice), 0),
-    newAmount:    totalValue,
+    itemCount: nonZeroItems.length,
+    oldAmount: replaced.reduce((sum, row) => sum + Number(row.quantity) * Number(row.unitPrice), 0),
+    newAmount: totalValue,
   });
   if (nonZeroItems.length) {
     void flagPrices(req, {
-      title: 'Stock saved at a price other than the cost price', brandId: data.brandId, date: data.date,
+      title: 'Stock saved at a price other than the cost price',
+      brandId: data.brandId,
+      date: data.date,
       find: () => priceMismatches(nonZeroItems, data.date),
     });
   }

@@ -22,7 +22,10 @@ const MAX_LIMIT = 100;
 function getPaginationParams(query) {
   if (query.page === undefined && query.limit === undefined) return null;
   const page = Math.max(1, parseInt(query.page ?? '1', 10) || 1);
-  const limit = Math.min(MAX_LIMIT, Math.max(1, parseInt(query.limit ?? String(DEFAULT_LIMIT), 10) || DEFAULT_LIMIT));
+  const limit = Math.min(
+    MAX_LIMIT,
+    Math.max(1, parseInt(query.limit ?? String(DEFAULT_LIMIT), 10) || DEFAULT_LIMIT)
+  );
   return { page, limit, skip: (page - 1) * limit };
 }
 

@@ -24,13 +24,41 @@ const MAX_4XX_PER_MINUTE = 20;
 const APP_NAME = 'Dairy Distribution Manager - VMD';
 
 const ICONS = {
-  Message: '📝', User: '👤', Path: '🔗', Time: '🕒', Duration: '⏱️', Server: '🖥️', Code: '🔖', Signal: '📶',
-  Account: '🔐', Changed: '✏️', Active: '🔌', Salesmen: '👥', Items: '🔢', 'Copied from': '📋', Price: '💲',
-  'Effective from': '📆', 'For salesmen': '👁️', Deposit: '🫙', 'New prices': '💲', Brand: '🏷️',
-  Salesman: '🧑', 'Bill no.': '🧾', 'Business date': '📅', 'Previous date': '↩️', Amount: '💰', 'Recorded by': '✍️',
+  Message: '📝',
+  User: '👤',
+  Path: '🔗',
+  Time: '🕒',
+  Duration: '⏱️',
+  Server: '🖥️',
+  Code: '🔖',
+  Signal: '📶',
+  Account: '🔐',
+  Changed: '✏️',
+  Active: '🔌',
+  Salesmen: '👥',
+  Items: '🔢',
+  'Copied from': '📋',
+  Price: '💲',
+  'Effective from': '📆',
+  'For salesmen': '👁️',
+  Deposit: '🫙',
+  'New prices': '💲',
+  Brand: '🏷️',
+  Salesman: '🧑',
+  'Bill no.': '🧾',
+  'Business date': '📅',
+  'Previous date': '↩️',
+  Amount: '💰',
+  'Recorded by': '✍️',
   Route: '🚚',
-  Product: '🧴', 'Cost price': '💲', 'Price differences': '⚠️',
-  Page: '📄', 'App build': '📦', Device: '📱', 'Request body': '📤', 'Response body': '📥',
+  Product: '🧴',
+  'Cost price': '💲',
+  'Price differences': '⚠️',
+  Page: '📄',
+  'App build': '📦',
+  Device: '📱',
+  'Request body': '📤',
+  'Response body': '📥',
 };
 const titled = (label) => `${ICONS[label]} *${label}*`;
 
@@ -63,7 +91,9 @@ function grafanaLink(base = env.GRAFANA_DASHBOARD_URL, at = Date.now()) {
   url.searchParams.set('from', String(at - 15 * 60 * 1000));
   url.searchParams.set('to', String(at + 5 * 60 * 1000));
   url.searchParams.set('var-env', env.LOKI_ENV || env.NODE_ENV);
-  return [{ type: 'context', elements: [{ type: 'mrkdwn', text: `<${url.href}|📊 Open in Grafana>` }] }];
+  return [
+    { type: 'context', elements: [{ type: 'mrkdwn', text: `<${url.href}|📊 Open in Grafana>` }] },
+  ];
 }
 
 function detailsOf(req, res, ms) {
@@ -89,12 +119,21 @@ function detailsOf(req, res, ms) {
 }
 
 async function whoIs({ user, attempted }) {
-  if (!user) return attempted ? `Not signed in (tried "${String(attempted).slice(0, 50)}")` : 'Not signed in';
+  if (!user)
+    return attempted
+      ? `Not signed in (tried "${String(attempted).slice(0, 50)}")`
+      : 'Not signed in';
   const fallback = `${user.role} #${user.salespersonId ?? user.adminUserId ?? user.id}`;
   try {
     const row = user.salespersonId
-      ? await prisma.salesperson.findUnique({ where: { id: user.salespersonId }, select: { name: true } })
-      : await prisma.adminUser.findUnique({ where: { id: user.adminUserId }, select: { username: true } });
+      ? await prisma.salesperson.findUnique({
+          where: { id: user.salespersonId },
+          select: { name: true },
+        })
+      : await prisma.adminUser.findUnique({
+          where: { id: user.adminUserId },
+          select: { username: true },
+        });
     const name = row?.name ?? row?.username;
     return name ? `${name} (${user.role})` : fallback;
   } catch {
@@ -118,7 +157,10 @@ function appFrames(stack) {
 function buildErrorCard(d) {
   const server = d.status >= 500;
   const title = `${server ? '🔴' : '🟠'} ${d.status} ${d.method} ${d.route}`.slice(0, 150);
-  const field = (label, value) => ({ type: 'mrkdwn', text: `${titled(label)}\n${escapeSlack(value)}` });
+  const field = (label, value) => ({
+    type: 'mrkdwn',
+    text: `${titled(label)}\n${escapeSlack(value)}`,
+  });
   const fields = [
     field('Message', causeOf(d.message).slice(0, 500)),
     field('User', d.who),
@@ -128,17 +170,27 @@ function buildErrorCard(d) {
     field('Server', serverLabel()),
   ];
   if (d.code) fields.push(field('Code', d.code));
-  const blocks = [
-    ...heading(title),
-    { type: 'section', fields },
-  ];
-  for (const [label, text] of [['Request body', d.reqBody], ['Response body', d.resBody]]) {
+  const blocks = [...heading(title), { type: 'section', fields }];
+  for (const [label, text] of [
+    ['Request body', d.reqBody],
+    ['Response body', d.resBody],
+  ]) {
     // A section holds at most 3000 characters, and escaping can lengthen the text.
-    if (text) blocks.push({ type: 'section', text: { type: 'mrkdwn', text: `${titled(label)}\n\`\`\`${escapeSlack(text.slice(0, 1000))}\`\`\`` } });
+    if (text)
+      blocks.push({
+        type: 'section',
+        text: {
+          type: 'mrkdwn',
+          text: `${titled(label)}\n\`\`\`${escapeSlack(text.slice(0, 1000))}\`\`\``,
+        },
+      });
   }
   if (server && d.stack) {
     const top = appFrames(d.stack);
-    blocks.push({ type: 'section', text: { type: 'mrkdwn', text: `\`\`\`${escapeSlack(top)}\`\`\`` } });
+    blocks.push({
+      type: 'section',
+      text: { type: 'mrkdwn', text: `\`\`\`${escapeSlack(top)}\`\`\`` },
+    });
   }
   if (d.note) blocks.push({ type: 'context', elements: [{ type: 'mrkdwn', text: d.note }] });
   blocks.push(...grafanaLink());
@@ -179,7 +231,8 @@ function createErrorAlerter({ send }) {
         return undefined;
       }
       sent4xx += 1;
-      if (dropped4xx) note = `${dropped4xx} other 4xx response(s) were not sent (limit ${MAX_4XX_PER_MINUTE} a minute). See Grafana.`;
+      if (dropped4xx)
+        note = `${dropped4xx} other 4xx response(s) were not sent (limit ${MAX_4XX_PER_MINUTE} a minute). See Grafana.`;
       dropped4xx = 0;
     }
 
@@ -187,7 +240,11 @@ function createErrorAlerter({ send }) {
     open.set(key, entry);
     setTimeout(() => {
       open.delete(key);
-      if (entry.repeats) void deliver(entry.last, `Happened ${entry.repeats} more time(s) in the last 5 minutes. Latest shown.`);
+      if (entry.repeats)
+        void deliver(
+          entry.last,
+          `Happened ${entry.repeats} more time(s) in the last 5 minutes. Latest shown.`
+        );
     }, WINDOW_MS).unref();
     return deliver(details, note);
   };
@@ -199,24 +256,38 @@ const MAX_CRASHES_PER_MINUTE = 10;
 function buildServerCard(state, signal) {
   const started = state === 'started';
   const title = started ? '🟢 Server started' : '⚫ Server stopping';
-  const fields = [['Server', serverLabel()], ['Time', nowIST()]];
+  const fields = [
+    ['Server', serverLabel()],
+    ['Time', nowIST()],
+  ];
   if (signal) fields.push(['Signal', signal]);
   return {
     text: title,
-    attachments: [{
-      color: started ? '#2eb67d' : '#868686',
-      blocks: [
-        ...heading(title),
-        { type: 'section', fields: fields.map(([label, value]) => ({ type: 'mrkdwn', text: `${titled(label)}\n${escapeSlack(value)}` })) },
-        ...grafanaLink(),
-      ],
-    }],
+    attachments: [
+      {
+        color: started ? '#2eb67d' : '#868686',
+        blocks: [
+          ...heading(title),
+          {
+            type: 'section',
+            fields: fields.map(([label, value]) => ({
+              type: 'mrkdwn',
+              text: `${titled(label)}\n${escapeSlack(value)}`,
+            })),
+          },
+          ...grafanaLink(),
+        ],
+      },
+    ],
   };
 }
 
 /** The crash report comes from a public endpoint, so every value in it is escaped. */
 function buildCrashCard({ message, stack, page, version, device, username }) {
-  const field = (label, value) => ({ type: 'mrkdwn', text: `${titled(label)}\n${escapeSlack(value)}` });
+  const field = (label, value) => ({
+    type: 'mrkdwn',
+    text: `${titled(label)}\n${escapeSlack(value)}`,
+  });
   const blocks = [
     ...heading('💥 Frontend crash'),
     {
@@ -232,12 +303,17 @@ function buildCrashCard({ message, stack, page, version, device, username }) {
       ],
     },
   ];
-  if (stack) blocks.push({ type: 'section', text: { type: 'mrkdwn', text: `\`\`\`${escapeSlack(String(stack).slice(0, 1000))}\`\`\`` } });
+  if (stack)
+    blocks.push({
+      type: 'section',
+      text: { type: 'mrkdwn', text: `\`\`\`${escapeSlack(String(stack).slice(0, 1000))}\`\`\`` },
+    });
   blocks.push(...grafanaLink());
   return { text: '💥 Frontend crash', attachments: [{ color: '#e01e5a', blocks }] };
 }
 
-const rupees = (n) => (n === undefined || n === null ? undefined : `₹${Number(n).toLocaleString('en-IN')}`);
+const rupees = (n) =>
+  n === undefined || n === null ? undefined : `₹${Number(n).toLocaleString('en-IN')}`;
 
 /** `before → after`, one value when only one side exists, undefined when neither does. */
 const change = (before, after) =>
@@ -265,8 +341,14 @@ function buildRiskCard(title, { user, role, ...d }) {
     ['Salesmen', d.salesmen],
     ['Items', d.count],
     ['For salesmen', d.isEnabled === undefined ? undefined : d.isEnabled ? 'Available' : 'Hidden'],
-    ['Deposit', d.depositEnabled === undefined ? undefined
-      : d.depositEnabled ? `On${d.depositPerLitre ? ` · ₹${d.depositPerLitre}/L` : ''}` : 'Off'],
+    [
+      'Deposit',
+      d.depositEnabled === undefined
+        ? undefined
+        : d.depositEnabled
+          ? `On${d.depositPerLitre ? ` · ₹${d.depositPerLitre}/L` : ''}`
+          : 'Off',
+    ],
     ['Recorded by', d.recordedBy ?? undefined],
     ['Time', nowIST()],
     ['Server', serverLabel()],
@@ -275,15 +357,24 @@ function buildRiskCard(title, { user, role, ...d }) {
     ...heading(`🚨 ${title}`),
     {
       type: 'section',
-      fields: values.map(([label, value]) => ({ type: 'mrkdwn', text: `${titled(label)}\n${escapeSlack(value)}` })),
+      fields: values.map(([label, value]) => ({
+        type: 'mrkdwn',
+        text: `${titled(label)}\n${escapeSlack(value)}`,
+      })),
     },
   ];
-  for (const [label, lines] of [['Price differences', d.priceMismatches], ['New prices', d.priceChanges]]) {
+  for (const [label, lines] of [
+    ['Price differences', d.priceMismatches],
+    ['New prices', d.priceChanges],
+  ]) {
     if (!lines?.length) continue;
     const text = escapeSlack(lines.join('\n').slice(0, 1000));
     blocks.push({ type: 'section', text: { type: 'mrkdwn', text: `${titled(label)}\n${text}` } });
   }
-  blocks.push({ type: 'context', elements: [{ type: 'mrkdwn', text: 'Check that this change is genuine.' }] });
+  blocks.push({
+    type: 'context',
+    elements: [{ type: 'mrkdwn', text: 'Check that this change is genuine.' }],
+  });
   blocks.push(...grafanaLink());
   return { text: `🚨 ${title}`, attachments: [{ color: '#e8710a', blocks }] };
 }
@@ -359,6 +450,18 @@ function errorAlertMiddleware(req, res, next) {
 }
 
 module.exports = {
-  errorAlertMiddleware, alertServer, alertClientCrash, alertRisk, buildRiskCard, alertsEnabled: enabled,
-  createErrorAlerter, createCrashAlerter, buildAge, grafanaLink, buildErrorCard, buildServerCard, buildCrashCard, detailsOf,
+  errorAlertMiddleware,
+  alertServer,
+  alertClientCrash,
+  alertRisk,
+  buildRiskCard,
+  alertsEnabled: enabled,
+  createErrorAlerter,
+  createCrashAlerter,
+  buildAge,
+  grafanaLink,
+  buildErrorCard,
+  buildServerCard,
+  buildCrashCard,
+  detailsOf,
 };

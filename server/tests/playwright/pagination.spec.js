@@ -6,7 +6,12 @@
  */
 
 const { test, expect } = require('@playwright/test');
-const { getPaginationParams, buildPaginationMeta, DEFAULT_LIMIT, MAX_LIMIT } = require('../../utils/pagination');
+const {
+  getPaginationParams,
+  buildPaginationMeta,
+  DEFAULT_LIMIT,
+  MAX_LIMIT,
+} = require('../../utils/pagination');
 
 test.describe('getPaginationParams', () => {
   test('returns null when neither page nor limit is present (opt-out, unpaginated)', () => {
@@ -14,7 +19,11 @@ test.describe('getPaginationParams', () => {
   });
 
   test('defaults page to 1 and limit to DEFAULT_LIMIT when only the other is supplied', () => {
-    expect(getPaginationParams({ page: '2' })).toEqual({ page: 2, limit: DEFAULT_LIMIT, skip: DEFAULT_LIMIT });
+    expect(getPaginationParams({ page: '2' })).toEqual({
+      page: 2,
+      limit: DEFAULT_LIMIT,
+      skip: DEFAULT_LIMIT,
+    });
     expect(getPaginationParams({ limit: '5' })).toEqual({ page: 1, limit: 5, skip: 0 });
   });
 
@@ -50,7 +59,13 @@ test.describe('getPaginationParams', () => {
 
 test.describe('buildPaginationMeta', () => {
   test('computes pages and hasMore', () => {
-    expect(buildPaginationMeta(45, 1, 20)).toEqual({ total: 45, page: 1, limit: 20, pages: 3, hasMore: true });
+    expect(buildPaginationMeta(45, 1, 20)).toEqual({
+      total: 45,
+      page: 1,
+      limit: 20,
+      pages: 3,
+      hasMore: true,
+    });
   });
 
   test('hasMore is false on the last page', () => {
@@ -58,6 +73,12 @@ test.describe('buildPaginationMeta', () => {
   });
 
   test('pages is 0 and hasMore false when total is 0', () => {
-    expect(buildPaginationMeta(0, 1, 20)).toEqual({ total: 0, page: 1, limit: 20, pages: 0, hasMore: false });
+    expect(buildPaginationMeta(0, 1, 20)).toEqual({
+      total: 0,
+      page: 1,
+      limit: 20,
+      pages: 0,
+      hasMore: false,
+    });
   });
 });

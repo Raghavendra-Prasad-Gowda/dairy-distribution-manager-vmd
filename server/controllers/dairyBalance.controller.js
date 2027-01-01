@@ -42,7 +42,7 @@ const getRouteBreakdown = asyncHandler(async (req, res) => {
   const { brandId, from, to } = req.query;
   const brandIdInt = parseId(brandId, 'Brand ID');
   if (!isCalendarDate(from)) throw new AppError('from date is required (YYYY-MM-DD)', 400);
-  if (!isCalendarDate(to))        throw new AppError('to date is required (YYYY-MM-DD)', 400);
+  if (!isCalendarDate(to)) throw new AppError('to date is required (YYYY-MM-DD)', 400);
   if (from > to) throw new AppError('from must be on or before to', 400);
 
   const rows = await prisma.$queryRaw`
@@ -62,11 +62,11 @@ const getRouteBreakdown = asyncHandler(async (req, res) => {
   `;
 
   // Prisma returns BigInt/Decimal objects from $queryRaw — normalise to numbers
-  const data = rows.map(r => ({
-    routeId:       Number(r.routeId),
-    routeNumber:   r.routeNumber ?? (Number(r.routeId) === 0 ? 'General' : `Route ${r.routeId}`),
-    displayOrder:  Number(r.displayOrder ?? 0),
-    totalAmount:   Number(r.totalAmount),
+  const data = rows.map((r) => ({
+    routeId: Number(r.routeId),
+    routeNumber: r.routeNumber ?? (Number(r.routeId) === 0 ? 'General' : `Route ${r.routeId}`),
+    displayOrder: Number(r.displayOrder ?? 0),
+    totalAmount: Number(r.totalAmount),
     totalQuantity: Number(r.totalQuantity),
   }));
 

@@ -6,7 +6,7 @@ const router = express.Router();
 
 // Standalone deposit ledger — feeds only the Deposit report. See
 // dairyDepositTopUps.controller.js for why this is not a DairyPayment.
-router.post('/bulk',   requireSuperAdmin, controller.bulkCreate);
-router.delete('/:id',  requireSuperAdmin, controller.remove);
+router.post('/bulk', requireSuperAdmin, controller.bulkCreate);
+router.delete('/:id', requireSuperAdmin, controller.remove);
 
 module.exports = router;

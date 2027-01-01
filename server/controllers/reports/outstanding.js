@@ -25,14 +25,14 @@ const outstanding = asyncHandler(async (req, res) => {
     success: true,
     data: {
       dairy: dairyBalances.map((b) => ({
-        brandId:     b.brand.id,
-        brandName:   b.brand.name,
+        brandId: b.brand.id,
+        brandName: b.brand.name,
         outstanding: Number(b.closingBalance),
       })),
       salespeople: spBalances.map((b) => ({
-        salespersonId:   b.salesperson.id,
+        salespersonId: b.salesperson.id,
         salespersonName: b.salesperson.name,
-        outstanding:     Number(b.closingBalance),
+        outstanding: Number(b.closingBalance),
       })),
     },
   });

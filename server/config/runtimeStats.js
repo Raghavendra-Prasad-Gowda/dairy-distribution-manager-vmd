@@ -44,7 +44,10 @@ function startRuntimeStats(intervalMs = INTERVAL_MS) {
   // One line per start, so the dashboard can mark restarts and new releases on its graphs.
   logger.info(RUNTIME_MESSAGE, { event: 'started', ...release() });
   // unref: this timer must never keep a stopping process alive.
-  return setInterval(() => logger.info(RUNTIME_MESSAGE, { ...sample(), ...release() }), intervalMs).unref();
+  return setInterval(
+    () => logger.info(RUNTIME_MESSAGE, { ...sample(), ...release() }),
+    intervalMs
+  ).unref();
 }
 
 module.exports = { createSampler, startRuntimeStats };
