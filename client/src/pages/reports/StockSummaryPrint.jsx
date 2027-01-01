@@ -1,21 +1,13 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useMemo } from 'react';
 import BrandedLoader from '../../components/ui/BrandedLoader';
 import { useSearchParams } from 'react-router-dom';
-import api from '../../api/axios';
 import { formatCurrency, getIndiaDateTimeStr } from '../../utils/dateUtils';
-import { getBrandHeaderHex } from '../../utils/constants';
+import { } from './stockSummaryPrint/format';
+import PrintTable from './stockSummaryPrint/PrintTable';
+import usePrintData from './stockSummaryPrint/usePrintData';
+import { buildPrintSummary } from './stockSummaryPrint/totals';
 
 const BUSINESS = 'Vikas Milk Dairy';
-
-function fmtCrates(qty, upc) {
-  const c = upc ? qty / upc : qty;
-  return Number.isInteger(c) ? String(c) : c.toFixed(2);
-}
-
-function fmtPrice(p) {
-  if (!p) return '—';
-  return `₹${p % 1 === 0 ? p : Number(p).toFixed(2)}`;
-}
 
 export default function StockSummaryPrint() {
   const [params] = useSearchParams();
@@ -24,94 +16,9 @@ export default function StockSummaryPrint() {
   const brandId = params.get('brandId') ?? '';
   const routeId = params.get('routeId') ?? '';
 
-  const [data,  setData]  = useState(null);
-  const [error, setError] = useState('');
+  const { data, error } = usePrintData({ brandId, routeId, from, to });
 
-  useEffect(() => {
-    const q = [
-      brandId ? `&brandId=${brandId}` : '',
-      routeId ? `&routeId=${routeId}` : '',
-    ].join('');
-    api.get(`/reports/stock-summary?from=${from}&to=${to}${q}`)
-      .then(r => setData(r.data.data))
-      .catch(() => setError('Failed to load report'));
-  }, [brandId, from, routeId, to]);
-
-  useEffect(() => {
-    if (!data) return undefined;
-    // Cleared on unmount so leaving the page (or a torn-down test window) never opens a stray print dialog.
-    const timer = setTimeout(() => window.print(), 400);
-    return () => clearTimeout(timer);
-  }, [data]);
-
-  const productSummary = useMemo(() => {
-    if (!data?.rows) return [];
-    const brandMap = new Map();
-
-    const ensureProd = (brandName, brandDisplayOrder, catName, catDisplayOrder, productName) => {
-      if (!brandMap.has(brandName)) brandMap.set(brandName, { brandDisplayOrder, categories: new Map() });
-      const bm = brandMap.get(brandName);
-      if (!bm.categories.has(catName)) bm.categories.set(catName, { categoryDisplayOrder: catDisplayOrder, products: new Map() });
-      const cm = bm.categories.get(catName);
-      if (!cm.products.has(productName)) cm.products.set(productName, { qty: 0, value: 0, upc: null, containerType: null, unitSize: null, unitSizeGrams: null, costPrice: null, displayOrder: 0 });
-      return cm.products.get(productName);
-    };
-
-    for (const row of data.rows) {
-      for (const r of row.receipts) {
-        const cat  = r.category ?? 'General';
-        const prod = ensureProd(r.brandName, r.brandDisplayOrder ?? 0, cat, r.categoryDisplayOrder ?? 999, r.productName);
-        prod.qty   += r.quantity;
-        prod.value += r.amount;
-        if (!prod.upc && r.unitsPerContainer)         prod.upc = r.unitsPerContainer;
-        if (!prod.containerType && r.containerType)   prod.containerType = r.containerType;
-        if (!prod.unitSize && r.unitSize)             prod.unitSize = r.unitSize;
-        if (!prod.unitSizeGrams && r.unitSizeGrams)   prod.unitSizeGrams = r.unitSizeGrams;
-        if (!prod.costPrice && r.costPrice)           prod.costPrice = r.costPrice;
-        if (r.displayOrder != null)           prod.displayOrder = r.displayOrder;
-      }
-    }
-
-    return Array.from(brandMap.entries())
-      .sort(([, a], [, b]) => a.brandDisplayOrder - b.brandDisplayOrder)
-      .map(([brandName, bdata]) => {
-        const categories = Array.from(bdata.categories.entries())
-          .sort(([, a], [, b]) => a.categoryDisplayOrder - b.categoryDisplayOrder)
-          .map(([catName, cdata]) => ({
-            name: catName,
-            products: Array.from(cdata.products.entries())
-              .sort(([, a], [, b]) => a.displayOrder - b.displayOrder)
-              .map(([productName, pd]) => {
-                const isCrate = pd.containerType === 'crate';
-                return {
-                  productName,
-                  upc:        pd.upc,
-                  unitSize:   pd.unitSize,
-                  unitPrice:  pd.costPrice ?? 0,
-                  totalQty:   pd.qty,
-                  totalValue: pd.value,
-                  totalCrates: isCrate ? fmtCrates(pd.qty, pd.upc) : null,
-                  crates: isCrate && pd.upc ? pd.qty / pd.upc : 0,
-                  totalLiters: isCrate && pd.unitSize ? (pd.qty * pd.unitSize) / 1000 : null,
-                  totalKgs:    isCrate && pd.unitSizeGrams ? (pd.qty * pd.unitSizeGrams) / 1000 : null,
-                };
-              }),
-          }));
-
-        const totalQty    = categories.reduce((s, c) => s + c.products.reduce((ss, p) => ss + p.totalQty,   0), 0);
-        const totalValue  = categories.reduce((s, c) => s + c.products.reduce((ss, p) => ss + p.totalValue, 0), 0);
-        const totalCrates = categories.reduce((s, c) => s + c.products.reduce((ss, p) => ss + p.crates, 0), 0);
-        const allProducts = categories.flatMap(c => c.products);
-        const totalLiters = allProducts.some(p => p.totalLiters != null)
-          ? allProducts.reduce((s, p) => s + (p.totalLiters ?? 0), 0)
-          : null;
-        const totalKgs = allProducts.some(p => p.totalKgs != null)
-          ? allProducts.reduce((s, p) => s + (p.totalKgs ?? 0), 0)
-          : null;
-        const productCount = categories.reduce((s, c) => s + c.products.length, 0);
-        return { brandName, categories, totalQty, totalValue, totalCrates, totalLiters, totalKgs, productCount };
-      });
-  }, [data]);
+  const productSummary = useMemo(() => buildPrintSummary(data), [data]);
 
   const grandTotalCrates = productSummary.reduce((s, b) => s + b.totalCrates, 0);
   const grandTotalKgs = productSummary.some(b => b.totalKgs != null)
@@ -184,76 +91,12 @@ export default function StockSummaryPrint() {
         {!data && !error && <BrandedLoader size="sm" hideBrand />}
 
         {data && (
-          <table>
-            <thead>
-              <tr>
-                <th style={{ textAlign: 'left', width: '30%' }}>Product</th>
-                <th className="right">Qty Received</th>
-                <th className="right">Liters</th>
-                <th className="right">Kgs</th>
-                <th className="right">Crates</th>
-                <th className="right">Unit Price (₹)</th>
-                <th className="right">Total (₹)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {productSummary.map((brand, brandIndex) => {
-                const multiCat = brand.categories.length > 1;
-                return [
-                  <tr key={`brand-${brand.brandName}`} className="brand-row" style={{ '--brand-color': getBrandHeaderHex(brand.brandName, brandIndex) }}>
-                    <td colSpan={2}>
-                      {brand.brandName}&nbsp;
-                      <span style={{ fontWeight: 400, fontSize: 9, opacity: 0.8 }}>({brand.productCount} items)</span>
-                    </td>
-                    <td className="right">{brand.totalLiters != null ? (Number.isInteger(brand.totalLiters) ? brand.totalLiters : brand.totalLiters.toFixed(2)) : '—'}</td>
-                    <td className="right">{brand.totalKgs != null ? (Number.isInteger(brand.totalKgs) ? brand.totalKgs : brand.totalKgs.toFixed(2)) : '—'}</td>
-                    <td className="right">{Number.isInteger(brand.totalCrates) ? brand.totalCrates : brand.totalCrates.toFixed(2)}</td>
-                    <td />
-                    <td className="right">{formatCurrency(brand.totalValue)}</td>
-                  </tr>,
-
-                  ...brand.categories.flatMap(cat => [
-                    multiCat && (
-                      <tr key={`cat-${brand.brandName}-${cat.name}`} className="cat-row">
-                        <td colSpan={7}>{cat.name}</td>
-                      </tr>
-                    ),
-                    ...cat.products.map(p => (
-                      <tr key={`${brand.brandName}-${cat.name}-${p.productName}`}>
-                        <td>{p.productName}</td>
-                        <td className="right">{p.totalQty % 1 === 0 ? p.totalQty : p.totalQty.toFixed(2)}</td>
-                        <td className="right">{p.totalLiters != null ? (Number.isInteger(p.totalLiters) ? p.totalLiters : p.totalLiters.toFixed(2)) : '—'}</td>
-                        <td className="right">{p.totalKgs != null ? (Number.isInteger(p.totalKgs) ? p.totalKgs : p.totalKgs.toFixed(2)) : '—'}</td>
-                        <td className="right">{p.totalCrates ?? '—'}</td>
-                        <td className="right">{fmtPrice(p.unitPrice)}</td>
-                        <td className="right">{formatCurrency(p.totalValue)}</td>
-                      </tr>
-                    )),
-                  ].filter(Boolean)),
-                ];
-              })}
-            </tbody>
-            <tfoot>
-              <tr className="total-row">
-                <td>GRAND TOTAL</td>
-                <td className="right">{productSummary.reduce((s, b) => s + b.totalQty, 0).toFixed(2)}</td>
-                <td className="right">
-                  {(() => {
-                    const gl = productSummary.some(b => b.totalLiters != null)
-                      ? productSummary.reduce((s, b) => s + (b.totalLiters ?? 0), 0)
-                      : null;
-                    return gl != null ? (Number.isInteger(gl) ? gl : gl.toFixed(2)) : '—';
-                  })()}
-                </td>
-                <td className="right">
-                  {grandTotalKgs != null ? (Number.isInteger(grandTotalKgs) ? grandTotalKgs : grandTotalKgs.toFixed(2)) : '—'}
-                </td>
-                <td className="right">{Number.isInteger(grandTotalCrates) ? grandTotalCrates : grandTotalCrates.toFixed(2)}</td>
-                <td />
-                <td className="right">{formatCurrency(data.grandTotalReceived)}</td>
-              </tr>
-            </tfoot>
-          </table>
+          <PrintTable
+            productSummary={productSummary}
+            grandTotalKgs={grandTotalKgs}
+            grandTotalCrates={grandTotalCrates}
+            data={data}
+          />
         )}
 
         <div style={{ marginTop: 20, display: 'flex', justifyContent: 'space-between', fontSize: 9, color: '#9ca3af' }}>

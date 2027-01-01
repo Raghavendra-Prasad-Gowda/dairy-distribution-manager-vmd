@@ -1,14 +1,15 @@
 import { useState, useEffect } from 'react';
-import { Plus, Edit2, Trash2, Navigation, X } from 'lucide-react';
+import { Plus, Navigation } from 'lucide-react';
 import BrandTabs from '../../components/BrandTabs';
 import ConfirmationModal from '../../components/ConfirmationModal';
 import LoadingOverlay from '../../components/ui/LoadingOverlay';
-import BrandedLoader from '../../components/ui/BrandedLoader';
 import { useNotification } from '../../context/NotificationContext';
 import { useApiResource } from '../../hooks/useApiResource';
 import { useMutation } from '../../hooks/useMutation';
 import { useDisclosure } from '../../hooks/useDisclosure';
 import api from '../../api/axios';
+import RouteTable from './route/RouteTable';
+import RouteModal from './route/RouteModal';
 
 export default function RouteSetup({ shellActiveBrandId, shellBrands } = {}) {
   const inShell = shellActiveBrandId != null;
@@ -140,49 +141,15 @@ export default function RouteSetup({ shellActiveBrandId, shellBrands } = {}) {
           {/* Route list */}
           <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
             <div className="table-scroll">
-              <table className="min-w-full divide-y divide-slate-200">
-                <thead className="bg-emerald-700">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-xs font-bold text-white uppercase tracking-wider w-20">#</th>
-                    <th className="px-6 py-3 text-left text-xs font-bold text-white uppercase tracking-wider">Route Number</th>
-                    <th className="px-6 py-3 text-center text-xs font-bold text-white uppercase tracking-wider w-28">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-slate-100">
-                  {(loading || (!inShell && brandsLoading)) ? (
-                    <tr><td colSpan={3}><BrandedLoader size="sm" hideBrand inlinePadY="py-12" /></td></tr>
-                  ) : routes.length === 0 ? (
-                    <tr>
-                      <td colSpan={3} className="px-6 py-16 text-center text-slate-400 text-sm">
-                        <Navigation size={32} className="mx-auto mb-3 opacity-30" />
-                        No routes configured for {activeBrand?.name ?? 'this brand'}. Add one above.
-                      </td>
-                    </tr>
-                  ) : (
-                    routes.map((route, idx) => (
-                      <tr key={route.id} className="hover:bg-slate-50 transition-colors">
-                        <td className="px-6 py-4 text-xs font-bold text-slate-400 tabular-nums">{idx + 1}</td>
-                        <td className="px-6 py-4">
-                          <span className="inline-flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full bg-emerald-400 flex-shrink-0" />
-                            <span className="text-sm font-bold text-slate-800">Route {route.routeNumber}</span>
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 text-center">
-                          <div className="flex items-center justify-center gap-3">
-                            <button onClick={() => openEdit(route)} className="text-emerald-600 hover:text-emerald-800 transition-colors" title="Edit">
-                              <Edit2 className="w-4 h-4" />
-                            </button>
-                            <button onClick={() => confirmDelete(route)} className="text-red-500 hover:text-red-700 transition-colors" title="Delete">
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+              <RouteTable
+                loading={loading}
+                inShell={inShell}
+                brandsLoading={brandsLoading}
+                routes={routes}
+                activeBrand={activeBrand}
+                openEdit={openEdit}
+                confirmDelete={confirmDelete}
+              />
             </div>
           </div>
 
@@ -190,53 +157,15 @@ export default function RouteSetup({ shellActiveBrandId, shellBrands } = {}) {
       </div>
 
       {/* Add / Edit Modal */}
-      {modal.isOpen && (
-        <div className="modal-overlay fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto" style={{ animation: 'popIn 0.2s ease' }}>
-            <div className="dialog-header flex items-center justify-between px-5 py-4 bg-emerald-800 rounded-t-2xl">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-emerald-700 flex items-center justify-center">
-                  <Navigation size={15} className="text-emerald-300" />
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-white leading-tight">
-                    {editingRoute ? 'Edit Route' : 'Add Route'}
-                  </p>
-                  <p className="text-emerald-300 text-[11px]">
-                    {editingRoute ? 'Update route number' : 'Add a new delivery route'}
-                  </p>
-                </div>
-              </div>
-              <button onClick={closeModal} className="p-1.5 text-emerald-300 hover:text-white hover:bg-emerald-700 rounded-lg transition">
-                <X size={15} />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="px-5 py-4 space-y-4">
-              <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">
-                  Route Number <span className="text-red-400">*</span>
-                </label>
-                <input
-                  autoFocus
-                  required
-                  value={formNumber}
-                  onChange={e => setFormNumber(e.target.value)}
-                  placeholder="e.g. 220, 512, 127"
-                  className="ddm-input"
-                />
-                <p className="mt-1.5 text-[11px] text-slate-400">This number will appear as a column header in the stock receipt.</p>
-              </div>
-              <div className="dialog-actions flex gap-3 pt-1">
-                <button type="button" onClick={closeModal} className="flex-1 px-4 py-2.5 text-sm font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 rounded-xl transition">Cancel</button>
-                <button type="submit" disabled={submitting || !formNumber.trim()} className="ddm-btn-primary flex-1 justify-center">
-                  {editingRoute ? 'Save Changes' : 'Add Route'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <RouteModal
+        modal={modal}
+        editingRoute={editingRoute}
+        closeModal={closeModal}
+        handleSubmit={handleSubmit}
+        formNumber={formNumber}
+        setFormNumber={setFormNumber}
+        submitting={submitting}
+      />
 
       <ConfirmationModal
         isOpen={confirmation.isOpen}
