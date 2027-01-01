@@ -1,3 +1,28 @@
+const UNCATEGORIZED = 'Uncategorized';
+const DEFAULT_ORDER  = 999;
+
+// Round to 2dp, collapsing float noise (e.g. 0.1 + 0.2) from summing crates.
+// Display formatting (whole vs 2dp) is the component's job, not this util's.
+/**
+ * @param {number} n
+ */
+function round2(n) {
+  return Math.round(n * 100) / 100;
+}
+
+// Sums a numeric field across a list, but only when at least one entry
+// actually has it — lets a product with no crate/litre/kg figure roll up as
+// "—" at the category/brand/grand-total level instead of a misleading 0.
+/**
+ * @param {Array<Record<string, any>>} list
+ * @param {string} key
+ */
+function sumIfPresent(list, key) {
+  return list.some((x) => x[key] != null)
+    ? round2(list.reduce((s, x) => s + (x[key] ?? 0), 0))
+    : null;
+}
+
 /**
  * Aggregates a salesperson statement's per-day dispatch items into the
  * "Dispatch Stock Summary" — Brand → Category → Product, summed over the
@@ -22,7 +47,7 @@
  *   quantity: number, totalAmount: number,
  *   unitType?: string|null, unitSize?: number|null,
  *   unitsPerContainer?: number|null, containerType?: string|null,
- * }> }>} rows
+ * }> }>} [rows]
  * @returns {{
  *   brands: Array<{
  *     brandName: string, totalQty: number, totalValue: number,
@@ -40,28 +65,18 @@
  *   totalCrates: number|null, totalLiters: number|null, totalKgs: number|null,
  * }}
  */
-const UNCATEGORIZED = 'Uncategorized';
-const DEFAULT_ORDER  = 999;
-
-// Round to 2dp, collapsing float noise (e.g. 0.1 + 0.2) from summing crates.
-// Display formatting (whole vs 2dp) is the component's job, not this util's.
-function round2(n) {
-  return Math.round(n * 100) / 100;
-}
-
-// Sums a numeric field across a list, but only when at least one entry
-// actually has it — lets a product with no crate/litre/kg figure roll up as
-// "—" at the category/brand/grand-total level instead of a misleading 0.
-function sumIfPresent(list, key) {
-  return list.some((x) => x[key] != null)
-    ? round2(list.reduce((s, x) => s + (x[key] ?? 0), 0))
-    : null;
-}
-
 export function buildDispatchStockSummary(rows = []) {
   // brandName -> { displayOrder, categories: Map(categoryName -> {...}) }
   const brandMap = new Map();
 
+  /**
+   * @param {string} brandName
+   * @param {number} brandDisplayOrder
+   * @param {string} categoryName
+   * @param {number} categoryDisplayOrder
+   * @param {string} productName
+   * @param {number} displayOrder
+   */
   const ensureProduct = (brandName, brandDisplayOrder, categoryName, categoryDisplayOrder, productName, displayOrder) => {
     if (!brandMap.has(brandName)) {
       brandMap.set(brandName, { displayOrder: brandDisplayOrder, categories: new Map() });

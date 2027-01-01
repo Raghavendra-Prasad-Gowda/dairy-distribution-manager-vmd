@@ -30,6 +30,9 @@ function buildCategoryOrderMap(categories) {
 /**
  * Look up a category's display order, defaulting to DEFAULT_ORDER (999) when the
  * product has no category or the category isn't found.
+ * @param {Map<string, number>} catOrderMap
+ * @param {number | undefined} brandId
+ * @param {string | null | undefined} category
  */
 function getCategoryOrder(catOrderMap, brandId, category) {
   return catOrderMap.get(`${brandId}${SEP}${category}`) ?? DEFAULT_ORDER;
@@ -39,9 +42,12 @@ function getCategoryOrder(catOrderMap, brandId, category) {
  * Comparator for product-shaped rows that expose `brand.displayOrder` (or a
  * precomputed `brandDisplayOrder`), `brandId`, `category`, `displayOrder`, `name`.
  * Pass the map from buildCategoryOrderMap().
+ * @typedef {{ brandId: number, category?: string | null, displayOrder?: number | null, name: string,
+ *   brand?: { displayOrder?: number | null } | null, brandDisplayOrder?: number | null }} LayoutProduct
+ * @param {Map<string, number>} catOrderMap
  */
 function compareProductsByLayout(catOrderMap) {
-  return (a, b) =>
+  return (/** @type {LayoutProduct} */ a, /** @type {LayoutProduct} */ b) =>
     (a.brand?.displayOrder ?? a.brandDisplayOrder ?? DEFAULT_ORDER) -
       (b.brand?.displayOrder ?? b.brandDisplayOrder ?? DEFAULT_ORDER) ||
     getCategoryOrder(catOrderMap, a.brandId, a.category) -

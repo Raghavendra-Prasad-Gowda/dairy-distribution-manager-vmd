@@ -18,18 +18,24 @@ const MAX_LIMIT = 100;
  * Parse pagination params from a query object.
  * @returns {{page:number, limit:number, skip:number}|null} null when the caller
  *          asked for no pagination (neither page nor limit present).
+ * @param {Record<string, unknown>} query
  */
 function getPaginationParams(query) {
   if (query.page === undefined && query.limit === undefined) return null;
-  const page = Math.max(1, parseInt(query.page ?? '1', 10) || 1);
+  const page = Math.max(1, parseInt(String(query.page ?? '1'), 10) || 1);
   const limit = Math.min(
     MAX_LIMIT,
-    Math.max(1, parseInt(query.limit ?? String(DEFAULT_LIMIT), 10) || DEFAULT_LIMIT)
+    Math.max(1, parseInt(String(query.limit ?? DEFAULT_LIMIT), 10) || DEFAULT_LIMIT)
   );
   return { page, limit, skip: (page - 1) * limit };
 }
 
-/** Build the pagination metadata block for a paginated response. */
+/**
+ * Build the pagination metadata block for a paginated response.
+ * @param {number} total
+ * @param {number} page
+ * @param {number} limit
+ */
 function buildPaginationMeta(total, page, limit) {
   const pages = Math.ceil(total / limit);
   return { total, page, limit, pages, hasMore: page < pages };

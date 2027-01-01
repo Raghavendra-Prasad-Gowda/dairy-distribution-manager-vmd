@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": true,
+    "module": "nodenext",
+    "target": "es2022",
+    "types": ["node"],
+    "esModuleInterop": true,
+    "skipLibCheck": true
+  },
+  "include": [
+    "utils/money.js",
+    "utils/dateUtils.js",
+    "utils/pagination.js",
+    "utils/productLayout.js",
+    "utils/billFormat.js",
+    "services/depositRules.js"
+  ]
+}

@@ -457,6 +457,13 @@ import axios from 'axios';
 ### Atomicity
 Any operation touching more than one table MUST use `prisma.$transaction()`
 
+### Types
+`npm run typecheck` (both tiers, in PR CI) type-checks the money, date and billing utilities listed in each
+`tsconfig.json`, using JSDoc annotations. Add a new pure utility to that list when you write it.
+
+### Function size
+Server lint refuses functions over complexity 15 or 150 lines.
+
 ### Fail Fast
 Validate all inputs at the route boundary with `validate(schemas.xxx, req, res)`. If it returns null, `return` immediately.
 

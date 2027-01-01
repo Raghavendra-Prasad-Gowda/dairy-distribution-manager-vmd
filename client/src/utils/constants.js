@@ -34,6 +34,9 @@ export const PRODUCT_COL_MIN_WIDTH = 150;
 // dot, BrandTabs, AND the Stock Summary header — shows the SAME purple,
 // instead of diverging between a purple table header and a green dot
 // everywhere else.
+/**
+ * @type {Record<string, { bg: string, text: string, border: string, dot: string, activeBorder: string, activeText: string, header: string }>}
+ */
 export const BRAND_COLORS = {
   Nandini:   { bg: 'bg-nandini-50',   text: 'text-nandini-700',   border: 'border-nandini-200',   dot: 'bg-nandini-500',   activeBorder: 'border-nandini-500',   activeText: 'text-nandini-700',   header: 'bg-nandini-700'   },
   Jersey:    { bg: 'bg-jersey-50',    text: 'text-jersey-700',    border: 'border-jersey-200',    dot: 'bg-jersey-500',    activeBorder: 'border-jersey-500',    activeText: 'text-jersey-700',    header: 'bg-jersey-700'    },
@@ -60,6 +63,8 @@ export const DEFAULT_BRAND_COLOR = {
  * Known brands (Nandini/Jersey/Gowardhan) get their custom tokens.
  * Unknown brands cycle through a fallback palette when an index is provided,
  * or fall back to a neutral slate when no index is given.
+ * @param {string} name
+ * @param {number} [index]
  */
 export function getBrandColors(name, index) {
   if (BRAND_COLORS[name]) return BRAND_COLORS[name];
@@ -72,6 +77,9 @@ export function getBrandColors(name, index) {
 // color identity in a raw `style` attribute. Kept in sync with the "700"
 // shades in tailwind.config.js (custom nandini/jersey/gowardhan) and
 // Tailwind's own built-in palette (the fallback colors).
+/**
+ * @type {Record<string, string>}
+ */
 const BRAND_HEADER_HEX = {
   Nandini:   '#b45309',
   Jersey:    '#0369a1',
@@ -80,7 +88,11 @@ const BRAND_HEADER_HEX = {
 const BRAND_HEADER_HEX_FALLBACK = ['#be123c', '#0f766e', '#c2410c', '#7e22ce', '#0e7490', '#be185d'];
 const DEFAULT_BRAND_HEADER_HEX = '#334155'; // slate-700
 
-/** Same brand → color mapping as getBrandColors(), as a raw hex string. */
+/**
+ * Same brand → color mapping as getBrandColors(), as a raw hex string.
+ * @param {string} name
+ * @param {number} [index]
+ */
 export function getBrandHeaderHex(name, index) {
   if (BRAND_HEADER_HEX[name]) return BRAND_HEADER_HEX[name];
   if (index != null) return BRAND_HEADER_HEX_FALLBACK[index % BRAND_HEADER_HEX_FALLBACK.length];

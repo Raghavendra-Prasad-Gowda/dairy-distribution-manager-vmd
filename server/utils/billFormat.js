@@ -28,7 +28,10 @@ const money = require('./money');
 
 const DEFAULT_ORDER = 999;
 
-/** Rounds to 2dp, collapsing float noise from summing quantities/amounts. */
+/**
+ * Rounds to 2dp, collapsing float noise from summing quantities/amounts.
+ * @param {number} n
+ */
 function round2(n) {
   return Math.round(n * 100) / 100;
 }
@@ -37,6 +40,7 @@ function round2(n) {
  * The billable unit label for a product: ml products bill per litre, gram
  * products per kg, everything else per piece. Mirrors the crate/litre/kg
  * conversion the Stock Summary and Dispatch Stock Summary reports use.
+ * @param {string | null | undefined} unitType
  */
 function unitLabel(unitType) {
   if (unitType === 'ml') return 'ltr';
@@ -44,7 +48,10 @@ function unitLabel(unitType) {
   return 'pcs';
 }
 
-/** A dispatch line's quantity converted into its billable unit. */
+/**
+ * A dispatch line's quantity converted into its billable unit.
+ * @param {any} item a dispatch item joined with its product
+ */
 function measureOf(item) {
   const qty = Number(item.quantity ?? 0);
   const unitSize = item.unitSize != null ? Number(item.unitSize) : null;
@@ -78,6 +85,14 @@ function buildBillLines(items = []) {
   // brandName -> { displayOrder, products: Map(productName -> {...}) }
   const brandMap = new Map();
 
+  /**
+   * @param {string} brandName
+   * @param {number} brandDisplayOrder
+   * @param {number} categoryDisplayOrder
+   * @param {string} productName
+   * @param {number} displayOrder
+   * @param {string | null} unit
+   */
   const ensureProduct = (
     brandName,
     brandDisplayOrder,

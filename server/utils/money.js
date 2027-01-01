@@ -1,5 +1,5 @@
 // @ts-check
-const Decimal = require('decimal.js');
+const { Decimal } = require('decimal.js');
 
 /**
  * Exact decimal arithmetic for rupees and quantities. Plain JavaScript numbers are binary floating
@@ -9,23 +9,31 @@ const Decimal = require('decimal.js');
 
 /** @typedef {number | string | { toString(): string } | null | undefined} Numeric */
 
+/** @typedef {InstanceType<typeof Decimal>} Exact */
+
 /** @param {Numeric} value */
 const decimal = (value) => new Decimal(String(value ?? 0));
 
 /** @param {...Numeric} values */
 const add = (...values) =>
-  values.reduce((total, v) => total.plus(decimal(v)), new Decimal(0)).toNumber();
+  values
+    .reduce((/** @type {Exact} */ total, v) => total.plus(decimal(v)), new Decimal(0))
+    .toNumber();
 
 /**
  * @param {Numeric} from
  * @param {...Numeric} values
  */
 const subtract = (from, ...values) =>
-  values.reduce((total, v) => total.minus(decimal(v)), decimal(from)).toNumber();
+  values
+    .reduce((/** @type {Exact} */ total, v) => total.minus(decimal(v)), decimal(from))
+    .toNumber();
 
 /** @param {...Numeric} values */
 const multiply = (...values) =>
-  values.reduce((total, v) => total.times(decimal(v)), new Decimal(1)).toNumber();
+  values
+    .reduce((/** @type {Exact} */ total, v) => total.times(decimal(v)), new Decimal(1))
+    .toNumber();
 
 /**
  * @template T

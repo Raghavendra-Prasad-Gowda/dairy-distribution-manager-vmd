@@ -39,6 +39,7 @@ jobs:
           cache-dependency-path: server/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm run typecheck
       - run: npm run format:check
 
   lint-client:
@@ -59,6 +60,7 @@ jobs:
           cache-dependency-path: client/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm run typecheck
 
   api-tests:
     name: api-tests-coverage-server

@@ -8,20 +8,29 @@ export function getIndiaDate() {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 }
 
-/** Returns the date N days before the given date (default: 1 day before today) */
+/**
+ * Returns the date N days before the given date (default: 1 day before today)
+ * @param {string} dateStr
+ */
 export function getPrevDate(dateStr) {
   const [y, m, d] = dateStr.split('-').map(Number);
   const date = new Date(y, m - 1, d - 1); // local calendar arithmetic, no UTC conversion
   return _fmt(date);
 }
 
-/** Returns the date N days after the given date */
+/**
+ * Returns the date N days after the given date
+ * @param {string} dateStr
+ */
 export function getNextDate(dateStr) {
   const [y, m, d] = dateStr.split('-').map(Number);
   const date = new Date(y, m - 1, d + 1); // local calendar arithmetic, no UTC conversion
   return _fmt(date);
 }
 
+/**
+ * @param {Date} d
+ */
 function _fmt(d) {
   return [
     d.getFullYear(),
@@ -46,7 +55,10 @@ export function getFirstDayOfMonth() {
   return d.slice(0, 8) + '01';
 }
 
-/** Formats as "Tuesday, April 8, 2026" — parses without timezone drift */
+/**
+ * Formats as "Tuesday, April 8, 2026" — parses without timezone drift
+ * @param {string} dateStr
+ */
 export function formatDateDisplay(dateStr) {
   // Parse YYYY-MM-DD as a local-calendar date. Using `new Date(dateStr +
   // 'T00:00:00')` is UTC-anchored — on a browser west of UTC, it formats
@@ -60,7 +72,10 @@ export function formatDateDisplay(dateStr) {
   });
 }
 
-/** Compact "24 May 2026" format — safe for any browser TZ. Accepts YYYY-MM-DD or ISO. */
+/**
+ * Compact "24 May 2026" format — safe for any browser TZ. Accepts YYYY-MM-DD or ISO.
+ * @param {string | null | undefined} dateStr
+ */
 export function formatDateShort(dateStr) {
   if (!dateStr) return '—';
   const ymd = String(dateStr).slice(0, 10);
@@ -92,6 +107,7 @@ export function getIndiaDateTimeStr() {
  * followed by `.toLocaleDateString()` with no explicit timeZone, which silently
  * rolls the displayed date back a day for any browser west of UTC. Once
  * constructed this way, the Date is safe to format however the caller likes.
+ * @param {string} dateStr
  */
 export function parseLocalDate(dateStr) {
   const ymd = String(dateStr).slice(0, 10);
@@ -102,6 +118,7 @@ export function parseLocalDate(dateStr) {
 /**
  * Compact "24 May" format (day + month, no year) — for table columns where the
  * year is already shown in a header/date-range. Accepts YYYY-MM-DD or ISO.
+ * @param {string | null | undefined} dateStr
  */
 export function formatDateShortNoYear(dateStr) {
   if (!dateStr) return '—';
@@ -111,12 +128,15 @@ export function formatDateShortNoYear(dateStr) {
   return `${String(d.getDate()).padStart(2, '0')} ${months[d.getMonth()]}`;
 }
 
-/** Formats as "₹1,23,456.00" in Indian locale */
+/**
+ * Formats as "₹1,23,456.00" in Indian locale
+ * @param {number | string | null | undefined} amount
+ */
 export function formatCurrency(amount) {
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: 'INR',
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(amount ?? 0);
+  }).format(Number(amount ?? 0));
 }

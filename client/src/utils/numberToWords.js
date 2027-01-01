@@ -5,6 +5,10 @@ const ONES = [
 ];
 const TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
 
+/**
+ * @param {number} n
+ * @returns {string}
+ */
 function convertHundreds(n) {
   if (n === 0) return '';
   if (n < 20) return ONES[n];
@@ -15,9 +19,10 @@ function convertHundreds(n) {
 /**
  * Converts a numeric amount to Indian-format words.
  * e.g. 1,25,340.50 → "One Lakh Twenty Five Thousand Three Hundred Forty Rupees and Fifty Paise Only"
+ * @param {number | string | null | undefined} amount
  */
 export function numberToWords(amount) {
-  if (!amount || isNaN(amount) || Number(amount) <= 0) return '';
+  if (!amount || isNaN(Number(amount)) || Number(amount) <= 0) return '';
 
   const num    = Math.abs(Number(amount));
   // Round once, in paise, so 4999.999999999 reads as 5000 rupees and not 4999 and 100 paise.
