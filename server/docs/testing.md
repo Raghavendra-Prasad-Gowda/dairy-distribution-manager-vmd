@@ -91,5 +91,5 @@ npm test                                   # all mocked specs
 npx playwright test tests/playwright/bills.spec.js
 npx playwright test -g "locks the account"
 npm run test:coverage                      # with gate
-npm run check                              # lint + timezone lint + tests
+npm run check                              # lint + format check + timezone lint + tests
 ```
