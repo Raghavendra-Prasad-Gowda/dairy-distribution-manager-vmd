@@ -462,7 +462,8 @@ Any operation touching more than one table MUST use `prisma.$transaction()`
 `tsconfig.json`, using JSDoc annotations. Add a new pure utility to that list when you write it.
 
 ### Function size
-Server lint refuses functions over complexity 15 or 150 lines.
+Server lint refuses functions over complexity 15 or 150 lines; client lint refuses 150 lines and complexity 33
+(`client/CLAUDE.md` → Component size).
 
 ### Fail Fast
 Validate all inputs at the route boundary with `validate(schemas.xxx, req, res)`. If it returns null, `return` immediately.
@@ -539,7 +540,7 @@ const sortedGroups = Object.entries(grouped).sort(([a], [b]) => {
 - `controllers/reports/` — `dailyDispatch`, `salespersonStatement`, `stockSummary`, `profitLoss`
 - `salespersonProducts.controller.js` — `getProducts`; `salespersonPrices.controller.js`; `salespersonStatement.controller.js`
 - `products.controller.js`, `bills.controller.js` (bill lines, via `utils/billFormat.js`)
-- `ProductsSetup.jsx` — `filteredGrouped` useMemo
+- `setup/products/useProductList.js` — `filteredGrouped` useMemo (ProductsSetup)
 - Any new feature that renders a product list
 
 ---

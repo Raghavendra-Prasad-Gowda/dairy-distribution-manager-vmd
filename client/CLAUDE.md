@@ -22,7 +22,7 @@ client/
 │   │   ├── ColdStartScreen.jsx # Shown while Render's free tier wakes up
 │   │   ├── VersionTag.jsx      # Build tag + commit (sidebar footer, login page)
 │   │   ├── PinModal.jsx        # Edit-PIN / P&L-PIN prompt before protected actions
-│   │   ├── BillSheet.jsx, PaymentForm.jsx, BulkTopUpModal.jsx,
+│   │   ├── BillSheet.jsx, PaymentForm.jsx, BulkTopUpModal.jsx, StatementSheet.jsx (printed statements),
 │   │   │   ResetLedgerModal.jsx, ConfirmationModal.jsx, DateSelector.jsx, BrandTabs.jsx, Pagination.jsx, ...
 │   │   └── ui/                 # BrandedLoader (+ TumblerSpinner), Modal, Button, LoadingOverlay
 │   ├── context/
@@ -43,6 +43,9 @@ client/
 │   │   │   │                   # DairySettings, SalesmanUsersSetup, SalesmanPricesSetup, AdminUsersSetup
 │   │   │   └── salesmanPrices/ # SalesmanPricesSetup pieces (ExceptionManagerModal, PriceTable, modals, ...)
 │   │   ├── salesman/           # StockEntry, SalespersonBalance, MyStatement(+Print), ChangePassword
+│   │   # A large page or component keeps its parts in a sibling folder named after it
+│   │   # (payments/collections/, reports/dispatchSheet/, components/layout/, ...): use*.js hooks,
+│   │   # pure helpers and child components.
 │   ├── utils/                  # dateUtils (IST), session, productLayout, billPdf, billDisplay,
 │   │                           # numberToWords, salespersonProductStatement, appVersion, constants, errorReporting
 │   ├── test/setup.js           # Vitest + RTL setup
@@ -56,6 +59,11 @@ client/
 ```
 
 ## Principles
+
+### Component size
+Lint refuses a function over 150 lines or complexity 33 (tests excepted). Move state and requests into `use*.js`
+hooks, calculations into plain `.js` files and markup into child components, in the page's sibling folder. The
+complexity number is today's worst case: lower it as files are simplified, never raise it.
 
 ### All API Calls via Axios Instance
 - Import from `src/api/axios.js` — never construct raw `fetch` or `axios.create()` inline.
