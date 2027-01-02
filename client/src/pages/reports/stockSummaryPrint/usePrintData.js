@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import api from '../../../api/axios';
+import { useAutoPrint } from '../../../components/print/useAutoPrint';
 
 export default function usePrintData({ brandId, routeId, from, to }) {
   const [data,  setData]  = useState(null);
@@ -15,12 +16,7 @@ export default function usePrintData({ brandId, routeId, from, to }) {
       .catch(() => setError('Failed to load report'));
   }, [brandId, from, routeId, to]);
 
-  useEffect(() => {
-    if (!data) return undefined;
-    // Cleared on unmount so leaving the page (or a torn-down test window) never opens a stray print dialog.
-    const timer = setTimeout(() => window.print(), 400);
-    return () => clearTimeout(timer);
-  }, [data]);
+  useAutoPrint(data);
 
   return { data, error };
 }

@@ -1,136 +1,59 @@
-import { useEffect } from 'react';
-import BrandedLoader from './ui/BrandedLoader';
-import { formatCurrency, getIndiaDateTimeStr } from '../utils/dateUtils';
 import { buildDispatchStockSummary } from '../utils/salespersonProductStatement';
-import { fmtQty } from './statementSheet/format';
+import PrintFrame from './print/PrintFrame';
+import { useAutoPrint } from './print/useAutoPrint';
+import { statementTotals } from './statementSheet/totals';
+import SheetHeader from './statementSheet/SheetHeader';
 import BalanceTable from './statementSheet/BalanceTable';
 import DispatchTable from './statementSheet/DispatchTable';
 
-const BUSINESS = 'Vikas Milk Dairy';
+/* The brand row's background comes from the --brand-color custom property set per row (getBrandHeaderHex),
+   the same colour identity as the Dairy Settings' Brands list; #374151 only if that is somehow unset. */
+const CSS = `
+  .brand-row td { background: var(--brand-color, #374151); color: #fff; font-weight: 700;
+                  font-size: 10px; border-color: #4b5563; }
+  .cat-row td   { background: #f0f0f0 !important; font-weight: 700; color: #374151;
+                  font-size: 9px; text-transform: uppercase; letter-spacing: 0.06em; border-color: #d1d5db; }
+  .balance-owing td { background: #fef2f2 !important; }
+  .balance-clear td { background: #f0fdf4 !important; }
+  .balance-credit td { background: #f5f3ff !important; }
+`;
+
+function DispatchBody({ summary, labels }) {
+  if (summary.brands.length === 0) {
+    return <p style={{ padding: 12, color: '#6b7280' }}>No dispatch data for this period</p>;
+  }
+  return <DispatchTable summary={summary} labels={labels} />;
+}
 
 /**
  * The printed salesperson statement, shared by the admin's print page and the salesman's own, so a fix in one
  * is a fix in both. `labels` holds the wording that differs between them.
  */
 export default function StatementSheet({ rows, error, type, from, to, who, labels }) {
-  useEffect(() => {
-    if (!rows) return undefined;
-    // Cleared on unmount so leaving the page (or a torn-down test window) never opens a stray print dialog.
-    const timer = setTimeout(() => window.print(), 400);
-    return () => clearTimeout(timer);
-  }, [rows]);
+  useAutoPrint(rows);
 
-  const dateLabel = from === to ? from : `${from} to ${to}`;
-  const printedAt = getIndiaDateTimeStr();
-  const totalGiven     = rows?.reduce((s, r) => s + r.stockGiven, 0) ?? 0;
-  const totalCollected = rows?.reduce((s, r) => s + r.amountPaid, 0) ?? 0;
-  const closing         = rows?.length ? rows[rows.length - 1].closingBalance : 0;
-  // Top-ups ADD to the due, so the printed sheet must show them or its own
-  // columns won't reconcile. Column appears only when the range has any.
-  const totalTopUp     = rows?.reduce((s, r) => s + Number(r.topUpAmount ?? 0), 0) ?? 0;
-  const showTopUp      = totalTopUp !== 0;
-
-  const summary = type === 'dispatch' ? buildDispatchStockSummary(rows ?? []) : null;
+  const dispatch = type === 'dispatch';
+  const totals = statementTotals(rows);
+  const summary = dispatch ? buildDispatchStockSummary(rows ?? []) : null;
 
   return (
-    <>
-      <style>{`
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: Arial, Helvetica, sans-serif; font-size: 11px; color: #000; background: #fff; }
-        @media print {
-          @page { margin: 12mm 14mm; size: A4 portrait; }
-          body { font-size: 9.5px; }
-          .no-print { display: none !important; }
-        }
-        table { width: 100%; border-collapse: collapse; }
-        th { background: #f3f4f6; font-size: 9px; font-weight: 700; text-transform: uppercase;
-             letter-spacing: 0.05em; padding: 6px 8px; border: 1px solid #d1d5db; }
-        td { padding: 5px 8px; border: 1px solid #e5e7eb; vertical-align: middle; }
-        tr:nth-child(even) td { background: #f9fafb; }
-        /* background comes from the --brand-color custom property set per
-           row (getBrandHeaderHex) — same brand color identity as Dairy
-           Settings' Brands list; #374151 only if that's somehow unset. */
-        .brand-row td { background: var(--brand-color, #374151); color: #fff; font-weight: 700;
-                        font-size: 10px; border-color: #4b5563; }
-        .cat-row td   { background: #f0f0f0 !important; font-weight: 700; color: #374151;
-                        font-size: 9px; text-transform: uppercase; letter-spacing: 0.06em; border-color: #d1d5db; }
-        .total-row td { background: #1e293b !important; color: #fff; font-weight: 700; border-color: #334155; }
-        .balance-owing td { background: #fef2f2 !important; }
-        .balance-clear td { background: #f0fdf4 !important; }
-        .balance-credit td { background: #f5f3ff !important; }
-        .right { text-align: right; }
-        .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
-        .title  { font-size: 16px; font-weight: 700; margin-bottom: 2px; }
-        .sub    { font-size: 11px; color: #6b7280; }
-        .meta   { text-align: right; font-size: 11px; line-height: 1.7; }
-        .meta strong { font-weight: 700; }
-        hr { border: none; border-top: 1px solid #e5e7eb; margin: 12px 0; }
-        .print-btn { position: fixed; top: 12px; right: 16px; background: #059669; color: #fff;
-                     border: none; border-radius: 8px; padding: 8px 16px; font-size: 13px;
-                     font-weight: 600; cursor: pointer; }
-        .print-btn:hover { background: #047857; }
-      `}</style>
-
-      <button className="no-print print-btn" onClick={() => window.print()}>Print / Save PDF</button>
-
-      <div style={{ maxWidth: 860, margin: '0 auto', padding: '28px 24px' }}>
-
-        <div className="header">
-          <div>
-            <div className="title">{type === 'dispatch' ? labels.dispatchTitle : labels.title}</div>
-            <div className="sub">{BUSINESS}{who ? ` — ${who}` : ''}</div>
-            <div className="sub">{dateLabel}</div>
-          </div>
-          <div className="meta">
-            {type === 'dispatch' ? (
-              <>
-                <div>Total Quantity: <strong>{fmtQty(summary?.totalQty)}</strong></div>
-                <div>Total Amount: <strong>{formatCurrency(summary?.totalValue)}</strong></div>
-              </>
-            ) : (
-              <>
-                <div>{labels.givenTotal}: <strong>{formatCurrency(totalGiven)}</strong></div>
-                <div>{labels.collectedTotal}: <strong>{formatCurrency(totalCollected)}</strong></div>
-                <div>
-                  {labels.closing}:{' '}
-                  <strong style={{ color: closing > 0 ? '#dc2626' : closing < 0 ? '#7c3aed' : '#059669' }}>
-                    {formatCurrency(closing)}
-                  </strong>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-        <hr />
-
-        {error && <p style={{ color: 'red', padding: 12 }}>{error}</p>}
-        {!rows && !error && <BrandedLoader size="sm" hideBrand />}
-
-        {rows && type === 'dispatch' && (
-          summary.brands.length === 0 ? (
-            <p style={{ padding: 12, color: '#6b7280' }}>No dispatch data for this period</p>
-          ) : (
-            <DispatchTable summary={summary} labels={labels} />
-          )
-        )}
-
-        {rows && type === 'balance' && (
-          <BalanceTable
-            labels={labels}
-            showTopUp={showTopUp}
-            rows={rows}
-            totalGiven={totalGiven}
-            totalTopUp={totalTopUp}
-            totalCollected={totalCollected}
-            closing={closing}
-          />
-        )}
-
-        <div style={{ marginTop: 20, display: 'flex', justifyContent: 'space-between', fontSize: 9, color: '#9ca3af' }}>
-          <span>{window.location.hostname}</span>
-          <span>Printed: {printedAt}</span>
-        </div>
-      </div>
-    </>
+    <PrintFrame
+      css={CSS}
+      error={error}
+      loading={!rows}
+      header={(
+        <SheetHeader
+          dispatch={dispatch}
+          summary={summary}
+          totals={totals}
+          labels={labels}
+          who={who}
+          dateLabel={from === to ? from : `${from} to ${to}`}
+        />
+      )}
+    >
+      {rows && dispatch && <DispatchBody summary={summary} labels={labels} />}
+      {rows && type === 'balance' && <BalanceTable labels={labels} rows={rows} {...totals} />}
+    </PrintFrame>
   );
 }

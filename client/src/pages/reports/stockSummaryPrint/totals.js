@@ -1,5 +1,17 @@
 import { fmtCrates } from './format';
 
+// Product details come from the first receipt that has them.
+const PRODUCT_DETAILS = { upc: 'unitsPerContainer', containerType: 'containerType', unitSize: 'unitSize', unitSizeGrams: 'unitSizeGrams', costPrice: 'costPrice' };
+
+function addReceipt(prod, receipt) {
+  prod.qty   += receipt.quantity;
+  prod.value += receipt.amount;
+  for (const [key, source] of Object.entries(PRODUCT_DETAILS)) {
+    if (!prod[key] && receipt[source]) prod[key] = receipt[source];
+  }
+  if (receipt.displayOrder != null) prod.displayOrder = receipt.displayOrder;
+}
+
 /** Brand → category → product totals for the printed sheet, in layout order. */
 export function buildPrintSummary(data) {
   if (!data?.rows) return [];
@@ -16,16 +28,8 @@ export function buildPrintSummary(data) {
 
   for (const row of data.rows) {
     for (const r of row.receipts) {
-      const cat  = r.category ?? 'General';
-      const prod = ensureProd(r.brandName, r.brandDisplayOrder ?? 0, cat, r.categoryDisplayOrder ?? 999, r.productName);
-      prod.qty   += r.quantity;
-      prod.value += r.amount;
-      if (!prod.upc && r.unitsPerContainer)         prod.upc = r.unitsPerContainer;
-      if (!prod.containerType && r.containerType)   prod.containerType = r.containerType;
-      if (!prod.unitSize && r.unitSize)             prod.unitSize = r.unitSize;
-      if (!prod.unitSizeGrams && r.unitSizeGrams)   prod.unitSizeGrams = r.unitSizeGrams;
-      if (!prod.costPrice && r.costPrice)           prod.costPrice = r.costPrice;
-      if (r.displayOrder != null)           prod.displayOrder = r.displayOrder;
+      const prod = ensureProd(r.brandName, r.brandDisplayOrder ?? 0, r.category ?? 'General', r.categoryDisplayOrder ?? 999, r.productName);
+      addReceipt(prod, r);
     }
   }
 
@@ -68,4 +72,13 @@ export function buildPrintSummary(data) {
       const productCount = categories.reduce((s, c) => s + c.products.length, 0);
       return { brandName, categories, totalQty, totalValue, totalCrates, totalLiters, totalKgs, productCount };
     });
+}
+
+export function grandTotals(productSummary) {
+  return {
+    grandTotalCrates: productSummary.reduce((s, b) => s + b.totalCrates, 0),
+    grandTotalKgs: productSummary.some(b => b.totalKgs != null)
+      ? productSummary.reduce((s, b) => s + (b.totalKgs ?? 0), 0)
+      : null,
+  };
 }
