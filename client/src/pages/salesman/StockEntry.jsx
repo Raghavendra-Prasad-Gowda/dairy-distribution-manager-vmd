@@ -31,11 +31,13 @@ export default function SalespersonStockEntry() {
   const today = getIndiaDate();
   const salespersonId = user?.salespersonId;
 
-  const { loading, setData, products, dispatch, qty, dayFinalized, setQty } = useDispatchEntry({ salespersonId, date, setCollapsedBrands, setCollapsedCats });
+  const dispatchEntry = useDispatchEntry({ salespersonId, date, setCollapsedBrands, setCollapsedCats });
+  const { loading, setData, products, dispatch, qty, dayFinalized, setQty } = dispatchEntry;
 
   const { setLedger, balance } = useOwnBalance({ date, salespersonId, notify, dispatch });
 
-  const { hierarchy, flatProducts, brandTotals, grandTotal, totalUnits, filledCount } = useEntryTotals({ products, search, qty });
+  const entryTotals = useEntryTotals({ products, search, qty });
+  const { flatProducts, brandTotals, grandTotal, totalUnits, filledCount } = entryTotals;
 
   // ─── Keyboard nav ─────────────────────────────────────────────────────────
   const handleKeyDown = (e, productId) => {
@@ -116,24 +118,17 @@ export default function SalespersonStockEntry() {
 
         {/* ── Product list ──────────────────────────────────────────────────── */}
         <ProductList
-          loading={loading}
-          products={products}
-          hierarchy={hierarchy}
-          brandTotals={brandTotals}
+          dispatchEntry={dispatchEntry}
+          entryTotals={entryTotals}
           collapsedBrands={collapsedBrands}
-          qty={qty}
           setCollapsedBrands={setCollapsedBrands}
           collapsedCats={collapsedCats}
           setCollapsedCats={setCollapsedCats}
           handleDecrement={handleDecrement}
           isLocked={isLocked}
           inputsRef={inputsRef}
-          setQty={setQty}
           handleKeyDown={handleKeyDown}
           handleIncrement={handleIncrement}
-          filledCount={filledCount}
-          totalUnits={totalUnits}
-          grandTotal={grandTotal}
         />
 
         {/* Bottom padding so content doesn't hide behind action bar */}

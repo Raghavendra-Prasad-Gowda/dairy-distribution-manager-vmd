@@ -10,29 +10,11 @@ import GlobalTable from './priceTable/GlobalTable';
  *  - Per-person: selling price, effective/upcoming price, per-row edit,
  *    and the enable/disable exception toggle
  */
-export default function PriceTable({
-  isGlobal,
-  loading,
-  pageGroups,
-  colSpan,
-  currentPage,
-  totalPages,
-  startIdx,
-  endIdx,
-  totalFiltered,
-  setCurrentPage,
-  search,
-  dirtyGlobal,
-  dirtyGlobalPrices,
-  dirtyToggles,
-  handleGlobalPriceChange,
-  handleGlobalToggle,
-  handleToggle,
-  openPriceEdit,
-  handleClearCustomPrices,
-  clearingProductId,
-  fmt,
-}) {
+export default function PriceTable({ productSearch, priceData, productPaging, priceSaving, isGlobal, colSpan, openPriceEdit, handleClearCustomPrices, clearingProductId, fmt }) {
+  const { currentPage, setCurrentPage, search } = productSearch;
+  const { loading, dirtyGlobal, dirtyGlobalPrices, dirtyToggles } = priceData;
+  const { pageGroups, totalPages, startIdx, endIdx, totalFiltered } = productPaging;
+  const { handleGlobalPriceChange, handleGlobalToggle, handleToggle } = priceSaving;
   return (
     <>
       <Pagination

@@ -78,7 +78,8 @@ export default function StockReceipt() {
   const canSubmit = !isTooFar && lockLoaded && !locked && savedRouteIds.size > 0;
   // Submitting locks every route, so the confirmation names the ones with nothing saved.
   const emptyRoutes = routes.filter(r => !savedRouteIds.has(r.id)).map(r => `Route ${r.routeNumber}`);
-  const { getDisplayQty, getInputVal, setRouteQty } = useRouteQuantities({ activeRoute, routeQty, setData });
+  const routeQuantities = useRouteQuantities({ activeRoute, routeQty, setData });
+  const { getDisplayQty, getInputVal } = routeQuantities;
 
   const rowNavigation = useRowNavigation({ search, products, categories, setCollapsedCategories });
 
@@ -96,16 +97,7 @@ export default function StockReceipt() {
   });
   const { saving } = stockSave;
 
-  const {
-    totalAmount,
-    liveDepositValue,
-    displayTotalUnits,
-    displayTotalAmount,
-    displayTotalCrates,
-    crateLabel,
-    routeSummary,
-    isOwing,
-  } = useStockTotals({
+  const stockTotals = useStockTotals({
     products,
     getEffectiveQty,
     activeBrand,
@@ -116,6 +108,7 @@ export default function StockReceipt() {
     routeQty,
     balance,
   });
+  const { totalAmount, liveDepositValue, displayTotalUnits, routeSummary, isOwing } = stockTotals;
 
   // ─── Render ───────────────────────────────────────────────────────────────
   return (
@@ -174,15 +167,10 @@ export default function StockReceipt() {
           activeRoute={activeRoute}
           COL_COUNT={COL_COUNT}
           setCollapsedCategories={setCollapsedCategories}
-          getDisplayQty={getDisplayQty}
-          getInputVal={getInputVal}
-          setRouteQty={setRouteQty}
+          routeQuantities={routeQuantities}
           activeColor={activeColor}
           collapsedCategories={collapsedCategories}
-          displayTotalUnits={displayTotalUnits}
-          displayTotalCrates={displayTotalCrates}
-          crateLabel={crateLabel}
-          displayTotalAmount={displayTotalAmount}
+          stockTotals={stockTotals}
         />
       )}
 

@@ -26,46 +26,22 @@ export default function DailyDispatchSummary() {
   const [showZeroQty, setShowZeroQty]         = useState(false);
   const [collapsedBrands, setCollapsedBrands] = useState({});
 
-  const {
-    data,
-    loading,
-    error,
-    fetchData,
-    isPastDate,
-    isToday,
-    isCurrentData,
-    dayFinalized,
-    isAccountant,
-    canToggleLock,
-  } = useDaySheet({ date, setSelectedSpId, setCollapsedBrands, user, isDispatcher });
+  const daySheet = useDaySheet({ date, setSelectedSpId, setCollapsedBrands, user, isDispatcher });
+  const { data, loading, error, fetchData, isToday, isCurrentData, dayFinalized, isAccountant } = daySheet;
 
-  const { openLoading, openConfirm, setOpenConfirm, confirmOpenForEntry } = useOpenForEntry({ date, fetchData, setSelectedSpId, setCollapsedBrands });
+  const openForEntry = useOpenForEntry({ date, fetchData, setSelectedSpId, setCollapsedBrands });
+  const { openLoading, setOpenConfirm } = openForEntry;
 
-  const {
-    finalizeLoading,
-    finalizeConfirm,
-    setFinalizeConfirm,
-    unfinalizeLoading,
-    unfinalizeConfirm,
-    setUnfinalizeConfirm,
-    confirmFinalizeDay,
-    confirmUnfinalizeDay,
-  } = useDayFinalizing({ fetchData });
+  const dayFinalizing = useDayFinalizing({ fetchData });
+  const { finalizeLoading, setFinalizeConfirm, unfinalizeLoading, setUnfinalizeConfirm } = dayFinalizing;
 
-  const {
-    filteredRows,
-    selectedRow,
-    tableData,
-    tableTotals,
-    activeCount,
-    grandTotalAll,
-    expandAll,
-    collapseAll,
-  } = useSheetView({ data, search, selectedSpId, showZeroQty, setCollapsedBrands });
+  const sheetView = useSheetView({ data, search, selectedSpId, showZeroQty, setCollapsedBrands });
+  const { filteredRows, selectedRow, tableData, tableTotals, activeCount, grandTotalAll } = sheetView;
 
   const selectSalesperson = (id) => { setSelectedSpId(id); setCollapsedBrands({}); };
 
-  const { lockLoading, lockConfirm, setLockConfirm, handleLockToggle, confirmLockToggle } = useLockToggle({ fetchData });
+  const lockToggle = useLockToggle({ fetchData });
+  const { lockLoading, handleLockToggle } = lockToggle;
 
   return (
     <div className="flex flex-col h-full">
@@ -122,19 +98,13 @@ export default function DailyDispatchSummary() {
 
               {/* Sub-header: name + lock/unlock + expand/collapse + toggle */}
               <SheetToolbar
-                selectedRow={selectedRow}
-                isPastDate={isPastDate}
-                dayFinalized={dayFinalized}
-                tableData={tableData}
-                expandAll={expandAll}
-                collapseAll={collapseAll}
+                sheetView={sheetView}
+                daySheet={daySheet}
                 setShowZeroQty={setShowZeroQty}
                 showZeroQty={showZeroQty}
-                canToggleLock={canToggleLock}
                 lockLoading={lockLoading}
                 handleLockToggle={handleLockToggle}
                 isDispatcher={isDispatcher}
-                isAccountant={isAccountant}
                 openLoading={openLoading}
                 setOpenConfirm={setOpenConfirm}
               />
@@ -161,20 +131,9 @@ export default function DailyDispatchSummary() {
            lock/unlock and open-for-entry use the Button's built-in loading     ──
            spinner instead; BrandedLoader is for significant, page-blocking ops) */}
       <SheetDialogs
-        finalizeLoading={finalizeLoading}
-        unfinalizeLoading={unfinalizeLoading}
-        lockConfirm={lockConfirm}
-        setLockConfirm={setLockConfirm}
-        confirmLockToggle={confirmLockToggle}
-        openConfirm={openConfirm}
-        setOpenConfirm={setOpenConfirm}
-        confirmOpenForEntry={confirmOpenForEntry}
-        finalizeConfirm={finalizeConfirm}
-        setFinalizeConfirm={setFinalizeConfirm}
-        confirmFinalizeDay={confirmFinalizeDay}
-        unfinalizeConfirm={unfinalizeConfirm}
-        setUnfinalizeConfirm={setUnfinalizeConfirm}
-        confirmUnfinalizeDay={confirmUnfinalizeDay}
+        dayFinalizing={dayFinalizing}
+        lockToggle={lockToggle}
+        openForEntry={openForEntry}
       />
 
     </div>

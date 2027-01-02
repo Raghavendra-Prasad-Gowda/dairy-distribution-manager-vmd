@@ -4,24 +4,9 @@ import api from '../../../api/axios';
 import ConfirmationModal from '../../../components/ConfirmationModal';
 import DepositSettingsModal from '../../../components/DepositSettingsModal';
 
-export default function DepositDialogs({
-  topUpOpen,
-  setTopUpOpen,
-  depositEnabledBrands,
-  notify,
-  from,
-  to,
-  setFrom,
-  setTo,
-  fetchDeposit,
-  deleteTopUpTarget,
-  setDeleteTopUpTarget,
-  doDeleteTopUp,
-  configuring,
-  activeBrand,
-  setConfiguring,
-  setBrands,
-}) {
+export default function DepositDialogs({ depositBrands, depositLedger, topUpOpen, setTopUpOpen, notify, from, to, setFrom, setTo, configuring, setConfiguring }) {
+  const { depositEnabledBrands, activeBrand, setBrands } = depositBrands;
+  const { fetchDeposit, deleteTopUpTarget, setDeleteTopUpTarget, doDeleteTopUp } = depositLedger;
   return (
     <>
     {/* Deposit top-up modal — a standalone ledger entry, NOT a payment. It

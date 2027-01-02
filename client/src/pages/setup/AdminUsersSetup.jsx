@@ -25,7 +25,8 @@ export default function AdminUsersSetup() {
 
   const [activeTab, setActiveTab] = useState('users');
 
-  const { loading, load, search, setSearch, filtered } = useUserList();
+  const userList = useUserList();
+  const { load } = userList;
 
   const {
     addModal,
@@ -37,23 +38,11 @@ export default function AdminUsersSetup() {
     handleCreate,
   } = useAddUser({ notify, load });
 
-  const {
-    togglingId,
-    confirmToggle,
-    setConfirmToggle,
-    toggling,
-    handleToggleActive,
-    confirmToggleActive,
-  } = useToggleActive({ notify, load });
+  const toggleActive = useToggleActive({ notify, load });
+  const { confirmToggle, setConfirmToggle, handleToggleActive } = toggleActive;
 
-  const {
-    mfaTogglingId,
-    confirmMfaRequire,
-    setConfirmMfaRequire,
-    mfaRequiring,
-    handleSetMfaRequired,
-    confirmSetMfaRequired,
-  } = useRequireMfa({ notify, load });
+  const requireMfa = useRequireMfa({ notify, load });
+  const { confirmMfaRequire, setConfirmMfaRequire, handleSetMfaRequired } = requireMfa;
 
   const { unlockingId, handleUnlock } = useUnlockUser({ notify, load });
 
@@ -107,19 +96,12 @@ export default function AdminUsersSetup() {
 
         <UsersTab
           activeTab={activeTab}
-          search={search}
-          setSearch={setSearch}
-          loading={loading}
-          filtered={filtered}
+          userList={userList}
           handleUnlock={handleUnlock}
           unlockingId={unlockingId}
-          confirmSetMfaRequired={confirmSetMfaRequired}
+          requireMfa={requireMfa}
           me={me}
-          mfaTogglingId={mfaTogglingId}
-          mfaRequiring={mfaRequiring}
-          confirmToggleActive={confirmToggleActive}
-          togglingId={togglingId}
-          toggling={toggling}
+          toggleActive={toggleActive}
           openEdit={openEdit}
           setDeleteTarget={setDeleteTarget}
         />

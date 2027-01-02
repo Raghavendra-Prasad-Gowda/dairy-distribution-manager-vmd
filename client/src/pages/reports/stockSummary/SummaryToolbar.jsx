@@ -2,20 +2,8 @@ import { DateRange, SelectFilter, PrintButton } from '../../../components/Report
 import { formatCurrency } from '../../../utils/dateUtils';
 import { ChevronRight, ChevronDown } from 'lucide-react';
 
-export default function SummaryToolbar({
-  from,
-  to,
-  setFrom,
-  setExpanded,
-  setTo,
-  routes,
-  selectedRouteId,
-  setSelectedRouteId,
-  data,
-  shellActiveBrandId,
-  expandableKeys,
-  allExpanded,
-}) {
+export default function SummaryToolbar({ stockSummaryData, shellActiveBrandId, expandableKeys, allExpanded }) {
+  const { from, to, setFrom, setExpanded, setTo, routes, selectedRouteId, setSelectedRouteId, data } = stockSummaryData;
   return (
     <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
       {/* Date row + route filter */}

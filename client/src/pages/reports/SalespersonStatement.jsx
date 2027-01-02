@@ -21,23 +21,8 @@ export default function SalespersonStatement() {
   const [spLoading, setSpLoading]    = useState(true);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
-  const {
-    from,
-    setFrom,
-    to,
-    setTo,
-    expandedRows,
-    view,
-    setView,
-    rows,
-    loading,
-    error,
-    expandableIndices,
-    allExpanded,
-    toggleRow,
-    expandAll,
-    collapseAll,
-  } = useStatementData({ selectedSp, spError });
+  const statementData = useStatementData({ selectedSp, spError });
+  const { from, setFrom, to, setTo, view, setView, rows, loading, error } = statementData;
 
   useEffect(() => {
     api.get('/salespeople')
@@ -155,15 +140,8 @@ export default function SalespersonStatement() {
             <>
             {/* ── Statement table ────────────────────────────────────── */}
             <StatementTable
-              rows={rows}
-              expandableIndices={expandableIndices}
-              allExpanded={allExpanded}
-              collapseAll={collapseAll}
-              expandAll={expandAll}
+              statementData={statementData}
               showTopUp={showTopUp}
-              loading={loading}
-              expandedRows={expandedRows}
-              toggleRow={toggleRow}
               totalGiven={totalGiven}
               totalTopUp={totalTopUp}
               totalCollected={totalCollected}

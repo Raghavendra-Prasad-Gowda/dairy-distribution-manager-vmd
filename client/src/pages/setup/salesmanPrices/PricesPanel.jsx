@@ -5,25 +5,8 @@ import PriceToolbar from './PriceToolbar';
 import PriceTable from './PriceTable';
 import { formatPrice } from './constants';
 
-export default function PricesPanel({
-  salespeopleAndBrands,
-  priceData,
-  priceEdit,
-  copyPrices,
-  bulkPriceUpdate,
-  bulkProductAccess,
-  clearPrices,
-  exceptionManager,
-  productPaging,
-  priceSaving,
-  isGlobal,
-  search,
-  setSearch,
-  isSuperAdmin,
-  saving,
-  currentPage,
-  setCurrentPage,
-}) {
+export default function PricesPanel({ productSearch, salespeopleAndBrands, priceData, priceEdit, copyPrices, bulkPriceUpdate, bulkProductAccess, clearPrices, exceptionManager, productPaging, priceSaving, isGlobal, isSuperAdmin, saving }) {
+  const { search, setSearch } = productSearch;
   const {
     initialLoading,
     selectedSpId,
@@ -31,7 +14,7 @@ export default function PricesPanel({
     activeBrandId,
     setActiveBrandId,
   } = salespeopleAndBrands;
-  const { fetchProductView, loading, dirtyGlobal, dirtyGlobalPrices, dirtyToggles } = priceData;
+  const { fetchProductView } = priceData;
   const { openPriceEdit } = priceEdit;
   const { setShowCopyModal } = copyPrices;
   const { setShowBulkUpdateModal } = bulkPriceUpdate;
@@ -49,17 +32,8 @@ export default function PricesPanel({
     clearingProductId,
   } = clearPrices;
   const { setShowExceptionModal } = exceptionManager;
-  const { pageGroups, totalPages, startIdx, endIdx, totalFiltered } = productPaging;
-  const {
-    handleToggleAllGlobal,
-    allBrandEnabled,
-    allBrandDisabled,
-    handleSave,
-    hasDirty,
-    handleGlobalPriceChange,
-    handleGlobalToggle,
-    handleToggle,
-  } = priceSaving;
+
+  const { handleToggleAllGlobal, allBrandEnabled, allBrandDisabled, handleSave, hasDirty } = priceSaving;
   const colSpan = isGlobal ? 5 : 10;
   return (
     initialLoading ? (
@@ -117,22 +91,11 @@ export default function PricesPanel({
 
         <PriceTable
           isGlobal={isGlobal}
-          loading={loading}
-          pageGroups={pageGroups}
+          priceData={priceData}
+          productPaging={productPaging}
           colSpan={colSpan}
-          currentPage={currentPage}
-          totalPages={totalPages}
-          startIdx={startIdx}
-          endIdx={endIdx}
-          totalFiltered={totalFiltered}
-          setCurrentPage={setCurrentPage}
-          search={search}
-          dirtyGlobal={dirtyGlobal}
-          dirtyGlobalPrices={dirtyGlobalPrices}
-          dirtyToggles={dirtyToggles}
-          handleGlobalPriceChange={handleGlobalPriceChange}
-          handleGlobalToggle={handleGlobalToggle}
-          handleToggle={handleToggle}
+          productSearch={productSearch}
+          priceSaving={priceSaving}
           openPriceEdit={openPriceEdit}
           handleClearCustomPrices={handleClearCustomPrices}
           clearingProductId={clearingProductId}

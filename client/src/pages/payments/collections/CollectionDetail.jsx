@@ -3,23 +3,9 @@ import { SpBalanceCard } from './SpBalanceCard';
 import PaymentForm from '../../../components/PaymentForm';
 import CollectionHistory from './CollectionHistory';
 
-export default function CollectionDetail({
-  mobileDetail,
-  selectedSp,
-  loading,
-  balance,
-  recordCollection,
-  todaysBillAmount,
-  saving,
-  setFormDate,
-  isAccountant,
-  today,
-  blockedMessage,
-  history,
-  payments,
-  openEdit,
-  openDelete,
-}) {
+export default function CollectionDetail({ collectionDetail, accountantPaymentLock, mobileDetail, selectedSp, recordCollection, todaysBillAmount, saving, today, openEdit, openDelete }) {
+  const { loading, balance, history, payments } = collectionDetail;
+  const { setFormDate, isAccountant, blockedMessage } = accountantPaymentLock;
   return (
     <div className={`${mobileDetail ? 'flex' : 'hidden md:flex'} flex-1 flex-col overflow-y-auto bg-slate-50`}>
       {selectedSp ? (

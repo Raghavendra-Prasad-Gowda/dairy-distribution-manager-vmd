@@ -30,7 +30,8 @@ export default function SalesmanPricesSetup() {
   const salespeopleAndBrands = useSalespeopleAndBrands({ notify });
   const { salespeople, selectedSpId, setSelectedSpId, activeBrandId } = salespeopleAndBrands;
   const isGlobal = selectedSpId === GLOBAL_ID;
-  const { search, setSearch, currentPage, setCurrentPage } = useProductSearch(activeBrandId);
+  const productSearch = useProductSearch(activeBrandId);
+  const { search, setSearch, currentPage, setCurrentPage } = productSearch;
 
   const priceData = usePriceData({ selectedSpId, notify, salespeople, activeBrandId });
   const {
@@ -157,12 +158,9 @@ export default function SalesmanPricesSetup() {
           productPaging={productPaging}
           priceSaving={priceSaving}
           isGlobal={isGlobal}
-          search={search}
-          setSearch={setSearch}
+          productSearch={productSearch}
           isSuperAdmin={isSuperAdmin}
           saving={saving}
-          currentPage={currentPage}
-          setCurrentPage={setCurrentPage}
           />
         </div>
       </div>

@@ -15,6 +15,7 @@ import VolumeCards from './myStatement/VolumeCards';
 
 export default function MyStatement() {
 
+  const statementRows = useStatementRows();
   const {
     from,
     setFrom,
@@ -31,7 +32,7 @@ export default function MyStatement() {
     toggleRow,
     expandAll,
     collapseAll,
-  } = useStatementRows();
+  } = statementRows;
 
   const closingBalance = rows.length ? rows[rows.length - 1].closingBalance : 0;
   const totalGiven     = rows.reduce((s, r) => s + r.stockGiven, 0);
@@ -148,13 +149,7 @@ export default function MyStatement() {
 
               {/* ══ DESKTOP: table (hidden below md) ═══════════════════ */}
               <StatementTable
-                rows={rows}
-                expandableIndices={expandableIndices}
-                allExpanded={allExpanded}
-                collapseAll={collapseAll}
-                expandAll={expandAll}
-                expandedRows={expandedRows}
-                toggleRow={toggleRow}
+                statementRows={statementRows}
                 totalGiven={totalGiven}
                 totalCollected={totalCollected}
                 isOwing={isOwing}

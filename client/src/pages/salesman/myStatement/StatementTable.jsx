@@ -2,20 +2,8 @@ import { ChevronRight, ChevronDown } from 'lucide-react';
 import { ExpandableRow } from './ExpandableRow';
 import { formatCurrency } from '../../../utils/dateUtils';
 
-export default function StatementTable({
-  rows,
-  expandableIndices,
-  allExpanded,
-  collapseAll,
-  expandAll,
-  expandedRows,
-  toggleRow,
-  totalGiven,
-  totalCollected,
-  isOwing,
-  isCredit,
-  closingBalance,
-}) {
+export default function StatementTable({ statementRows, totalGiven, totalCollected, isOwing, isCredit, closingBalance }) {
+  const { rows, expandableIndices, allExpanded, collapseAll, expandAll, expandedRows, toggleRow } = statementRows;
   return (
     <div className="hidden md:block bg-white border-2 border-slate-300 rounded-2xl shadow-sm overflow-hidden">
       <div className="px-4 py-3 bg-slate-700 flex items-center justify-between gap-3">

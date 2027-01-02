@@ -3,21 +3,8 @@ import BrandedLoader from '../../../components/ui/BrandedLoader';
 import { ExpandableRow } from './ExpandableRow';
 import { formatCurrency } from '../../../utils/dateUtils';
 
-export default function StatementTable({
-  rows,
-  expandableIndices,
-  allExpanded,
-  collapseAll,
-  expandAll,
-  showTopUp,
-  loading,
-  expandedRows,
-  toggleRow,
-  totalGiven,
-  totalTopUp,
-  totalCollected,
-  closingBalance,
-}) {
+export default function StatementTable({ statementData, showTopUp, totalGiven, totalTopUp, totalCollected, closingBalance }) {
+  const { rows, expandableIndices, allExpanded, collapseAll, expandAll, loading, expandedRows, toggleRow } = statementData;
   return (
     <div className="ddm-card overflow-hidden">
       <div className="px-4 py-3 bg-slate-700 flex items-center justify-between gap-3">

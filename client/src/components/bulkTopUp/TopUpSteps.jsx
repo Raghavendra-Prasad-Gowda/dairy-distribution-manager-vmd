@@ -1,28 +1,8 @@
 import { Search, X, Check } from 'lucide-react';
 import { getIndiaDate } from '../../utils/dateUtils';
 
-export default function TopUpSteps({
-  step,
-  search,
-  setSearch,
-  searchPlaceholder,
-  filtered,
-  list,
-  nounSingular,
-  nounPlural,
-  toggleAllFiltered,
-  allFilteredPicked,
-  picked,
-  toggle,
-  date,
-  setDate,
-  notes,
-  setNotes,
-  pickedList,
-  amounts,
-  setAmounts,
-  missingCount,
-}) {
+export default function TopUpSteps({ topUpSelection, step, search, setSearch, searchPlaceholder, nounSingular, nounPlural, picked, date, setDate, notes, setNotes, amounts, setAmounts }) {
+  const { filtered, list, toggleAllFiltered, allFilteredPicked, toggle, pickedList, missingCount } = topUpSelection;
   return (
     step === 'pick' ? (
       <>

@@ -7,26 +7,9 @@ import ProductRow from './ProductRow';
 import { formatLitres, formatKg } from './format';
 import { formatCurrency } from '../../../utils/dateUtils';
 
-export default function ProductList({
-  loading,
-  products,
-  hierarchy,
-  brandTotals,
-  collapsedBrands,
-  qty,
-  setCollapsedBrands,
-  collapsedCats,
-  setCollapsedCats,
-  handleDecrement,
-  isLocked,
-  inputsRef,
-  setQty,
-  handleKeyDown,
-  handleIncrement,
-  filledCount,
-  totalUnits,
-  grandTotal,
-}) {
+export default function ProductList({ dispatchEntry, entryTotals, collapsedBrands, setCollapsedBrands, collapsedCats, setCollapsedCats, handleDecrement, isLocked, inputsRef, handleKeyDown, handleIncrement }) {
+  const { loading, products, qty, setQty } = dispatchEntry;
+  const { hierarchy, brandTotals, filledCount, totalUnits, grandTotal } = entryTotals;
   return (
     loading ? (
       <BrandedLoader />

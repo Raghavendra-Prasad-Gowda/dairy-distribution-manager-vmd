@@ -7,29 +7,10 @@ import Modal from '../../../components/ui/Modal';
 import Button from '../../../components/ui/Button';
 import { formatCurrency } from '../../../utils/dateUtils';
 
-export default function CollectionDialogs({
-  topUpModal,
-  salespeople,
-  notify,
-  refreshAllBalances,
-  selectedSpId,
-  fetchDetail,
-  resetModal,
-  pinModal,
-  setPendingAction,
-  onPinSuccess,
-  editPayment,
-  setEditPayment,
-  editForm,
-  setEditForm,
-  today,
-  updateCollection,
-  editSaving,
-  deleteConfirm,
-  setDeleteConfirm,
-  confirmDelete,
-  deleting,
-}) {
+export default function CollectionDialogs({ collectionSidebar, collectionDeleting, collectionEditing, topUpModal, notify, fetchDetail, resetModal, today }) {
+  const { salespeople, refreshAllBalances, selectedSpId } = collectionSidebar;
+  const { deleteConfirm, setDeleteConfirm, confirmDelete, deleting } = collectionDeleting;
+  const { pinModal, setPendingAction, onPinSuccess, editPayment, setEditPayment, editForm, setEditForm, updateCollection, editSaving } = collectionEditing;
   return (
     <>
     {/* ── Bulk top-up modal ────────────────────────────────── */}

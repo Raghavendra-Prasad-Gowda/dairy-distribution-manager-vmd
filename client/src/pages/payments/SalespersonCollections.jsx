@@ -32,50 +32,26 @@ export default function SalespersonCollections() {
   const topUpModal = useDisclosure();
   const resetModal = useDisclosure();
 
-  const {
-    salespeople,
-    allBalances,
-    selectedSpId,
-    setSelectedSp,
-    mobileDetail,
-    setMobileDetail,
-    spLoading,
-    search,
-    setSearch,
-    filter,
-    setFilter,
-    openedOn,
-    refreshAllBalances,
-    selectedSp,
-    pendingCount,
-    filteredSps,
-  } = useCollectionSidebar({ today, notify });
+  const collectionSidebar = useCollectionSidebar({ today, notify });
+  const { selectedSpId, mobileDetail, setMobileDetail, openedOn, refreshAllBalances, selectedSp, pendingCount } = collectionSidebar;
 
-  const { loading, fetchDetail, setData, balance, payments, history } = useCollectionDetail({ selectedSpId, openedOn });
+  const collectionDetail = useCollectionDetail({ selectedSpId, openedOn });
+  const { fetchDetail, setData, balance } = collectionDetail;
 
   // The accountant records on unlocked dates, and edits/deletes only rows the API flags `canModify`.
-  const { isAccountant, isFullAdmin, blockedMessage, setFormDate, bar } = useAccountantPaymentLock({
+  const accountantPaymentLock = useAccountantPaymentLock({
     endpoint: '/salesperson-payments', idField: 'salespersonId', id: selectedSpId, role: user?.role, today,
     allEndpoint: '/salesperson-payments/lock-all',
   });
+  const { isAccountant, isFullAdmin, bar } = accountantPaymentLock;
 
   const { recordCollection, saving } = useRecordCollection({ selectedSpId, today, setData, refreshAllBalances });
 
-  const { deleteConfirm, setDeleteConfirm, handleDelete, confirmDelete, deleting } = useCollectionDeleting({ fetchDetail, refreshAllBalances });
+  const collectionDeleting = useCollectionDeleting({ fetchDetail, refreshAllBalances });
+  const { handleDelete } = collectionDeleting;
 
-  const {
-    editPayment,
-    setEditPayment,
-    editForm,
-    setEditForm,
-    pinModal,
-    setPendingAction,
-    openEdit,
-    openDelete,
-    onPinSuccess,
-    updateCollection,
-    editSaving,
-  } = useCollectionEditing({ today, handleDelete, isAccountant, fetchDetail, refreshAllBalances });
+  const collectionEditing = useCollectionEditing({ today, handleDelete, isAccountant, fetchDetail, refreshAllBalances });
+  const { openEdit, openDelete } = collectionEditing;
 
   const todaysBillAmount = unsettledBill(balance);
 
@@ -110,36 +86,19 @@ export default function SalespersonCollections() {
 
         {/* ── Left panel: always visible ──────────────────────── */}
         <CollectionList
-          mobileDetail={mobileDetail}
-          search={search}
-          setSearch={setSearch}
-          setFilter={setFilter}
-          filter={filter}
-          spLoading={spLoading}
-          filteredSps={filteredSps}
-          selectedSpId={selectedSpId}
-          allBalances={allBalances}
-          setSelectedSp={setSelectedSp}
-          setMobileDetail={setMobileDetail}
-          salespeople={salespeople}
-          pendingCount={pendingCount}
+          collectionSidebar={collectionSidebar}
         />
 
         {/* ── Right panel ─────────────────────────────────────── */}
         <CollectionDetail
           mobileDetail={mobileDetail}
           selectedSp={selectedSp}
-          loading={loading}
-          balance={balance}
+          collectionDetail={collectionDetail}
           recordCollection={recordCollection}
           todaysBillAmount={todaysBillAmount}
           saving={saving}
-          setFormDate={setFormDate}
-          isAccountant={isAccountant}
+          accountantPaymentLock={accountantPaymentLock}
           today={today}
-          blockedMessage={blockedMessage}
-          history={history}
-          payments={payments}
           openEdit={openEdit}
           openDelete={openDelete}
         />
@@ -147,26 +106,13 @@ export default function SalespersonCollections() {
 
       <CollectionDialogs
         topUpModal={topUpModal}
-        salespeople={salespeople}
+        collectionSidebar={collectionSidebar}
         notify={notify}
-        refreshAllBalances={refreshAllBalances}
-        selectedSpId={selectedSpId}
         fetchDetail={fetchDetail}
         resetModal={resetModal}
-        pinModal={pinModal}
-        setPendingAction={setPendingAction}
-        onPinSuccess={onPinSuccess}
-        editPayment={editPayment}
-        setEditPayment={setEditPayment}
-        editForm={editForm}
-        setEditForm={setEditForm}
+        collectionEditing={collectionEditing}
         today={today}
-        updateCollection={updateCollection}
-        editSaving={editSaving}
-        deleteConfirm={deleteConfirm}
-        setDeleteConfirm={setDeleteConfirm}
-        confirmDelete={confirmDelete}
-        deleting={deleting}
+        collectionDeleting={collectionDeleting}
       />
 
     </div>

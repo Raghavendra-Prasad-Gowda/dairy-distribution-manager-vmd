@@ -26,34 +26,11 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
   const [to, setTo]                       = useState(getYesterday());
   const [topUpOpen, setTopUpOpen]         = useState(false);
 
-  const {
-    brands,
-    setBrands,
-    activeBrandId,
-    setActiveBrandId,
-    depositEnabledBrands,
-    activeBrand,
-    brandsLoading,
-  } = useDepositBrands({ shellBrands, shellActiveBrandId, inShell, notify });
+  const depositBrands = useDepositBrands({ shellBrands, shellActiveBrandId, inShell, notify });
+  const { brands, activeBrandId, setActiveBrandId, activeBrand, brandsLoading } = depositBrands;
 
-  const {
-    collapsed,
-    deleteTopUpTarget,
-    setDeleteTopUpTarget,
-    doDeleteTopUp,
-    data,
-    loading,
-    fetchDeposit,
-    hasHistory,
-    showLedger,
-    daysWithDeposit,
-    avgPerDay,
-    depositRows,
-    allCollapsed,
-    toggleRow,
-    collapseAll,
-    expandAll,
-  } = useDepositLedger({ notify, activeBrandId, from, to });
+  const depositLedger = useDepositLedger({ notify, activeBrandId, from, to });
+  const { collapsed, setDeleteTopUpTarget, data, loading, hasHistory, showLedger, daysWithDeposit, avgPerDay, depositRows, allCollapsed, toggleRow, collapseAll, expandAll } = depositLedger;
 
   return (
     <div className={inShell ? 'h-full overflow-y-auto bg-slate-100 pb-8' : 'bg-slate-100 min-h-screen pb-8'}>
@@ -75,20 +52,15 @@ export default function DepositReport({ shellActiveBrandId, shellBrands } = {}) 
       <DepositDialogs
         topUpOpen={topUpOpen}
         setTopUpOpen={setTopUpOpen}
-        depositEnabledBrands={depositEnabledBrands}
+        depositBrands={depositBrands}
         notify={notify}
         from={from}
         to={to}
         setFrom={setFrom}
         setTo={setTo}
-        fetchDeposit={fetchDeposit}
-        deleteTopUpTarget={deleteTopUpTarget}
-        setDeleteTopUpTarget={setDeleteTopUpTarget}
-        doDeleteTopUp={doDeleteTopUp}
+        depositLedger={depositLedger}
         configuring={configuring}
-        activeBrand={activeBrand}
         setConfiguring={setConfiguring}
-        setBrands={setBrands}
       />
 
       {/* Deposit not enabled */}

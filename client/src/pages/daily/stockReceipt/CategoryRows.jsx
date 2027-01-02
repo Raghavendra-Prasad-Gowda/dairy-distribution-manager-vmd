@@ -3,24 +3,8 @@ import { ChevronRight, ChevronDown } from 'lucide-react';
 import { formatCurrency } from '../../../utils/dateUtils';
 import { calcContainerDisplay } from './shared';
 
-export default function CategoryRows({
-  category,
-  setCollapsedCategories,
-  COL_COUNT,
-  items,
-  getDisplayQty,
-  getInputVal,
-  inputRefs,
-  dateLocked,
-  activeRoute,
-  setData,
-  setRouteQty,
-  handleKeyDown,
-  activeColor,
-  locked,
-  catIdx,
-  collapsedCategories,
-}) {
+export default function CategoryRows({ routeQuantities, category, setCollapsedCategories, COL_COUNT, items, inputRefs, dateLocked, activeRoute, setData, handleKeyDown, activeColor, locked, catIdx, collapsedCategories }) {
+  const { getDisplayQty, getInputVal, setRouteQty } = routeQuantities;
   const isCollapsed   = collapsedCategories[category] ?? (catIdx !== 0);
   const catUnits      = items.reduce((s, p) => s + getDisplayQty(p.id), 0);
   const catAmount     = items.reduce((s, p) => s + getDisplayQty(p.id) * Number(p.costPrice), 0);

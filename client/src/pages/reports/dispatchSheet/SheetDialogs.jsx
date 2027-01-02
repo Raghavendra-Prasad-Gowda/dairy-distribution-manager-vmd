@@ -2,22 +2,10 @@ import BrandedLoader from '../../../components/ui/BrandedLoader';
 import ConfirmationModal from '../../../components/ConfirmationModal';
 import { LockOpen, Lock, FlagTriangleRight, RotateCcw } from 'lucide-react';
 
-export default function SheetDialogs({
-  finalizeLoading,
-  unfinalizeLoading,
-  lockConfirm,
-  setLockConfirm,
-  confirmLockToggle,
-  openConfirm,
-  setOpenConfirm,
-  confirmOpenForEntry,
-  finalizeConfirm,
-  setFinalizeConfirm,
-  confirmFinalizeDay,
-  unfinalizeConfirm,
-  setUnfinalizeConfirm,
-  confirmUnfinalizeDay,
-}) {
+export default function SheetDialogs({ openForEntry, dayFinalizing, lockToggle }) {
+  const { openConfirm, setOpenConfirm, confirmOpenForEntry } = openForEntry;
+  const { finalizeLoading, unfinalizeLoading, finalizeConfirm, setFinalizeConfirm, confirmFinalizeDay, unfinalizeConfirm, setUnfinalizeConfirm, confirmUnfinalizeDay } = dayFinalizing;
+  const { lockConfirm, setLockConfirm, confirmLockToggle } = lockToggle;
   return (
     <>
     <BrandedLoader overlay open={finalizeLoading}   tone="transparent" size="sm" label="Finalizing day…"        hideBrand />

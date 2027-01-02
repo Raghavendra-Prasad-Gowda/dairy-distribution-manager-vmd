@@ -2,23 +2,9 @@ import BrandedLoader from '../../../components/ui/BrandedLoader';
 import CategoryRows from './CategoryRows';
 import { formatCurrency } from '../../../utils/dateUtils';
 
-export default function ReceiptTable({
-  stockLock,
-  stockEntries,
-  rowNavigation,
-  activeRoute,
-  COL_COUNT,
-  setCollapsedCategories,
-  getDisplayQty,
-  getInputVal,
-  setRouteQty,
-  activeColor,
-  collapsedCategories,
-  displayTotalUnits,
-  displayTotalCrates,
-  crateLabel,
-  displayTotalAmount,
-}) {
+export default function ReceiptTable({ routeQuantities, stockTotals, stockLock, stockEntries, rowNavigation, activeRoute, COL_COUNT, setCollapsedCategories, activeColor, collapsedCategories }) {
+
+  const { displayTotalUnits, displayTotalCrates, crateLabel, displayTotalAmount } = stockTotals;
   const { dateLocked, locked } = stockLock;
   const { loading, setData } = stockEntries;
   const { groupedData, inputRefs, handleKeyDown } = rowNavigation;
@@ -59,13 +45,11 @@ export default function ReceiptTable({
                   setCollapsedCategories={setCollapsedCategories}
                   COL_COUNT={COL_COUNT}
                   items={items}
-                  getDisplayQty={getDisplayQty}
-                  getInputVal={getInputVal}
+                  routeQuantities={routeQuantities}
                   inputRefs={inputRefs}
                   dateLocked={dateLocked}
                   activeRoute={activeRoute}
                   setData={setData}
-                  setRouteQty={setRouteQty}
                   handleKeyDown={handleKeyDown}
                   activeColor={activeColor}
                   locked={locked}

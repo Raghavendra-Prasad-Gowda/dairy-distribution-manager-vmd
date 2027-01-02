@@ -11,21 +11,8 @@ export default function StockSummary({ shellActiveBrandId, inShell } = {}) {
   const { notify } = useNotification();
   const isShell = inShell || shellActiveBrandId != null;
 
-  const {
-    from,
-    setFrom,
-    to,
-    setTo,
-    expanded,
-    setExpanded,
-    routes,
-    selectedRouteId,
-    setSelectedRouteId,
-    data,
-    loading,
-    error,
-    toggle,
-  } = useStockSummaryData({ shellActiveBrandId, notify });
+  const stockSummaryData = useStockSummaryData({ shellActiveBrandId, notify });
+  const { expanded, data, loading, error, toggle } = stockSummaryData;
 
   const productSummary = useMemo(() => buildProductSummary(data), [data]);
 
@@ -62,15 +49,7 @@ export default function StockSummary({ shellActiveBrandId, inShell } = {}) {
 
           {/* Filter + toolbar card */}
           <SummaryToolbar
-            from={from}
-            to={to}
-            setFrom={setFrom}
-            setExpanded={setExpanded}
-            setTo={setTo}
-            routes={routes}
-            selectedRouteId={selectedRouteId}
-            setSelectedRouteId={setSelectedRouteId}
-            data={data}
+            stockSummaryData={stockSummaryData}
             shellActiveBrandId={shellActiveBrandId}
             expandableKeys={expandableKeys}
             allExpanded={allExpanded}

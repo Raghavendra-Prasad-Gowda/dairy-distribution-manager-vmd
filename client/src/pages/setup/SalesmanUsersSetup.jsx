@@ -16,21 +16,8 @@ import SalespeopleList from './salesmanUsers/SalespeopleList';
 
 export default function SalesmanUsersSetup() {
   const { notify } = useNotification();
-  const {
-    salespeople,
-    loading,
-    loadSalespeople,
-    setSalespeople,
-    search,
-    setSearch,
-    currentPage,
-    setCurrentPage,
-    totalFiltered,
-    totalPages,
-    startIdx,
-    endIdx,
-    paged,
-  } = useSalespersonList();
+  const salespersonList = useSalespersonList();
+  const { salespeople, loadSalespeople, setSalespeople } = salespersonList;
 
   const {
     reorderMode,
@@ -151,16 +138,7 @@ export default function SalesmanUsersSetup() {
 
           {/* Normal view — hidden while reordering */}
           {!reorderMode && <SalespeopleList
-            search={search}
-            setSearch={setSearch}
-            currentPage={currentPage}
-            totalPages={totalPages}
-            startIdx={startIdx}
-            endIdx={endIdx}
-            totalFiltered={totalFiltered}
-            setCurrentPage={setCurrentPage}
-            loading={loading}
-            paged={paged}
+            salespersonList={salespersonList}
             openCredentials={openCredentials}
             confirmToggleActive={confirmToggleActive}
             openDeleteConfirm={openDeleteConfirm}

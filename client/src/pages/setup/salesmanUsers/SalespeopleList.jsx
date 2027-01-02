@@ -2,21 +2,8 @@ import { Search, X } from 'lucide-react';
 import Pagination from '../../../components/Pagination';
 import SalespeopleTable from './SalespeopleTable';
 
-export default function SalespeopleList({
-  search,
-  setSearch,
-  currentPage,
-  totalPages,
-  startIdx,
-  endIdx,
-  totalFiltered,
-  setCurrentPage,
-  loading,
-  paged,
-  openCredentials,
-  confirmToggleActive,
-  openDeleteConfirm,
-}) {
+export default function SalespeopleList({ salespersonList, openCredentials, confirmToggleActive, openDeleteConfirm }) {
+  const { search, setSearch, currentPage, totalPages, startIdx, endIdx, totalFiltered, setCurrentPage, loading, paged } = salespersonList;
   return (
     <>
     {/* Search */}

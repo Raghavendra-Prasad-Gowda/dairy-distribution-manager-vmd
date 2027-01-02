@@ -2,24 +2,10 @@ import { Search, X } from 'lucide-react';
 import BrandedLoader from '../../../components/ui/BrandedLoader';
 import UsersTable from './UsersTable';
 
-export default function UsersTab({
-  activeTab,
-  search,
-  setSearch,
-  loading,
-  filtered,
-  handleUnlock,
-  unlockingId,
-  confirmSetMfaRequired,
-  me,
-  mfaTogglingId,
-  mfaRequiring,
-  confirmToggleActive,
-  togglingId,
-  toggling,
-  openEdit,
-  setDeleteTarget,
-}) {
+export default function UsersTab({ userList, toggleActive, requireMfa, activeTab, handleUnlock, unlockingId, me, openEdit, setDeleteTarget }) {
+  const { search, setSearch, loading, filtered } = userList;
+  const { confirmToggleActive, togglingId, toggling } = toggleActive;
+  const { confirmSetMfaRequired, mfaTogglingId, mfaRequiring } = requireMfa;
   return (
     activeTab === 'users' && (
       <>

@@ -3,21 +3,8 @@ import BrandedLoader from '../../../components/ui/BrandedLoader';
 import { getInitials } from './format';
 import { formatCurrency } from '../../../utils/dateUtils';
 
-export default function CollectionList({
-  mobileDetail,
-  search,
-  setSearch,
-  setFilter,
-  filter,
-  spLoading,
-  filteredSps,
-  selectedSpId,
-  allBalances,
-  setSelectedSp,
-  setMobileDetail,
-  salespeople,
-  pendingCount,
-}) {
+export default function CollectionList({ collectionSidebar }) {
+  const { mobileDetail, search, setSearch, setFilter, filter, spLoading, filteredSps, selectedSpId, allBalances, setSelectedSp, setMobileDetail, salespeople, pendingCount } = collectionSidebar;
   return (
     <div className={`${mobileDetail ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-64 flex-shrink-0 border-r border-slate-200 bg-white`}>
       {/* Search + filter */}

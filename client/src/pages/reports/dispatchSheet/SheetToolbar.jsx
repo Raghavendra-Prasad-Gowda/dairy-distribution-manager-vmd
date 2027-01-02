@@ -2,23 +2,9 @@ import { ChevronsUpDown, ChevronsDownUp } from 'lucide-react';
 import EntryStatus from './EntryStatus';
 import LockAction from './LockAction';
 
-export default function SheetToolbar({
-  selectedRow,
-  isPastDate,
-  dayFinalized,
-  tableData,
-  expandAll,
-  collapseAll,
-  setShowZeroQty,
-  showZeroQty,
-  canToggleLock,
-  lockLoading,
-  handleLockToggle,
-  isDispatcher,
-  isAccountant,
-  openLoading,
-  setOpenConfirm,
-}) {
+export default function SheetToolbar({ daySheet, sheetView, setShowZeroQty, showZeroQty, lockLoading, handleLockToggle, isDispatcher, openLoading, setOpenConfirm }) {
+  const { isPastDate, dayFinalized, canToggleLock, isAccountant } = daySheet;
+  const { selectedRow, tableData, expandAll, collapseAll } = sheetView;
   return (
     <div className="bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-2 flex-shrink-0">
       <div className="flex items-center gap-2 min-w-0">

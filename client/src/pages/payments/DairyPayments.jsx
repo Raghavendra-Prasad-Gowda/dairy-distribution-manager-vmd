@@ -44,21 +44,8 @@ export default function DairyPayments() {
     endpoint: '/dairy-payments', idField: 'brandId', id: activeBrandId, role: user?.role, today,
   });
 
-  const {
-    pinModal,
-    setPendingAction,
-    editPayment,
-    setEditPayment,
-    editForm,
-    setEditForm,
-    deleteId,
-    setDeleteId,
-    openEdit,
-    openDelete,
-    onPinSuccess,
-    updatePayment,
-    editSaving,
-  } = useDairyPaymentEditing({ today, isAccountant, fetchAll });
+  const dairyPaymentEditing = useDairyPaymentEditing({ today, isAccountant, fetchAll });
+  const { setDeleteId, openEdit, openDelete } = dairyPaymentEditing;
 
   const { recordPayment, saving, deletePayment, deleting } = useDairyPaymentMutations({ activeBrandId, fetchAll, setDeleteId });
 
@@ -159,19 +146,9 @@ export default function DairyPayments() {
       )}
 
       <PaymentDialogs
-        pinModal={pinModal}
-        setPendingAction={setPendingAction}
-        onPinSuccess={onPinSuccess}
-        editPayment={editPayment}
-        setEditPayment={setEditPayment}
-        editForm={editForm}
-        setEditForm={setEditForm}
+        dairyPaymentEditing={dairyPaymentEditing}
         isAccountant={isAccountant}
         today={today}
-        updatePayment={updatePayment}
-        editSaving={editSaving}
-        deleteId={deleteId}
-        setDeleteId={setDeleteId}
         deletePayment={deletePayment}
         deleting={deleting}
       />

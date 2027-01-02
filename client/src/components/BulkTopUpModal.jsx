@@ -73,17 +73,8 @@ export default function BulkTopUpModal({
     }
   }
 
-  const {
-    list,
-    filtered,
-    pickedList,
-    entries,
-    total,
-    missingCount,
-    toggle,
-    allFilteredPicked,
-    toggleAllFiltered,
-  } = useTopUpSelection({ entities, search, picked, entryKey, amounts, setPicked });
+  const topUpSelection = useTopUpSelection({ entities, search, picked, entryKey, amounts, setPicked });
+  const { entries, total } = topUpSelection;
 
   // Capitalized once for the success toast ("Top-up added…" / "Deposit
   // top-up added…"); the loading/error text stays lowercase mid-sentence.
@@ -159,22 +150,16 @@ export default function BulkTopUpModal({
         search={search}
         setSearch={setSearch}
         searchPlaceholder={searchPlaceholder}
-        filtered={filtered}
-        list={list}
+        topUpSelection={topUpSelection}
         nounSingular={nounSingular}
         nounPlural={nounPlural}
-        toggleAllFiltered={toggleAllFiltered}
-        allFilteredPicked={allFilteredPicked}
         picked={picked}
-        toggle={toggle}
         date={date}
         setDate={setDate}
         notes={notes}
         setNotes={setNotes}
-        pickedList={pickedList}
         amounts={amounts}
         setAmounts={setAmounts}
-        missingCount={missingCount}
       />
     </Modal>
   );

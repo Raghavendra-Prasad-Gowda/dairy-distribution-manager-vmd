@@ -4,23 +4,8 @@ import Modal from '../../../components/ui/Modal';
 import Button from '../../../components/ui/Button';
 import { Trash2 } from 'lucide-react';
 
-export default function PaymentDialogs({
-  pinModal,
-  setPendingAction,
-  onPinSuccess,
-  editPayment,
-  setEditPayment,
-  editForm,
-  setEditForm,
-  isAccountant,
-  today,
-  updatePayment,
-  editSaving,
-  deleteId,
-  setDeleteId,
-  deletePayment,
-  deleting,
-}) {
+export default function PaymentDialogs({ dairyPaymentEditing, isAccountant, today, deletePayment, deleting }) {
+  const { pinModal, setPendingAction, onPinSuccess, editPayment, setEditPayment, editForm, setEditForm, updatePayment, editSaving, deleteId, setDeleteId } = dairyPaymentEditing;
   return (
     <>
     {/* ── PIN modal ────────────────────────────────────────── */}
