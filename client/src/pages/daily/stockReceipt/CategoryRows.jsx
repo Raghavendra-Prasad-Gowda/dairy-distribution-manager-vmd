@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import { ChevronRight, ChevronDown } from 'lucide-react';
 import { formatCurrency } from '../../../utils/dateUtils';
 import { calcContainerDisplay } from './shared';
+import { formatContainers } from '../../../utils/format';
 
 export default function CategoryRows({ routeQuantities, category, setCollapsedCategories, COL_COUNT, items, inputRefs, dateLocked, activeRoute, setData, handleKeyDown, activeColor, locked, catIdx, collapsedCategories }) {
   const { getDisplayQty, getInputVal, setRouteQty } = routeQuantities;
@@ -13,7 +14,7 @@ export default function CategoryRows({ routeQuantities, category, setCollapsedCa
   const catCrateCount = catCrateItems.reduce((s, p) => s + getDisplayQty(p.id) / p.unitsPerContainer, 0);
   const catCrateType  = catCrateItems[0]?.containerType;
   const catCrateLabel = catCrateType
-    ? `${Number.isInteger(catCrateCount) ? catCrateCount : catCrateCount.toFixed(2)} ${catCrateType.charAt(0).toUpperCase() + catCrateType.slice(1)}${catCrateCount !== 1 ? 's' : ''}`
+    ? formatContainers(catCrateCount, catCrateType.charAt(0).toUpperCase() + catCrateType.slice(1))
     : null;
 
   return (

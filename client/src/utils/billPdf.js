@@ -1,6 +1,6 @@
 import { formatDateShort } from './dateUtils';
 import { numberToWords } from './numberToWords';
-import { DAIRY, formatAmount, formatRate, formatQty } from './billDisplay';
+import { DAIRY, formatAmount, formatBillRate, formatBillQty } from './billDisplay';
 
 // A4 in mm, matching the pad's own print margins (@page in BillSheet's print
 // CSS uses the same 12/14mm).
@@ -211,8 +211,8 @@ function buildBillDoc(jsPDF, bill) {
       doc.text(descLines, MARGIN_X + 3, textY, { lineHeightFactor: 1.3 });
 
       const midY = y + rowH / 2 + 1.2;
-      doc.text(formatQty(product), MARGIN_X + DESC_W + QTY_W - 2, midY, { align: 'right' });
-      doc.text(formatRate(product), MARGIN_X + DESC_W + QTY_W + RATE_W - 2, midY, { align: 'right' });
+      doc.text(formatBillQty(product), MARGIN_X + DESC_W + QTY_W - 2, midY, { align: 'right' });
+      doc.text(formatBillRate(product), MARGIN_X + DESC_W + QTY_W + RATE_W - 2, midY, { align: 'right' });
       doc.text(formatAmount(product.amount), MARGIN_X + CONTENT_W - 2, midY, { align: 'right' });
       y += rowH;
     });

@@ -1,11 +1,12 @@
 import { ROUTE_COLORS } from './shared';
 import { formatCurrency } from '../../../utils/dateUtils';
+import { formatQty } from '../../../utils/format';
 
 const GRID_BY_COUNT = { 1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-2 sm:grid-cols-4' };
 
 function crateText({ crateType, crates }) {
   if (!crateType || !(crates > 0)) return null;
-  const count = Number.isInteger(crates) ? crates : crates.toFixed(2);
+  const count = formatQty(crates);
   const name = crateType.charAt(0).toUpperCase() + crateType.slice(1);
   return `${count} ${name}${crates !== 1 ? 's' : ''}`;
 }

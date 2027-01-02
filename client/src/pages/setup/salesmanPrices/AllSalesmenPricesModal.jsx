@@ -1,4 +1,5 @@
 import { Eye, X } from 'lucide-react';
+import { formatCurrency } from '../../../utils/dateUtils';
 
 /**
  * View-all-salesmen-prices modal — read-only matrix of every active
@@ -37,7 +38,7 @@ export default function AllSalesmenPricesModal({ show, salespeople, productView,
               {priceInfo ? (
                 <div className="flex flex-col items-center gap-1">
                   <span className={`text-xs font-semibold tabular-nums ${priceInfo.isEnabled ? 'text-slate-800' : 'text-slate-400'}`}>
-                    {priceInfo.sellingPrice != null ? `₹${Number(priceInfo.sellingPrice).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'Not set'}
+                    {priceInfo.sellingPrice != null ? formatCurrency(priceInfo.sellingPrice) : 'Not set'}
                   </span>
                   {!priceInfo.isEnabled && <span className="text-[9px] bg-slate-200 text-slate-500 px-1 py-0.5 rounded">disabled</span>}
                 </div>

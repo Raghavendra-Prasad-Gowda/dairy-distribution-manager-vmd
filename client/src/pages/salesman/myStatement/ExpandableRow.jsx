@@ -1,5 +1,5 @@
 import React from 'react';
-import { parseLocalDate, formatCurrency } from '../../../utils/dateUtils';
+import { formatCurrency, formatDateShortNoYear } from '../../../utils/dateUtils';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { BreakdownPanel } from './BreakdownPanel';
 
@@ -15,7 +15,7 @@ function ExpandableRow({ row, open, onToggle }) {
         onClick={onToggle}
       >
         <td className="px-4 py-2.5 text-left text-xs text-slate-600 tabular-nums whitespace-nowrap">
-          {parseLocalDate(row.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
+          {formatDateShortNoYear(row.date)}
         </td>
         <td className="px-4 py-2.5 text-right text-xs text-slate-500 tabular-nums whitespace-nowrap">
           {formatCurrency(row.openingBalance)}

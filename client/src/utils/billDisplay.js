@@ -1,3 +1,5 @@
+import { formatQty } from './format';
+
 // The pre-printed masthead of the dairy's bill pad, and the figure format it
 // uses. Shared between BillSheet.jsx (what gets shown/captured) and
 // billPdf.js (the WhatsApp share caption) — kept out of BillSheet.jsx itself
@@ -23,13 +25,12 @@ export function formatAmount(n) {
 }
 
 /** "52/ltr" — a product's rate, blank when there's nothing to derive it from. */
-export function formatRate(product) {
+export function formatBillRate(product) {
   if (product.rate == null) return '';
   return `${product.rate}/${product.unit}`;
 }
 
-/** Quantities print whole where they are whole, 2dp otherwise, with their unit. */
-export function formatQty(product) {
-  const qty = Number.isInteger(product.quantity) ? String(product.quantity) : product.quantity.toFixed(2);
-  return `${qty} ${product.unit}`;
+/** "12.50 ltr" — a product's quantity with its unit. */
+export function formatBillQty(product) {
+  return `${formatQty(product.quantity)} ${product.unit}`;
 }

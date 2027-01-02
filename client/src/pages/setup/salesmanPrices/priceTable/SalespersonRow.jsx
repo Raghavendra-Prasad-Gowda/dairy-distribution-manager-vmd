@@ -1,8 +1,8 @@
 import { formatDateShort } from '../../../../utils/dateUtils';
 import { Edit2 } from 'lucide-react';
 import TogglePill from '../TogglePill';
+import { formatRate } from '../../../../utils/format';
 
-const rupees = value => `₹${Number(value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
 
 function rowTone(p, isToggleDirty) {
   if (!p.isEnabled) return 'bg-slate-50/60 opacity-70';
@@ -72,21 +72,21 @@ export default function SalespersonRow({
       </td>
       <td className="px-6 py-3.5 text-right align-middle whitespace-nowrap tabular-nums">
         {hasPrice
-          ? <span className="text-sm font-semibold text-slate-800">{rupees(p.sellingPrice)}</span>
+          ? <span className="text-sm font-semibold text-slate-800">{formatRate(p.sellingPrice)}</span>
           : <span className="text-amber-600 font-semibold text-xs">Not set</span>
         }
       </td>
       <DateCell date={p.effectiveFrom} colour="text-amber-600" />
       <td className="px-4 py-3.5 text-right align-middle whitespace-nowrap tabular-nums">
         {p.sellingPrice != null ? (
-          <span className="text-sm font-bold text-emerald-700">{rupees(p.sellingPrice)}</span>
+          <span className="text-sm font-bold text-emerald-700">{formatRate(p.sellingPrice)}</span>
         ) : (
           <span className="text-xs text-slate-400 font-semibold">from global</span>
         )}
       </td>
       <td className="px-4 py-3.5 text-right align-middle whitespace-nowrap tabular-nums">
         {p.upcomingSellingPrice != null
-          ? <span className="text-sm font-semibold text-amber-700">{rupees(p.upcomingSellingPrice)}</span>
+          ? <span className="text-sm font-semibold text-amber-700">{formatRate(p.upcomingSellingPrice)}</span>
           : <span className="text-xs text-slate-300">—</span>}
       </td>
       <DateCell date={p.upcomingEffectiveFrom} colour="text-amber-700" />

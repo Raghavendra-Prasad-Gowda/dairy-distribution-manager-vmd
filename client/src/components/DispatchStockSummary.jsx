@@ -3,12 +3,7 @@ import { Package } from 'lucide-react';
 import BrandedLoader from './ui/BrandedLoader';
 import { formatCurrency } from '../utils/dateUtils';
 import { getBrandColors, PRODUCT_COL_MIN_WIDTH } from '../utils/constants';
-
-// Whole numbers render plain; anything else shows to 2dp — same convention
-// StockSummary.jsx (the Dairy Stock Summary report) uses for crates/litres/kgs.
-function fmtQty(n) {
-  return Number.isInteger(n) ? n : n.toFixed(2);
-}
+import { formatQty } from '../utils/format';
 
 function Dash() {
   return <span className="text-slate-300">—</span>;
@@ -134,14 +129,14 @@ export default function DispatchStockSummaryView({
                       </span>
                     </td>
                     <td className={`${brandCell} z-[5] px-3 py-2 text-center text-xs font-bold text-slate-200 tabular-nums`}>
-                      {brand.totalCrates != null ? fmtQty(brand.totalCrates) : <Dash />}
+                      {brand.totalCrates != null ? formatQty(brand.totalCrates) : <Dash />}
                     </td>
-                    <td className={`${brandCell} z-[5] px-3 py-2 text-center text-xs font-bold text-slate-200 tabular-nums`}>{fmtQty(brand.totalQty)}</td>
+                    <td className={`${brandCell} z-[5] px-3 py-2 text-center text-xs font-bold text-slate-200 tabular-nums`}>{formatQty(brand.totalQty)}</td>
                     <td className={`${brandCell} z-[5] px-3 py-2 text-center text-xs font-bold text-slate-200 tabular-nums`}>
-                      {brand.totalLiters != null ? fmtQty(brand.totalLiters) : <Dash />}
+                      {brand.totalLiters != null ? formatQty(brand.totalLiters) : <Dash />}
                     </td>
                     <td className={`${brandCell} z-[5] px-3 py-2 text-center text-xs font-bold text-slate-200 tabular-nums`}>
-                      {brand.totalKgs != null ? fmtQty(brand.totalKgs) : <Dash />}
+                      {brand.totalKgs != null ? formatQty(brand.totalKgs) : <Dash />}
                     </td>
                     <td className={`${brandCell} z-[5] px-3 py-2 text-center text-xs font-bold text-slate-200 tabular-nums`}>{formatCurrency(brand.totalValue)}</td>
                   </tr>
@@ -171,14 +166,14 @@ export default function DispatchStockSummaryView({
                             {p.productName}
                           </td>
                           <td className="px-3 py-2.5 text-center font-bold text-slate-700 tabular-nums">
-                            {p.totalCrates != null ? fmtQty(p.totalCrates) : <Dash />}
+                            {p.totalCrates != null ? formatQty(p.totalCrates) : <Dash />}
                           </td>
-                          <td className="px-3 py-2.5 text-center font-bold text-slate-700 tabular-nums">{fmtQty(p.totalQty)}</td>
+                          <td className="px-3 py-2.5 text-center font-bold text-slate-700 tabular-nums">{formatQty(p.totalQty)}</td>
                           <td className="px-3 py-2.5 text-center font-bold text-slate-700 tabular-nums">
-                            {p.totalLiters != null ? fmtQty(p.totalLiters) : <Dash />}
+                            {p.totalLiters != null ? formatQty(p.totalLiters) : <Dash />}
                           </td>
                           <td className="px-3 py-2.5 text-center font-bold text-slate-700 tabular-nums">
-                            {p.totalKgs != null ? fmtQty(p.totalKgs) : <Dash />}
+                            {p.totalKgs != null ? formatQty(p.totalKgs) : <Dash />}
                           </td>
                           <td className="px-3 py-2.5 text-center font-bold text-emerald-700 tabular-nums">{formatCurrency(p.totalValue)}</td>
                         </tr>
@@ -200,14 +195,14 @@ export default function DispatchStockSummaryView({
                 Grand Total
               </td>
               <td className="px-3 py-3 text-center text-xs font-bold text-white tabular-nums border-r border-slate-600">
-                {summary.totalCrates != null ? fmtQty(summary.totalCrates) : <span className="text-slate-500">—</span>}
+                {summary.totalCrates != null ? formatQty(summary.totalCrates) : <span className="text-slate-500">—</span>}
               </td>
-              <td className="px-3 py-3 text-center text-xs font-bold text-white tabular-nums border-r border-slate-600">{fmtQty(summary.totalQty)}</td>
+              <td className="px-3 py-3 text-center text-xs font-bold text-white tabular-nums border-r border-slate-600">{formatQty(summary.totalQty)}</td>
               <td className="px-3 py-3 text-center text-xs font-bold text-white tabular-nums border-r border-slate-600">
-                {summary.totalLiters != null ? fmtQty(summary.totalLiters) : <span className="text-slate-500">—</span>}
+                {summary.totalLiters != null ? formatQty(summary.totalLiters) : <span className="text-slate-500">—</span>}
               </td>
               <td className="px-3 py-3 text-center text-xs font-bold text-white tabular-nums border-r border-slate-600">
-                {summary.totalKgs != null ? fmtQty(summary.totalKgs) : <span className="text-slate-500">—</span>}
+                {summary.totalKgs != null ? formatQty(summary.totalKgs) : <span className="text-slate-500">—</span>}
               </td>
               <td className="px-3 py-3 text-center text-sm font-extrabold text-white tabular-nums">{formatCurrency(summary.totalValue)}</td>
             </tr>

@@ -1,7 +1,7 @@
 import { AlertCircle, ChevronRight, ChevronDown } from 'lucide-react';
 import React from 'react';
-import { formatCrates } from './format';
 import { formatCurrency } from '../../../utils/dateUtils';
+import { formatQty } from '../../../utils/format';
 
 export default function DispatchTable({
   tableData,
@@ -62,7 +62,7 @@ export default function DispatchTable({
                                 </span>
                                 {brand.brandCratesTotal > 0 && (
                                   <span className="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-semibold tabular-nums">
-                                    {formatCrates(brand.brandCratesTotal)} crates
+                                    {formatQty(brand.brandCratesTotal)} crates
                                   </span>
                                 )}
                                 {brand.brandAmountTotal > 0 && (
@@ -84,7 +84,7 @@ export default function DispatchTable({
                             {p.qty > 0 ? p.qty : <span className="text-slate-300 font-normal">—</span>}
                           </td>
                           <td className="px-3 py-2.5 text-right text-sm tabular-nums text-slate-600">
-                            {(p.crates != null && p.qty > 0) ? formatCrates(p.crates) : <span className="text-slate-300">—</span>}
+                            {(p.crates != null && p.qty > 0) ? formatQty(p.crates) : <span className="text-slate-300">—</span>}
                           </td>
                           <td className="px-3 py-2.5 text-right text-sm tabular-nums text-slate-500">
                             {(p.unitPrice != null && p.qty > 0) ? formatCurrency(p.unitPrice) : <span className="text-slate-300">—</span>}
@@ -103,7 +103,7 @@ export default function DispatchTable({
                             {brand.brandQtyTotal > 0 ? brand.brandQtyTotal : '—'}
                           </td>
                           <td className="px-3 py-2.5 text-right text-sm font-bold text-emerald-700 tabular-nums">
-                            {brand.brandCratesTotal > 0 ? formatCrates(brand.brandCratesTotal) : '—'}
+                            {brand.brandCratesTotal > 0 ? formatQty(brand.brandCratesTotal) : '—'}
                           </td>
                           <td className="px-3 py-2.5" />
                           <td className="px-3 py-2.5 text-right text-sm font-bold text-emerald-700 tabular-nums">
@@ -127,7 +127,7 @@ export default function DispatchTable({
                   </td>
                   <td className="bg-slate-700 px-3 py-2.5 text-right border-t-2 border-slate-600 whitespace-nowrap">
                     {tableTotals.crates > 0
-                      ? <span className="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-semibold tabular-nums">{formatCrates(tableTotals.crates)} crates</span>
+                      ? <span className="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-semibold tabular-nums">{formatQty(tableTotals.crates)} crates</span>
                       : <span className="text-sm font-bold text-amber-300">—</span>}
                   </td>
                   <td className="bg-slate-700 px-3 py-2.5 border-t-2 border-slate-600" />

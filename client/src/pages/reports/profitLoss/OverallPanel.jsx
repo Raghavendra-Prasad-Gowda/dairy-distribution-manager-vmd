@@ -1,5 +1,5 @@
 import { toneFor } from './shared';
-import { parseLocalDate, formatCurrency } from '../../../utils/dateUtils';
+import { formatCurrency, formatDateWithWeekday } from '../../../utils/dateUtils';
 
 /** Day-by-day movement across every salesman. */
 export function OverallPanel({ daily, totals }) {
@@ -34,7 +34,7 @@ export function OverallPanel({ daily, totals }) {
               return (
                 <tr key={d.date} className={`border-b border-slate-100 ${d.profit < 0 ? 'bg-red-50/40' : ''}`}>
                   <td className="px-3 py-2.5 text-center text-xs font-semibold text-slate-700 whitespace-nowrap">
-                    {parseLocalDate(d.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', weekday: 'short' })}
+                    {formatDateWithWeekday(d.date)}
                   </td>
                   <td className="px-3 py-2.5 text-center text-xs tabular-nums text-slate-600">{formatCurrency(d.cost)}</td>
                   <td className="px-3 py-2.5 text-center text-xs tabular-nums text-slate-600">{formatCurrency(d.revenue)}</td>

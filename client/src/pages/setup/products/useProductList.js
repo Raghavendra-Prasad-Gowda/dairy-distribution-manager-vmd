@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { ITEMS_PER_PAGE } from './form';
+import { sortCategoryGroups } from '../../../utils/productLayout';
 
 export default function useProductList({ activeBrandId, products, categories }) {
   const [search, setSearch]         = useState('');
@@ -36,13 +37,7 @@ export default function useProductList({ activeBrandId, products, categories }) 
       return acc;
     }, {});
 
-    // Sort category groups by the dairy layout display order, then alphabetically.
-    const catOrderMap = new Map(categories.map(c => [c.name, c.displayOrder]));
-    return Object.entries(grouped).sort(([a], [b]) => {
-      const oa = catOrderMap.get(a) ?? 9999;
-      const ob = catOrderMap.get(b) ?? 9999;
-      return oa !== ob ? oa - ob : a.localeCompare(b);
-    });
+    return sortCategoryGroups(grouped, categories);
   }, [products, categories, search]);
   const totalFiltered = filteredGrouped.reduce((s, [, arr]) => s + arr.length, 0);
 

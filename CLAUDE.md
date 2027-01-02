@@ -501,7 +501,7 @@ Never swallow errors with empty `catch` blocks. Let `asyncHandler` propagate the
 
 Because `product.category` is a plain string (not a relation), Prisma cannot sort by `category.displayOrder` in one query. Every place that renders a sorted product list MUST apply this pattern.
 
-**On the server, use the shared helpers in `server/utils/productLayout.js`** (`buildCategoryOrderMap`, `getCategoryOrder`, `compareProductsByLayout`, key delimiter `::`) instead of re-writing the map + comparator; the client has no shared helper. The snippet below shows what they do:
+**On the server, use the shared helpers in `server/utils/productLayout.js`** (`buildCategoryOrderMap`, `getCategoryOrder`, `compareProductsByLayout`, key delimiter `::`) instead of re-writing the map + comparator; the client uses `client/src/utils/productLayout.js`. The snippet below shows what the server helpers do:
 
 **Backend — catOrder Map pattern**
 ```js

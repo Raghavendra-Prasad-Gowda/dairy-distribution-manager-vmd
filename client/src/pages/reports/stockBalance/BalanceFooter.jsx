@@ -1,4 +1,4 @@
-import { formatCrates } from './format';
+import { formatQty } from '../../../utils/format';
 
 export default function BalanceFooter({
   visibleColTotals,
@@ -23,7 +23,7 @@ export default function BalanceFooter({
           {grandTotals.dispatched > 0 ? grandTotals.dispatched : '—'}
         </td>
         <td className="bg-slate-600 px-2 py-2.5 text-center text-sm font-bold text-white border-t-2">
-          {grandTotals.cratesDispatched > 0 ? formatCrates(grandTotals.cratesDispatched) : '—'}
+          {grandTotals.cratesDispatched > 0 ? formatQty(grandTotals.cratesDispatched) : '—'}
         </td>
       </tr>
 
@@ -41,7 +41,7 @@ export default function BalanceFooter({
           {grandTotals.remaining !== 0 ? grandTotals.remaining : '0'}
         </td>
         <td className={`px-2 py-2.5 text-center text-sm font-bold ${remBg(grandTotals.crateShortage)} ${remColor(grandTotals.crateShortage)}`}>
-          {grandTotals.crateShortage !== 0 ? formatCrates(grandTotals.crateShortage) : '0'}
+          {grandTotals.crateShortage !== 0 ? formatQty(grandTotals.crateShortage) : '0'}
         </td>
       </tr>
 
@@ -59,7 +59,7 @@ export default function BalanceFooter({
           {grandTotals.received > 0 ? grandTotals.received : '—'}
         </td>
         <td className="bg-blue-700 px-2 py-2.5 text-center text-sm font-bold text-white">
-          {grandTotals.cratesReceived > 0 ? formatCrates(grandTotals.cratesReceived) : '—'}
+          {grandTotals.cratesReceived > 0 ? formatQty(grandTotals.cratesReceived) : '—'}
         </td>
       </tr>
 
@@ -70,14 +70,14 @@ export default function BalanceFooter({
         </td>
         {crateData.map(c => (
           <td key={c.productId} className="bg-violet-700 px-2 py-2.5 text-center text-sm tabular-nums font-bold text-white border-r border-violet-600">
-            {c.cratesReceived > 0 ? formatCrates(c.cratesReceived) : <span className="text-violet-400">—</span>}
+            {c.cratesReceived > 0 ? formatQty(c.cratesReceived) : <span className="text-violet-400">—</span>}
           </td>
         ))}
         <td className="bg-violet-700 px-2 py-2.5 text-center text-sm font-bold text-white border-r border-violet-600">
-          {grandTotals.cratesReceived > 0 ? formatCrates(grandTotals.cratesReceived) : '—'}
+          {grandTotals.cratesReceived > 0 ? formatQty(grandTotals.cratesReceived) : '—'}
         </td>
         <td className="bg-violet-700 px-2 py-2.5 text-center text-sm font-bold text-white">
-          {grandTotals.cratesReceived > 0 ? formatCrates(grandTotals.cratesReceived) : '—'}
+          {grandTotals.cratesReceived > 0 ? formatQty(grandTotals.cratesReceived) : '—'}
         </td>
       </tr>
 
@@ -88,14 +88,14 @@ export default function BalanceFooter({
         </td>
         {crateData.map(c => (
           <td key={c.productId} className="bg-violet-600 px-2 py-2.5 text-center text-sm tabular-nums font-bold text-white border-r border-violet-500">
-            {c.cratesDispatched > 0 ? formatCrates(c.cratesDispatched) : <span className="text-violet-300">—</span>}
+            {c.cratesDispatched > 0 ? formatQty(c.cratesDispatched) : <span className="text-violet-300">—</span>}
           </td>
         ))}
         <td className="bg-violet-600 px-2 py-2.5 text-center text-sm font-bold text-white border-r border-violet-500">
-          {grandTotals.cratesDispatched > 0 ? formatCrates(grandTotals.cratesDispatched) : '—'}
+          {grandTotals.cratesDispatched > 0 ? formatQty(grandTotals.cratesDispatched) : '—'}
         </td>
         <td className="bg-violet-600 px-2 py-2.5 text-center text-sm font-bold text-white">
-          {grandTotals.cratesDispatched > 0 ? formatCrates(grandTotals.cratesDispatched) : '—'}
+          {grandTotals.cratesDispatched > 0 ? formatQty(grandTotals.cratesDispatched) : '—'}
         </td>
       </tr>
     </tfoot>

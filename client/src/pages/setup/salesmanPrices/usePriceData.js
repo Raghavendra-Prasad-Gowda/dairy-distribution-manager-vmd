@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback } from 'react';
 import api from '../../../api/axios';
+import { compareByLayout } from '../../../utils/productLayout';
 
 export default function usePriceData({ selectedSpId, notify, salespeople, activeBrandId }) {
   // Per-person state
@@ -82,11 +83,7 @@ export default function usePriceData({ selectedSpId, notify, salespeople, active
         });
       });
 
-      setProductView(Object.values(productMap).sort((a, b) =>
-        a.categoryDisplayOrder - b.categoryDisplayOrder ||
-        a.displayOrder - b.displayOrder ||
-        a.productName.localeCompare(b.productName)
-      ));
+      setProductView(Object.values(productMap).sort(compareByLayout));
     } catch (e) {
       notify(e.response?.data?.error ?? 'Failed to load product view', 'error');
     } finally {

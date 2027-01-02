@@ -1,6 +1,6 @@
-import { formatCrates } from './format';
 import { formatCurrency } from '../../../utils/dateUtils';
 import { ChevronRight } from 'lucide-react';
+import { formatQty } from '../../../utils/format';
 
 export default function SummaryChips({
   grandTotals,
@@ -30,11 +30,11 @@ export default function SummaryChips({
       </div>
       <div className="flex items-center gap-1.5 bg-violet-50 border border-violet-200 rounded-lg px-3 py-1.5">
         <span className="text-[10px] font-bold text-violet-500 uppercase tracking-wide">Crates Received</span>
-        <span className="text-sm font-extrabold text-violet-700 tabular-nums">{grandTotals.cratesReceived ? formatCrates(grandTotals.cratesReceived) : '—'}</span>
+        <span className="text-sm font-extrabold text-violet-700 tabular-nums">{grandTotals.cratesReceived ? formatQty(grandTotals.cratesReceived) : '—'}</span>
       </div>
       <div className="flex items-center gap-1.5 bg-violet-50 border border-violet-200 rounded-lg px-3 py-1.5">
         <span className="text-[10px] font-bold text-violet-500 uppercase tracking-wide">Crates Dispatched</span>
-        <span className="text-sm font-extrabold text-violet-700 tabular-nums">{grandTotals.cratesDispatched ? formatCrates(grandTotals.cratesDispatched) : '—'}</span>
+        <span className="text-sm font-extrabold text-violet-700 tabular-nums">{grandTotals.cratesDispatched ? formatQty(grandTotals.cratesDispatched) : '—'}</span>
       </div>
       {shortProducts.length > 0 && (
         <button

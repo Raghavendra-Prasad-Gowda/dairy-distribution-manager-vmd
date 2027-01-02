@@ -1,4 +1,4 @@
-import { parseLocalDate, formatCurrency } from '../../../utils/dateUtils';
+import { formatCurrency, formatDateShortNoYear } from '../../../utils/dateUtils';
 import { Wallet } from 'lucide-react';
 
 export default function HistoryCards({
@@ -19,10 +19,10 @@ export default function HistoryCards({
             {/* Date pill — same style as My Statement */}
             <div className="w-12 flex-shrink-0 bg-slate-100 rounded-xl py-2 text-center">
               <p className="text-base font-extrabold text-slate-800 leading-none tabular-nums">
-                {parseLocalDate(entry.balanceDate).toLocaleDateString('en-IN', { day: '2-digit' })}
+                {formatDateShortNoYear(entry.balanceDate).split(' ')[0]}
               </p>
               <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wide mt-0.5">
-                {parseLocalDate(entry.balanceDate).toLocaleDateString('en-IN', { month: 'short' })}
+                {formatDateShortNoYear(entry.balanceDate).split(' ')[1]}
               </p>
             </div>
 

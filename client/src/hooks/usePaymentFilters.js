@@ -1,11 +1,11 @@
 import { useState, useMemo, useCallback } from 'react';
 import { useDisclosure } from './useDisclosure';
+import { formatDayMonthYear } from '../utils/dateUtils';
 
 const PER_PAGE = 15;
 
 function searchText(payment, dateStr) {
-  const date = new Date(dateStr + 'T00:00:00')
-    .toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  const date = formatDayMonthYear(dateStr);
   return [String(payment.amount ?? ''), payment.reference ?? '', payment.paymentMode ?? '', date]
     .map(field => field.toLowerCase());
 }

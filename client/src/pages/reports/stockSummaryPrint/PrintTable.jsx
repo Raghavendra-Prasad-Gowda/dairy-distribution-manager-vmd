@@ -1,6 +1,7 @@
 import { getBrandHeaderHex } from '../../../utils/constants';
 import { formatCurrency } from '../../../utils/dateUtils';
-import { fmtPrice } from './format';
+import { fmtPrice } from '../stockSummary/format';
+import { formatQty } from '../../../utils/format';
 
 export default function PrintTable({
   productSummary,
@@ -30,9 +31,9 @@ export default function PrintTable({
                 {brand.brandName}&nbsp;
                 <span style={{ fontWeight: 400, fontSize: 9, opacity: 0.8 }}>({brand.productCount} items)</span>
               </td>
-              <td className="right">{brand.totalLiters != null ? (Number.isInteger(brand.totalLiters) ? brand.totalLiters : brand.totalLiters.toFixed(2)) : '—'}</td>
-              <td className="right">{brand.totalKgs != null ? (Number.isInteger(brand.totalKgs) ? brand.totalKgs : brand.totalKgs.toFixed(2)) : '—'}</td>
-              <td className="right">{Number.isInteger(brand.totalCrates) ? brand.totalCrates : brand.totalCrates.toFixed(2)}</td>
+              <td className="right">{brand.totalLiters != null ? (formatQty(brand.totalLiters)) : '—'}</td>
+              <td className="right">{brand.totalKgs != null ? (formatQty(brand.totalKgs)) : '—'}</td>
+              <td className="right">{formatQty(brand.totalCrates)}</td>
               <td />
               <td className="right">{formatCurrency(brand.totalValue)}</td>
             </tr>,
@@ -46,9 +47,9 @@ export default function PrintTable({
               ...cat.products.map(p => (
                 <tr key={`${brand.brandName}-${cat.name}-${p.productName}`}>
                   <td>{p.productName}</td>
-                  <td className="right">{p.totalQty % 1 === 0 ? p.totalQty : p.totalQty.toFixed(2)}</td>
-                  <td className="right">{p.totalLiters != null ? (Number.isInteger(p.totalLiters) ? p.totalLiters : p.totalLiters.toFixed(2)) : '—'}</td>
-                  <td className="right">{p.totalKgs != null ? (Number.isInteger(p.totalKgs) ? p.totalKgs : p.totalKgs.toFixed(2)) : '—'}</td>
+                  <td className="right">{formatQty(p.totalQty)}</td>
+                  <td className="right">{p.totalLiters != null ? (formatQty(p.totalLiters)) : '—'}</td>
+                  <td className="right">{p.totalKgs != null ? (formatQty(p.totalKgs)) : '—'}</td>
                   <td className="right">{p.totalCrates ?? '—'}</td>
                   <td className="right">{fmtPrice(p.unitPrice)}</td>
                   <td className="right">{formatCurrency(p.totalValue)}</td>
@@ -67,13 +68,13 @@ export default function PrintTable({
               const gl = productSummary.some(b => b.totalLiters != null)
                 ? productSummary.reduce((s, b) => s + (b.totalLiters ?? 0), 0)
                 : null;
-              return gl != null ? (Number.isInteger(gl) ? gl : gl.toFixed(2)) : '—';
+              return gl != null ? (formatQty(gl)) : '—';
             })()}
           </td>
           <td className="right">
-            {grandTotalKgs != null ? (Number.isInteger(grandTotalKgs) ? grandTotalKgs : grandTotalKgs.toFixed(2)) : '—'}
+            {grandTotalKgs != null ? (formatQty(grandTotalKgs)) : '—'}
           </td>
-          <td className="right">{Number.isInteger(grandTotalCrates) ? grandTotalCrates : grandTotalCrates.toFixed(2)}</td>
+          <td className="right">{formatQty(grandTotalCrates)}</td>
           <td />
           <td className="right">{formatCurrency(data.grandTotalReceived)}</td>
         </tr>

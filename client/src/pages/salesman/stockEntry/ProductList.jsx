@@ -6,6 +6,7 @@ import { BrandHeader, CategoryHeader } from './headers';
 import ProductRow from './ProductRow';
 import { formatLitres, formatKg } from './format';
 import { formatCurrency } from '../../../utils/dateUtils';
+import { formatQty } from '../../../utils/format';
 
 export default function ProductList({ dispatchEntry, entryTotals, collapsedBrands, setCollapsedBrands, collapsedCats, setCollapsedCats, handleDecrement, isLocked, inputsRef, handleKeyDown, handleIncrement }) {
   const { loading, products, qty, setQty } = dispatchEntry;
@@ -96,7 +97,7 @@ export default function ProductList({ dispatchEntry, entryTotals, collapsedBrand
               <p className="text-xs text-emerald-400 mt-0.5">
                 {filledCount} product{filledCount !== 1 ? 's' : ''} · {totalUnits} units
                 {grandTotal.crates > 0 && (
-                  <span className="font-bold"> · {Number.isInteger(grandTotal.crates) ? grandTotal.crates : grandTotal.crates.toFixed(2)} Crates</span>
+                  <span className="font-bold"> · {formatQty(grandTotal.crates)} Crates</span>
                 )}
                 {grandTotal.litres > 0 && (
                   <span className="font-bold text-blue-300"> · {formatLitres(grandTotal.litres)}</span>

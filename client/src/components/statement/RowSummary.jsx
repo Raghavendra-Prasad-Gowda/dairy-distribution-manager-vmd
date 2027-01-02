@@ -1,4 +1,4 @@
-import { parseLocalDate, formatCurrency } from '../../utils/dateUtils';
+import { formatCurrency, formatDateShortNoYear } from '../../utils/dateUtils';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 
 const CELL = 'px-4 py-2.5 text-right text-xs tabular-nums whitespace-nowrap';
@@ -18,7 +18,7 @@ export function RowSummary({ row, open, onToggle, bill, routeOnly, showTopUp }) 
       onClick={onToggle}
     >
       <td className="px-4 py-2.5 text-xs text-slate-600 tabular-nums whitespace-nowrap">
-        {parseLocalDate(row.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
+        {formatDateShortNoYear(row.date)}
       </td>
       <td className={`${CELL} text-slate-500`}>{formatCurrency(row.openingBalance)}</td>
       <td className={`${CELL} text-blue-600`}>{formatCurrency(bill)}</td>

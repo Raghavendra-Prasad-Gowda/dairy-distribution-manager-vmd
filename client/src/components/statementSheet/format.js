@@ -1,4 +1,6 @@
+import { formatQty } from '../../utils/format';
+
+/** A dash for a missing figure. */
 export function fmtQty(n) {
-  if (n == null) return '—';
-  return Number.isInteger(n) ? n : n.toFixed(2);
+  return n == null ? '—' : formatQty(n);
 }

@@ -1,4 +1,4 @@
-import { formatCurrency, parseLocalDate } from '../../../utils/dateUtils';
+import { formatCurrency, formatDateWithWeekday } from '../../../utils/dateUtils';
 
 export default function DepositPrintTable({
   data,
@@ -27,7 +27,7 @@ export default function DepositPrintTable({
           </tr>
         )}
         {data.rows.map(row => {
-          const dateStr    = parseLocalDate(row.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', weekday: 'short' });
+          const dateStr    = formatDateWithWeekday(row.date);
           const hasDeposit = row.dailyDeposit > 0;
 
           if (!hasDeposit) {

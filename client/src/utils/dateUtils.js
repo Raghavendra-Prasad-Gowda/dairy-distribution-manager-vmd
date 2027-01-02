@@ -129,6 +129,23 @@ export function formatDateShortNoYear(dateStr) {
 }
 
 /**
+ * "05 Apr 2026" — the day is always two digits, as in the table columns. Accepts YYYY-MM-DD or ISO.
+ * @param {string} dateStr
+ */
+export function formatDayMonthYear(dateStr) {
+  return `${formatDateShortNoYear(dateStr)} ${parseLocalDate(dateStr).getFullYear()}`;
+}
+
+/**
+ * "Tue, 05 Apr". Accepts YYYY-MM-DD or ISO.
+ * @param {string} dateStr
+ */
+export function formatDateWithWeekday(dateStr) {
+  const weekday = parseLocalDate(dateStr).toLocaleDateString('en-IN', { weekday: 'short' });
+  return `${weekday}, ${formatDateShortNoYear(dateStr)}`;
+}
+
+/**
  * Formats as "₹1,23,456.00" in Indian locale
  * @param {number | string | null | undefined} amount
  */

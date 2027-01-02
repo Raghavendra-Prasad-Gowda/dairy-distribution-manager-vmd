@@ -1,4 +1,4 @@
-import { formatCurrency } from '../../../utils/dateUtils';
+import { formatCurrency, formatDateShortNoYear } from '../../../utils/dateUtils';
 import { numberToWords } from '../../../utils/numberToWords';
 import { MODE_COLORS } from './format';
 import { Pencil, Trash2 } from 'lucide-react';
@@ -26,7 +26,7 @@ export default function HistoryTable({
           {history.pagedPayments.map((p) => (
             <tr key={p.id} className="hover:bg-slate-50/80 transition-colors">
               <td className="px-4 py-3 text-xs font-semibold text-slate-600 tabular-nums whitespace-nowrap" style={{ verticalAlign: 'top' }}>
-                {new Date(p.paymentDate?.slice(0, 10) + 'T00:00:00').toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
+                {formatDateShortNoYear(p.paymentDate)}
               </td>
               <td className="px-4 py-3 text-right text-sm font-bold text-emerald-700 tabular-nums whitespace-nowrap" style={{ verticalAlign: 'top' }}>
                 {formatCurrency(p.amount)}

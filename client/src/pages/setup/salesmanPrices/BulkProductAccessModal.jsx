@@ -2,6 +2,7 @@ import { Package, X } from 'lucide-react';
 import { TumblerSpinner } from '../../../components/ui/BrandedLoader';
 import SalesmenPicker from './bulkAccess/SalesmenPicker';
 import ProductsPicker from './bulkAccess/ProductsPicker';
+import { compareByLayout } from '../../../utils/productLayout';
 
 /**
  * Bulk enable/disable products modal — flips the per-salesperson access
@@ -26,11 +27,7 @@ export default function BulkProductAccessModal({
   // Filter to only show products from the selected brand
   const brandProducts = globalProducts.filter(p => p.brandId === activeBrandId);
   const filteredProducts = (q ? brandProducts.filter(p => p.productName.toLowerCase().includes(q)) : brandProducts)
-    .sort((a, b) =>
-      (a.categoryDisplayOrder ?? 999) - (b.categoryDisplayOrder ?? 999) ||
-      (a.displayOrder ?? 999) - (b.displayOrder ?? 999) ||
-      a.productName.localeCompare(b.productName)
-    );
+    .sort(compareByLayout);
 
   // "Select All" only ever touches the products listed, so nothing hidden gets changed.
   const listedIds = filteredProducts.map(p => p.productId);

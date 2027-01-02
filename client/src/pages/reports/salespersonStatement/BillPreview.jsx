@@ -3,7 +3,7 @@ import { Receipt } from 'lucide-react';
 import BrandedLoader from '../../../components/ui/BrandedLoader';
 import React from 'react';
 import { getBrandColors } from '../../../utils/constants';
-import { formatBillQty, formatBillRate } from './format';
+import { formatBillQty, formatBillRate } from '../../../utils/billDisplay';
 import { formatCurrency } from '../../../utils/dateUtils';
 
 export default function BillPreview({

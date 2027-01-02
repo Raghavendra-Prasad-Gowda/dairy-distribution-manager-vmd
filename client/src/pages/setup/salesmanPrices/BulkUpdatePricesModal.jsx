@@ -4,6 +4,7 @@ import PriceRows from './bulkPrices/PriceRows';
 import EffectiveFrom from './bulkPrices/EffectiveFrom';
 import SalesmenPicker from './bulkPrices/SalesmenPicker';
 import BulkActions from './bulkPrices/BulkActions';
+import { compareByLayout } from '../../../utils/productLayout';
 
 /**
  * Bulk update prices modal — applies the same selling price to a chosen
@@ -40,11 +41,7 @@ export default function BulkUpdatePricesModal({
       const added = bulkUpdateForm.productPrices.some(pp => String(pp.productId) === String(p.productId));
       return !added && (!productSearchQ || p.productName.toLowerCase().includes(productSearchQ) || (p.category?.toLowerCase().includes(productSearchQ)));
     })
-    .sort((a, b) =>
-      (a.categoryDisplayOrder ?? 999) - (b.categoryDisplayOrder ?? 999) ||
-      (a.displayOrder ?? 999) - (b.displayOrder ?? 999) ||
-      a.productName.localeCompare(b.productName)
-    );
+    .sort(compareByLayout);
 
   const salesmenSearchQ = bulkUpdateSalesmenSearch.toLowerCase();
   const filteredSalesmen = salespeople.filter(sp =>

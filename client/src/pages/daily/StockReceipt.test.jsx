@@ -33,7 +33,8 @@ vi.mock('../../context/AuthContext', () => ({
   useAuth: () => ({ user: { role: mockRole } }),
 }));
 
-vi.mock('../../utils/dateUtils', () => ({
+vi.mock('../../utils/dateUtils', async () => ({
+  ...(await vi.importActual('../../utils/dateUtils')),
   getIndiaDate:   () => '2026-05-03',
   getNextDate:    (d) => new Date(Date.parse(d) + 86400000).toISOString().slice(0, 10),
   formatCurrency: (v) => `₹${Number(v).toFixed(2)}`,

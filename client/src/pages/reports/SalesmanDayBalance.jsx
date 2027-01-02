@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { AlertCircle, Wallet, Search, X } from 'lucide-react';
 import BrandedLoader from '../../components/ui/BrandedLoader';
 import DateSelector from '../../components/DateSelector';
-import { getIndiaDate } from '../../utils/dateUtils';
+import { getIndiaDate, formatDateShortNoYear } from '../../utils/dateUtils';
 import { useApiResource } from '../../hooks/useApiResource';
 import DayBalanceTable from './dayBalance/DayBalanceTable';
 import PageHeader from '../../components/PageHeader';
@@ -104,7 +104,7 @@ export default function SalesmanDayBalance() {
   const isToday  = date === getIndiaDate();
   const dayLabel = isToday
     ? 'Today'
-    : new Date(date + 'T00:00:00').toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+    : formatDateShortNoYear(date);
   const billHeader        = `${dayLabel}'s Bill`;
   const billBalanceHeader = `${dayLabel} Bill + Outstanding Balance`;
   const paidHeader        = `${dayLabel} Paid`;

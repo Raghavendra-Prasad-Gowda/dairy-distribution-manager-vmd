@@ -1,5 +1,6 @@
 import { PRODUCT_COL_MIN_WIDTH } from '../../../utils/constants';
 import { formatCurrency } from '../../../utils/dateUtils';
+import { formatQty } from '../../../utils/format';
 
 export default function SummaryFooter({
   grandHasCrates,
@@ -21,7 +22,7 @@ export default function SummaryFooter({
         <td className="bg-slate-800 border-r border-slate-600" />
         <td className="px-3 py-3 text-center text-xs font-bold text-white tabular-nums border-r border-slate-600">
           {grandHasCrates
-            ? (Number.isInteger(grandTotalCrates) ? grandTotalCrates : grandTotalCrates.toFixed(2))
+            ? (formatQty(grandTotalCrates))
             : <span className="text-slate-500">—</span>}
         </td>
         <td className="px-3 py-3 text-center text-xs font-bold text-white tabular-nums border-r border-slate-600">
@@ -29,12 +30,12 @@ export default function SummaryFooter({
         </td>
         <td className="px-3 py-3 text-center text-xs font-bold text-white tabular-nums border-r border-slate-600">
           {grandTotalLiters != null
-            ? (Number.isInteger(grandTotalLiters) ? grandTotalLiters : grandTotalLiters.toFixed(2))
+            ? (formatQty(grandTotalLiters))
             : <span className="text-slate-500">—</span>}
         </td>
         <td className="px-3 py-3 text-center text-xs font-bold text-white tabular-nums border-r border-slate-600">
           {grandHasKgs && grandTotalKgs != null
-            ? (Number.isInteger(grandTotalKgs) ? grandTotalKgs : grandTotalKgs.toFixed(2))
+            ? (formatQty(grandTotalKgs))
             : <span className="text-slate-500">—</span>}
         </td>
         <td className="px-3 py-3 text-center text-slate-500 border-r border-slate-600">—</td>

@@ -2,17 +2,7 @@ import React, { useMemo } from 'react';
 import { PackageOpen } from 'lucide-react';
 import Modal from '../../components/ui/Modal';
 import { formatCurrency, formatDateShort } from '../../utils/dateUtils';
-
-// Quantities are Decimals server-side, so a fractional value is possible even
-// though receipts are normally whole units — show 2dp only when it isn't whole,
-// the same convention the crate figures on Stock Balance use.
-function formatQty(n) {
-  return Number.isInteger(n) ? String(n) : n.toFixed(2);
-}
-
-function formatCrates(crates) {
-  return Number.isInteger(crates) ? String(crates) : crates.toFixed(2);
-}
+import { formatQty } from '../../utils/format';
 
 /**
  * Groups an already-sorted item list into consecutive category runs.
@@ -70,7 +60,7 @@ function ProductRow({ item, tone }) {
         <span className={`ml-0.5 rounded border px-1.5 py-0.5 font-bold ${leftCls}`}>
           {tone === 'over' ? 'Extra' : 'Left'} {formatQty(leftUnits)}
         </span>
-        {crates ? <span className="text-slate-400">{formatCrates(crates)} crates</span> : null}
+        {crates ? <span className="text-slate-400">{formatQty(crates)} crates</span> : null}
       </div>
     </div>
   );

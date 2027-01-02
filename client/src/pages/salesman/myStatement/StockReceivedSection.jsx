@@ -1,6 +1,7 @@
 import { Package } from 'lucide-react';
 import { formatCurrency } from '../../../utils/dateUtils';
-import { formatCrates, formatLitres } from './format';
+import { formatLitres } from './format';
+import { formatQty } from '../../../utils/format';
 
 export default function StockReceivedSection({
   row,
@@ -25,7 +26,7 @@ export default function StockReceivedSection({
                 <div className="flex items-center gap-1.5">
                   {group.crates > 0 && (
                     <span className="text-[10px] font-semibold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full tabular-nums">
-                      {formatCrates(group.crates)} crates
+                      {formatQty(group.crates)} crates
                     </span>
                   )}
                   {group.litres > 0 && (
@@ -51,7 +52,7 @@ export default function StockReceivedSection({
                       <div className="flex items-center gap-1 mt-1">
                         {item.crates > 0 && (
                           <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-full tabular-nums">
-                            {formatCrates(item.crates)} crates
+                            {formatQty(item.crates)} crates
                           </span>
                         )}
                         {item.litres > 0 && (
@@ -75,7 +76,7 @@ export default function StockReceivedSection({
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-auto">Total</span>
             {rowTotals.crates > 0 && (
               <span className="text-[10px] font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full tabular-nums">
-                {formatCrates(rowTotals.crates)} crates
+                {formatQty(rowTotals.crates)} crates
               </span>
             )}
             {rowTotals.litres > 0 && (

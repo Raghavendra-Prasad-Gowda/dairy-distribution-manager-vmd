@@ -1,8 +1,7 @@
 import { Fragment } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import { formatCurrency, parseLocalDate } from '../../../utils/dateUtils';
+import { formatCurrency, formatDateWithWeekday } from '../../../utils/dateUtils';
 
-const dayLabel = (date) => parseLocalDate(date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', weekday: 'short' });
 
 // A manually loaded top-up has no product, quantity or volume: just an amount and who added it.
 function TopUpRow({ it, isSuperAdmin, setDeleteTopUpTarget }) {
@@ -66,7 +65,7 @@ function ItemRow({ it }) {
 }
 
 function SummaryRow({ row, isCollapsed, toggleRow }) {
-  const dateStr = dayLabel(row.date);
+  const dateStr = formatDateWithWeekday(row.date);
   return (
     <tr
       className="border-b border-slate-100 cursor-pointer hover:bg-emerald-50/30 transition-colors"
@@ -110,7 +109,7 @@ function groupByCategory(items) {
 
 export default function DepositDay({ row, isCollapsed, toggleRow, isSuperAdmin, setDeleteTopUpTarget }) {
   if (!(row.dailyDeposit > 0)) {
-    const dateStr = dayLabel(row.date);
+    const dateStr = formatDateWithWeekday(row.date);
     return (
       <tr className="border-b border-slate-100">
         <td className="px-3 py-2.5 border-r border-slate-100">

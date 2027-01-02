@@ -66,6 +66,11 @@ state and requests into `use*.js` hooks, calculations into plain `.js` files and
 in the page's sibling folder. Printed reports share `components/print/` (`PrintFrame`, `useAutoPrint`), page title bars use
 `components/PageHeader`, and the two account statements share `components/statement/`.
 
+### Shared formats and order
+Do not call `toLocale…String`/`toFixed` for a format that already exists: rupee totals and dates come from
+`utils/dateUtils`, quantities and unit rates from `utils/format`, and product or category-group order from
+`utils/productLayout`.
+
 ## All API Calls via Axios Instance
 - Import from `src/api/axios.js` — never construct raw `fetch` or `axios.create()` inline.
 - The instance has `baseURL` (`VITE_API_BASE_URL`), `timeout: 60000` (Render cold start), auth-header injection,

@@ -2,6 +2,7 @@ import { PRODUCT_COL_MIN_WIDTH } from '../../../utils/constants';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { fmtPrice } from './format';
 import { formatCurrency } from '../../../utils/dateUtils';
+import { formatQty } from '../../../utils/format';
 
 export default function ProductRow({
   multiRoute,
@@ -43,12 +44,12 @@ export default function ProductRow({
       <td className="px-3 py-2.5 text-center font-bold text-slate-700 tabular-nums">{p.totalQty}</td>
       <td className="px-3 py-2.5 text-center font-bold text-slate-700 tabular-nums">
         {p.totalLiters != null
-          ? (Number.isInteger(p.totalLiters) ? p.totalLiters : p.totalLiters.toFixed(2))
+          ? (formatQty(p.totalLiters))
           : <span className="text-slate-300">—</span>}
       </td>
       <td className="px-3 py-2.5 text-center font-bold text-slate-700 tabular-nums">
         {p.totalKgs != null
-          ? (Number.isInteger(p.totalKgs) ? p.totalKgs : p.totalKgs.toFixed(2))
+          ? (formatQty(p.totalKgs))
           : <span className="text-slate-300">—</span>}
       </td>
       <td className="px-3 py-2.5 text-center text-slate-500 tabular-nums">{fmtPrice(p.unitPrice)}</td>

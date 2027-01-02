@@ -1,4 +1,5 @@
 import { X } from 'lucide-react';
+import { formatCurrency } from '../../../../utils/dateUtils';
 
 export default function PriceRows({
   bulkUpdateForm,
@@ -33,10 +34,10 @@ export default function PriceRows({
                       {p.category && <div className="text-xs text-slate-500">{p.category}</div>}
                     </td>
                     <td className="px-3 py-2.5 text-right text-slate-600 tabular-nums text-xs whitespace-nowrap">
-                      ₹{Number(p.dairyCostPrice).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      {formatCurrency(p.dairyCostPrice)}
                     </td>
                     <td className="px-3 py-2.5 text-right text-slate-600 tabular-nums text-xs whitespace-nowrap">
-                      ₹{Number(p.dairySellingPrice).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      {formatCurrency(p.dairySellingPrice)}
                     </td>
                     <td className="px-3 py-2.5 min-w-fit">
                       <div className="relative">

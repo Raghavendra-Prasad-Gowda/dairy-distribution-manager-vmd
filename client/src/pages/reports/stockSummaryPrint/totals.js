@@ -1,4 +1,4 @@
-import { fmtCrates } from './format';
+import { fmtCrates } from '../stockSummary/format';
 
 // Product details come from the first receipt that has them.
 const PRODUCT_DETAILS = { upc: 'unitsPerContainer', containerType: 'containerType', unitSize: 'unitSize', unitSizeGrams: 'unitSizeGrams', costPrice: 'costPrice' };

@@ -27,7 +27,8 @@ vi.mock('../../api/axios', () => ({
   default: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }));
 
-vi.mock('../../utils/dateUtils', () => ({
+vi.mock('../../utils/dateUtils', async () => ({
+  ...(await vi.importActual('../../utils/dateUtils')),
   getIndiaDate:    () => '2026-07-31',
   formatDateShort: (d) => (d ? new Date(d).toLocaleDateString('en-IN') : ''),
   formatCurrency:  (v) => `₹${Number(v).toFixed(2)}`,

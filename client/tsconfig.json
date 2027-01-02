@@ -14,6 +14,8 @@
   "include": [
     "src/utils/dateUtils.js",
     "src/utils/deposit.js",
+    "src/utils/format.js",
+    "src/utils/productLayout.js",
     "src/utils/numberToWords.js",
     "src/utils/salespersonProductStatement.js",
     "src/utils/constants.js"

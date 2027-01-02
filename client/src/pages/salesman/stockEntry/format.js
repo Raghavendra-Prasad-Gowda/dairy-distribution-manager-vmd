@@ -1,4 +1,5 @@
 import api from '../../../api/axios';
+import { formatContainers } from '../../../utils/format';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 export 
@@ -7,7 +8,7 @@ function calcContainerDisplay(units, containerType, unitsPerContainer) {
   const count = parseFloat(units) / unitsPerContainer;
   if (count <= 0) return null;
   const label = containerType.charAt(0).toUpperCase() + containerType.slice(1);
-  return `${Number.isInteger(count) ? count : count.toFixed(2)} ${label}${count !== 1 ? 's' : ''}`;
+  return formatContainers(count, label);
 }
 
 export function unitLabel(p) {

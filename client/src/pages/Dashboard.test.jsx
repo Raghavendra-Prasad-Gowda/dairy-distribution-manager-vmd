@@ -23,7 +23,8 @@ vi.mock('../context/NotificationContext', () => ({
   useNotification: () => ({ notify }),
 }));
 
-vi.mock('../utils/dateUtils', () => ({
+vi.mock('../utils/dateUtils', async () => ({
+  ...(await vi.importActual('../utils/dateUtils')),
   getIndiaDate:   () => '2026-08-09',
   formatCurrency: (v) => `₹${Number(v).toFixed(2)}`,
 }));

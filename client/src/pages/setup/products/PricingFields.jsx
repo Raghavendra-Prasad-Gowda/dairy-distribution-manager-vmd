@@ -1,4 +1,4 @@
-import { getIndiaDate } from '../../../utils/dateUtils';
+import { getIndiaDate, formatDateShort } from '../../../utils/dateUtils';
 
 export default function PricingFields({
   form,
@@ -48,7 +48,7 @@ export default function PricingFields({
       />
       {form.effectiveFrom && form.effectiveFrom > getIndiaDate() && (
         <p className="text-[10px] text-amber-700 font-semibold mt-1.5">
-          Scheduled — kicks in on {new Date(form.effectiveFrom + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}. Stock receipts before then keep the current price.
+          Scheduled — kicks in on {formatDateShort(form.effectiveFrom)}. Stock receipts before then keep the current price.
         </p>
       )}
     </div>

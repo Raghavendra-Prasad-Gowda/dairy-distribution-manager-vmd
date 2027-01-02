@@ -1,7 +1,7 @@
 import React from 'react';
 import { formatDateShort } from '../utils/dateUtils';
 import { numberToWords } from '../utils/numberToWords';
-import { DAIRY, formatAmount, formatRate, formatQty } from '../utils/billDisplay';
+import { DAIRY, formatAmount, formatBillRate, formatBillQty } from '../utils/billDisplay';
 
 /**
  * The bill pad layout itself — masthead, Bill No/PO/M-s fields, the
@@ -116,8 +116,8 @@ export default function BillSheet({ bill }) {
               {brand.products.map((product) => (
                 <tr key={product.productName} className="product-row">
                   <td className="desc">{product.productName}</td>
-                  <td className="num">{formatQty(product)}</td>
-                  <td className="num">{formatRate(product)}</td>
+                  <td className="num">{formatBillQty(product)}</td>
+                  <td className="num">{formatBillRate(product)}</td>
                   <td className="num">{formatAmount(product.amount)}</td>
                 </tr>
               ))}

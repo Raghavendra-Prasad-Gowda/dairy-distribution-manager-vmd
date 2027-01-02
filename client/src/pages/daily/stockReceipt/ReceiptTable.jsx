@@ -1,6 +1,7 @@
 import BrandedLoader from '../../../components/ui/BrandedLoader';
 import CategoryRows from './CategoryRows';
 import { formatCurrency } from '../../../utils/dateUtils';
+import { formatQty } from '../../../utils/format';
 
 export default function ReceiptTable({ routeQuantities, stockTotals, stockLock, stockEntries, rowNavigation, activeRoute, COL_COUNT, setCollapsedCategories, activeColor, collapsedCategories }) {
 
@@ -73,7 +74,7 @@ export default function ReceiptTable({ routeQuantities, stockTotals, stockLock, 
               <td className="bg-emerald-800 px-4 py-3 text-center text-xs text-emerald-400 border-r border-emerald-700" />
               <td className="bg-emerald-800 px-4 py-3 text-center border-r border-emerald-700">
                 <span className="text-xs font-bold text-white tabular-nums">
-                  {displayTotalCrates > 0 ? `${Number.isInteger(displayTotalCrates) ? displayTotalCrates : displayTotalCrates.toFixed(2)} ${crateLabel}` : '—'}
+                  {displayTotalCrates > 0 ? `${formatQty(displayTotalCrates)} ${crateLabel}` : '—'}
                 </span>
               </td>
               <td className="bg-emerald-800 px-4 py-3 text-center">

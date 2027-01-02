@@ -1,4 +1,4 @@
-import { formatCrates } from './format';
+import { formatQty } from '../../../utils/format';
 
 export default function BalanceRows({
   spRows,
@@ -38,7 +38,7 @@ export default function BalanceRows({
             className="px-2 py-2 text-center text-sm tabular-nums font-bold text-violet-700 border-b border-slate-100 bg-violet-50/40"
             style={{ minWidth: 60 }}
           >
-            {row.crates > 0 ? formatCrates(row.crates) : <span className="text-violet-200">—</span>}
+            {row.crates > 0 ? formatQty(row.crates) : <span className="text-violet-200">—</span>}
           </td>
         </tr>
       ))}

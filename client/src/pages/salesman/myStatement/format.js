@@ -16,8 +16,3 @@ export function formatLitres(litres) {
   return `${litres.toLocaleString('en-IN', { maximumFractionDigits: 1 })} L`;
 }
 
-// Whole crate counts render plain; a partial crate shows to 2 decimal places
-// — the salesman-facing precision level, same as Stock Entry's own display.
-export function formatCrates(crates) {
-  return Number.isInteger(crates) ? String(crates) : crates.toFixed(2);
-}

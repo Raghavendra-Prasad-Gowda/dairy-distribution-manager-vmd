@@ -37,7 +37,8 @@ vi.mock('../../api/axios', () => ({
   default: { get: vi.fn(), post: vi.fn(), delete: vi.fn() },
 }));
 
-vi.mock('../../utils/dateUtils', () => ({
+vi.mock('../../utils/dateUtils', async () => ({
+  ...(await vi.importActual('../../utils/dateUtils')),
   getIndiaDate:       () => '2026-07-09',
   parseLocalDate:     (d) => new Date(`${String(d).slice(0, 10)}T00:00:00`),
   getFirstDayOfMonth: () => '2026-07-01',

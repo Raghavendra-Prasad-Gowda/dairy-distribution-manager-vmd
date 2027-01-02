@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { ITEMS_PER_PAGE } from './constants';
+import { compareByLayout } from '../../../utils/productLayout';
 
 export default function useProductPaging({
   isGlobal,
@@ -26,11 +27,7 @@ export default function useProductPaging({
       : brandItems;
 
     // Sort by layout display order (category order → product order → name)
-    const sorted = [...filtered].sort((a, b) =>
-      (a.categoryDisplayOrder ?? 999) - (b.categoryDisplayOrder ?? 999) ||
-      (a.displayOrder ?? 999) - (b.displayOrder ?? 999) ||
-      a.productName.localeCompare(b.productName)
-    );
+    const sorted = [...filtered].sort(compareByLayout);
 
     const grouped = sorted.reduce((acc, p) => {
       const key = p.category || 'Uncategorised';

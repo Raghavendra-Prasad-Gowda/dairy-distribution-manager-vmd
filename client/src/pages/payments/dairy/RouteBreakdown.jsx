@@ -1,6 +1,6 @@
 import { ListOrdered } from 'lucide-react';
 import { ROUTE_COLORS } from './format';
-import { formatCurrency } from '../../../utils/dateUtils';
+import { formatCurrency, formatDayMonthYear } from '../../../utils/dateUtils';
 
 export default function RouteBreakdown({
   breakdown,
@@ -18,7 +18,7 @@ export default function RouteBreakdown({
           <div className="flex items-center gap-2 px-4 py-3 border-b border-slate-100">
             <ListOrdered size={14} className="text-emerald-600" />
             <span className="text-sm font-semibold text-slate-700">
-              Route Breakdown — {new Date(today + 'T00:00:00').toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+              Route Breakdown — {formatDayMonthYear(today)}
             </span>
           </div>
           <div className="px-4 py-3">

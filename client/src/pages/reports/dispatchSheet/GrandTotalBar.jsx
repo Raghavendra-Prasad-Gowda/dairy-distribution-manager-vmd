@@ -1,5 +1,5 @@
-import { formatCrates } from './format';
 import { formatCurrency } from '../../../utils/dateUtils';
+import { formatQty } from '../../../utils/format';
 
 export default function GrandTotalBar({
   selectedRow,
@@ -12,7 +12,7 @@ export default function GrandTotalBar({
         <p className="text-xs text-slate-500 mt-0.5 truncate">
           {selectedRow.salespersonName}
           {tableTotals.qty > 0 && <span className="font-semibold text-emerald-600"> · {tableTotals.qty} units</span>}
-          {tableTotals.crates > 0 && <span className="font-semibold text-amber-600"> · {formatCrates(tableTotals.crates)} crates</span>}
+          {tableTotals.crates > 0 && <span className="font-semibold text-amber-600"> · {formatQty(tableTotals.crates)} crates</span>}
         </p>
       </div>
       <p className="text-lg font-extrabold text-emerald-700 tabular-nums flex-shrink-0">

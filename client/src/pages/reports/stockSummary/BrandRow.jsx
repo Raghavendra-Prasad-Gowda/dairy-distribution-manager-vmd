@@ -1,5 +1,6 @@
 import { PRODUCT_COL_MIN_WIDTH } from '../../../utils/constants';
 import { formatCurrency } from '../../../utils/dateUtils';
+import { formatQty } from '../../../utils/format';
 
 export default function BrandRow({
   colors,
@@ -21,18 +22,18 @@ export default function BrandRow({
       <td className={`${brandCell} z-[5]`} />
       <td className={`${brandCell} z-[5] px-3 py-2 text-center text-xs font-bold text-slate-200 tabular-nums`}>
         {brand.hasCrates
-          ? (Number.isInteger(brand.totalCrates) ? brand.totalCrates : brand.totalCrates.toFixed(2))
+          ? (formatQty(brand.totalCrates))
           : <span className="text-slate-500">—</span>}
       </td>
       <td className={`${brandCell} z-[5] px-3 py-2 text-center text-xs font-bold text-slate-200 tabular-nums`}>{brand.totalQty}</td>
       <td className={`${brandCell} z-[5] px-3 py-2 text-center text-xs font-bold text-slate-200 tabular-nums`}>
         {brand.totalLiters != null
-          ? (Number.isInteger(brand.totalLiters) ? brand.totalLiters : brand.totalLiters.toFixed(2))
+          ? (formatQty(brand.totalLiters))
           : <span className="text-slate-500">—</span>}
       </td>
       <td className={`${brandCell} z-[5] px-3 py-2 text-center text-xs font-bold text-slate-200 tabular-nums`}>
         {brand.totalKgs != null
-          ? (Number.isInteger(brand.totalKgs) ? brand.totalKgs : brand.totalKgs.toFixed(2))
+          ? (formatQty(brand.totalKgs))
           : <span className="text-slate-500">—</span>}
       </td>
       <td className={`${brandCell} z-[5] px-3 py-2 text-center text-xs text-slate-500`}>—</td>

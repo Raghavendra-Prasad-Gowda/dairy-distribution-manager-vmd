@@ -1,6 +1,7 @@
 import { ChevronRight, ChevronDown } from 'lucide-react';
 import { formatCurrency } from '../../../utils/dateUtils';
 import { formatLitres, formatKg } from './format';
+import { formatQty, formatContainers } from '../../../utils/format';
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 export 
@@ -38,7 +39,7 @@ function BrandHeader({ brand, collapsed, totalValue, totalCrates, crateLabel, to
           <p className="text-[11px] tabular-nums leading-tight">
             {totalCrates > 0 && (
               <span className="font-bold text-emerald-300">
-                {Number.isInteger(totalCrates) ? totalCrates : totalCrates.toFixed(2)} {crateLabel}{totalCrates !== 1 ? 's' : ''}
+                {formatQty(totalCrates)} {crateLabel}{totalCrates !== 1 ? 's' : ''}
               </span>
             )}
             {totalCrates > 0 && totalUnits > 0 && <span className="text-emerald-300"> · </span>}
@@ -52,7 +53,7 @@ function BrandHeader({ brand, collapsed, totalValue, totalCrates, crateLabel, to
 
 export function CategoryHeader({ name, collapsed, totalUnits, totalAmount, totalCrates = 0, crateLabel = 'Crate', onClick }) {
   const cratesLabel = totalCrates > 0
-    ? `${Number.isInteger(totalCrates) ? totalCrates : totalCrates.toFixed(2)} ${crateLabel}${totalCrates !== 1 ? 's' : ''}`
+    ? formatContainers(totalCrates, crateLabel)
     : null;
 
   return (

@@ -1,5 +1,6 @@
 import { Box, Droplet } from 'lucide-react';
-import { formatCrates, formatLitres } from './format';
+import { formatLitres } from './format';
+import { formatQty } from '../../../utils/format';
 
 export default function VolumeCards({
   rows,
@@ -14,7 +15,7 @@ export default function VolumeCards({
             <Box size={11} /> Total Crates
           </p>
           <p className="text-sm font-bold text-amber-700 tabular-nums leading-tight">
-            {formatCrates(totalCrates)}
+            {formatQty(totalCrates)}
           </p>
         </div>
         <div className="bg-sky-50 border-2 border-sky-200 rounded-2xl shadow-sm p-3 text-center">

@@ -1,4 +1,5 @@
 import { useRef, useMemo } from 'react';
+import { sortCategoryGroups } from '../../../utils/productLayout';
 
 export default function useRowNavigation({ search, products, categories, setCollapsedCategories }) {
   const inputRefs = useRef({});
@@ -15,12 +16,7 @@ export default function useRowNavigation({ search, products, categories, setColl
       acc[key].push(p);
       return acc;
     }, {});
-    const catOrderMap = Object.fromEntries(categories.map(c => [c.name, c.displayOrder]));
-    return Object.entries(grouped).sort(([a], [b]) => {
-      const oa = catOrderMap[a] ?? 9999;
-      const ob = catOrderMap[b] ?? 9999;
-      return oa !== ob ? oa - ob : a.localeCompare(b);
-    });
+    return sortCategoryGroups(grouped, categories);
   }, [products, categories, search]);
   const allFiltered = useMemo(() => groupedData.flatMap(([, items]) => items), [groupedData]);
 

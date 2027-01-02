@@ -1,6 +1,7 @@
 import { TrendingUp } from 'lucide-react';
 import { formatCurrency } from '../../../utils/dateUtils';
 import { Fragment } from 'react';
+import { formatQty } from '../../../utils/format';
 
 export default function BalanceCard({
   balance,
@@ -49,7 +50,7 @@ export default function BalanceCard({
                   <p className="text-sm font-bold text-amber-900 tabular-nums">{formatCurrency(b.value)}</p>
                   {b.crates > 0 && (
                     <p className="text-xs font-bold text-amber-800 tabular-nums">
-                      {Number.isInteger(b.crates) ? b.crates : b.crates.toFixed(2)} {b.crateLabel}{b.crates !== 1 ? 's' : ''}
+                      {formatQty(b.crates)} {b.crateLabel}{b.crates !== 1 ? 's' : ''}
                     </p>
                   )}
                 </div>
@@ -64,7 +65,7 @@ export default function BalanceCard({
                 <p className="text-sm font-bold text-amber-900 tabular-nums">{formatCurrency(grandTotal.value)}</p>
                 {grandTotal.crates > 0 && (
                   <p className="text-xs font-bold text-amber-800 tabular-nums">
-                    ({Number.isInteger(grandTotal.crates) ? grandTotal.crates : grandTotal.crates.toFixed(2)} Crates)
+                    ({formatQty(grandTotal.crates)} Crates)
                   </p>
                 )}
               </div>

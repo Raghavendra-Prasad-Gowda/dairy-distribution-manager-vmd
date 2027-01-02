@@ -1,4 +1,5 @@
 import { Clock, X } from 'lucide-react';
+import { formatDayMonthYear, formatCurrency } from '../../../utils/dateUtils';
 
 /**
  * Price schedule modal — shows the current and any upcoming (scheduled)
@@ -32,10 +33,10 @@ export default function PriceHistoryModal({ show, editingPrice, onClose }) {
                 <span className="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-1 rounded font-semibold">Active</span>
               </div>
               <p className="text-2xl font-bold text-emerald-900 tabular-nums">
-                ₹{Number(editingPrice.currentPrice).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                {formatCurrency(editingPrice.currentPrice)}
               </p>
               {editingPrice.currentEffective && (
-                <p className="text-xs text-emerald-600 mt-2">since {new Date(editingPrice.currentEffective + 'T00:00:00').toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
+                <p className="text-xs text-emerald-600 mt-2">since {formatDayMonthYear(editingPrice.currentEffective)}</p>
               )}
             </div>
           )}
@@ -48,10 +49,10 @@ export default function PriceHistoryModal({ show, editingPrice, onClose }) {
                 <span className="text-[10px] bg-amber-100 text-amber-700 px-2 py-1 rounded font-semibold">Scheduled</span>
               </div>
               <p className="text-2xl font-bold text-amber-900 tabular-nums">
-                ₹{Number(editingPrice.upcomingPrice).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                {formatCurrency(editingPrice.upcomingPrice)}
               </p>
               {editingPrice.upcomingEffective && (
-                <p className="text-xs text-amber-600 mt-2">from {new Date(editingPrice.upcomingEffective + 'T00:00:00').toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
+                <p className="text-xs text-amber-600 mt-2">from {formatDayMonthYear(editingPrice.upcomingEffective)}</p>
               )}
             </div>
           )}

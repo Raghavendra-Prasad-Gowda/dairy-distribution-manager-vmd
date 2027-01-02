@@ -12,6 +12,8 @@ import {
   parseLocalDate,
   getIndiaDateTimeStr,
   formatCurrency,
+  formatDayMonthYear,
+  formatDateWithWeekday,
 } from './dateUtils';
 
 describe('dateUtils', () => {
@@ -127,5 +129,12 @@ describe('dateUtils', () => {
       expect(formatCurrency(null)).toBe('₹0.00');
       expect(formatCurrency(undefined)).toBe('₹0.00');
     });
+  });
+});
+
+describe('table date formats', () => {
+  it('keeps the day two digits and spells September "Sep"', () => {
+    expect(formatDayMonthYear('2026-09-05T00:00:00.000Z')).toBe('05 Sep 2026');
+    expect(formatDateWithWeekday('2026-09-05')).toBe('Sat, 05 Sep');
   });
 });
