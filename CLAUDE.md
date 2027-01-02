@@ -69,6 +69,7 @@ dairy-distribution-manager-vmd/
 │   │   ├── balanceService.js          # Cascading balance recalculation (serializable tx)
 │   │   ├── paymentLedger.js           # Shared dairy/salesperson payment cascade + bulk validation
 │   │   ├── accountantLock.js, paymentLock.js  # accountant's per date locks
+│   │   ├── salespersonStatement.js    # Statement rows for the admin report and the salesman's own
 │   │   ├── dailyTotals.js             # Logs today's totals from the database for the Grafana dashboard
 │   │   ├── depositRules.js            # qualifiesForDeposit, calculateLineDeposit
 │   │   ├── dispatchDayFinalization.js # isDayFinalizedForDispatcher (past days auto-finalized)
@@ -537,8 +538,9 @@ const sortedGroups = Object.entries(grouped).sort(([a], [b]) => {
 **API responses that serve the Exception Manager** (SalesmanPricesSetup) must include `categoryDisplayOrder` so the client can sort. See `salespersonProducts.controller.js` for the reference implementation.
 
 **Checklist — every place products are shown sorted:**
-- `controllers/reports/` — `dailyDispatch`, `salespersonStatement`, `stockSummary`, `profitLoss`
-- `salespersonProducts.controller.js` — `getProducts`; `salespersonPrices.controller.js`; `salespersonStatement.controller.js`
+- `controllers/reports/` — `dailyDispatch`, `stockSummary`, `profitLoss`
+- `services/salespersonStatement.js` — both salesperson statements (admin report and the salesman's own)
+- `salespersonProducts.controller.js` — `getProducts`; `salespersonPrices.controller.js`
 - `products.controller.js`, `bills.controller.js` (bill lines, via `utils/billFormat.js`)
 - `setup/products/useProductList.js` — `filteredGrouped` useMemo (ProductsSetup)
 - Any new feature that renders a product list

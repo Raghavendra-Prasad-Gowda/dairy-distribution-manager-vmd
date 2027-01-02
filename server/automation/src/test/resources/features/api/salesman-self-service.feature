@@ -74,3 +74,31 @@ Feature: Salesman self-service statement
     And the JSON field "data[0].items[0].containerType" equals "crate"
     And the JSON field "data[0].items[0].categoryDisplayOrder" equals "999"
     And the JSON field "data[0].items[0].brandDisplayOrder" is present
+
+  Scenario: A salesman's statement lists a day's items in brand layout order, then by name
+    Given a throwaway brand "later"
+    And admin calls "PATCH /api/v1/brands/reorder" with:
+      """
+      [ { "id": ${brand.id}, "displayOrder": 9001 }, { "id": ${later.id}, "displayOrder": 9002 } ]
+      """
+    And a throwaway product "inLater" in brand "later"
+    And a throwaway product "zebra" in brand "brand" with:
+      """
+      { "name": "${unique:tie}-Z" }
+      """
+    And a throwaway product "apple" in brand "brand" with:
+      """
+      { "name": "${unique:tie}-A" }
+      """
+    When admin calls "POST /api/v1/dispatches" with:
+      """
+      { "salespersonId": ${me.id}, "dispatchDate": "${today-2}",
+        "items": [ { "productId": ${inLater.id}, "quantity": 1, "unitPrice": 5 },
+                   { "productId": ${zebra.id}, "quantity": 1, "unitPrice": 5 },
+                   { "productId": ${apple.id}, "quantity": 1, "unitPrice": 5 } ] }
+      """
+    Then the response status is 201
+    And I remember the JSON field "data.id" as "dispatchId"
+    And afterwards admin cleans up with "DELETE /api/v1/dispatches/${dispatchId}"
+    When salesman calls "GET /api/v1/salesperson-statement/me?from=${today-2}&to=${today-2}"
+    Then the JSON list "data[0].items" is ordered by "productName" as "${apple.name}, ${zebra.name}, ${inLater.name}"
