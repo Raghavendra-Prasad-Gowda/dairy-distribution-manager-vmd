@@ -5,6 +5,7 @@ import DateSelector from '../../components/DateSelector';
 import { getIndiaDate } from '../../utils/dateUtils';
 import { useApiResource } from '../../hooks/useApiResource';
 import DayBalanceTable from './dayBalance/DayBalanceTable';
+import PageHeader from '../../components/PageHeader';
 
 /** Decimals arrive as strings — round derived sums so 22797.999999 never surfaces. */
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -112,16 +113,9 @@ export default function SalesmanDayBalance() {
     <div className="flex flex-col h-full bg-slate-100">
 
       {/* Page header */}
-      <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
-        <div className="flex items-center gap-2.5">
-          <Wallet size={17} className="text-emerald-300 flex-shrink-0" />
-          <div>
-            <h1 className="text-sm font-bold text-white leading-tight">Day Balance</h1>
-            <p className="text-emerald-300 text-xs">Outstanding, paid and remaining per salesman</p>
-          </div>
-        </div>
+      <PageHeader icon={Wallet} title="Day Balance" subtitle="Outstanding, paid and remaining per salesman">
         <DateSelector date={date} onChange={setDate} dark />
-      </div>
+      </PageHeader>
 
       {error && (
         <div className="flex items-center gap-2 bg-red-50 border-b border-red-200 text-red-700 px-4 py-2.5 text-sm flex-shrink-0">

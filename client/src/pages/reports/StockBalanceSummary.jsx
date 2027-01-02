@@ -11,6 +11,7 @@ import useLeftovers from './stockBalance/useLeftovers';
 import useBalanceTotals from './stockBalance/useBalanceTotals';
 import BalanceTable from './stockBalance/BalanceTable';
 import SummaryChips from './stockBalance/SummaryChips';
+import PageHeader from '../../components/PageHeader';
 
 export default function StockBalanceSummary() {
   const [date, setDate]                     = useState(getIndiaDate());
@@ -38,16 +39,9 @@ export default function StockBalanceSummary() {
     <div className="flex flex-col h-full bg-slate-100">
 
       {/* Header */}
-      <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
-        <div className="flex items-center gap-2.5">
-          <Warehouse size={17} className="text-emerald-300 flex-shrink-0" />
-          <div>
-            <h1 className="text-sm font-bold text-white leading-tight">Stock Balance</h1>
-            <p className="text-emerald-300 text-xs">Received vs dispatched for the day</p>
-          </div>
-        </div>
+      <PageHeader icon={Warehouse} title="Stock Balance" subtitle="Received vs dispatched for the day">
         <DateSelector date={date} onChange={setDate} dark />
-      </div>
+      </PageHeader>
 
       {error && (
         <div className="flex items-center gap-2 bg-red-50 border-b border-red-200 text-red-700 px-4 py-2.5 text-sm flex-shrink-0">

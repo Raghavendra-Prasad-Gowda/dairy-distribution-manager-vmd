@@ -1,4 +1,4 @@
-import { parseLocalDate, formatCurrency } from '../../../utils/dateUtils';
+import { parseLocalDate, formatCurrency } from '../../utils/dateUtils';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 
 const CELL = 'px-4 py-2.5 text-right text-xs tabular-nums whitespace-nowrap';
@@ -8,6 +8,7 @@ function closingColour(balance) {
   return balance < 0 ? 'text-violet-600' : 'text-emerald-600';
 }
 
+/** One date of a dairy or salesperson statement; `bill` is what that day's stock cost. */
 export function RowSummary({ row, open, onToggle, bill, routeOnly, showTopUp }) {
   const topUp = Number(row.topUpAmount ?? 0);
   const Chevron = open ? ChevronDown : ChevronRight;

@@ -14,6 +14,7 @@ import ProfitSummaryCards from './profitLoss/ProfitSummaryCards';
 import UnpricedWarning from './profitLoss/UnpricedWarning';
 import { usePlPinGate } from './profitLoss/usePlPinGate';
 import { useProfitLoss } from './profitLoss/useProfitLoss';
+import PageHeader from '../../components/PageHeader';
 
 export default function SalesmanProfitLoss() {
   const navigate = useNavigate();
@@ -67,13 +68,7 @@ export default function SalesmanProfitLoss() {
     <div className="flex flex-col h-full">
 
       {/* Page header */}
-      <div className="flex items-center gap-2.5 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
-        <TrendingUp size={17} className="text-emerald-300 flex-shrink-0" />
-        <div>
-          <h1 className="text-sm font-bold text-white leading-tight">Profit &amp; Loss</h1>
-          <p className="text-emerald-300 text-xs">Margin earned on stock given to each salesman</p>
-        </div>
-      </div>
+      <PageHeader icon={TrendingUp} title="Profit & Loss" subtitle="Margin earned on stock given to each salesman" />
 
       {/* Date range */}
       <div className="flex flex-wrap items-center gap-4 px-4 md:px-6 py-2.5 bg-white border-b border-slate-200 flex-shrink-0">

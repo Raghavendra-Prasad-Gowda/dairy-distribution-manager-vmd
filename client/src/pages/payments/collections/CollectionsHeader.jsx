@@ -1,5 +1,6 @@
 import { Users } from 'lucide-react';
 import { AccountantAllButtons } from '../../../components/AccountantAccessBar';
+import PageHeader from '../../../components/PageHeader';
 
 export default function CollectionsHeader({
   isFullAdmin,
@@ -9,14 +10,7 @@ export default function CollectionsHeader({
   pendingCount,
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 flex-wrap px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
-      <div className="flex items-center gap-2.5">
-        <Users size={17} className="text-emerald-300 flex-shrink-0" />
-        <div>
-          <h1 className="text-sm font-bold text-white leading-tight">Collections</h1>
-          <p className="text-emerald-300 text-xs">Record cash / UPI collected from salespeople</p>
-        </div>
-      </div>
+    <PageHeader className="flex-wrap" icon={Users} title="Collections" subtitle="Record cash / UPI collected from salespeople">
       <div className="flex items-center gap-2 flex-wrap">
         {isFullAdmin && selectedSpId && (
           <AccountantAllButtons {...bar} className={mobileDetail ? 'hidden md:flex' : 'flex'} />
@@ -27,6 +21,6 @@ export default function CollectionsHeader({
           </span>
         )}
       </div>
-    </div>
+    </PageHeader>
   );
 }

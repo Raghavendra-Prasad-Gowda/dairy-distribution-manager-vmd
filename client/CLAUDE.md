@@ -63,7 +63,8 @@ client/
 ### Component size
 Lint refuses a function over 150 lines or complexity 15 (tests excepted), the same limits as the server. Move
 state and requests into `use*.js` hooks, calculations into plain `.js` files and markup into child components,
-in the page's sibling folder. Printed reports share `components/print/` (`PrintFrame`, `useAutoPrint`).
+in the page's sibling folder. Printed reports share `components/print/` (`PrintFrame`, `useAutoPrint`), page title bars use
+`components/PageHeader`, and the two account statements share `components/statement/`.
 
 ## All API Calls via Axios Instance
 - Import from `src/api/axios.js` — never construct raw `fetch` or `axios.create()` inline.

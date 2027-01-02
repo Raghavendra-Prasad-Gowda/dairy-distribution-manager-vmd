@@ -1,5 +1,5 @@
 import React from 'react';
-import { RowSummary } from './RowSummary';
+import { RowSummary } from '../../../components/statement/RowSummary';
 import { RowDetail } from './RowDetail';
 
 function visibleReceiptsOf(row, routeId) {

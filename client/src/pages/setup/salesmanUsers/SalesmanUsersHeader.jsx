@@ -1,5 +1,6 @@
 import { Users, X, Save, ArrowUpDown, Plus } from 'lucide-react';
 import { TumblerSpinner } from '../../../components/ui/BrandedLoader';
+import PageHeader from '../../../components/PageHeader';
 
 export default function SalesmanUsersHeader({
   reorderMode,
@@ -10,16 +11,7 @@ export default function SalesmanUsersHeader({
   addModal,
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
-      <div className="flex items-center gap-2.5">
-        <Users size={17} className="text-emerald-300 flex-shrink-0" />
-        <div>
-          <h1 className="text-sm font-bold text-white leading-tight">Salesman Users</h1>
-          <p className="text-emerald-300 text-xs">
-            {reorderMode ? 'Drag to set the display order for all views' : 'Manage salesman accounts, login credentials, and active status'}
-          </p>
-        </div>
-      </div>
+    <PageHeader icon={Users} title="Salesman Users" subtitle={reorderMode ? 'Drag to set the display order for all views' : 'Manage salesman accounts, login credentials, and active status'}>
       {reorderMode ? (
         <div className="flex items-center gap-2 flex-shrink-0">
           <button
@@ -53,6 +45,6 @@ export default function SalesmanUsersHeader({
           </button>
         </div>
       )}
-    </div>
+    </PageHeader>
   );
 }

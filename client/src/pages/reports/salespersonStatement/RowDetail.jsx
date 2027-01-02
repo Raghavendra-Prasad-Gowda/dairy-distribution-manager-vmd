@@ -1,5 +1,5 @@
 import { formatCurrency } from '../../../utils/dateUtils';
-import { Wallet } from 'lucide-react';
+import { TopUpsBlock, PaymentsBlock } from '../../../components/statement/blocks';
 
 function ItemsBlock({ items }) {
   if (!(items?.length > 0)) return null;
@@ -20,43 +20,6 @@ function ItemsBlock({ items }) {
   );
 }
 
-function TopUpsBlock({ topUps }) {
-  if (!(topUps?.length > 0)) return null;
-  return (
-    <div>
-      <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 mb-1.5">
-        <Wallet size={12} className="text-amber-600" /> Old Balance Added
-      </p>
-      <div className="flex gap-2 flex-wrap">
-        {topUps.map((t, i) => (
-          <span key={i} className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-medium">
-            {formatCurrency(t.amount)} by {t.createdBy || 'admin'}
-            {t.notes ? ` — ${t.notes}` : ''}
-          </span>
-        ))}
-      </div>
-    </div>
-    
-  );
-}
-
-function PaymentsBlock({ payments }) {
-  if (!(payments?.length > 0)) return null;
-  return (
-    <div>
-      <p className="text-xs font-semibold text-slate-600 mb-1.5">Collections</p>
-      <div className="flex gap-2 flex-wrap">
-        {payments.map((p, i) => (
-          <span key={i} className="text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-medium">
-            {formatCurrency(p.amount)} via {p.mode || 'Cash'}
-          </span>
-        ))}
-      </div>
-    </div>
-    
-  );
-}
-
 export function RowDetail({ row, showTopUp }) {
   return (
     <tr>
@@ -64,7 +27,7 @@ export function RowDetail({ row, showTopUp }) {
         <div className="space-y-3">
           <ItemsBlock items={row.items} />
           <TopUpsBlock topUps={row.topUps} />
-          <PaymentsBlock payments={row.payments} />
+          <PaymentsBlock title="Collections" payments={row.payments} />
         </div>
       </td>
     </tr>

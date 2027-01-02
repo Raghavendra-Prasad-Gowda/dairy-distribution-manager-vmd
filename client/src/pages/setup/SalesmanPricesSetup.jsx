@@ -20,6 +20,7 @@ import ProductAccessDialogs from './salesmanPrices/ProductAccessDialogs';
 import PriceDialogs from './salesmanPrices/PriceDialogs';
 import PricesPanel from './salesmanPrices/PricesPanel';
 import useSalespeopleAndBrands from './salesmanPrices/useSalespeopleAndBrands';
+import PageHeader from '../../components/PageHeader';
 
 export default function SalesmanPricesSetup() {
   const { notify } = useNotification();
@@ -124,13 +125,7 @@ export default function SalesmanPricesSetup() {
       <LoadingOverlay open={saving} message="Saving…" />
 
       {/* Page header */}
-      <div className="flex items-center gap-2.5 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
-        <IndianRupee size={17} className="text-emerald-300 flex-shrink-0" />
-        <div>
-          <h1 className="text-sm font-bold text-white leading-tight">Products &amp; Prices</h1>
-          <p className="text-emerald-300 text-xs">Enable products and set selling prices per salesperson</p>
-        </div>
-      </div>
+      <PageHeader icon={IndianRupee} title="Products & Prices" subtitle="Enable products and set selling prices per salesperson" />
 
       {/* Two-panel layout */}
       <div className="flex flex-1 min-h-0 overflow-hidden">

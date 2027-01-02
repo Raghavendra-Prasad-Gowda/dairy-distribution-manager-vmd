@@ -12,6 +12,7 @@ import ViewSwitcher from './salespersonStatement/ViewSwitcher';
 import StatementFilters from './salespersonStatement/StatementFilters';
 import SelectedSalesperson from './salespersonStatement/SelectedSalesperson';
 import SidebarToggle from './salespersonStatement/SidebarToggle';
+import PageHeader from '../../components/PageHeader';
 
 export default function SalespersonStatement() {
   const [salespeople, setSalespeople] = useState([]);
@@ -58,15 +59,7 @@ export default function SalespersonStatement() {
     <div className="flex flex-col h-full">
 
       {/* ── Page header ────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
-        <div className="flex items-center gap-2.5">
-          <User size={17} className="text-emerald-300 flex-shrink-0" />
-          <div>
-            <h1 className="text-sm font-bold text-white leading-tight">Salesperson Statement</h1>
-            <p className="text-emerald-300 text-xs">Account statement per salesperson</p>
-          </div>
-        </div>
-      </div>
+      <PageHeader icon={User} title="Salesperson Statement" subtitle="Account statement per salesperson" />
 
     {/* ── Split panel ──────────────────────────────────────────────── */}
     <div className="relative flex flex-1 overflow-hidden">

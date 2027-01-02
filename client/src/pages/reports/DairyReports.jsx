@@ -7,6 +7,7 @@ import DairyStatement from './DairyStatement';
 import StockSummary   from './StockSummary';
 import DepositReport  from './DepositReport';
 import api from '../../api/axios';
+import PageHeader from '../../components/PageHeader';
 
 const SECTIONS = [
   { id: 'statement', label: 'Statement'     },
@@ -36,13 +37,7 @@ export default function DairyReports() {
     <div className="flex flex-col h-full">
 
       {/* Page header */}
-      <div className="flex items-center gap-2.5 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
-        <FileText size={17} className="text-emerald-300 flex-shrink-0" />
-        <div>
-          <h1 className="text-sm font-bold text-white leading-tight">Dairy Reports</h1>
-          <p className="text-emerald-300 text-xs">Statement, stock summary and deposit</p>
-        </div>
-      </div>
+      <PageHeader icon={FileText} title="Dairy Reports" subtitle="Statement, stock summary and deposit" />
 
       {/* Brand tabs */}
       {!loading && brands.length > 0 && (

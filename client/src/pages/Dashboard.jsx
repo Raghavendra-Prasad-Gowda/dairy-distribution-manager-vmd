@@ -6,6 +6,7 @@ import BrandedLoader from '../components/ui/BrandedLoader';
 import { getIndiaDate, formatCurrency } from '../utils/dateUtils';
 import { getBrandColors } from '../utils/constants';
 import { useApiResource } from '../hooks/useApiResource';
+import PageHeader from '../components/PageHeader';
 
 /**
  * One full-width payable card per brand. Three side by side did not fit lakh-sized amounts on the screens
@@ -87,16 +88,9 @@ export default function Dashboard() {
     <div className="flex flex-col h-full">
 
       {/* ── Header ───────────────────────────────────────────── */}
-      <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
-        <div className="flex items-center gap-2.5">
-          <LayoutDashboard size={17} className="text-emerald-300 flex-shrink-0" />
-          <div>
-            <h1 className="text-sm font-bold text-white leading-tight">Dashboard</h1>
-            <p className="text-emerald-300 text-xs">Vikas Milk Dairy · Distribution Manager</p>
-          </div>
-        </div>
+      <PageHeader icon={LayoutDashboard} title="Dashboard" subtitle="Vikas Milk Dairy · Distribution Manager">
         <DateSelector date={date} onChange={setDate} dark />
-      </div>
+      </PageHeader>
 
     <div className="flex-1 overflow-y-auto">
     <div className="p-4 md:p-6 max-w-4xl mx-auto space-y-5">

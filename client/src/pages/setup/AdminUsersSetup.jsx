@@ -18,6 +18,7 @@ import EditUserModal from './adminUsers/EditUserModal';
 import UserConfirmDialogs from './adminUsers/UserConfirmDialogs';
 import UsersTab from './adminUsers/UsersTab';
 import UserTabs from './adminUsers/UserTabs';
+import PageHeader from '../../components/PageHeader';
 
 export default function AdminUsersSetup() {
   const { notify } = useNotification();
@@ -69,14 +70,7 @@ export default function AdminUsersSetup() {
       />
 
       {/* Header */}
-      <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
-        <div className="flex items-center gap-2.5">
-          <ShieldCheck size={17} className="text-emerald-300 flex-shrink-0" />
-          <div>
-            <h1 className="text-sm font-bold text-white leading-tight">Admin Users</h1>
-            <p className="text-emerald-300 text-xs">Manage admin, super admin, accountant and dispatcher accounts</p>
-          </div>
-        </div>
+      <PageHeader icon={ShieldCheck} title="Admin Users" subtitle="Manage admin, super admin, accountant and dispatcher accounts">
         {activeTab === 'users' && (
           <button
             onClick={addModal.open}
@@ -85,7 +79,7 @@ export default function AdminUsersSetup() {
             <Plus size={14} /> Add User
           </button>
         )}
-      </div>
+      </PageHeader>
 
       {/* Tab bar */}
       <UserTabs setActiveTab={setActiveTab} activeTab={activeTab} />

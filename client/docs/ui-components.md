@@ -42,6 +42,8 @@ Menus are defined per role in `Layout.jsx`; items can carry `superAdminOnly`. Br
 | `AccountantAccessBar` | Admin lock/unlock of a date for the accountant |
 | `DepositSwitchRow` | "Crate deposit" switch in the Edit Category and Edit Product dialogs |
 | `StatusBadge` | Cleared / outstanding / partial pill |
+| `PageHeader` | Green title bar: icon, title, subtitle and the page's actions |
+| `statement/` (`RowSummary`, `TopUpsBlock`, `PaymentsBlock`) | Rows shared by the dairy and salesperson statements |
 
 ### `components/ui/` primitives
 

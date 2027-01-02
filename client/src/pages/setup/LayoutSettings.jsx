@@ -11,6 +11,7 @@ import { useMutation } from '../../hooks/useMutation';
 import api from '../../api/axios';
 import SaveBar from './layoutSettings/SaveBar';
 import ProductSorter from './layoutSettings/ProductSorter';
+import PageHeader from '../../components/PageHeader';
 
 // ── Category row with up/down buttons ─────────────────────────────────────────
 function CategoryRow({ category, isExpanded, onToggleExpand, onMoveUp, onMoveDown, isFirst, isLast, children }) {
@@ -162,13 +163,7 @@ export default function LayoutSettings({ shellActiveBrandId, shellBrands } = {})
 
       {/* ── Page header — hidden in shell mode ───────────────────────────────── */}
       {!inShell && (
-        <div className="flex items-center gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
-          <LayoutGrid size={17} className="text-emerald-300 flex-shrink-0" />
-          <div>
-            <h1 className="text-sm font-bold text-white leading-tight">Layout Settings</h1>
-            <p className="text-emerald-300 text-xs">Drag to reorder categories and visible products.</p>
-          </div>
-        </div>
+        <PageHeader icon={LayoutGrid} title="Layout Settings" subtitle="Drag to reorder categories and visible products." />
       )}
 
       {/* ── Brand selector — hidden in shell mode ────────────────────────────── */}

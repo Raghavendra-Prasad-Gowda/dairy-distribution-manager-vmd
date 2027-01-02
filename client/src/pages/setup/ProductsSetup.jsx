@@ -12,6 +12,7 @@ import useProductActions from './products/useProductActions';
 import useProductForm from './products/useProductForm';
 import ProductModal from './products/ProductModal';
 import ProductsTable from './products/ProductsTable';
+import PageHeader from '../../components/PageHeader';
 
 export default function ProductsSetup() {
   const { notify } = useNotification();
@@ -68,18 +69,11 @@ export default function ProductsSetup() {
       <LoadingOverlay open={submitting} message={busyMsg} />
 
       {/* Header */}
-      <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
-        <div className="flex items-center gap-2.5">
-          <Package size={17} className="text-emerald-300 flex-shrink-0" />
-          <div>
-            <h1 className="text-sm font-bold text-white leading-tight">Product Setup</h1>
-            <p className="text-emerald-300 text-xs">Manage products per dairy brand</p>
-          </div>
-        </div>
+      <PageHeader icon={Package} title="Product Setup" subtitle="Manage products per dairy brand">
         <button onClick={openAdd} className="flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-white hover:bg-emerald-50 px-3 py-1.5 rounded-lg transition flex-shrink-0">
           <Plus size={14} /> Add Product
         </button>
-      </div>
+      </PageHeader>
 
     <div className="flex-1 overflow-y-auto">
     <div className="p-5 md:p-8 max-w-5xl mx-auto space-y-5">

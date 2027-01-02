@@ -6,6 +6,7 @@ import { buildProductSummary, grandTotals } from './stockSummary/totals';
 import useStockSummaryData from './stockSummary/useStockSummaryData';
 import SummaryToolbar from './stockSummary/SummaryToolbar';
 import SummaryTable from './stockSummary/SummaryTable';
+import PageHeader from '../../components/PageHeader';
 
 export default function StockSummary({ shellActiveBrandId, inShell } = {}) {
   const { notify } = useNotification();
@@ -35,13 +36,7 @@ export default function StockSummary({ shellActiveBrandId, inShell } = {}) {
     <div className="flex flex-col h-full">
 
       {!isShell && (
-        <div className="flex items-center gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
-          <Package size={17} className="text-emerald-300 flex-shrink-0" />
-          <div>
-            <h1 className="text-sm font-bold text-white leading-tight">Stock Summary</h1>
-            <p className="text-emerald-300 text-xs">Stock received by product for any date range</p>
-          </div>
-        </div>
+        <PageHeader icon={Package} title="Stock Summary" subtitle="Stock received by product for any date range" />
       )}
 
       <div className="flex-1 overflow-y-auto">

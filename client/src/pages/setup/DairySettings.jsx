@@ -8,6 +8,7 @@ import RouteSetup       from './RouteSetup';
 import CategorySetup    from './CategorySetup';
 import LayoutSettings   from './LayoutSettings';
 import api from '../../api/axios';
+import PageHeader from '../../components/PageHeader';
 
 const SECTIONS = [
   { id: 'brands',     label: 'Brands'     },
@@ -38,13 +39,7 @@ export default function DairySettings() {
     <div className="flex flex-col h-full">
 
       {/* Page header */}
-      <div className="flex items-center gap-2.5 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
-        <Settings size={17} className="text-emerald-300 flex-shrink-0" />
-        <div>
-          <h1 className="text-sm font-bold text-white leading-tight">Dairy Settings</h1>
-          <p className="text-emerald-300 text-xs">Brands, routes, categories and layout</p>
-        </div>
-      </div>
+      <PageHeader icon={Settings} title="Dairy Settings" subtitle="Brands, routes, categories and layout" />
 
       {/* Brand tabs */}
       {!loading && brands.length > 0 && (
