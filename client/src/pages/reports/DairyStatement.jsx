@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronDown, ChevronRight, AlertCircle } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import BrandTabs from '../../components/BrandTabs';
 import { getFirstDayOfMonth, getIndiaDate } from '../../utils/dateUtils';
 import { useApiResource } from '../../hooks/useApiResource';
@@ -7,6 +7,9 @@ import api from '../../api/axios';
 import { DateRange, SelectFilter, BalanceBanner, PrintButton } from '../../components/ReportFilters';
 import DairyStatementTable from './dairyStatement/DairyStatementTable';
 import StatementHeader from './dairyStatement/StatementHeader';
+import ExpandAllButton from './dairyStatement/ExpandAllButton';
+import { useRowExpansion } from './dairyStatement/useRowExpansion';
+import { rowsForRoute, openStatementPrint } from './dairyStatement/routeView';
 
 export default function DairyStatement({ shellActiveBrandId, shellBrands } = {}) {
   const inShell = shellActiveBrandId != null;
@@ -33,25 +36,9 @@ export default function DairyStatement({ shellActiveBrandId, shellBrands } = {})
   const error = reportError || brandsError;
 
   // Filter rows to only dates that have receipts for the selected route.
-  const visibleRows = selectedRouteId
-    ? rows.filter(row => row.receipts?.some(r => String(r.routeId) === String(selectedRouteId)))
-    : rows;
-
-  // Use date strings as keys so filtering doesn't break expanded-state indices.
-  const expandableDates = visibleRows
-    .filter(r => r.receipts?.length > 0 || r.payments?.length > 0 || r.topUps?.length > 0)
-    .map(r => r.date);
-  const allExpanded = expandableDates.length > 0 && expandableDates.every(d => expandedRows.has(d));
-
-  function toggleRow(date) {
-    setExpandedRows(prev => {
-      const next = new Set(prev);
-      next.has(date) ? next.delete(date) : next.add(date);
-      return next;
-    });
-  }
-  function expandAll()   { setExpandedRows(new Set(expandableDates)); }
-  function collapseAll() { setExpandedRows(new Set()); }
+  const visibleRows = rowsForRoute(rows, selectedRouteId);
+  const { expandableDates, allExpanded, toggleRow, expandAll, collapseAll } =
+    useRowExpansion(visibleRows, expandedRows, setExpandedRows);
 
   const [brandsLoading, setBrandsLoading] = useState(true);
   useEffect(() => {
@@ -119,14 +106,7 @@ export default function DairyStatement({ shellActiveBrandId, shellBrands } = {})
             </SelectFilter>
           )}
         {rows.length > 0 && activeBrandId && (
-          <PrintButton
-            onClick={() => {
-              const selectedRoute = routes.find(rt => String(rt.id) === String(selectedRouteId));
-              const routeParam    = selectedRouteId ? `&routeId=${selectedRouteId}` : '';
-              const routeNumParam = selectedRoute ? `&routeNumber=${encodeURIComponent(selectedRoute.routeNumber)}` : '';
-              window.open(`/print/dairy-statement?brandId=${activeBrandId}&from=${from}&to=${to}${routeParam}${routeNumParam}`, '_blank');
-            }}
-          />
+          <PrintButton onClick={() => openStatementPrint({ activeBrandId, from, to, routes, selectedRouteId })} />
         )}
         </div>
         {rows.length > 0 && <BalanceBanner label="Balance" amount={closingBalance} owingText="You owe" />}
@@ -148,14 +128,7 @@ export default function DairyStatement({ shellActiveBrandId, shellBrands } = {})
             </p>
           </div>
           {expandableDates.length > 0 && (
-            <button
-              onClick={allExpanded ? collapseAll : expandAll}
-              className="flex items-center gap-1 text-xs font-semibold text-slate-300 hover:text-white transition whitespace-nowrap flex-shrink-0"
-            >
-              {allExpanded
-                ? <><ChevronRight size={13} /> Collapse All</>
-                : <><ChevronDown  size={13} /> Expand All</>}
-            </button>
+            <ExpandAllButton allExpanded={allExpanded} onClick={allExpanded ? collapseAll : expandAll} />
           )}
         </div>
         <div className="overflow-auto max-h-[60vh] table-pin table-pin-compact">

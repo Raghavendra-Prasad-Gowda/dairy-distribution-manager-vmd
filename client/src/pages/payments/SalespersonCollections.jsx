@@ -1,11 +1,9 @@
-import { Wallet, Eraser, ChevronLeft } from 'lucide-react';
 import AccountantAccessBar from '../../components/AccountantAccessBar';
 import { useAccountantPaymentLock } from '../../hooks/useAccountantPaymentLock';
 import { useNotification } from '../../context/NotificationContext';
 import { useAuth } from '../../context/AuthContext';
 import { useDisclosure } from '../../hooks/useDisclosure';
 import { getIndiaDate } from '../../utils/dateUtils';
-import Button from '../../components/ui/Button';
 import useCollectionSidebar from './collections/useCollectionSidebar';
 import useCollectionDetail from './collections/useCollectionDetail';
 import useCollectionEditing from './collections/useCollectionEditing';
@@ -15,6 +13,9 @@ import CollectionDetail from './collections/CollectionDetail';
 import CollectionList from './collections/CollectionList';
 import CollectionDialogs from './collections/CollectionDialogs';
 import CollectionsHeader from './collections/CollectionsHeader';
+import CollectionsToolbar from './collections/CollectionsToolbar';
+import MobileBackBar from './collections/MobileBackBar';
+import { unsettledBill } from './collections/unsettledBill';
 
 export default function SalespersonCollections() {
   const { notify } = useNotification();
@@ -76,16 +77,7 @@ export default function SalespersonCollections() {
     editSaving,
   } = useCollectionEditing({ today, handleDelete, isAccountant, fetchDetail, refreshAllBalances });
 
-  // Today's Bill quick-fill is meant to be used once per day per salesperson —
-  // once a collection has been recorded today that covers today's dispatch
-  // (amountPaid for today's balance row has caught up with stockGiven), the
-  // bill is settled and the button should stop offering itself. Data-driven
-  // off the balance row (not a click flag) so it stays correct across page
-  // reloads and if a payment is edited/deleted.
-  const todaysBillSettled = (balance?.amountPaid ?? 0) >= (balance?.stockGiven ?? 0);
-  const todaysBillAmount  = todaysBillSettled ? 0 : (balance?.stockGiven ?? 0);
-
-  // filteredPayments, pagedPayments, pagination, hasFilters — all from shared hook above
+  const todaysBillAmount = unsettledBill(balance);
 
   return (
     <div className="flex flex-col h-full">
@@ -99,33 +91,18 @@ export default function SalespersonCollections() {
         pendingCount={pendingCount}
       />
 
-      {/* Action toolbar — kept off the dark header band; the soft pill
-          buttons read poorly against emerald-800, and this matches the light
-          toolbar convention used for bulk actions elsewhere (e.g. Bulk
-          Update Prices on the salesman pricing page). Bulk Top-up is
-          admin-accessible; Reset Ledger stays superadmin-only. */}
       {isAdmin && (
-        <div className={`${mobileDetail ? 'hidden md:flex' : 'flex'} items-center justify-end gap-2 px-4 md:px-6 py-2.5 bg-white border-b border-slate-200 flex-shrink-0 flex-wrap`}>
-          {!isAccountant && (
-            <Button variant="soft-warning" size="sm" icon={Wallet} onClick={topUpModal.open}>
-              Bulk Top-up
-            </Button>
-          )}
-          {isSuperAdmin && (
-            <Button variant="soft-danger" size="sm" icon={Eraser} onClick={resetModal.open}>
-              Reset Ledger
-            </Button>
-          )}
-        </div>
+        <CollectionsToolbar
+          mobileDetail={mobileDetail}
+          canTopUp={!isAccountant}
+          canReset={isSuperAdmin}
+          onTopUp={topUpModal.open}
+          onReset={resetModal.open}
+        />
       )}
 
       {/* ── Accountant access (admin/superadmin) ── */}
-      {mobileDetail && selectedSp && (
-        <div className="md:hidden flex items-center gap-2 px-4 py-2 bg-white border-b border-slate-200 flex-shrink-0">
-          <Button variant="ghost" size="sm" icon={ChevronLeft} onClick={() => setMobileDetail(false)}>Back</Button>
-          <span className="text-sm font-bold text-slate-800 truncate">{selectedSp.name}</span>
-        </div>
-      )}
+      {mobileDetail && selectedSp && <MobileBackBar name={selectedSp.name} onBack={() => setMobileDetail(false)} />}
       {isFullAdmin && selectedSpId && <AccountantAccessBar {...bar} mobileView={mobileDetail ? 'detail' : 'list'} />}
 
       {/* Split panel */}

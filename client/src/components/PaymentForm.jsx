@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
-import { CreditCard } from 'lucide-react';
-import { TumblerSpinner } from './ui/BrandedLoader';
-import { PAYMENT_MODES } from '../utils/constants';
 import { getIndiaDate } from '../utils/dateUtils';
 import AmountField from './paymentForm/AmountField';
+import ModePicker from './paymentForm/ModePicker';
+import FormFooter from './paymentForm/FormFooter';
+import { paymentStateOf, prefilledForm } from './paymentForm/form';
 
 /**
  * Props:
@@ -51,12 +51,7 @@ export default function PaymentForm({
   useEffect(() => {
     if (!prefill) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setForm({
-      amount:      String(prefill.amount ?? ''),
-      paymentDate: prefill.paymentDate ?? getIndiaDate(),
-      paymentMode: prefill.paymentMode ?? defaultMode,
-      reference:   prefill.reference   ?? '',
-    });
+    setForm(prefilledForm(prefill, defaultMode));
     onClearPrefill?.();
     // onClearPrefill is intentionally excluded: DairyPayments passes it as a
     // fresh inline arrow function every render, so including it would re-run
@@ -83,10 +78,7 @@ export default function PaymentForm({
   const hasTodaysBill = todaysBillAmount > 0;
   const enteredAmount = parseFloat(form.amount) || 0;
   const outstanding   = Math.max(0, closingBalance);
-  // Paying more than what's owed is allowed — it creates/adds to a credit that
-  // carries forward and reduces future bills (see balanceService cascade).
-  const isOverBalance = enteredAmount > outstanding;
-  const paymentState  = !isOverBalance ? 'normal' : outstanding > 0 ? 'overpay' : 'credit';
+  const paymentState  = paymentStateOf(enteredAmount, outstanding);
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -104,26 +96,7 @@ export default function PaymentForm({
         closingBalance={closingBalance}
       />
 
-      {/* Payment mode */}
-      <div>
-        <label className="ddm-section-label block mb-1.5">Mode</label>
-        <div className="flex flex-wrap gap-1.5">
-          {PAYMENT_MODES.map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              onClick={() => setForm(f => ({ ...f, paymentMode: mode }))}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
-                form.paymentMode === mode
-                  ? 'bg-emerald-700 text-white border-emerald-700'
-                  : 'bg-white text-slate-600 border-slate-200 hover:border-emerald-300 hover:text-emerald-600'
-              }`}
-            >
-              {mode}
-            </button>
-          ))}
-        </div>
-      </div>
+      <ModePicker selected={form.paymentMode} onSelect={mode => setForm(f => ({ ...f, paymentMode: mode }))} />
 
       {/* Date */}
       <div>
@@ -141,20 +114,7 @@ export default function PaymentForm({
           className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-white" />
       </div>
 
-      {!form.paymentDate && (
-        <p role="alert" className="text-xs font-semibold text-red-700">Payment date is required.</p>
-      )}
-
-      {blockedMessage && (
-        <p role="alert" className="text-xs font-semibold text-amber-900 bg-amber-100 border border-amber-300 rounded-lg px-2.5 py-2">
-          {blockedMessage}
-        </p>
-      )}
-
-      <button type="submit" disabled={loading || !form.amount || !form.paymentDate || Boolean(blockedMessage)} className="ddm-btn-primary w-full justify-center">
-        {loading ? <TumblerSpinner size={16} /> : <CreditCard size={15} />}
-        {loading ? 'Recording…' : submitLabel}
-      </button>
+      <FormFooter form={form} loading={loading} blockedMessage={blockedMessage} submitLabel={submitLabel} />
     </form>
   );
 }

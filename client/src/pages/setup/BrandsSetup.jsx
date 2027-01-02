@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { Store, Plus, Archive } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import BrandedLoader from '../../components/ui/BrandedLoader';
 import LoadingOverlay from '../../components/ui/LoadingOverlay';
-import ConfirmationModal from '../../components/ConfirmationModal';
 import { useNotification } from '../../context/NotificationContext';
 import { useAuth } from '../../context/AuthContext';
 import { useApiResource } from '../../hooks/useApiResource';
@@ -11,8 +10,9 @@ import useBrandForm from './brands/useBrandForm';
 import useBrandStatus from './brands/useBrandStatus';
 import BrandModal from './brands/BrandModal';
 import BrandList from './brands/BrandList';
-
-// ── Small deposit toggle pill ─────────────────────────────────────────────────
+import BrandsHeading from './brands/BrandsHeading';
+import BrandConfirmDialogs from './brands/BrandConfirmDialogs';
+import { busyMessage } from './brands/busyMessage';
 
 // ── Main page ──────────────────────────────────────────────────────────────────
 export default function BrandsSetup({ shellActiveBrandId } = {}) {
@@ -55,10 +55,7 @@ export default function BrandsSetup({ shellActiveBrandId } = {}) {
   } = useBrandStatus({ setBrands, notify });
 
   const submitting = savingBrand || togglingBrand || archivingBrand;
-  const busyMsg = savingBrand
-    ? (editingBrand ? 'Renaming brand…' : 'Adding brand…')
-    : togglingBrand ? 'Updating brand…'
-    : archivingBrand ? 'Archiving brand…' : '';
+  const busyMsg = busyMessage({ savingBrand, editingBrand, togglingBrand, archivingBrand });
 
   return (
     <div className="flex flex-col h-full">
@@ -67,15 +64,7 @@ export default function BrandsSetup({ shellActiveBrandId } = {}) {
       <LoadingOverlay open={submitting} message={busyMsg} />
 
       {/* Header — hidden in shell mode */}
-      {!inShell && (
-        <div className="flex items-center gap-2.5 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
-          <Store size={17} className="text-emerald-300 flex-shrink-0" />
-          <div>
-            <h1 className="text-sm font-bold text-white leading-tight">Brands</h1>
-            <p className="text-emerald-300 text-xs">Add, rename and configure deposit for dairy brands</p>
-          </div>
-        </div>
-      )}
+      {!inShell && <BrandsHeading />}
 
       {/* Content */}
       <div className="flex-1 overflow-y-auto p-5 md:p-8">
@@ -140,31 +129,13 @@ export default function BrandsSetup({ shellActiveBrandId } = {}) {
         />
       )}
 
-      {/* ── Enable / Disable confirmation ─────────────────────────────────────── */}
-      <ConfirmationModal
-        isOpen={!!confirmToggle}
-        onClose={() => setConfirmToggle(null)}
-        onConfirm={() => handleToggleActive(confirmToggle)}
-        title={confirmToggle?.isActive === false ? 'Enable Brand' : 'Disable Brand'}
-        message={
-          confirmToggle?.isActive === false
-            ? `Enable "${confirmToggle?.name}"? It will reappear across the app — stock entry, reports, and salesman views.`
-            : `Disable "${confirmToggle?.name}"? It will be hidden everywhere in the app, including reports. All its data stays safe and reappears if you enable it again.`
-        }
-        confirmText={confirmToggle?.isActive === false ? 'Enable' : 'Disable'}
-        tone={confirmToggle?.isActive === false ? 'success' : 'warning'}
-      />
-
-      {/* ── Archive confirmation ─────────────────────────────────────────────── */}
-      <ConfirmationModal
-        isOpen={!!confirmArchive}
-        onClose={() => setConfirmArchive(null)}
-        onConfirm={() => handleArchive(confirmArchive)}
-        title="Archive Brand"
-        message={`Archive "${confirmArchive?.name}"? It will be permanently hidden everywhere in the app and cannot be restored. Historical data is preserved in the database.`}
-        confirmText="Archive"
-        tone="warning"
-        icon={Archive}
+      <BrandConfirmDialogs
+        confirmToggle={confirmToggle}
+        setConfirmToggle={setConfirmToggle}
+        handleToggleActive={handleToggleActive}
+        confirmArchive={confirmArchive}
+        setConfirmArchive={setConfirmArchive}
+        handleArchive={handleArchive}
       />
     </div>
   );

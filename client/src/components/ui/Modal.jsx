@@ -59,6 +59,52 @@ function useFocusTrap(open, containerRef) {
   }, [open, containerRef]);
 }
 
+function CloseButton({ onClose, className }) {
+  return (
+    <button type="button" onClick={onClose} aria-label="Close dialog" className={className}>
+      <X size={16} />
+    </button>
+  );
+}
+
+function AccentHeader({ accentCls, icon: Icon, title, subtitle, showClose, onClose }) {
+  return (
+    <div className={`flex-shrink-0 flex items-center justify-between gap-3 px-5 py-4 ${accentCls.band}`}>
+      <div className="flex items-center gap-2.5 min-w-0">
+        {Icon && (
+          <div className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 ${accentCls.box}`}>
+            <Icon size={15} className={accentCls.subtitle} />
+          </div>
+        )}
+        <div className="min-w-0">
+          <h3 id="modal-title" className="text-sm font-bold text-white leading-tight truncate">{title}</h3>
+          {subtitle && <p className={`text-[11px] mt-0.5 ${accentCls.subtitle} truncate`}>{subtitle}</p>}
+        </div>
+      </div>
+      {showClose && <CloseButton onClose={onClose} className={`flex-shrink-0 p-1.5 rounded-lg transition ${accentCls.close}`} />}
+    </div>
+  );
+}
+
+function PlainHeader({ title, showClose, onClose }) {
+  return (
+    <div className="flex-shrink-0 flex items-start justify-between gap-3 px-6 pt-5 pb-3">
+      <h3 id="modal-title" className="text-base font-bold text-slate-900 leading-tight">{title}</h3>
+      {showClose && <CloseButton onClose={onClose} className="text-slate-400 hover:text-slate-600 flex-shrink-0 p-1 -m-1 rounded" />}
+    </div>
+  );
+}
+
+function bodyPadding(title, accentCls) {
+  if (!title) return 'p-6';
+  return `px-6 pb-5 ${accentCls ? 'pt-4' : ''}`;
+}
+
+function accentFor(accent) {
+  if (!accent) return null;
+  return ACCENT_CLASSES[accent] ?? ACCENT_CLASSES.emerald;
+}
+
 export default function Modal({
   open,
   onClose,
@@ -85,7 +131,7 @@ export default function Modal({
   if (!open) return null;
 
   const sizeCls  = SIZE_CLASSES[size] ?? SIZE_CLASSES.md;
-  const accentCls = accent ? ACCENT_CLASSES[accent] ?? ACCENT_CLASSES.emerald : null;
+  const accentCls = accentFor(accent);
 
   return (
     <div
@@ -108,55 +154,17 @@ export default function Modal({
         className={`w-full ${sizeCls} flex flex-col bg-white rounded-2xl shadow-2xl overflow-hidden`}
         style={{ animation: 'popIn 0.2s ease', maxHeight: 'calc(var(--vvh, 100dvh) - 2rem)' }}
       >
-        {accentCls ? (
-          (title || showClose) && (
-            <div className={`flex-shrink-0 flex items-center justify-between gap-3 px-5 py-4 ${accentCls.band}`}>
-              <div className="flex items-center gap-2.5 min-w-0">
-                {Icon && (
-                  <div className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 ${accentCls.box}`}>
-                    <Icon size={15} className={accentCls.subtitle} />
-                  </div>
-                )}
-                <div className="min-w-0">
-                  <h3 id="modal-title" className="text-sm font-bold text-white leading-tight truncate">{title}</h3>
-                  {subtitle && <p className={`text-[11px] mt-0.5 ${accentCls.subtitle} truncate`}>{subtitle}</p>}
-                </div>
-              </div>
-              {showClose && (
-                <button
-                  type="button"
-                  onClick={onClose}
-                  aria-label="Close dialog"
-                  className={`flex-shrink-0 p-1.5 rounded-lg transition ${accentCls.close}`}
-                >
-                  <X size={16} />
-                </button>
-              )}
-            </div>
-          )
-        ) : (
-          (title || showClose) && (
-            <div className="flex-shrink-0 flex items-start justify-between gap-3 px-6 pt-5 pb-3">
-              <h3 id="modal-title" className="text-base font-bold text-slate-900 leading-tight">{title}</h3>
-              {showClose && (
-                <button
-                  type="button"
-                  onClick={onClose}
-                  aria-label="Close dialog"
-                  className="text-slate-400 hover:text-slate-600 flex-shrink-0 p-1 -m-1 rounded"
-                >
-                  <X size={16} />
-                </button>
-              )}
-            </div>
-          )
+        {(title || showClose) && (
+          accentCls
+            ? <AccentHeader accentCls={accentCls} icon={Icon} title={title} subtitle={subtitle} showClose={showClose} onClose={onClose} />
+            : <PlainHeader title={title} showClose={showClose} onClose={onClose} />
         )}
         {/* The body is the dialog's single scroll region — callers should lay
             their content out plainly rather than nesting another scroll box,
             which puts two scrollbars side by side and paints the inner one
             over the content. overscroll-contain keeps a scroll gesture that
             reaches the end from chaining to the page behind the backdrop. */}
-        <div className={`flex-1 min-h-0 overflow-y-auto overscroll-contain ${title ? `px-6 pb-5 ${accentCls ? 'pt-4' : ''}` : 'p-6'}`}>
+        <div className={`flex-1 min-h-0 overflow-y-auto overscroll-contain ${bodyPadding(title, accentCls)}`}>
           {children}
         </div>
         {footer && (

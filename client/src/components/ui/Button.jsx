@@ -23,6 +23,25 @@ const SIZE_CLASSES = {
   lg: 'px-5 py-3 text-sm rounded-xl gap-2',
 };
 
+function ButtonContent({ loading, icon: Icon, iconRight, iconSize, children }) {
+  if (loading) {
+    return (
+      <>
+        <TumblerSpinner size={iconSize} />
+        {children}
+      </>
+    );
+  }
+  const icon = Icon ? <Icon size={iconSize} /> : null;
+  return (
+    <>
+      {!iconRight && icon}
+      {children}
+      {iconRight && icon}
+    </>
+  );
+}
+
 export default function Button({
   variant = 'primary',
   size = 'md',
@@ -46,11 +65,7 @@ export default function Button({
       className={`inline-flex items-center justify-center font-semibold transition disabled:opacity-60 disabled:cursor-not-allowed ${sizeCls} ${variantCls} ${className}`}
       {...rest}
     >
-      {loading
-        ? <TumblerSpinner size={iconSize} />
-        : Icon && !iconRight ? <Icon size={iconSize} /> : null}
-      {children}
-      {!loading && Icon && iconRight ? <Icon size={iconSize} /> : null}
+      <ButtonContent loading={loading} icon={Icon} iconRight={iconRight} iconSize={iconSize}>{children}</ButtonContent>
     </button>
   );
 }
