@@ -1,6 +1,13 @@
-import { calcContainerDisplay, unitLabel, calcLitres, formatLitres, calcKg, formatKg } from './format';
-import { formatCurrency } from '../../../utils/dateUtils';
+import { unitLabel } from './format';
+import LineTotals from './LineTotals';
 import { Minus, Plus } from 'lucide-react';
+
+// A locked row keeps its entered quantity readable.
+function inputTone(lockedWithQty) {
+  return lockedWithQty
+    ? 'text-slate-900 disabled:text-slate-900 disabled:bg-emerald-50 disabled:border-emerald-200 disabled:opacity-100'
+    : 'text-slate-900 disabled:bg-slate-50 disabled:text-slate-300';
+}
 
 export default function ProductRow({
   p,
@@ -17,11 +24,7 @@ export default function ProductRow({
   const qtyVal  = qty[p.productId] ?? '';
   const qtyNum  = parseFloat(qtyVal) || 0;
   const price   = p.sellingPrice ?? 0;
-  const amount  = qtyNum * price;
   const noPrice = p.sellingPrice === null;
-  const crateStr = calcContainerDisplay(qtyNum, p.containerType, p.unitsPerContainer);
-  const litresStr = formatLitres(calcLitres(qtyNum, p.unitType, p.unitSize));
-  const kgStr     = formatKg(calcKg(qtyNum, p.unitType, p.unitSize));
   const isLast  = pIdx === cat.products.length - 1;
 
   return (
@@ -42,22 +45,7 @@ export default function ProductRow({
             }
           </p>
         </div>
-        {qtyNum > 0 && (
-          <div className="text-right flex-shrink-0">
-            <p className="text-sm font-extrabold text-emerald-700 tabular-nums leading-tight">
-              {formatCurrency(amount)}
-            </p>
-            {litresStr && (
-              <p className="text-sm font-bold text-blue-600 tabular-nums leading-tight">{litresStr}</p>
-            )}
-            {kgStr && (
-              <p className="text-sm font-bold text-blue-600 tabular-nums leading-tight">{kgStr}</p>
-            )}
-            {crateStr && (
-              <p className="text-xs font-semibold text-amber-600 tabular-nums leading-tight">{crateStr}</p>
-            )}
-          </div>
-        )}
+        {qtyNum > 0 && <LineTotals p={p} qty={qtyNum} />}
       </div>
 
       {/* Row 2: Stepper */}
@@ -85,11 +73,7 @@ export default function ProductRow({
           min="0"
           placeholder="0"
           disabled={noPrice || isLocked}
-          className={`flex-1 h-11 text-center font-bold text-lg border-2 rounded-xl focus:outline-none focus:border-emerald-500 tabular-nums border-slate-200 bg-white ${
-            isLocked && qtyNum > 0
-              ? 'text-slate-900 disabled:text-slate-900 disabled:bg-emerald-50 disabled:border-emerald-200 disabled:opacity-100'
-              : 'text-slate-900 disabled:bg-slate-50 disabled:text-slate-300'
-          }`}
+          className={`flex-1 h-11 text-center font-bold text-lg border-2 rounded-xl focus:outline-none focus:border-emerald-500 tabular-nums border-slate-200 bg-white ${inputTone(isLocked && qtyNum > 0)}`}
         />
 
         {/* Increment */}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import api from '../../../api/axios';
 import { useApiResource } from '../../../hooks/useApiResource';
+import { ledgerFigures } from './ledgerFigures';
 
 export default function useDepositLedger({ notify, activeBrandId, from, to }) {
   const [collapsed, setCollapsed]         = useState(new Set());
@@ -40,17 +41,8 @@ export default function useDepositLedger({ notify, activeBrandId, from, to }) {
     }
   );
 
-  // A brand switched off keeps the deposit recorded while it was on.
-  const hasHistory      = !!data && (data.openingDeposit > 0 || data.rows.some(r => r.dailyDeposit > 0));
-  const showLedger      = !!data && (data.depositEnabled || hasHistory);
-  const daysWithDeposit = data?.rows.filter(r => r.dailyDeposit > 0).length ?? 0;
-
-  // Excludes any carried-forward opening balance — this is an average of
-  // what accrued/was added within the selected window, not the all-time total.
-  const windowDeposit   = (data?.totalDeposit ?? 0) - (data?.openingDeposit ?? 0);
-  const avgPerDay       = daysWithDeposit > 0 ? (windowDeposit / daysWithDeposit) : 0;
-  const depositRows     = data?.rows.filter(r => r.dailyDeposit > 0) ?? [];
-  const allCollapsed    = depositRows.length > 0 && depositRows.every(r => collapsed.has(r.date));
+  const { hasHistory, showLedger, daysWithDeposit, avgPerDay, depositRows } = ledgerFigures(data);
+  const allCollapsed = depositRows.length > 0 && depositRows.every(r => collapsed.has(r.date));
 
   function toggleRow(dateKey) {
     setCollapsed(prev => {

@@ -3,6 +3,22 @@ import { useDisclosure } from './useDisclosure';
 
 const PER_PAGE = 15;
 
+function searchText(payment, dateStr) {
+  const date = new Date(dateStr + 'T00:00:00')
+    .toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  return [String(payment.amount ?? ''), payment.reference ?? '', payment.paymentMode ?? '', date]
+    .map(field => field.toLowerCase());
+}
+
+function matches(payment, { filterFrom, filterTo, filterMode, filterRef, q }) {
+  const dateStr = payment.paymentDate?.slice(0, 10) ?? '';
+  if (filterFrom && dateStr < filterFrom) return false;
+  if (filterTo   && dateStr > filterTo)   return false;
+  if (filterMode && payment.paymentMode !== filterMode) return false;
+  if (filterRef  && !(payment.reference ?? '').toLowerCase().includes(filterRef.toLowerCase())) return false;
+  return !q || searchText(payment, dateStr).some(field => field.includes(q));
+}
+
 /**
  * Shared filter / search / pagination state for payment history lists.
  * Used by DairyPayments and SalespersonCollections to eliminate duplicated
@@ -29,23 +45,7 @@ export function usePaymentFilters(payments, { searchable = false, resetDeps = []
 
   const filteredPayments = useMemo(() => {
     const q = searchable ? searchQuery.trim().toLowerCase() : '';
-    return payments.filter(p => {
-      const dateStr = p.paymentDate?.slice(0, 10) ?? '';
-      if (filterFrom && dateStr < filterFrom) return false;
-      if (filterTo   && dateStr > filterTo)   return false;
-      if (filterMode && p.paymentMode !== filterMode) return false;
-      if (filterRef  && !(p.reference ?? '').toLowerCase().includes(filterRef.toLowerCase())) return false;
-      if (q) {
-        const amount = String(p.amount ?? '');
-        const ref    = (p.reference ?? '').toLowerCase();
-        const mode   = (p.paymentMode ?? '').toLowerCase();
-        const date   = new Date(dateStr + 'T00:00:00')
-          .toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-          .toLowerCase();
-        if (!amount.includes(q) && !ref.includes(q) && !mode.includes(q) && !date.includes(q)) return false;
-      }
-      return true;
-    });
+    return payments.filter(p => matches(p, { filterFrom, filterTo, filterMode, filterRef, q }));
   }, [payments, searchQuery, filterFrom, filterTo, filterMode, filterRef, searchable]);
 
   // Back to page 1 when filters, search, or caller-specified deps change. Done during render, React's

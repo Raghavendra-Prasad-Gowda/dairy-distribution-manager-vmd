@@ -1,26 +1,25 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import BrandTabs from '../../components/BrandTabs';
 import { getFirstDayOfMonth, getIndiaDate } from '../../utils/dateUtils';
 import { useApiResource } from '../../hooks/useApiResource';
-import api from '../../api/axios';
 import { DateRange, SelectFilter, BalanceBanner, PrintButton } from '../../components/ReportFilters';
 import DairyStatementTable from './dairyStatement/DairyStatementTable';
 import StatementHeader from './dairyStatement/StatementHeader';
-import ExpandAllButton from './dairyStatement/ExpandAllButton';
+import StatementCardHeader from './dairyStatement/StatementCardHeader';
+import { useStatementBrands } from './dairyStatement/useStatementBrands';
+import { useBrandRoutes } from './dairyStatement/useBrandRoutes';
 import { useRowExpansion } from './dairyStatement/useRowExpansion';
 import { rowsForRoute, openStatementPrint } from './dairyStatement/routeView';
 
 export default function DairyStatement({ shellActiveBrandId, shellBrands } = {}) {
   const inShell = shellActiveBrandId != null;
-  const [brands, setBrands]        = useState(shellBrands ?? []);
-  const [activeBrandId, setActive] = useState(shellActiveBrandId ?? null);
   const [from, setFrom]            = useState(getFirstDayOfMonth());
   const [to, setTo]                = useState(getIndiaDate());
-  const [brandsError, setBrandsError] = useState('');
   const [expandedRows, setExpandedRows] = useState(new Set());
-  const [routes, setRoutes]             = useState([]);
-  const [selectedRouteId, setSelectedRouteId] = useState('');
+  const { brands, activeBrandId, setActive, brandsLoading, brandsError } =
+    useStatementBrands({ inShell, shellActiveBrandId, shellBrands });
+  const { routes, selectedRouteId, setSelectedRouteId } = useBrandRoutes(activeBrandId);
 
   const { data: rows, loading, error: reportError } = useApiResource(
     activeBrandId ? `/reports/dairy-statement?brandId=${activeBrandId}&from=${from}&to=${to}` : null,
@@ -39,38 +38,6 @@ export default function DairyStatement({ shellActiveBrandId, shellBrands } = {})
   const visibleRows = rowsForRoute(rows, selectedRouteId);
   const { expandableDates, allExpanded, toggleRow, expandAll, collapseAll } =
     useRowExpansion(visibleRows, expandedRows, setExpandedRows);
-
-  const [brandsLoading, setBrandsLoading] = useState(true);
-  useEffect(() => {
-    if (inShell) return;
-    api.get('/brands')
-      .then((r) => { const b = r.data.data; setBrands(b); if (b.length) setActive(b[0].id); })
-      .catch(() => setBrandsError('Failed to load brands'))
-      .finally(() => setBrandsLoading(false));
-  }, [inShell]);
-
-  useEffect(() => {
-    // Syncs local activeBrandId/brands state from the shell parent's props —
-    // the same pattern repeated across every shell-aware setup/report page
-    // (CategorySetup, RouteSetup, BrandsSetup, SalespersonStatement, …).
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (inShell) { setActive(shellActiveBrandId); setBrands(shellBrands ?? []); }
-  }, [shellActiveBrandId, shellBrands, inShell]);
-
-  useEffect(() => {
-    if (!activeBrandId) return;
-    let cancelled = false;
-    (async () => {
-      setSelectedRouteId('');
-      try {
-        const r = await api.get(`/routes?brandId=${activeBrandId}`);
-        if (!cancelled) setRoutes(r.data.data ?? []);
-      } catch {
-        if (!cancelled) setRoutes([]);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [activeBrandId]);
 
   const closingBalance = rows.length ? rows[rows.length - 1].closingBalance : 0;
   // Top-ups ADD to what is owed to the brand, so the closing balance already
@@ -120,17 +87,12 @@ export default function DairyStatement({ shellActiveBrandId, shellBrands } = {})
 
       {/* ── Statement table ───────────────────────────────────────────── */}
       <div className="ddm-card overflow-hidden">
-        <div className="px-4 py-3 bg-slate-700 flex items-center justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-bold text-white">Account Statement</h2>
-            <p className="text-xs text-slate-400">
-              {visibleRows.length} day{visibleRows.length !== 1 ? 's' : ''} · tap a row to see receipt &amp; payment details
-            </p>
-          </div>
-          {expandableDates.length > 0 && (
-            <ExpandAllButton allExpanded={allExpanded} onClick={allExpanded ? collapseAll : expandAll} />
-          )}
-        </div>
+        <StatementCardHeader
+          dayCount={visibleRows.length}
+          canExpand={expandableDates.length > 0}
+          allExpanded={allExpanded}
+          onToggleAll={allExpanded ? collapseAll : expandAll}
+        />
         <div className="overflow-auto max-h-[60vh] table-pin table-pin-compact">
           <DairyStatementTable
             showTopUp={showTopUp}

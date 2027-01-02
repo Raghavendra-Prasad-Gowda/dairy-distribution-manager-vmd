@@ -61,11 +61,11 @@ client/
 ## Principles
 
 ### Component size
-Lint refuses a function over 150 lines or complexity 33 (tests excepted). Move state and requests into `use*.js`
-hooks, calculations into plain `.js` files and markup into child components, in the page's sibling folder. The
-complexity number is today's worst case: lower it as files are simplified, never raise it.
+Lint refuses a function over 150 lines or complexity 15 (tests excepted), the same limits as the server. Move
+state and requests into `use*.js` hooks, calculations into plain `.js` files and markup into child components,
+in the page's sibling folder. Printed reports share `components/print/` (`PrintFrame`, `useAutoPrint`).
 
-### All API Calls via Axios Instance
+## All API Calls via Axios Instance
 - Import from `src/api/axios.js` — never construct raw `fetch` or `axios.create()` inline.
 - The instance has `baseURL` (`VITE_API_BASE_URL`), `timeout: 60000` (Render cold start), auth-header injection,
   cold-start tracking, and 401 handling (logout + redirect, except for "what you typed is wrong" 401s such as a

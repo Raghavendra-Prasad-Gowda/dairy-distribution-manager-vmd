@@ -23,6 +23,21 @@ function sumIfPresent(list, key) {
     : null;
 }
 
+const PRODUCT_DETAILS = ['unitType', 'unitSize', 'unitsPerContainer', 'containerType'];
+
+/**
+ * Product details come from the first line item that has them.
+ * @param {any} product
+ * @param {any} item
+ */
+function addItem(product, item) {
+  product.quantity += item.quantity;
+  product.amount   += item.totalAmount;
+  for (const key of PRODUCT_DETAILS) {
+    if (!product[key] && item[key]) product[key] = item[key];
+  }
+}
+
 /**
  * Aggregates a salesperson statement's per-day dispatch items into the
  * "Dispatch Stock Summary" — Brand → Category → Product, summed over the
@@ -103,12 +118,7 @@ export function buildDispatchStockSummary(rows = []) {
         categoryName, item.categoryDisplayOrder ?? DEFAULT_ORDER,
         item.productName, item.displayOrder ?? DEFAULT_ORDER,
       );
-      product.quantity += item.quantity;
-      product.amount   += item.totalAmount;
-      if (!product.unitType && item.unitType)                 product.unitType          = item.unitType;
-      if (!product.unitSize && item.unitSize)                 product.unitSize          = item.unitSize;
-      if (!product.unitsPerContainer && item.unitsPerContainer) product.unitsPerContainer = item.unitsPerContainer;
-      if (!product.containerType && item.containerType)       product.containerType     = item.containerType;
+      addItem(product, item);
     }
   }
 

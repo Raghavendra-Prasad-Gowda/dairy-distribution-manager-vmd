@@ -41,7 +41,7 @@ export default defineConfig([
       // Split a component into hooks and child components before it reaches this.
       'max-lines-per-function': ['error', { max: 150, skipBlankLines: true, skipComments: true }],
       // A ceiling set at today's worst (JSX conditionals count). Lower it as files are simplified; never raise it.
-      complexity: ['error', 33],
+      complexity: ['error', 15],
     },
   },
   {

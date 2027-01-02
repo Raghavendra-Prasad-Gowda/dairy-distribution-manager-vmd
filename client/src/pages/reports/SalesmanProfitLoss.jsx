@@ -1,80 +1,37 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { TrendingUp, AlertTriangle } from 'lucide-react';
+import { TrendingUp } from 'lucide-react';
 import BrandedLoader from '../../components/ui/BrandedLoader';
 import PinModal from '../../components/PinModal';
 import { useNotification } from '../../context/NotificationContext';
-import { getIndiaDate, formatCurrency } from '../../utils/dateUtils';
-import api from '../../api/axios';
+import { getIndiaDate } from '../../utils/dateUtils';
 import { DateRange } from '../../components/ReportFilters';
 import { toneFor, ALL } from './profitLoss/shared';
-import { OverallPanel } from './profitLoss/OverallPanel';
-import { SalespersonPanel } from './profitLoss/SalespersonPanel';
+import ProfitDetail from './profitLoss/ProfitDetail';
 import ProfitSidebar from './profitLoss/ProfitSidebar';
 import Reconciliation from './profitLoss/Reconciliation';
+import ProfitSummaryCards from './profitLoss/ProfitSummaryCards';
+import UnpricedWarning from './profitLoss/UnpricedWarning';
+import { usePlPinGate } from './profitLoss/usePlPinGate';
+import { useProfitLoss } from './profitLoss/useProfitLoss';
 
 export default function SalesmanProfitLoss() {
   const navigate = useNavigate();
   const { notify } = useNotification();
   const today = getIndiaDate();
 
-  // Settings gate — fetch whether the P&L PIN is required before rendering.
-  // Fail-closed: plPinEnabled defaults to true so the gate stays visible
-  // if the request fails.
-  const [settingsLoading, setSettingsLoading] = useState(true);
-  const [plPinEnabled,    setPlPinEnabled]    = useState(true);
-
-  // PIN gate — mount-scoped: resets to false every time the page mounts,
-  // so the PIN is required on every visit (no sessionStorage caching).
-  const [pinVerified, setPinVerified] = useState(false);
-
-  // Fetch the PIN gate setting once on mount.
-  useEffect(() => {
-    api.get('/pin/settings')
-      .then(r => setPlPinEnabled(r.data.data.plPinEnabled))
-      .catch(() => {}) // fail-closed: plPinEnabled stays true
-      .finally(() => setSettingsLoading(false));
-  }, []);
-
-  // needsPin is the single source of truth: gate is only active when the
-  // feature is enabled AND the admin hasn't verified the PIN this visit.
-  const needsPin = plPinEnabled && !pinVerified;
+  const { settingsLoading, needsPin, markVerified } = usePlPinGate();
 
   // Opens on "today's P&L"; widening the range gives the range view.
   const [from, setFrom]         = useState(today);
   const [to, setTo]             = useState(today);
-  const [data, setData]         = useState(null);
-  const [loading, setLoading]   = useState(true);
   const [search, setSearch]     = useState('');
   const [selected, setSelected] = useState(ALL);
   // Collapsed by default — most visits don't need the bridge to the Dairy
   // Statement, only the occasional "why doesn't this match" check.
   const [showRecon, setShowRecon] = useState(false);
 
-  // Fetch lives inside the effect so no state is set synchronously during
-  // render, and the `cancelled` flag drops a slow in-flight response if the
-  // dates change again before it lands — otherwise an earlier, slower request
-  // could overwrite the newer range's figures.
-  useEffect(() => {
-    if (settingsLoading || needsPin) return;
-    let cancelled = false;
-
-    (async () => {
-      setLoading(true);
-      try {
-        const r = await api.get(`/reports/profit-loss?from=${from}&to=${to}`);
-        if (!cancelled) setData(r.data.data);
-      } catch (e) {
-        if (cancelled) return;
-        setData(null);
-        notify(e.response?.data?.error ?? 'Failed to load profit & loss', 'error');
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-
-    return () => { cancelled = true; };
-  }, [from, to, notify, settingsLoading, needsPin]);
+  const { data, loading } = useProfitLoss({ from, to, enabled: !settingsLoading && !needsPin, notify });
 
   const salespeople = useMemo(() => data?.salespeople ?? [], [data]);
 
@@ -99,7 +56,7 @@ export default function SalesmanProfitLoss() {
       <PinModal
         isOpen
         onClose={() => navigate(-1)}
-        onSuccess={() => setPinVerified(true)}
+        onSuccess={markVerified}
         title="Enter PIN to view Profit & Loss"
         verifyPath="/pin/verify-pl"
       />
@@ -127,26 +84,7 @@ export default function SalesmanProfitLoss() {
       </div>
 
       {/* Summary cards — the overall figure for the selected period */}
-      {!loading && data && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 px-4 md:px-6 py-3 bg-slate-50 border-b border-slate-200 flex-shrink-0">
-          {[
-            // Not "Dairy Paid"/"Dairy Earned": cost here is the dairy's cost
-            // price for the units DISPATCHED, while the money actually paid to
-            // the dairy is the receipt value on the Dairy Statement (a
-            // different price source and a different quantity). Labelling
-            // these as paid/earned invited a reconciliation that can't hold.
-            { label: 'Cost of Goods Dispatched',    value: formatCurrency(totals.cost),    cls: 'text-slate-700', bg: 'bg-white border-slate-200' },
-            { label: 'Revenue (Billed to Salesmen)', value: formatCurrency(totals.revenue), cls: 'text-slate-700', bg: 'bg-white border-slate-200' },
-            { label: 'Profit/Loss', value: formatCurrency(totals.profit), cls: totalTone.text, bg: totalTone.bg },
-            { label: 'Margin', value: `${totals.marginPct}%`, cls: totalTone.text, bg: totalTone.bg },
-          ].map(({ label, value, cls, bg }) => (
-            <div key={label} className={`rounded-xl border px-4 py-2.5 ${bg}`}>
-              <p className="text-[11px] text-slate-500 font-medium mb-0.5">{label}</p>
-              <p className={`text-lg font-bold tabular-nums ${cls}`}>{value}</p>
-            </div>
-          ))}
-        </div>
-      )}
+      {!loading && data && <ProfitSummaryCards totals={totals} tone={totalTone} />}
 
       {/* Bridges Cost of Goods Dispatched to the Dairy Statement's Bill for the
           same range — the two never claim to be the same figure, so show the
@@ -158,24 +96,7 @@ export default function SalesmanProfitLoss() {
         showRecon={showRecon}
       />
 
-      {/* A dispatched product with no resolvable cost price is costed at 0, so
-          its entire revenue lands in profit. Say so plainly rather than let the
-          margin above read high for an unexplained reason. */}
-      {!loading && data?.unpriced?.length > 0 && (
-        <div className="flex items-start gap-2 px-4 md:px-6 py-2.5 bg-amber-50 border-b border-amber-200 flex-shrink-0">
-          <AlertTriangle size={14} className="text-amber-600 flex-shrink-0 mt-0.5" />
-          <p className="text-xs text-amber-800">
-            <span className="font-bold">
-              {data.unpriced.length} product{data.unpriced.length !== 1 ? 's' : ''} had no cost price
-            </span>{' '}
-            for this period, so {data.unpriced.length !== 1 ? 'they were' : 'it was'} costed at ₹0 and
-            profit is overstated by that much. Set a cost price in Products setup:{' '}
-            <span className="font-semibold">
-              {data.unpriced.map(u => [u.brandName, u.productName].filter(Boolean).join(' ')).join(', ')}
-            </span>
-          </p>
-        </div>
-      )}
+      {!loading && data?.unpriced?.length > 0 && <UnpricedWarning unpriced={data.unpriced} />}
 
       {loading ? (
         <div className="flex-1"><BrandedLoader /></div>
@@ -194,11 +115,7 @@ export default function SalesmanProfitLoss() {
           />
 
           {/* ── Right detail panel ─────────────────────────────────────── */}
-          <div className="flex-1 overflow-y-auto bg-slate-100 p-4 md:p-6">
-            {selected === ALL
-              ? <OverallPanel daily={data?.daily ?? []} totals={totals} />
-              : <SalespersonPanel sp={selectedSp} />}
-          </div>
+          <ProfitDetail selected={selected} salesperson={selectedSp} data={data} totals={totals} />
         </div>
       )}
     </div>

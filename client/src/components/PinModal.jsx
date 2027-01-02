@@ -1,10 +1,12 @@
 import { useState, useRef, useEffect } from 'react';
-import { Lock, X, ShieldAlert } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import { TumblerSpinner } from './ui/BrandedLoader';
 import api from '../api/axios';
 import PinBoxes from './pinModal/PinBoxes';
 import { ATTEMPTS_KEY, MAX_ATTEMPTS, LOCKOUT_MS, PIN_LENGTH, getLockoutRemaining, recordFailedAttempt, clearAttempts } from './pinModal/lockout';
 import LockoutNotice from './pinModal/LockoutNotice';
+import PinHeader from './pinModal/PinHeader';
+import AttemptsWarning from './pinModal/AttemptsWarning';
 
 /**
  * PinModal — prompts for the EDIT_PIN before allowing a sensitive action.
@@ -135,32 +137,14 @@ export default function PinModal({ isOpen, onClose, onSuccess, title = 'Enter PI
         style={{ animation: 'popIn 0.2s ease' }}
         onClick={e => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="w-full flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${isLocked ? 'bg-red-100' : 'bg-emerald-100'}`}>
-              {isLocked
-                ? <ShieldAlert size={15} className="text-red-600" />
-                : <Lock size={15} className="text-emerald-700" />}
-            </div>
-            <p className="text-sm font-bold text-slate-900">{isLocked ? 'PIN Locked' : title}</p>
-          </div>
-          <button onClick={onClose} className="p-1 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition">
-            <X size={15} />
-          </button>
-        </div>
+        <PinHeader isLocked={isLocked} title={title} onClose={onClose} />
 
         {isLocked ? (
           /* Lockout screen */
           <LockoutNotice remaining={remaining} />
         ) : (
           <>
-            {/* Attempt warning */}
-            {attempts > 0 && (
-              <p className="text-[11px] text-amber-600 font-semibold bg-amber-50 px-3 py-1.5 rounded-lg -mb-1 w-full text-center">
-                {MAX_ATTEMPTS - attempts} attempt{MAX_ATTEMPTS - attempts === 1 ? '' : 's'} remaining before 20-minute lockout
-              </p>
-            )}
+            <AttemptsWarning attempts={attempts} />
 
             {/* PIN boxes */}
             <PinBoxes

@@ -1,6 +1,7 @@
 import { Edit2, X, Save } from 'lucide-react';
 import { TumblerSpinner } from '../../../components/ui/BrandedLoader';
-import { getIndiaDate, formatDateShort } from '../../../utils/dateUtils';
+import { getIndiaDate } from '../../../utils/dateUtils';
+import ProductDetails from './ProductDetails';
 
 /**
  * Per-row price edit modal — update a single salesperson's selling price
@@ -18,15 +19,6 @@ export default function PriceEditModal({
   fmt,
 }) {
   if (!editingPrice) return null;
-
-  const unitLabel = editingPrice.unitType === 'ml' && editingPrice.unitSize
-    ? `${editingPrice.unitSize} ml`
-    : editingPrice.unitType === 'gram' && editingPrice.unitSize
-    ? `${editingPrice.unitSize} g`
-    : editingPrice.unitType ?? '—';
-  const containerLabel = editingPrice.containerType && editingPrice.unitsPerContainer
-    ? `${editingPrice.unitsPerContainer} / ${editingPrice.containerType}`
-    : null;
 
   return (
     <div className="modal-overlay fixed inset-0 z-[150] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
@@ -47,62 +39,7 @@ export default function PriceEditModal({
 
         <form onSubmit={onSubmit} className="px-5 py-5 space-y-5">
 
-          {/* Product details — read only */}
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
-            <div>
-              <p className="text-sm font-bold text-slate-900 leading-tight">{editingPrice.productName}</p>
-              <div className="flex items-center gap-2 mt-1">
-                {editingPrice.brandName && (
-                  <span className="text-[10px] font-semibold bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded">{editingPrice.brandName}</span>
-                )}
-                {editingPrice.category && (
-                  <span className="text-[10px] font-semibold bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded">{editingPrice.category}</span>
-                )}
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-[11px]">
-              <div>
-                <p className="text-slate-400 uppercase tracking-wider font-semibold mb-0.5">Unit</p>
-                <p className="text-slate-700 font-semibold tabular-nums">{unitLabel}</p>
-              </div>
-              {containerLabel && (
-                <div>
-                  <p className="text-slate-400 uppercase tracking-wider font-semibold mb-0.5">Pack</p>
-                  <p className="text-slate-700 font-semibold tabular-nums">{containerLabel}</p>
-                </div>
-              )}
-              <div>
-                <p className="text-slate-400 uppercase tracking-wider font-semibold mb-0.5">Dairy Cost</p>
-                <p className="text-slate-700 font-semibold tabular-nums">{fmt(editingPrice.dairyCostPrice)}</p>
-              </div>
-              <div>
-                <p className="text-slate-400 uppercase tracking-wider font-semibold mb-0.5">Dairy Selling</p>
-                <p className="text-slate-700 font-semibold tabular-nums">{fmt(editingPrice.dairySellingPrice)}</p>
-              </div>
-              {editingPrice.currentPrice != null && (
-                <div className="col-span-2 pt-2 border-t border-slate-200">
-                  <p className="text-slate-400 uppercase tracking-wider font-semibold mb-0.5">Current Price</p>
-                  <div className="flex items-baseline justify-between">
-                    <p className="text-sm text-emerald-700 font-bold tabular-nums">{fmt(editingPrice.currentPrice)}</p>
-                    {editingPrice.currentEffective && (
-                      <p className="text-[10px] text-slate-500 tabular-nums">since {formatDateShort(editingPrice.currentEffective)}</p>
-                    )}
-                  </div>
-                </div>
-              )}
-              {editingPrice.upcomingPrice != null && (
-                <div className="col-span-2 pt-2 border-t border-amber-200 bg-amber-50/40 -mx-4 -mb-4 px-4 py-2 rounded-b-xl">
-                  <p className="text-amber-600 uppercase tracking-wider font-semibold mb-0.5">Upcoming · saving will replace this</p>
-                  <div className="flex items-baseline justify-between">
-                    <p className="text-sm text-amber-700 font-bold tabular-nums">{fmt(editingPrice.upcomingPrice)}</p>
-                    {editingPrice.upcomingEffective && (
-                      <p className="text-[10px] text-amber-700/80 tabular-nums">from {formatDateShort(editingPrice.upcomingEffective)}</p>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
+          <ProductDetails product={editingPrice} fmt={fmt} />
 
           {/* Editable: Selling Price */}
           <div>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Navigation } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import BrandTabs from '../../components/BrandTabs';
 import ConfirmationModal from '../../components/ConfirmationModal';
 import LoadingOverlay from '../../components/ui/LoadingOverlay';
@@ -10,6 +10,8 @@ import { useDisclosure } from '../../hooks/useDisclosure';
 import api from '../../api/axios';
 import RouteTable from './route/RouteTable';
 import RouteModal from './route/RouteModal';
+import RouteHeading from './route/RouteHeading';
+import { busyMessage } from './route/busyMessage';
 
 export default function RouteSetup({ shellActiveBrandId, shellBrands } = {}) {
   const inShell = shellActiveBrandId != null;
@@ -61,9 +63,7 @@ export default function RouteSetup({ shellActiveBrandId, shellBrands } = {}) {
   );
 
   const submitting = savingRoute || deletingRoute;
-  const busyMsg    = savingRoute
-    ? (editingRoute ? 'Updating route…' : 'Adding route…')
-    : deletingRoute ? 'Deleting route…' : '';
+  const busyMsg    = busyMessage({ savingRoute, editingRoute, deletingRoute });
 
   const openAdd  = () => { setEditingRoute(null); setFormNumber(''); modal.open(); };
   const openEdit = (route) => { setEditingRoute(route); setFormNumber(route.routeNumber); modal.open(); };
@@ -99,20 +99,7 @@ export default function RouteSetup({ shellActiveBrandId, shellBrands } = {}) {
       <LoadingOverlay open={submitting} message={busyMsg} />
 
       {/* Header — hidden in shell mode */}
-      {!inShell && (
-        <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-3.5 bg-emerald-800 flex-shrink-0">
-          <div className="flex items-center gap-2.5">
-            <Navigation size={17} className="text-emerald-300 flex-shrink-0" />
-            <div>
-              <h1 className="text-sm font-bold text-white leading-tight">Route Setup</h1>
-              <p className="text-emerald-300 text-xs">Manage delivery route numbers per brand</p>
-            </div>
-          </div>
-          <button onClick={openAdd} className="flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-white hover:bg-emerald-50 px-3 py-1.5 rounded-lg transition flex-shrink-0">
-            <Plus size={14} /> Add Route
-          </button>
-        </div>
-      )}
+      {!inShell && <RouteHeading onAdd={openAdd} />}
 
       <div className="flex-1 overflow-y-auto">
         <div className="p-5 md:p-8 max-w-2xl mx-auto space-y-5">

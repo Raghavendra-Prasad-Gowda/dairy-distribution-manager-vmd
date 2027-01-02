@@ -462,7 +462,7 @@ Any operation touching more than one table MUST use `prisma.$transaction()`
 `tsconfig.json`, using JSDoc annotations. Add a new pure utility to that list when you write it.
 
 ### Function size
-Server lint refuses functions over complexity 15 or 150 lines; client lint refuses 150 lines and complexity 33
+Server lint refuses functions over complexity 15 or 150 lines; client lint applies the same limits
 (`client/CLAUDE.md` → Component size).
 
 ### Fail Fast

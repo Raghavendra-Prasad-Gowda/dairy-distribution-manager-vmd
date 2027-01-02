@@ -1,11 +1,21 @@
 import { getInitials } from './format';
 import { formatCurrency } from '../../../utils/dateUtils';
 
+const TONES = {
+  owing:   { pill: 'bg-red-100 text-red-700',         badge: 'Outstanding', heading: 'To Collect',     text: 'text-red-600' },
+  credit:  { pill: 'bg-violet-100 text-violet-700',   badge: 'Credit',      heading: 'Advance Credit', text: 'text-violet-600' },
+  cleared: { pill: 'bg-emerald-100 text-emerald-700', badge: 'Cleared',     heading: 'Settled',        text: 'text-emerald-600' },
+};
+
+function toneOf(closing) {
+  if (closing > 0) return TONES.owing;
+  return closing < 0 ? TONES.credit : TONES.cleared;
+}
+
 /** Premium SP balance card */
 export function SpBalanceCard({ sp, balance }) {
-  const closing  = balance?.closingBalance ?? 0;
-  const isOwing  = closing > 0;
-  const isCredit = closing < 0;
+  const closing = balance?.closingBalance ?? 0;
+  const tone = toneOf(closing);
   return (
     <div className="ddm-card overflow-hidden">
       {/* Header band */}
@@ -19,21 +29,15 @@ export function SpBalanceCard({ sp, balance }) {
             {sp.route && <p className="text-emerald-300 text-[11px] leading-tight">{sp.route}</p>}
           </div>
         </div>
-        <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
-          isOwing ? 'bg-red-100 text-red-700' : isCredit ? 'bg-violet-100 text-violet-700' : 'bg-emerald-100 text-emerald-700'
-        }`}>
-          {isOwing ? 'Outstanding' : isCredit ? 'Credit' : 'Cleared'}
-        </span>
+        <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${tone.pill}`}>{tone.badge}</span>
       </div>
 
       {/* Large balance */}
       <div className="flex flex-col items-center justify-center py-4 px-4">
         <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1">
-          {isOwing ? 'To Collect' : isCredit ? 'Advance Credit' : 'Settled'}
+          {tone.heading}
         </p>
-        <p className={`text-2xl font-bold tabular-nums leading-none ${
-          isOwing ? 'text-red-600' : isCredit ? 'text-violet-600' : 'text-emerald-600'
-        }`}>
+        <p className={`text-2xl font-bold tabular-nums leading-none ${tone.text}`}>
           {formatCurrency(Math.abs(closing))}
         </p>
       </div>

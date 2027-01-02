@@ -1,5 +1,23 @@
 import api from '../../../api/axios';
 
+// A product being enabled must carry a valid default price, even if the price itself did not change.
+// Returns null (after saying why) when one has none.
+function withDefaultPrices(products, globalProducts, notify) {
+  for (const prod of products) {
+    if (prod.isEnabled !== true) continue;
+    const priceValue = prod.defaultPrice !== undefined
+      ? prod.defaultPrice
+      : globalProducts.find(p => p.productId === prod.productId)?.salespersonDefaultPrice;
+
+    if (!priceValue || priceValue <= 0) {
+      notify(`Set a valid default price for product before enabling`, 'error');
+      return null;
+    }
+    prod.defaultPrice = priceValue;
+  }
+  return products;
+}
+
 export default function usePriceSaving({
   notify,
   setDirtyToggles,
@@ -58,60 +76,44 @@ export default function usePriceSaving({
     ));
   };
 
-  const handleSave = async () => {
-    if (isGlobal) {
-      const changedToggles = Object.keys(dirtyGlobal);
-      const changedPrices = Object.keys(dirtyGlobalPrices);
-      const allChanged = new Set([...changedToggles, ...changedPrices]);
-      if (!allChanged.size) { notify('No changes to save', 'warning'); return; }
+  // The changed global settings to send, or null when there is nothing valid to save.
+  const globalChanges = () => {
+    const changedToggles = Object.keys(dirtyGlobal);
+    const changedPrices = Object.keys(dirtyGlobalPrices);
+    const allChanged = new Set([...changedToggles, ...changedPrices]);
+    if (!allChanged.size) { notify('No changes to save', 'warning'); return null; }
 
-      // Validate: enabled products must have valid default prices
-      const productsToSave = Array.from(allChanged).map(id => {
-        const productId = parseInt(id, 10);
-        const obj = { productId };
-        if (changedToggles.includes(id)) obj.isEnabled = dirtyGlobal[id];
-        if (changedPrices.includes(id)) obj.defaultPrice = dirtyGlobalPrices[id];
-        return obj;
+    const productsToSave = Array.from(allChanged).map(id => {
+      const obj = { productId: parseInt(id, 10) };
+      if (changedToggles.includes(id)) obj.isEnabled = dirtyGlobal[id];
+      if (changedPrices.includes(id)) obj.defaultPrice = dirtyGlobalPrices[id];
+      return obj;
+    });
+    return withDefaultPrices(productsToSave, globalProducts, notify);
+  };
+
+  const saveGlobal = async () => {
+    const productsToSave = globalChanges();
+    if (!productsToSave) return;
+
+    setSaving(true);
+    notify('Saving global settings…', 'loading');
+    try {
+      await api.patch('/products/salesperson-global', {
+        products: productsToSave
       });
-
-      // Check each product being enabled and include its default price
-      for (const prod of productsToSave) {
-        if (prod.isEnabled === true) {
-          const priceValue = prod.defaultPrice !== undefined
-            ? prod.defaultPrice
-            : globalProducts.find(p => p.productId === prod.productId)?.salespersonDefaultPrice;
-
-          if (!priceValue || priceValue <= 0) {
-            notify(`Set a valid default price for product before enabling`, 'error');
-            return;
-          }
-          // Include the price in the payload even if it wasn't changed
-          if (prod.defaultPrice === undefined) {
-            prod.defaultPrice = priceValue;
-          }
-        }
-      }
-
-      setSaving(true);
-      notify('Saving global settings…', 'loading');
-      try {
-        await api.patch('/products/salesperson-global', {
-          products: productsToSave
-        });
-        notify('Global settings saved', 'success');
-        fetchGlobal();
-      } catch (e) {
-        notify(e.response?.data?.error ?? 'Failed to save', 'error');
-      } finally {
-        setSaving(false);
-      }
-      return;
+      notify('Global settings saved', 'success');
+      fetchGlobal();
+    } catch (e) {
+      notify(e.response?.data?.error ?? 'Failed to save', 'error');
+    } finally {
+      setSaving(false);
     }
+  };
 
-    // Per-person mode now only bulk-saves enable/disable toggles.
-    // Price edits go through the per-row pencil modal (handleSavePrice).
-    const hasToggleChanges = Object.keys(dirtyToggles).length > 0;
-    if (!hasToggleChanges) { notify('No changes to save', 'warning'); return; }
+  // Per-person mode only bulk-saves enable/disable toggles; price edits go through the per-row pencil modal.
+  const saveToggles = async () => {
+    if (!Object.keys(dirtyToggles).length) { notify('No changes to save', 'warning'); return; }
 
     setSaving(true);
     notify('Saving…', 'loading');
@@ -130,6 +132,8 @@ export default function usePriceSaving({
       setSaving(false);
     }
   };
+
+  const handleSave = () => (isGlobal ? saveGlobal() : saveToggles());
 
   const handleToggleAllGlobal = (enable) => {
     const brandItems = globalProducts.filter(p => p.brandId === activeBrandId);
